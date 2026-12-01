@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.FLEU_APP = "202612012040"; if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script>window.FLEU_APP = "202612012204"; if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
@@ -586,6 +586,57 @@ svg.photo { transform: none !important; }
 @media (max-width: 900px) and (min-width: 601px) and (min-height: 521px) { .freebar { bottom: 180px; } }
 @media (max-height: 520px) and (min-width: 601px) { .freebar { bottom: 96px; } }
 
+/* ---------- v14: Konto, Kluntjes, Wettkampf ---------- */
+.kli { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; }
+.klv { display: inline-flex; align-items: center; gap: 4px; background: #fff; color: #141414; border: 2px solid #141414; border-radius: 999px; padding: 2px 9px 2px 5px; font: 800 14px 'DM Sans', sans-serif; white-space: nowrap; }
+.klv .kli { width: 18px; height: 18px; }
+.acbar { max-width: 520px; margin: 18px auto 0; }
+.acbar button { width: 100%; display: flex; align-items: center; gap: 10px; background: #1f1f1f; color: #fff; border: 2px solid rgba(255,255,255,.25); border-radius: 16px; padding: 8px 12px; text-align: left; cursor: pointer; }
+.acbar .acin { border-color: #ffd84a; background: linear-gradient(135deg, #2a2412, #1f1f1f); display: block; }
+.acbar .acin b { font: 400 20px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; color: #ffd84a; letter-spacing: .02em; }
+.acbar .acin small, .acbar .acn small { display: block; font: 600 12px 'DM Sans'; opacity: .8; }
+.acbar .acpic { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: #f4e3c4; border: 2px solid #fff; flex: none; }
+.acbar .acpic svg { width: 100%; height: 100%; display: block; }
+.acbar .acn { flex: 1; min-width: 0; } .acbar .acn b { font: 400 18px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.big.ranked { background: linear-gradient(135deg, #f2c230, #d99a12); color: #141414; }
+.big.ranked small { color: #141414; opacity: .8; }
+.sech { font: 400 clamp(28px, 6vw, 42px)/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; text-align: center; margin: 8px 0 6px; }
+#scrAcct .panel, #scrRanked .panel { margin-top: 12px; }
+#scrAcct input#acName { width: 100%; box-sizing: border-box; font: 700 18px 'DM Sans'; padding: 10px 12px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3); background: #141414; color: #fff; }
+.acintro { margin: 0 0 6px; line-height: 1.45; }
+.acnote { display: block; opacity: .7; font-size: 12.5px; line-height: 1.4; margin: 12px 0 0; }
+.achead { display: flex; gap: 14px; align-items: center; }
+.achead h3 { margin: 0; font: 400 26px/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; }
+.achead small { opacity: .8; }
+.acbig { width: 96px; height: 96px; border-radius: 18px; overflow: hidden; background: #f4e3c4; border: 3px solid #fff; flex: none; }
+.acbig svg { width: 100%; height: 100%; display: block; }
+.acbal { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
+.acbal .klv { font-size: 20px; padding: 3px 12px 3px 6px; } .acbal .klv .kli { width: 24px; height: 24px; }
+.acbal span:last-child { font: 700 13px 'DM Sans'; opacity: .8; }
+.acrk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+.acrk div { background: #141414; border-radius: 12px; padding: 8px 4px; } .acrk b { display: block; font: 400 24px/1 'Anton', Impact, sans-serif; } .acrk small { font: 700 10.5px 'DM Sans'; opacity: .75; }
+.acearn, .aclog { list-style: none; margin: 0; padding: 0; }
+.acearn li, .aclog li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.08); font: 600 14px 'DM Sans'; }
+.acearn b, .aclog b { color: #ffd84a; white-space: nowrap; } .aclog b.neg { color: #ff8a80; }
+.acbtns { display: flex; gap: 8px; justify-content: space-between; margin-top: 12px; flex-wrap: wrap; }
+.klfx { position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 80; background: #fff; color: #141414; border: 3px solid #141414; border-radius: 14px; padding: 6px 12px; font: 400 24px/1 'Anton', Impact, sans-serif; box-shadow: 0 4px 0 rgba(0,0,0,.4); opacity: 0; transform: translateY(-20px) scale(.8); transition: opacity .2s, transform .3s cubic-bezier(.3,1.6,.5,1); pointer-events: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 240px; }
+.klfx .kli { width: 24px; height: 24px; }
+.klfx small { flex-basis: 100%; font: 700 11.5px 'DM Sans'; opacity: .75; }
+.klfx.show { opacity: 1; transform: none; } .klfx.neg { background: #ffe1dc; }
+.rkpot { text-align: center; font: 700 16px 'DM Sans'; }
+.rkpot b { font: 400 24px 'Anton', Impact, sans-serif; }
+.rkme { text-align: center; margin: 10px 0 2px; font: 600 14px 'DM Sans'; opacity: .9; }
+.rkspin { display: flex; gap: 10px; justify-content: center; margin: 18px 0 6px; }
+.rkspin i { width: 16px; height: 16px; border-radius: 50%; background: #d4202c; border: 2px solid #fff; animation: rkb 1s infinite ease-in-out; }
+.rkspin i:nth-child(2) { animation-delay: .15s; } .rkspin i:nth-child(3) { animation-delay: .3s; }
+.rkspin.off i { animation: none; opacity: .3; }
+@keyframes rkb { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+#rkStat { text-align: center; min-height: 2.6em; }
+.rkrules { margin: 14px 0 0; padding-left: 18px; font: 600 13px/1.45 'DM Sans'; opacity: .85; }
+.selset.rk { color: #141414; background: #f2c230; border-radius: 10px; padding: 4px 10px; display: inline-block; }
+.chip.real { border-color: #ffd84a; }
+@media (max-width: 600px) { .acrk b { font-size: 20px; } .acbig { width: 76px; height: 76px; } .achead h3 { font-size: 22px; } }
+
 </style>
 </head>
 <body>
@@ -617,7 +668,7 @@ svg.photo { transform: none !important; }
     <div class="hint" id="hint">Ziehen &amp; loslassen zum Werfen</div>
     <div class="freebar" id="freeBar"><span>🔭 Strecke erkunden · ziehen &amp; zoomen</span><button id="bFreeBack">Zurück zum Werfer</button></div>
     <div class="bub h" id="bubH"></div><div class="bub g" id="bubG"></div>
-    <div class="bwbub" id="bwBub"><div class="bwh"><span class="bwpic" id="bwPic"></span><div class="bwn"><b id="bwName"></b><small id="bwStyle"></small></div><button class="bwx" id="bwX" aria-label="Tipp ausblenden" title="Für dieses Spiel ausblenden">✕</button></div><div class="bwtip" id="bwTip"></div></div>
+    <div class="bwbub" id="bwBub"><div class="bwh"><span class="bwpic" id="bwPic"></span><div class="bwn"><b id="bwName"></b><small id="bwStyle"></small></div><button class="bwx" id="bwX" aria-label="Tipp ausblenden" title="Für diesen Wurf ausblenden">✕</button></div><div class="bwtip" id="bwTip"></div></div>
     <div class="emopanel" id="emoPanel">
       <div class="emohead"><b id="emoTitle">Sprüche</b><button class="ipx" id="emoClose" aria-label="Schließen">✕</button></div>
       <div class="emogrid" id="emoGrid"></div>
@@ -640,6 +691,7 @@ svg.photo { transform: none !important; }
 
   <div class="banner" id="banner"><div class="b1" id="b1"></div><div class="b2" id="b2"></div></div>
   <div class="toast" id="toast"></div>
+  <div class="klfx" id="klFx"></div>
   <div class="schoetfx" id="schoetFx"><div class="sfx1" id="sfx1">Schööt!</div><div class="sfx2" id="sfx2"></div></div>
   <div class="infopop" id="infoPop"><div class="ipcard" id="ipCard"><button class="ipx" id="ipClose" aria-label="Schließen">✕</button><div id="ipBody"></div></div></div>
   <div class="netstat" id="netStat"></div>
@@ -650,10 +702,12 @@ svg.photo { transform: none !important; }
       <div class="logo" id="titleLogo"></div>
       <div class="ribbon">Dat Boßel-Spill</div>
       <div class="crew" id="crew"></div>
+      <div class="acbar" id="acBar"></div>
       <div class="panel">
         <button class="big" id="bCpu">Gegen den Computer</button>
         <button class="big dark" id="bTwo">Zu zweit an einem Gerät</button>
-        <button class="big online" id="bOnline">Online gegen Freunde<small>zwei Handys · über das Internet</small></button>
+        <button class="big online" id="bOnline">Gegen Freunde<small>online · mit Code oder Link</small></button>
+        <button class="big ranked" id="bRanked">Wettkampf<small>online gegen andere · Einsatz 10 Kluntjes</small></button>
         <button class="big dark club" id="bClubs">Mein Verein &amp; eigene Werfer</button>
         <button class="big dark club" id="bBest">🏆 Bestenliste</button>
         <div class="best" id="best"></div>
@@ -661,6 +715,35 @@ svg.photo { transform: none !important; }
       <div style="max-width:520px;margin:14px auto 0;display:flex;gap:10px"><button class="big dark" id="bRules" style="min-height:48px;font-size:18px">So geiht dat</button><button class="big dark" id="bSettings" style="min-height:48px;font-size:18px">Einstellungen</button></div>
       <div style="text-align:center;margin-top:12px"><button class="mini" id="bShareApp">📲 App mit Freunden teilen</button></div>
       <div class="foot"><img id="bsLogo" alt="Bosselstuuv"><span>Ein Spiel von Bosselstuuv · <a href="https://bosselstuuv.shop" target="_blank" rel="noopener">bosselstuuv.shop</a></span></div>
+    </div>
+  </section>
+
+  <!-- Konto -->
+  <section class="screen glass" id="scrAcct">
+    <div class="wrap" style="max-width:560px">
+      <h2 class="sech" id="acTitle">Mein Konto</h2>
+      <div id="acBody"></div>
+      <div class="selbar"><button class="big dark back" id="acBack" aria-label="Zurück">‹</button><button class="big" id="acGo">Weiter</button></div>
+    </div>
+  </section>
+
+  <!-- Wettkampf: Gegnersuche -->
+  <section class="screen glass" id="scrRanked">
+    <div class="wrap" style="max-width:520px">
+      <h2 class="sech">Wettkampf</h2>
+      <div class="panel rk">
+        <div class="rkpot" id="rkPot"></div>
+        <div class="rkme" id="rkMe"></div>
+        <div class="rkspin" id="rkSpin"><i></i><i></i><i></i></div>
+        <p class="ostat" id="rkStat">Suche Gegner …</p>
+        <ul class="rkrules">
+          <li>Einsatz 10 Kluntjes – der Sieger bekommt 20.</li>
+          <li>Wer das Spiel verlässt oder die Verbindung verliert, hat verloren.</li>
+          <li>Unentschieden: Jeder bekommt seinen Einsatz zurück.</li>
+          <li>Strecke 2 × 1,5 km, Wertung Männer (150 m), Wetter und Wind zufällig.</li>
+        </ul>
+      </div>
+      <div class="selbar"><button class="big dark" id="rkBack">Abbrechen</button><button class="big" id="rkAgain" style="display:none">Neuen Gegner suchen</button></div>
     </div>
   </section>
 
@@ -675,6 +758,7 @@ svg.photo { transform: none !important; }
           <button class="chip" data-v="500">Schnupper<small>2 × 500 m</small></button>
           <button class="chip" data-v="1500">3 km<small>2 × 1,5 km</small></button>
           <button class="chip" data-v="3000">6 km<small>2 × 3 km</small></button>
+          <button class="chip real" data-v="2850">Bensersiel<small>echte Strecke · 2 × 2,85 km</small></button>
         </div>
         <div class="lbl">Abwurf</div>
         <div class="chips" id="chTime">
@@ -929,6 +1013,7 @@ svg.photo { transform: none !important; }
         <button class="big dark" id="bPauseRules">So geiht dat</button>
         <button class="big dark" id="bPauseSet">Einstellungen</button>
         <button class="big dark" id="bQuit">Spiel beenden</button>
+        <p class="acnote" id="pauseRk" style="display:none;text-align:center">Wettkampf läuft: Wer jetzt aufhört, hat verloren – der Einsatz ist dann weg.</p>
       </div>
     </div>
   </section>
@@ -1390,9 +1475,24 @@ const PH = (() => {
     frost: { name: 'Frost', fric: 0.78, spin: 0.5, frost: true },
   };
 
+  // ---------------- Echte Strecken (aus der Karte nachgebaut) ----------------
+  // Bensersiel: Bensersieler Str. 43A (L5) → Westbense → Ostbense bis „Wende Männer I“ (Google Maps, 2,9 km)
+  const REAL = {
+    2850: {
+      id: 'bens', name: 'Bensersiel', leg: 2850, h0: 27.03,
+      ops: [['g', 178], ['k', 17.29, 150], ['g', 801], ['k', 19.26, 250], ['g', 1426], ['k', 16.42, 300], ['g', 231]],
+      teer: 190,                                   // bis hier L5 (Teer mit Mittelstrich), danach Westbense/Ostbense
+      crown: { teer: 0.008, land: 0.014 }, roughLand: 0.35,
+      farms: [{ s: 650, side: -1 }, { s: 966, side: -1 }, { s: 1700, side: -1 }, { s: 2790, side: -1 }],
+      houses: [{ s: -60, side: -1, n: 4 }, { s: -40, side: 1, n: 3 }, { s: 70, side: -1, n: 2 }, { s: 2835, side: 1, n: 3 }],
+      noMills: true,
+    },
+  };
+  const realCourse = leg => REAL[leg] || null;
+
   // ---------------- Strecke ----------------
   function buildCourse(leg, seed, weather) {
-    const r = rng(seed);
+    const r = rng(seed), RC = realCourse(leg);
     const xs = [], ys = [], hs = [];
     let x = 0, y = 0, h = -Math.PI / 2;
     const curves = [], segs = [];
@@ -1406,7 +1506,12 @@ const PH = (() => {
       curves.push(c); segs.push({ s0, s1: c.s1, kind: 'kurve', curve: c });
     };
     const total = START + leg + 420;   // Auslauf hinter der Wende
-    straight(START + 80 + Math.floor(r() * 120));
+    if (RC) {
+      h = -Math.PI / 2 + RC.h0 * Math.PI / 180; hs[0] = h;
+      straight(START);
+      for (const o of RC.ops) { if (o[0] === 'g') straight(o[1]); else curve(o[1] * Math.PI / 180, o[2], o[2] >= 200 ? 'sanft' : 'normal'); }
+      while (xs.length < total + 2) straight(Math.max(10, total + 2 - xs.length));
+    } else straight(START + 80 + Math.floor(r() * 120));
     while (xs.length < total) {
       const dev = angDiff(h, -Math.PI / 2);
       let dir = r() < 0.5 ? -1 : 1;
@@ -1422,11 +1527,28 @@ const PH = (() => {
     const c = {
       xs: Float64Array.from(xs.slice(0, n)), ys: Float64Array.from(ys.slice(0, n)), hs: Float64Array.from(hs.slice(0, n)), n,
       curves: curves.filter(k => k.s0 < START + leg), segs, start: START, wende: START + leg, leg, total: 2 * leg, seed,
-      weather: WEATHER[weather || 'sonne'] ? (weather || 'sonne') : 'sonne',
+      weather: WEATHER[weather || 'sonne'] ? (weather || 'sonne') : 'sonne', real: RC,
     };
     buildRoad(c, r);
+    if (RC) realRoad(c, RC);
     buildFeatures(c, r);
     return c;
+  }
+  // Straßenart & Querprofil der echten Strecke (Wölbung/Gefälle: Standardwerte, bis wir es genau wissen)
+  function realRoad(c, RC) {
+    const N = c.n, cut = START + RC.teer;
+    for (let i = 0; i < N; i++) {
+      const land = i >= cut;
+      c.type[i] = land ? 1 : 0; c.rough[i] = land ? RC.roughLand : 0.35;
+      c.crown[i] = land ? RC.crown.land : RC.crown.teer; c.tilt[i] = 0;
+    }
+    for (let i = 0; i < N; i++) {
+      let acc = 0, n = 0;
+      for (let k = -12; k <= 12; k += 3) { const q = clamp(i + k, 0, N - 1); acc += c.type[q] ? ROAD.land.rw : ROAD.teer.rw; n++; }
+      c.rw[i] = acc / n;
+      if (i > 0 && Math.abs(c.crown[i] - c.crown[i - 1]) > 0.0005) for (let k = Math.max(0, i - 15); k < i; k++) c.crown[k] = lerp(c.crown[k], c.crown[i], (k - (i - 15)) / 15);
+    }
+    c.parts = [{ s0: 0, s1: cut, type: 0, old: true }, { s0: cut, s1: N - 1, type: 1, old: false }];
   }
 
   // Straßenart, Breite, Querprofil und Rauheit je Meter
@@ -1753,7 +1875,7 @@ const PH = (() => {
     return { lead: -1, schoet: 0, meter: 0 };
   }
 
-  return { BANKW, DITCHW, START, ROAD, WEATHER, TAU, rng, gauss, angDiff, clamp, lerp, buildCourse, project, pointAt, headingAt, slopeAcc, slopeOf, profileLabel, progress, forward, simThrow, place, standing, vMax, rollDist };
+  return { BANKW, DITCHW, START, ROAD, WEATHER, REAL, realCourse, TAU, rng, gauss, angDiff, clamp, lerp, buildCourse, project, pointAt, headingAt, slopeAcc, slopeOf, profileLabel, progress, forward, simThrow, place, standing, vMax, rollDist };
 })();
 if (false) module.exports = PH;
 
@@ -2405,6 +2527,7 @@ const { BANKW, DITCHW, TAU, clamp, lerp, angDiff, gauss, rng, WEATHER } = PH;
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { const v = localStorage.getItem('fleu4_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('fleu4_' + k, JSON.stringify(v)); } catch (e) { /* egal */ } } };
 const fmtM = m => Math.round(m).toLocaleString('de-DE');
+const strTxt = leg => (PH.realCourse(leg) ? PH.realCourse(leg).name + ' · ' : '') + '2 × ' + (leg >= 1000 ? (leg / 1000).toLocaleString('de-DE') + ' km' : leg + ' m');
 const fmtMeter = m => m < 0.5 ? 'weniger als 1' : fmtM(m);
 const TEAM = ['Heim', 'Gast'];
 
@@ -2666,7 +2789,7 @@ document.addEventListener('visibilitychange', () => Snd.pause(document.hidden));
 const cv = $('world'), ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 const G = {
-  mode: 'cpu', leg: [500, 1500, 3000].includes(store.get('leg', 3000)) ? store.get('leg', 3000) : 3000, diff: store.get('diff', 1), help: store.get('help', 1), tempo: store.get('tempo', 1),
+  mode: 'cpu', leg: [500, 1500, 3000, 2850].includes(store.get('leg', 3000)) ? store.get('leg', 3000) : 3000, diff: store.get('diff', 1), help: store.get('help', 1), tempo: store.get('tempo', 1),
   time: store.get('time', 9), weather: store.get('weather', 'wolken'), wind: store.get('wind', 'maessig'),
   zoom: store.get('zoom', 2.6), zielM: store.get('zielM', 150),
   set: Object.assign({ showInfo: true, showAhead: true, showCard: true, showMarks: true, showTrail: true, showHints: true, weatherFx: true, dragFwd: false, leftHand: false, vibrate: true, showWeiser: true, showWeiserTip: true, volFx: 80, volWx: 25, volRoll: 40, volMus: 35, musInGame: false, qual: 'hoch' }, store.get('set', {})),
@@ -2928,7 +3051,7 @@ function finishThrow() {
   let msg, sub = where + (extra ? ' · ' + extra : '');
   if (backward) { msg = 'Trüch!'; sub = 'Kugel ging nach hinten – zurück auf den Abwurfpunkt, der Wurf zählt'; }
   if (backward) { /* schon gesetzt */ }
-  else if (ended) { msg = 'Över ’t Ziel!'; sub = G.final.lead < 0 ? 'Gliek op!' : `${teamLabel(G.final.lead)} gewinnt mit ${G.final.txt}`; Snd.horn(); Snd.cheer(); }
+  else if (ended) { msg = 'Över ’t Ziel!'; sub = G.final.lead < 0 ? (G.final.ahead != null ? `Unentschieden – ${teamLabel(G.final.ahead)} nur ${fmtM(G.final.meter)} m vorn, unter ${G.zielM || 150} m zählt das nicht` : 'Gliek op!') : `${teamLabel(G.final.lead)} gewinnt mit ${G.final.txt}`; Snd.horn(); Snd.cheer(); }
   else if (team.ball.s <= c.start && G.swapped) { msg = 'Över ’t Ziel'; sub = `${fmtM(gained)} m · aber nicht in Führung – ${teamLabel(1 - ti)} muss noch rüber`; }
   else if (turned) { if (swapped) Snd.horn(); msg = 'Wende!'; sub = swapped ? `${teamLabel(lead)} führt und ist über der Wende – Kugeln werden getauscht · zurück mit Holz` : `${fmtM(gained)} m · über die Wende, aber nicht in Führung – kein Tausch, ${teamLabel(1 - ti)} muss rüber`; Snd.cheer(); }
   else if (schoetEv) { msg = schoetEv.big; sub = `${fmtM(gained)} m · ${schoetEv.sub}`; }
@@ -2938,7 +3061,9 @@ function finishThrow() {
   if (res.side === 'graben') Snd.splash();
   // Wie lange die Meldung stehen bleibt (echte Millisekunden, Tempo kürzt nur etwas)
   const big = msg === 'Wende!' || ended || !!schoetEv;
-  const hold = big ? 3000 : 2500;   // feste Lesezeit: 2,5 s, Schööt/Wende/Ziel 3 s
+  const special = backward || A.patzer || msg === 'Fleu herut!' || msg === 'Wende!' || ended || /^Över/.test(msg);
+  const hold = schoetEv && msg === schoetEv.big ? 3000 : special ? 4000 : 3000;   // Lesezeit: normal 3 s, Patzer/Trüch/Wende/Ziel 4 s, Schööt 3 s
+  void big;
   if (schoetEv && msg === schoetEv.big) schoetFx(schoetEv.big, sub, schoetEv.team, hold); else toast(msg, sub, hold - 200);
   cpuReact(team, { gained, patzer: A.patzer, schoet: schoetEv, msg });
   statThrow(team, A.w, backward ? 0 : gained);
@@ -2963,6 +3088,12 @@ function finalResult(L) {
   } else note = gB < -0.5 ? `${fmtM(-gB)} m vor dem Ziel lag ${teamLabel(1 - L)} noch` : '';
   // Volle 150 m (Frauen 100 m) zählen als weiterer Schööt: 1 Schööt + 181 m = 2 Schööt + 31 m
   if (lead >= 0 && meter >= M) { const extra = Math.floor(meter / M); schoet += extra; meter -= extra * M; note = (note ? note + ' · ' : '') + `je volle ${M} m zählen als ein Schööt`; }
+  // Ohne Schööt reicht der Vorsprung nicht: unter 150 m (Frauen 100 m) ist es ein Unentschieden
+  if (lead >= 0 && !schoet) {
+    const ahead = lead, m = meter;
+    note = (note ? note + ' · ' : '') + `${teamLabel(ahead)} ${fmtM(m)} m vorn – unter ${M} m ist das Unentschieden`;
+    return { lead: -1, schoet: 0, meter: m, ahead, note, txt: 'Unentschieden' };
+  }
   const txt = (schoet ? `${schoet} Schööt und ` : '') + `${fmtM(meter)} Meter`;
   return { lead, schoet, meter, note, txt };
 }
@@ -2973,7 +3104,7 @@ function endMatch() {
   const [a, b] = G.teams, st = G.final || standingNow();
   const rt = $('resTitle');
   const detail = st.lead < 0 ? '' : (st.schoet ? `${st.schoet} Schööt und ${fmtMeter(st.meter)} Metern` : `${fmtMeter(st.meter)} Metern`);
-  if (st.lead < 0) { rt.textContent = 'Unentschieden!'; rt.className = 'rt s'; $('resSub').textContent = 'Een Runde Tee för all!'; }
+  if (st.lead < 0) { rt.textContent = 'Unentschieden!'; rt.className = 'rt s'; $('resSub').textContent = st.ahead != null ? `${teamLabel(st.ahead)} nur ${fmtMeter(st.meter)} m vorn – unter ${G.zielM || 150} m gibt’s keinen Sieger. Een Runde Tee för all!` : 'Een Runde Tee för all!'; }
   else {
     rt.textContent = G.mode === 'cpu' ? (st.lead === 0 ? 'Wunnen!' : 'Verloren!') : G.mode === 'online' ? (st.lead === Net.me ? 'Wunnen!' : 'Verloren!') : teamLabel(st.lead) + ' gewinnt!';
     rt.className = 'rt' + (st.lead === 1 ? ' s' : '');
@@ -2982,11 +3113,13 @@ function endMatch() {
   $('resH').textContent = a.throws; $('resG').textContent = b.throws;
   $('resHn').textContent = `${teamLabel(0)} (${teamSub(0)}) · Würfe`; $('resGn').textContent = `${teamLabel(1)} (${teamSub(1)}) · Würfe`;
   const wtr = WEATHER[G.course.weather].name;
-  $('resFacts').textContent = `${G.final && G.final.note ? G.final.note + ' · ' : ''}2 × ${fmtM(G.course.leg)} m · ${G.zielM === 100 ? 'Frauen' : 'Männer'} (${G.zielM} m) · hin Gummi, zurück Holz · ${G.time} Uhr · ${wtr} · Weitester Wurf: ${fmtM(Math.max(a.longest, b.longest))} m · Patzer: Heim ${a.patzer}, Gast ${b.patzer}`;
+  $('resFacts').textContent = `${G.final && G.final.note ? G.final.note + ' · ' : ''}${strTxt(G.course.leg)} · ${G.zielM === 100 ? 'Frauen' : 'Männer'} (${G.zielM} m) · hin Gummi, zurück Holz · ${G.time} Uhr · ${wtr} · Weitester Wurf: ${fmtM(Math.max(a.longest, b.longest))} m · Patzer: Heim ${a.patzer}, Gast ${b.patzer}`;
   const share = st.lead < 0 ? `Fleu herut! – Unentschieden auf 2 × ${fmtM(G.course.leg)} m. Lüch up un fleu herut!` :
     `Fleu herut! – ${teamLabel(st.lead)}${G.mode === 'cpu' ? (st.lead === 0 ? ' (ik)' : ' (Computer)') : ''} gewinnt mit ${detail} (${a.throws}:${b.throws} Würfe, 2 × ${fmtM(G.course.leg)} m, ${wtr}). Lüch up un fleu herut! – bosselstuuv.shop`;
   G.shareText = shareText(st, detail); $('shareTxt').textContent = G.shareText; void share;
   statEnd(st);
+  const klNote = G.mode === 'online' && Net.ranked ? Net.settle(st) : (Acct.earnGame(st), '');
+  if (klNote) $('resSub').textContent += ' · ' + klNote;
   if (G.mode === 'cpu' && st.lead === 0) { const best = store.get('best', null); const score = st.schoet * 1000 + st.meter; if (!best || score > best.score) store.set('best', { score, txt: detail, leg: G.course.leg }); }
   if (G.mode === 'online') { if (st.lead === Net.me) Snd.cheer(); else if (st.lead >= 0) Snd.boo(); }
   else if (st.lead === 0 || (G.mode === 'two' && st.lead === 1)) Snd.cheer(); else if (st.lead === 1) Snd.boo();
@@ -3249,6 +3382,7 @@ function crossBand(s, a, b, w, fill) {
   ctx.fillStyle = fill; ctx.fill();
 }
 const edgeOf = (c, i) => c.rw[clamp(i, 0, c.n - 1)] + BANKW + DITCHW;
+const BS_IMG = new Image(); BS_IMG.src = BS_LOGO;
 const roadEdge = (c, i) => c.rw[i] + (c.type[i] ? 0.07 * Math.sin(i * 1.73) + 0.05 * Math.sin(i * 0.61 + 1.3) - 0.04 : 0);
 function buildDecoIndex() {
   const c = G.course, r = rng(c.seed ^ 77), deco = [];
@@ -3270,10 +3404,23 @@ function buildDecoIndex() {
     }
   }
   for (const sd of [-1, 1]) for (const sx of [c.start, c.wende]) { const q = PH.pointAt(c, sx, sd * (edgeOf(c, sx) + 10)); blocks.push({ x: q.x, y: q.y, r: 14 }); }  // Platz für Zelt & Zuschauer
+  // Bosselstuuv-Logo groß auf dem Feld (2–3× pro Strecke)
+  c.bsLogos = [];
+  { const a = Math.min(c.start, c.wende), b = Math.max(c.start, c.wende), n = b - a > 1200 ? 3 : 2;
+    for (let k = 0; k < n; k++) {
+      let s = Math.round(a + (b - a) * (k + 1) / (n + 1) + (r() - 0.5) * 60);
+      if (c.real) while (c.real.farms.some(f => Math.abs(c.start + f.s - s) < 95)) s += 110;
+      for (const side of (r() < 0.5 ? [-1, 1] : [1, -1])) {
+        const off = edgeOf(c, s) + 15, p = PH.pointAt(c, s, side * off);
+        if (!free(p.x, p.y, 18)) continue;
+        blocks.push({ x: p.x, y: p.y, r: 19 }); c.bsLogos.push({ s, x: p.x, y: p.y, h: p.h, side }); break;
+      }
+    }
+  }
   const parcelAt = (s, side) => c.parcels.find(p => p.side === side && s >= p.s0 && s < p.s1);
   const rotFacing = (h, side) => side < 0 ? h : h + Math.PI;  // lokale +y-Achse zeigt zur Straße
   // Windparks mit Kranstellfläche & Zuwegung
-  for (let s = 250 + r() * 300; s < c.n - 100; s += 650 + r() * 900) {
+  for (let s = 250 + r() * 300; s < c.n - 100 && !(c.real && c.real.noMills); s += 650 + r() * 900) {
     const side = r() < 0.5 ? -1 : 1, base = 95 + r() * 50, n = 2 + Math.floor(r() * 3);
     for (let k = 0; k < n; k++) {
       const sk = s + k * (95 + r() * 40); if (sk > c.n - 20) break;
@@ -3284,12 +3431,12 @@ function buildDecoIndex() {
       if (k === 0) add({ kind: 'drive', s0: sk - 2.2, s1: sk + 2.2, side, d1: off - 14, mat: 'kies' }, sk);
     }
   }
-  // Höfe & Siedlungshäuser
-  for (let s = 40 + r() * 120; s < c.n - 40; s += 140 + r() * 360) {
-    const side = r() < 0.5 ? -1 : 1, i = Math.round(s), e = edgeOf(c, i);
-    if (r() < 0.62) {
+  // Höfe & Siedlungshäuser (echte Strecke: feste Stellen)
+  const place = (s, side, farm, nH) => {
+    const i = Math.round(s), e = edgeOf(c, i);
+    if (farm) {
       const v = Math.floor(r() * 3), F = A.farms[v], off = e + 34 + r() * 22, p = PH.pointAt(c, s, side * off);
-      if (!free(p.x, p.y, 40)) continue;
+      if (!free(p.x, p.y, 40)) return;
       blocks.push({ x: p.x, y: p.y, r: 40 });
       const rot = rotFacing(p.h, side) + (r() - 0.5) * 0.06;
       add({ kind: 'farm', v, x: p.x, y: p.y, rot }, s);
@@ -3302,7 +3449,7 @@ function buildDecoIndex() {
       if (r() < 0.8) { const q = loc(F.meta.yardX + r() * 14, F.meta.yardY - 6); add({ kind: 'tractor', v: Math.floor(r() * 3), x: q.x, y: q.y, rot: rot + (r() < 0.5 ? 0 : Math.PI) + (r() - 0.5) * 0.3 }, s); }
       if (r() < 0.7) { const q = loc(F.meta.yardX + 22, F.meta.yardY - 4); add({ kind: 'bales', v: Math.floor(r() * 4), x: q.x, y: q.y, rot: rot, n: 3 + Math.floor(r() * 4), stack: true }, s); }
     } else {
-      const n = 2 + Math.floor(r() * 3);
+      const n = nH || 2 + Math.floor(r() * 3);
       for (let k = 0; k < n; k++) {
         const sk = s + k * 27, ik = Math.min(c.n - 1, Math.round(sk)), off = edgeOf(c, ik) + 13.5, p = PH.pointAt(c, sk, side * off);
         if (sk > c.n - 20 || !free(p.x, p.y, 15)) continue;
@@ -3313,7 +3460,9 @@ function buildDecoIndex() {
         const q = PH.pointAt(c, sk + (r() - 0.5) * 16, side * (off + 9 + r() * 4)); add({ kind: 'tree', v: Math.floor(r() * 6), x: q.x, y: q.y, sz: 0.8 + r() * 0.3 }, sk);
       }
     }
-  }
+  };
+  if (c.real) { for (const f of c.real.farms) place(c.start + f.s, f.side, true); for (const q of c.real.houses) place(c.start + q.s, q.side, false, q.n); }
+  else for (let s = 40 + r() * 120; s < c.n - 40; s += 140 + r() * 360) { const side = r() < 0.5 ? -1 : 1; place(s, side, r() < 0.62); }
   // Einzelbäume, Kopfweiden, Vieh, Gänse, Zuschauer
   for (let s = 0; s < c.n; s += 4 + r() * 10) {
     const side = r() < 0.5 ? -1 : 1, t = r(), i = Math.round(s), e = edgeOf(c, i), P = parcelAt(s, side);
@@ -3430,6 +3579,14 @@ function draw() {
         crossBand(p.s0, sd * (e - 0.2), sd * 96, 3.4, snow ? 'rgba(200,210,220,.6)' : 'rgba(80,66,44,.45)');
         crossBand(p.s0, sd * (e - 0.2), sd * 96, 2.4, tex('gruen', 4));
       } else crossBand(p.s0, sd * (e + 0.3), sd * 96, 0.9, tex('gruen', 4));
+    }
+  }
+  if (c.bsLogos && BS_IMG.complete && BS_IMG.naturalWidth) {
+    const t = G.teams[G.turn], flip = t && t.leg === 2 ? Math.PI : 0, lw = 30, lh = lw * BS_IMG.naturalHeight / BS_IMG.naturalWidth;
+    for (const L of c.bsLogos) {
+      if (L.s < i0 - 40 || L.s > i1 + 40) continue;
+      ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.h + Math.PI / 2 + flip); ctx.globalAlpha = snow ? 0.5 : 0.9;
+      ctx.drawImage(BS_IMG, -lw / 2, -lh / 2, lw, lh); ctx.restore();
     }
   }
   if (G.set.qual !== 'spar') { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = tex('macro', 170); ctx.fillRect(cam.x - R, cam.y - R, 2 * R, 2 * R); ctx.restore(); }
@@ -4222,7 +4379,7 @@ function renderSelect() {
     sel.ids = null; sel.club = sel.club.map(k => k && clubById(k) ? k : null);
   }
   const st = sel.stage, mine = sel.picks[st], other = sel.picks[1 - st], taken = [...other.start, ...other.bank];
-  $('selTitle').textContent = G.mode === 'two' ? (st === 0 ? 'Heim (Spieler 1): dien Kader' : 'Gast (Spieler 2): dien Kader') : G.mode === 'online' ? `Online gegen ${Net.peerName || 'Gegner'}` : 'Stell dien Kader op';
+  $('selTitle').textContent = G.mode === 'two' ? (st === 0 ? 'Heim (Spieler 1): dien Kader' : 'Gast (Spieler 2): dien Kader') : G.mode === 'online' ? `${Net.ranked ? 'Wettkampf' : 'Online'} gegen ${Net.peerName || 'Gegner'}` : 'Stell dien Kader op';
   // Verein wählen
   const kc = sel.club[st];
   $('selClub').innerHTML = `<span class="sclbl">Dein Verein</span>` + [null, ...MY.clubs.map(k => k.id)].map(id => { const k = id && clubById(id); return `<button class="chip ${kc === id ? 'on' : ''}" data-c="${id || ''}">${k ? clubBadge(k, 22) + escH(k.name) : 'Ohne Verein'}</button>`; }).join('') + `<button class="chip ghost" id="selClubEdit">${MY.clubs.length ? 'Vereine bearbeiten' : '+ Eigenen Verein anlegen'}</button>`;
@@ -4235,7 +4392,7 @@ function renderSelect() {
   const onC = $('selWeiser').querySelector('.bwc.on'); if (onC && !sel.bwScrolled) { sel.bwScrolled = true; requestAnimationFrame(() => onC.scrollIntoView({ block: 'nearest', inline: 'center' })); }
   $('selClubEdit').onclick = () => { clubBack = 'select'; sel.ids = sel.picks.map(q => ({ start: q.start.map(i => WERFER[i].id), bank: q.bank.map(i => WERFER[i].id) })); openClubs(); };
   const cs = sumCost(mine.start), cb = sumCost(mine.bank);
-  $('selSet').textContent = settingsLine();
+  $('selSet').textContent = (G.mode === 'online' && Net.ranked ? `Wettkampf · Einsatz ${KL.entry} Kluntjes, Sieger bekommt ${KL.pot} · ` : '') + settingsLine(); $('selSet').classList.toggle('rk', G.mode === 'online' && !!Net.ranked);
   $('selSub').innerHTML = `Erst <b>4 Starter</b> (in Wurfreihenfolge, max. <b>${BUDGET.start} Punkte</b>), dann bis zu <b>4 Ersatz</b> für die Bank (max. <b>${BUDGET.bank} Punkte</b>). Im Spiel darfst du ${BUDGET.subs}× wechseln.`;
   $('selBudget').innerHTML = `<span class="${cs > BUDGET.start ? 'over' : ''}">Starter ${mine.start.length}/4 · <b>${cs}</b>/${BUDGET.start} P</span><span>Bank ${mine.bank.length}/${BUDGET.nBank} · <b>${cb}</b>/${BUDGET.bank} P</span>`;
   const needStart = mine.start.length < 4;
@@ -4277,7 +4434,7 @@ $('bGo').onclick = () => {
   newTeams({ start: toW(sel.picks[0].start), bank: toW(sel.picks[0].bank), club: k0, weiser: bwOf(0) }, { start: toW(sel.picks[1].start), bank: toW(sel.picks[1].bank), club: k1, weiser: bw1 });
   startMatch();
 };
-function togglePause() { if ($('scrPause').classList.contains('on')) resume(); else { G.paused = true; Snd.rollStop(); Snd.pause(true); showScreen('scrPause'); } }
+function togglePause() { if ($('scrPause').classList.contains('on')) resume(); else { G.paused = true; Snd.rollStop(); Snd.pause(true); $('pauseRk').style.display = G.mode === 'online' && Net.ranked && Net.stakeOpen ? '' : 'none'; showScreen('scrPause'); } }
 function resume() { G.paused = false; Snd.pause(false); showScreen(null); lastT = performance.now(); }
 // Lobby: Einstellungen erst nach der Wahl der Spielart
 let lobbyMode = 'cpu';
@@ -4295,7 +4452,7 @@ function openLobby(mode) {
 }
 function settingsLine() {
   const wn = { still: 'Wind still', maessig: 'Wind mäßig', stark: 'stürmisch', zufall: 'Wind zufällig' }[G.wind] || '';
-  return `2 × ${G.leg >= 1000 ? (G.leg / 1000).toLocaleString('de-DE') + ' km' : G.leg + ' m'} · ${WEATHER[G.weather] ? WEATHER[G.weather].name : ''} · ${wn} · ${G.time} Uhr · ${G.zielM === 100 ? 'Frauen' : 'Männer'}${G.mode === 'cpu' ? ' · Computer: ' + ['Lütt', 'Middel', 'Hart'][G.diff] : ''}`;
+  return `${strTxt(G.leg)} · ${WEATHER[G.weather] ? WEATHER[G.weather].name : ''} · ${wn} · ${G.time} Uhr · ${G.zielM === 100 ? 'Frauen' : 'Männer'}${G.mode === 'cpu' ? ' · Computer: ' + ['Lütt', 'Middel', 'Hart'][G.diff] : ''}`;
 }
 $('bCpu').onclick = () => openLobby('cpu');
 $('bTwo').onclick = () => openLobby('two');
@@ -4372,7 +4529,7 @@ function showTitle() {
   if (G.mode === 'online' && !Net.peer) G.mode = 'cpu';
   const best = store.get('best', null);
   $('best').textContent = best ? `Dien beste Sieg gegen den Computer: ${best.txt} (2 × ${fmtM(best.leg)} m)` : '';
-  exitFree();
+  exitFree(); if (typeof renderAcctBar === 'function') renderAcctBar();
   showScreen('scrTitle');
   if (!G.course) { G.course = PH.buildCourse(1500, 42, 'wolken'); buildDecoIndex(); }
 }
@@ -4394,7 +4551,7 @@ function registerCustom() {
 }
 function addWerfer(p, id, remote) {
   const club = remote ? p.clubObj : clubById(p.club);
-  const w = { id, name: String(p.name || 'Werfer').slice(0, 28), role: String(p.role || (club ? club.name : 'Eigener Werfer')).slice(0, 40), quote: String(p.quote || '').slice(0, 80), look: p.look || {}, photo: p.photo || null, custom: true, remote: !!remote, clubShort: club ? club.short : '' };
+  const w = { id, name: String(p.name || 'Werfer').slice(0, 28), role: String(p.role || (club ? club.name : 'Eigener Werfer')).slice(0, 40), quote: String(p.quote || '').slice(0, 80), look: p.look || {}, photo: p.photo || null, custom: true, remote: !!remote, clubShort: p.me && !remote ? 'Du' : club ? club.short : '' };
   GS[id] = { fahrt: p.st.fahrt, praez: p.st.praez, konst: p.st.konst, drall: p.st.drall, dstr: p.st.dstr, spez: p.st.spez, cost: customCost(p.st) };
   if (!remote) { const ex = WERFER.findIndex(x => x.id === id); if (ex >= 0) WERFER.splice(ex, 1); WERFER.push(w); }
   return w;
@@ -4490,6 +4647,12 @@ const LOOKS = {
   shirt: ['#d4202c', '#141414', '#2f7fbf', '#3f6b3a', '#f2c230', '#f4f1ea', '#7a1d1d', '#e86a1c', '#5b3a6b', '#1f2f4d', '#e07aa8', '#1f8a8a', '#9a7fc9', '#8fcfb0'],
 };
 function openPlayer(p, kind) {
+  if (kind === 'me') {   // eigener Werfer fürs Konto (Verein darf fehlen)
+    const cid = Acct.me ? Acct.me.club : Acct.pending && Acct.pending.club, k = cid && clubById(cid);
+    const nm = Acct.me ? Acct.me.name : Acct.pending && Acct.pending.name;
+    editPlayer = p ? Object.assign(JSON.parse(JSON.stringify(p)), { me: true }) : { id: uidC('me_'), club: k ? k.id : null, me: true, name: nm || 'Ich', role: k ? k.name : 'Mein Werfer', quote: 'Fleu herut!', look: { skin: '#f0c4a4', hair: 'short', hairColor: '#3b2a1c', shirt: k ? k.c1 || '#d4202c' : '#d4202c', collar: 'trikot', num: '7', mouth: 'grin' }, st: { fahrt: 3, praez: 3, konst: 3, dstr: 3, drall: 'F', spez: 'kurve' }, isNew: !p };
+    delArm = null; renderPlayer(); showScreen('scrPlayer'); $('scrPlayer').scrollTop = 0; return;
+  }
   const c = clubById(clubSel); if (!c) return;
   if (kind === 'bw') {
     editPlayer = p ? Object.assign(JSON.parse(JSON.stringify(p)), { kind: 'bw' }) : { kind: 'bw', id: uidC('bwc'), club: c.id, name: 'Neuer Bahnweiser', quote: '', look: BWLOOK({}), style: 'mittel', skill: 'auge', isNew: true };
@@ -4500,7 +4663,7 @@ function openPlayer(p, kind) {
 }
 function renderPlayer() {
   const p = editPlayer, L = p.look, isBw = p.kind === 'bw', st = p.st || { fahrt: 3, praez: 3, konst: 3, dstr: 3, drall: 'F', spez: 'kurve' }, used = skillUsed(st), left = isBw ? 0 : SKILL.max - used;
-  $('pTitle').textContent = isBw ? 'Bahnweiser erstellen' : 'Werfer erstellen';
+  $('pTitle').textContent = isBw ? 'Bahnweiser erstellen' : p.me ? (Acct.me ? 'Mein Werfer' : 'Dein eigener Werfer') : 'Werfer erstellen';
   $('pStatsH').textContent = isBw ? 'Art & Fähigkeit' : 'Fähigkeiten';
   $('pStatsNote').innerHTML = isBw ? 'Ein Bahnweiser kostet keine Punkte. Er zeigt die Linie je nach Art <b>sicher</b>, <b>mittel</b> oder <b>riskant</b> – und seine Fähigkeit wirkt, wenn der Werfer auf ihn hört.' : 'Du hast <b>15 Punkte</b> für Fahrt, Präzision, Konstanz und Drallstärke. Fahrt 4 und 5 kosten je einen Punkt extra, Finger &amp; Daumen auch – wer volle Fahrt hat, kann nicht auch noch alles andere voll haben.';
   $('pRole').parentElement.style.display = isBw ? 'none' : '';
@@ -4549,7 +4712,7 @@ function renderPlayer() {
     $('pStats').querySelectorAll('[data-t="flagpole"]').forEach(b => b.onclick = () => { L.flagpole = !L.flagpole; renderPlayer(); });
     $('pDel').style.display = p.isNew ? 'none' : '';
     $('pDel').textContent = delArm === p.id ? 'Wirklich löschen?' : 'Löschen';
-    $('pSave').disabled = !p.name.trim();
+    $('pSave').disabled = !p.name.trim(); $('pSave').textContent = 'Speichern';
     return;
   }
   // Werte mit Punktekonto
@@ -4563,9 +4726,10 @@ function renderPlayer() {
   $('pStats').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s, d = +b.dataset.d; const nv = clamp(st[k] + d, SKILL.min, SKILL.top); if (d > 0 && incCost(k) > left) return; st[k] = nv; renderPlayer(); });
   $('pStats').querySelectorAll('[data-dr]').forEach(b => b.onclick = () => { if (b.dataset.dr === 'FD' && st.drall !== 'FD' && left < 1) return; st.drall = b.dataset.dr; renderPlayer(); });
   $('pSpez').onchange = e => { st.spez = e.target.value; renderPlayer(); };
-  $('pDel').style.display = p.isNew ? 'none' : '';
+  $('pDel').style.display = p.isNew || p.me ? 'none' : '';
   $('pDel').textContent = delArm === p.id ? 'Wirklich löschen?' : 'Löschen';
   $('pSave').disabled = left < 0 || !p.name.trim();
+  $('pSave').textContent = p.me && !Acct.me ? 'Fertig – Konto anlegen' : 'Speichern';
 }
 function bindPlayerForm() {
   $('pName').addEventListener('input', e => { editPlayer.name = noTags(e.target.value).slice(0, 28); $('pSave').disabled = !editPlayer.name.trim() || (editPlayer.kind !== 'bw' && skillUsed(editPlayer.st) > SKILL.max); });
@@ -4576,9 +4740,11 @@ function bindPlayerForm() {
     if (p.kind === 'bw') { delete p.isNew; delete p.kind; const i = MY.weiser.findIndex(q => q.id === p.id); if (i >= 0) MY.weiser[i] = p; else MY.weiser.push(p); saveWeiser(); renderClubs(); showScreen('scrClub'); return; }
     if (skillUsed(p.st) > SKILL.max) return; delete p.isNew;
     const i = MY.players.findIndex(q => q.id === p.id); if (i >= 0) MY.players[i] = p; else MY.players.push(p);
-    saveMy(); renderClubs(); showScreen('scrClub');
+    saveMy();
+    if (p.me) { acctWerferSaved(p); return; }
+    renderClubs(); showScreen('scrClub');
   };
-  $('pCancel').onclick = () => showScreen('scrClub');
+  $('pCancel').onclick = () => { if (editPlayer && editPlayer.me) openAcct(); else showScreen('scrClub'); };
   $('pPhoto').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; readLogo(f, url => { if (url) { editPlayer.photo = url; renderPlayer(); } e.target.value = ''; }, 128); });
   $('pPhotoDel').onclick = () => { editPlayer.photo = null; renderPlayer(); };
   $('pDel').onclick = () => {
@@ -4597,7 +4763,7 @@ $('bClubs').onclick = () => { clubBack = 'title'; openClubs(); };
 // ---------------- Online-Spiel (zwei Geräte über das Internet) ----------------
 // Läuft über einen öffentlichen MQTT-Broker per WebSocket (kostenlos, kein eigener Server nötig).
 // Wer wirft, rechnet den Wurf aus und schickt Parameter + Ergebnis; das andere Gerät spielt ihn nach.
-const NET_VER = 'fh12';
+const NET_VER = 'fh13';
 const BROKERS = (() => {
   try { const q = new URLSearchParams(location.search).get('broker'); if (q) return [q]; } catch (e) { /* egal */ }
   return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
@@ -4676,12 +4842,12 @@ const Net = {
   seq: 0, log: [], rseq: 0, ahead: {}, queue: [], lastSeen: 0, lastNeed: 0, set: null, savedSet: null,
   mySquad: null, peerSquad: null, started: false, againMe: false, againPeer: false, timers: [], broker: 0, retry: 0,
   total() { return G.teams.length ? G.teams[0].throws + G.teams[1].throws : 0; },
-  stat(txt, kind) { const e = $('onStat'); if (e) { e.textContent = txt; e.className = 'ostat ' + (kind || ''); } },
+  stat(txt, kind) { const e = $(this.ranked ? 'rkStat' : 'onStat'); if (e) { e.textContent = txt; e.className = 'ostat ' + (kind || ''); } },
   bar(txt) { const e = $('netStat'); if (!e) return; e.textContent = txt || ''; e.classList.toggle('on', !!txt); },
   reset() {
     this.timers.forEach(t => clearInterval(t)); this.timers = [];
     if (this.cl) this.cl.close(); this.cl = null;
-    Object.assign(this, { live: false, role: null, peer: null, peerName: '', seq: 0, log: [], rseq: 0, ahead: {}, queue: [], mySquad: null, peerSquad: null, started: false, againMe: false, againPeer: false, retry: 0, bwPending: null });
+    Object.assign(this, { live: false, role: null, peer: null, peerName: '', seq: 0, log: [], rseq: 0, ahead: {}, queue: [], mySquad: null, peerSquad: null, started: false, againMe: false, againPeer: false, retry: 0, bwPending: null, ranked: false, stakeOpen: false, expect: null, peerElo: 1000 });
     if (this.tempoSaved) { G.tempo = this.tempoSaved; this.tempoSaved = 0; $('tempoLbl').textContent = G.tempo + 'x'; }
     this.bar('');
     if (this.savedSet) { Object.assign(G, this.savedSet); this.savedSet = null; }
@@ -4714,6 +4880,8 @@ const Net = {
       this.ping();
       const quiet = performance.now() - this.lastSeen;
       if (this.cl && this.cl.up) this.bar(quiet > 15000 ? `${this.peerName || 'Gegner'} antwortet nicht – warte …` : '');
+      // Wettkampf: Gegner lange weg, eigene Verbindung aber gut → Gegner hat verloren
+      if (this.ranked && this.live && G.phase !== 'end' && quiet > 45000 && performance.now() - (this.lastEcho || 0) < 9000) this.peerLeft(true);
     }, 4000));
     this.timers.push(setInterval(() => this.process(), 400));
   },
@@ -4735,10 +4903,24 @@ const Net = {
     };
     tryB(0);
   },
-  join(code) {
+  // Wettkampf: Spiel mit vorgegebenem Code eröffnen (aus der Gegnersuche)
+  hostRanked(code, bi, peer) {
+    this.reset(); this.role = 'host'; this.me = 0; this.ranked = true; this.expect = peer.id; this.peerElo = peer.elo; this.peerName = peer.name;
+    this.savedSet = { leg: G.leg, weather: G.weather, wind: G.wind, time: G.time, zielM: G.zielM, help: G.help };
+    this.code = code; this.broker = bi;
+    this.open(bi, () => {
+      const W = ['sonne', 'wolken', 'wolken', 'regen', 'nebel'];
+      this.set = { leg: 1500, weather: W[Math.floor(Math.random() * W.length)], wind: 'zufall', time: Math.random() < 0.5 ? 9 : 13, zielM: 150, help: 1 };
+      Object.assign(G, this.set);
+      this.startTimers(); this.stat(`Warte auf ${peer.name} …`);
+      this.timers.push(setTimeout(() => { if (!this.peer && this.ranked) Match.retry('Gegner kam nicht an – suche weiter …'); }, 22000));
+    }, () => Match.retry('Verbindung hat nicht geklappt – suche weiter …'));
+  },
+  join(code, peer) {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!/^[A-Z]{4}[1-9]$/.test(code)) { this.stat('Der Code hat 4 Buchstaben und eine Zahl, z. B. KLMN1.', 'err'); return; }
+    if (!/^[A-Z]{4}[1-9]$/.test(code)) { if (peer) { Match.retry('Fehler beim Verbinden – suche weiter …'); return; } this.stat('Der Code hat 4 Buchstaben und eine Zahl, z. B. KLMN1.', 'err'); return; }
     this.reset(); this.role = 'guest'; this.me = 1; this.code = code;
+    if (peer) { this.ranked = true; this.expect = peer.id; this.peerElo = peer.elo; }
     const bi = (+code[4] - 1) % BROKERS.length;
     onView('wait'); $('onCodeBig').textContent = code; $('onShare').style.display = 'none'; $('onSet').innerHTML = '';
     this.stat('Verbinde …');
@@ -4747,30 +4929,35 @@ const Net = {
       let n = 0;
       const knock = setInterval(() => {
         if (this.peer || !this.cl) { clearInterval(knock); return; }
-        if (++n > 12) { clearInterval(knock); this.stat('Kein offenes Spiel mit diesem Code gefunden. Stimmt der Code? Hat dein Gegner das Spiel offen?', 'err'); return; }
-        this.pub({ t: 'join', name: this.myName() });
+        if (++n > 12) { clearInterval(knock); if (this.ranked) { Match.retry('Gegner nicht erreicht – suche weiter …'); return; } this.stat('Kein offenes Spiel mit diesem Code gefunden. Stimmt der Code? Hat dein Gegner das Spiel offen?', 'err'); return; }
+        this.pub({ t: 'join', name: this.myName(), elo: Acct.elo() });
       }, 1500);
-      this.pub({ t: 'join', name: this.myName() });
+      this.pub({ t: 'join', name: this.myName(), elo: Acct.elo() });
       this.timers.push(knock); this.startTimers();
-    }, () => this.stat(netFailTxt(), 'err'));
+    }, () => { if (this.ranked) Match.retry('Verbindung hat nicht geklappt – suche weiter …'); else this.stat(netFailTxt(), 'err'); });
   },
-  myName() { return cleanText($('onName').value.trim() || this.name || 'Spieler', 20); },
+  myName() { return cleanText((this.ranked && Acct.me ? Acct.me.name : '') || $('onName').value.trim() || this.name || (Acct.me && Acct.me.name) || 'Spieler', 20); },
   // --- Nachrichten
   recv(m) {
-    if (!m || m.f === this.id) return;
+    if (m && m.f === this.id) { this.lastEcho = performance.now(); return; }
+    if (!m) return;
     if (m.v !== NET_VER) { if (m.t === 'join' || m.t === 'welcome') this.stat('Dein Gegner hat eine andere Version des Spiels. Bitte beide neu laden bzw. die App aktualisieren.', 'err'); return; }
     if (m.t === 'join') {
       if (this.role !== 'host') return;
+      if (this.ranked && this.expect && m.f !== this.expect) { this.pub({ t: 'full', to: m.f }); return; }
       if (this.peer && this.peer !== m.f) { this.pub({ t: 'full', to: m.f }); return; }
       const first = !this.peer;
       this.peer = m.f; this.peerName = cleanText(m.name, 20) || 'Gegner'; this.lastSeen = performance.now();
-      this.pub({ t: 'welcome', to: m.f, name: this.myName(), set: this.set });
+      if (this.ranked) this.peerElo = clamp(+m.elo || 1000, 100, 4000);
+      this.pub({ t: 'welcome', to: m.f, name: this.myName(), set: this.set, elo: Acct.elo(), rk: this.ranked ? 1 : 0 });
       if (first) { Snd.init(); Snd.clack(); netToSquad(); }
       return;
     }
     if (m.t === 'welcome') {
       if (this.role !== 'guest' || m.to !== this.id || this.peer) return;
+      if (this.ranked && this.expect && m.f !== this.expect) return;
       this.peer = m.f; this.peerName = cleanText(m.name, 20) || 'Gegner'; this.lastSeen = performance.now();
+      if (this.ranked) this.peerElo = clamp(+m.elo || 1000, 100, 4000);
       this.applySet(m.set); Snd.init(); Snd.clack(); netToSquad();
       return;
     }
@@ -4824,7 +5011,7 @@ const Net = {
     if (!s) return;
     if (!this.savedSet) this.savedSet = { leg: G.leg, weather: G.weather, wind: G.wind, time: G.time, zielM: G.zielM, help: G.help };
     const pick = (v, list, d) => list.includes(v) ? v : d;
-    this.set = { leg: pick(s.leg, [500, 1500, 3000], 1500), weather: pick(s.weather, Object.keys(WEATHER), 'wolken'), wind: pick(s.wind, ['still', 'maessig', 'stark', 'zufall'], 'maessig'), time: pick(s.time, [9, 13], 9), zielM: pick(s.zielM, [100, 150], 150), help: pick(s.help, [0, 1, 2], 1) };
+    this.set = { leg: pick(s.leg, [500, 1500, 3000, 2850], 1500), weather: pick(s.weather, Object.keys(WEATHER), 'wolken'), wind: pick(s.wind, ['still', 'maessig', 'stark', 'zufall'], 'maessig'), time: pick(s.time, [9, 13], 9), zielM: pick(s.zielM, [100, 150], 150), help: pick(s.help, [0, 1, 2], 1) };
     Object.assign(G, this.set);
   },
   squadSpec(pick, club, bw) {
@@ -4854,13 +5041,17 @@ const Net = {
     this.send(m); this.begin(m);
   },
   begin(m) {
+    if (this.ranked) {   // Einsatz wird beim Anpfiff fällig
+      if (!Acct.spend(KL.entry, 'Wettkampf-Einsatz')) { this.leave(); showTitle(); toast('Zu wenig Kluntjes', `Für den Wettkampf brauchst du ${KL.entry}`); return; }
+      this.stakeOpen = true;
+    }
     this.started = true; this.againMe = false; this.againPeer = false; this.gameId = (m.seed >>> 0) || 1; this.bwPending = null;
     if (this.role === 'guest') this.applySet(m.set); else Object.assign(G, this.set);
     const a = this.resolve(m.sq[0], this.me === 0), b = this.resolve(m.sq[1], this.me === 1);
     G.mode = 'online';
     newTeams(a, b);
     G.teams.forEach((t, i) => { t.human = i === this.me; t.remote = i !== this.me; });
-    this.live = true; $('bAgain').textContent = 'Revanche – neue Strecke';
+    this.live = true; $('bAgain').textContent = this.ranked ? `Revanche – wieder ${KL.entry} Kluntjes` : 'Revanche – neue Strecke';
     if (!this.tempoSaved) this.tempoSaved = G.tempo; G.tempo = 1; $('tempoLbl').textContent = '1x';   // online immer gleich schnell
     startMatch(m.seed);
   },
@@ -4898,8 +5089,17 @@ const Net = {
     if (m.fin && !G.final) { G.final = m.fin; changed = true; }
     if (changed) { updateHUD(); if (['intro', 'aim', 'remote'].includes(G.phase)) { G.mid++; nextTurn(false); } }
   },
+  // Wettkampf abrechnen (Spielende)
+  settle(st) {
+    if (!this.ranked || !this.stakeOpen) return '';
+    this.stakeOpen = false;
+    if (st.lead < 0) { Acct.add(KL.entry, 'Wettkampf unentschieden – Einsatz zurück'); Acct.rank('d', this.peerElo); return `Unentschieden – deine ${KL.entry} Kluntjes kommen zurück.`; }
+    if (st.lead === this.me) { Acct.add(KL.pot, 'Wettkampf gewonnen'); Acct.rank('w', this.peerElo); return `Du gewinnst ${KL.pot} Kluntjes!`; }
+    Acct.rank('l', this.peerElo); return `Einsatz weg – beim nächsten Mal!`;
+  },
   rematch() {
     if (!this.peer) return;
+    if (this.ranked && Acct.kl < KL.entry) { toast('Zu wenig Kluntjes', `Für die Revanche brauchst du ${KL.entry}`); return; }
     this.againMe = true; this.send({ t: 'again' });
     $('bAgain').textContent = `Warte auf ${this.peerName} …`; this.maybeAgain();
   },
@@ -4908,22 +5108,110 @@ const Net = {
     this.started = false; this.maybeStart();
   },
   leave() {
+    if (this.ranked && this.stakeOpen && this.live && G.phase !== 'end') { this.stakeOpen = false; Acct.rank('l', this.peerElo); toast('Wettkampf aufgegeben', `Dein Einsatz von ${KL.entry} Kluntjes ist weg`, 3000); }
     if (this.peer && this.cl) { const cl = this.cl, bye = { t: 'bye', v: NET_VER, f: this.id }; this.send({ t: 'bye' }); [150, 320].forEach(ms => setTimeout(() => { try { cl.pub(bye); } catch (e) { /* weg */ } }, ms)); this.cl = null; setTimeout(() => cl.close(), 500); }
     this.reset();
   },
-  peerLeft() {
-    const name = this.peerName || 'Dein Gegner', inGame = this.live && G.phase !== 'end';
+  peerLeft(timeout) {
+    const name = this.peerName || 'Dein Gegner', inGame = this.live && G.phase !== 'end', ranked = this.ranked, stake = this.stakeOpen, elo = this.peerElo;
+    this.stakeOpen = false;
     this.reset();
     if (inGame || G.phase === 'end') { G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop(); $('hud').classList.remove('on'); }
+    if (ranked) {
+      showScreen('scrRanked'); renderRkTop();
+      if (stake && inGame) { Acct.add(KL.pot, 'Wettkampf gewonnen – Gegner weg'); Acct.rank('w', elo); Snd.cheer(); rkView(false, `${name} ${timeout ? 'ist nicht mehr erreichbar' : 'hat das Spiel verlassen'} – du gewinnst ${KL.pot} Kluntjes!`, 'ok'); }
+      else rkView(false, `${name} hat abgebrochen.`, 'err');
+      return;
+    }
     openOnline(); this.stat(`${name} hat das Spiel verlassen.`, 'err');
   },
 };
 window.Net = Net;
+
+// ---------------- Wettkampf: Gegnersuche ----------------
+// Alle Suchenden melden sich alle 2 s im Such-Kanal. Wer die kleinere Kennung hat, schlägt ein Spiel vor (Code),
+// der andere bestätigt und tritt bei. Danach läuft alles wie ein normales Online-Spiel – nur mit Einsatz.
+const Match = {
+  cl: null, on: false, offer: null, tSeek: null, bi: 0, engaged: false,
+  start(msg) {
+    this.stop(); this.on = true;
+    rkView(true, msg || 'Verbinde mit dem Spielserver …');
+    const tryB = i => {
+      if (!this.on) return;
+      if (i >= BROKERS.length) { this.on = false; rkView(false, netFailTxt(), 'err'); return; }
+      let done = false;
+      const cl = Mqtt(BROKERS[i], 'fh-' + Net.id + '-mm' + Math.random().toString(36).slice(2, 5), `bosselstuuv/fleuherut/${NET_VER}/rk`, {
+        up: () => { if (done) return; done = true; clearTimeout(to); this.bi = i; if (!msg) rkView(true, 'Suche Gegner …'); this.seek(); clearInterval(this.tSeek); this.tSeek = setInterval(() => this.seek(), 2000); },
+        down: () => { if (!done) { done = true; clearTimeout(to); tryB(i + 1); } else if (this.on && !this.engaged) setTimeout(() => { if (this.cl === cl) cl.connect(); }, 2000); },
+        msg: m => this.recv(m),
+      });
+      const to = setTimeout(() => { if (!done) { done = true; cl.close(); tryB(i + 1); } }, 7000);
+      this.cl = cl; cl.connect();
+    };
+    tryB(0);
+  },
+  pub(m) { if (this.cl) { m.v = NET_VER; m.f = Net.id; this.cl.pub(m); } },
+  me() { return { name: Acct.me ? Acct.me.name : 'Spieler', elo: Acct.elo() }; },
+  seek() {
+    if (!this.on || this.engaged) return;
+    if (this.offer && performance.now() - this.offer.t > 3500) this.offer = null;
+    if (!this.offer) this.pub(Object.assign({ t: 'seek' }, this.me()));
+  },
+  recv(m) {
+    if (!m || m.f === Net.id || m.v !== NET_VER || !this.on || this.engaged) return;
+    if (m.t === 'seek') {
+      if (Net.id < m.f && !this.offer) {
+        const code = Array.from({ length: 4 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('') + (this.bi + 1);
+        this.offer = { to: m.f, code, t: performance.now(), name: cleanText(m.name, 20) || 'Gegner', elo: clamp(+m.elo || 1000, 100, 4000) };
+        this.pub(Object.assign({ t: 'pair', to: m.f, code }, this.me()));
+      }
+      return;
+    }
+    if (m.to !== Net.id) return;
+    if (m.t === 'pair') {
+      this.engaged = true; this.offer = null;
+      this.pub({ t: 'ok', to: m.f });
+      const peer = { id: m.f, name: cleanText(m.name, 20) || 'Gegner', elo: clamp(+m.elo || 1000, 100, 4000) }, code = String(m.code || '');
+      rkView(true, `Gegner gefunden: ${peer.name} (Wertung ${peer.elo}) – verbinde …`);
+      setTimeout(() => { this.close(); if (this.on) Net.join(code, peer); }, 700);
+      return;
+    }
+    if (m.t === 'ok' && this.offer && this.offer.to === m.f) {
+      const o = this.offer; this.engaged = true; this.offer = null;
+      rkView(true, `Gegner gefunden: ${o.name} (Wertung ${o.elo}) – verbinde …`);
+      this.close(); Net.hostRanked(o.code, this.bi, { id: m.f, name: o.name, elo: o.elo });
+    }
+  },
+  close() { clearInterval(this.tSeek); this.tSeek = null; if (this.cl) { const c = this.cl; this.cl = null; c.close(); } },
+  stop() { this.on = false; this.engaged = false; this.offer = null; this.close(); },
+  retry(msg) { const wasOn = this.on; Net.reset(); if (!wasOn) return; this.start(msg); },
+};
+window.Match = Match;
+function rkView(busy, txt, kind) {
+  $('rkSpin').classList.toggle('off', !busy);
+  const e = $('rkStat'); e.textContent = txt || ''; e.className = 'ostat ' + (kind || '');
+  $('rkBack').textContent = busy ? 'Abbrechen' : 'Zurück';
+  $('rkAgain').style.display = busy ? 'none' : '';
+}
+function renderRkTop() {
+  $('rkPot').innerHTML = `Einsatz <b>${KL.entry}</b> ${KL_SVG} · Sieger bekommt <b>${KL.pot}</b> ${KL_SVG}`;
+  $('rkMe').innerHTML = Acct.me ? `${escH(Acct.me.name)} · Wertung ${Acct.elo()} · ${klTxt(Acct.kl)}` : '';
+}
+function openRanked() {
+  Snd.init();
+  if (!Acct.me) { openAcct('ranked'); toast('Erst ein Konto', 'Für den Wettkampf brauchst du ein Konto mit eigenem Werfer', 3000); return; }
+  Net.reset(); showScreen('scrRanked'); renderRkTop(); G.phase = 'title';
+  if (Acct.kl < KL.entry) { rkView(false, `Du brauchst ${KL.entry} Kluntjes. Spiel gegen den Computer oder mit Freunden – dafür gibt’s welche.`, 'err'); $('rkAgain').style.display = 'none'; return; }
+  Match.start();
+}
+$('bRanked').onclick = () => openRanked();
+$('rkBack').onclick = () => { Match.stop(); Net.leave(); showTitle(); };
+$('rkAgain').onclick = () => openRanked();
 function netFailTxt() {
   return 'Keine Verbindung zum Spielserver. Prüfe dein Internet. In der Vorschau bei Claude ist Online-Spielen gesperrt – öffne dafür die App-Version (Link in der Anleitung).';
 }
 function setSummary(s) {
-  return `Strecke 2 × ${fmtM(s.leg)} m · ${WEATHER[s.weather].name} · Wind ${{ still: 'still', maessig: 'mäßig', stark: 'stürmisch', zufall: 'zufällig' }[s.wind]} · ${s.time} Uhr · ${s.zielM === 100 ? 'Frauen' : 'Männer'}<br><small>Die Einstellungen kommen von dem, der das Spiel erstellt – festgelegt beim Erstellen des Spiels.</small>`;
+  return `Strecke ${strTxt(s.leg)} · ${WEATHER[s.weather].name} · Wind ${{ still: 'still', maessig: 'mäßig', stark: 'stürmisch', zufall: 'zufällig' }[s.wind]} · ${s.time} Uhr · ${s.zielM === 100 ? 'Frauen' : 'Männer'}<br><small>Die Einstellungen kommen von dem, der das Spiel erstellt – festgelegt beim Erstellen des Spiels.</small>`;
 }
 function onView(v) { $('onMenu').style.display = v === 'menu' ? '' : 'none'; $('onWait').style.display = v === 'wait' ? '' : 'none'; }
 function openOnline(code) {
@@ -5200,7 +5488,7 @@ function shareText(st, detail) {
   if (st.lead < 0) head = `Unentschieden zwischen ${who(0)} und ${who(1)}!`;
   else if (G.mode === 'two') head = `${who(st.lead)} gewinnt gegen ${who(1 - st.lead)} mit ${detail}!`;
   else head = st.lead === me ? `🏆 Gewonnen! ${who(me)} schlägt ${opp} mit ${detail}.` : `Verloren … ${who(me)} unterliegt ${opp} mit ${detail}.`;
-  return `Fleu herut! – ${head} ${a.throws}:${b.throws} Würfe · 2 × ${fmtM(G.course.leg)} m · ${w} · weitester Wurf ${fmtM(far)} m. Spiel mit: ${APP_URL}`;
+  return `Fleu herut! – ${head} ${a.throws}:${b.throws} Würfe · ${strTxt(G.course.leg)} · ${w} · weitester Wurf ${fmtM(far)} m. Spiel mit: ${APP_URL}`;
 }
 function resultCard(cb) {
   const W2 = 1080, H2 = 1350, c = document.createElement('canvas'); c.width = W2; c.height = H2; const g = c.getContext('2d');
@@ -5232,7 +5520,7 @@ function resultCard(cb) {
     });
     T(':', W2 / 2, 900, 90, '#fff');
     const far = Math.max(G.teams[0].longest, G.teams[1].longest);
-    D(`2 × ${fmtM(G.course.leg)} m · ${WEATHER[G.course.weather].name} · weitester Wurf ${fmtM(far)} m`, W2 / 2, 1040, 34, '#fff', 'center', 600);
+    D(`${strTxt(G.course.leg)} · ${WEATHER[G.course.weather].name} · weitester Wurf ${fmtM(far)} m`, W2 / 2, 1040, 34, '#fff', 'center', 600);
     g.fillStyle = '#d4202c'; g.fillRect(0, H2 - 190, W2, 190);
     T('SPIEL MIT – KOSTENLOS', W2 / 2, H2 - 110, 54, '#fff');
     D(APP_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), W2 / 2, H2 - 55, 38, '#fff', 'center', 800);
@@ -5417,7 +5705,7 @@ function bwScreen(x, y) {
 }
 function bwFrame() {
   const bw = G.bw, el = $('bwBub');
-  const vis = bw && ['aim', 'cpu', 'remote'].includes(G.phase) && G.turn === bw.team && bw.key === bwKey() && G.set.showWeiser && G.set.showWeiserTip !== false && !G.bwTipOff && !G.free && !G.paused && !document.querySelector('.screen.on') && !$('infoPop').classList.contains('on');
+  const vis = bw && ['aim', 'cpu', 'remote'].includes(G.phase) && G.turn === bw.team && bw.key === bwKey() && G.set.showWeiser && G.set.showWeiserTip !== false && G.bwTipOff !== bw.key + '|' + bw.team && !G.free && !G.paused && !document.querySelector('.screen.on') && !$('infoPop').classList.contains('on');
   if (!vis) { if (el.classList.contains('on')) bwHide(); return; }
   if (!el.classList.contains('on') || el.dataset.k !== bw.key + bw.team) bwShow();
   const p = bwScreen(bw.pos.x, bw.pos.y), bwW = el.offsetWidth, bwH = el.offsetHeight;
@@ -5444,7 +5732,7 @@ function bwFrame() {
   el.classList.toggle('far', covers || p.y < top0 - 20 || p.y > bot || p.x < 0 || p.x > W);
 }
 $('bwX').addEventListener('pointerdown', e => e.stopPropagation());
-$('bwX').onclick = e => { e.stopPropagation(); G.bwTipOff = true; bwHide(); toast('Bahnweiser-Tipps aus', 'für dieses Spiel · dauerhaft in den Einstellungen', 2500); };
+$('bwX').onclick = e => { e.stopPropagation(); if (G.bw) G.bwTipOff = G.bw.key + '|' + G.bw.team; bwHide(); };   // nur für diesen Wurf
 // Figur auf der Straße: Signaljacke, Fahne mit Vereinswappen, Kescher
 function drawWeiser() {
   const bw = G.bw;
@@ -5506,6 +5794,155 @@ function teamLogo(team) {
 }
 ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => $('bwBub').addEventListener(ev, e => e.stopPropagation(), { passive: true }));
 
+// ---------------- Konto, eigener Werfer & Kluntjes ----------------
+// Vorerst auf dem Gerät gespeichert. Später: Supabase (Anmeldung per E-Mail, Kontostand auf dem Server).
+const KL = { start: 100, daily: 10, cap: 150, entry: 10, pot: 20 };
+const KL_SVG = '<svg class="kli" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5 11 3.8l8.2 2.6 1.3 8.1-6.3 6.2-9.4-3.1z" fill="#fff" stroke="#141414" stroke-width="1.7" stroke-linejoin="round"/><path d="M11 3.8l1.2 7.4 8.3-4.8M12.2 11.2 4.5 9.5m7.7 1.7 2 9.3" fill="none" stroke="#8fb3cc" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+const klTxt = n => `<span class="klv">${KL_SVG}<b>${Math.max(0, Math.round(n)).toLocaleString('de-DE')}</b></span>`;
+const today = () => new Date().toISOString().slice(0, 10);
+
+const Acct = {
+  me: (() => { const a = store.get('acct', null); return a && typeof a === 'object' && a.id && typeof a.kl === 'number' ? a : null; })(),
+  pending: null,
+  save() { store.set('acct', this.me); renderAcctBar(); },
+  get kl() { return this.me ? this.me.kl : 0; },
+  add(n, why, quiet) {
+    if (!this.me || !n) return;
+    this.me.kl = Math.max(0, Math.round(this.me.kl + n));
+    this.me.log = [{ t: Date.now(), n: Math.round(n), why }, ...(this.me.log || [])].slice(0, 30);
+    this.save(); if (!quiet) klFx(n, why);
+  },
+  spend(n, why) { if (!this.me || this.me.kl < n) return false; this.add(-n, why); return true; },
+  // Tagesbonus: einmal pro Tag
+  daily() {
+    if (!this.me || this.me.day === today()) return;
+    this.me.day = today(); this.add(KL.daily, 'Tagesbonus');
+  },
+  // Kluntjes fürs Spielen (ohne Wettkampf), mit Tageslimit
+  earnGame(st) {
+    if (!this.me || G.mode === 'online' && Net.ranked) return;
+    const leg = G.course ? G.course.leg : 1500, f = leg <= 500 ? 0.6 : leg >= 2800 ? 1.5 : 1;
+    let n = 0, why = '';
+    if (G.mode === 'cpu') { n = 5 + (st.lead === 0 ? 5 + (G.diff === 2 ? 5 : 0) : 0); why = st.lead === 0 ? 'Sieg gegen den Computer' : 'Spiel gegen den Computer'; }
+    else if (G.mode === 'two') { n = 3; why = 'Spiel zu zweit'; }
+    else if (G.mode === 'online') { n = 8 + (st.lead === Net.me ? 7 : 0); why = st.lead === Net.me ? 'Online-Sieg' : 'Online-Spiel'; }
+    n = Math.round(n * f);
+    const d = today(); if (this.me.earnDay !== d) { this.me.earnDay = d; this.me.earned = 0; }
+    n = Math.min(n, Math.max(0, KL.cap - this.me.earned));
+    if (n <= 0) return;
+    this.me.earned += n; this.add(n, why);
+  },
+  // Wettkampf-Wertung (Elo)
+  rank(res, oppElo) {
+    if (!this.me) return;
+    const r = this.me.rk || (this.me.rk = { elo: 1000, w: 0, d: 0, l: 0 });
+    const exp = 1 / (1 + Math.pow(10, ((+oppElo || 1000) - r.elo) / 400)), sc = res === 'w' ? 1 : res === 'd' ? 0.5 : 0;
+    r.elo = Math.round(r.elo + 32 * (sc - exp)); r[res]++; this.save();
+  },
+  elo() { return this.me && this.me.rk ? this.me.rk.elo : 1000; },
+  meWerfer() { return this.me ? MY.players.find(p => p.id === this.me.wid) || null : null; },
+  create(p) {
+    const pd = this.pending || {};
+    this.me = { id: uidC('a_'), name: cleanText(pd.name || p.name, 20), club: pd.club || null, wid: p.id, kl: 0, log: [], day: today(), earnDay: today(), earned: 0, rk: { elo: 1000, w: 0, d: 0, l: 0 }, since: Date.now() };
+    this.pending = null;
+    if (!Net.name) { Net.name = this.me.name; store.set('netName', Net.name); }
+    this.add(KL.start, 'Startguthaben', true); this.save();
+  },
+  remove() {
+    if (!this.me) return;
+    MY.players = MY.players.filter(q => q.id !== this.me.wid); saveMy();
+    this.me = null; store.set('acct', null); renderAcctBar();
+  },
+};
+
+// kleine Anzeige „+10 Kluntjes“
+let klFxT = 0;
+function klFx(n, why) {
+  const e = $('klFx'); if (!e) return;
+  e.innerHTML = `${n > 0 ? '+' : '−'}${Math.abs(Math.round(n))} ${KL_SVG}<small>${escH(why || '')}</small>`;
+  e.classList.toggle('neg', n < 0); e.classList.remove('show'); void e.offsetWidth; e.classList.add('show');
+  clearTimeout(klFxT); klFxT = setTimeout(() => e.classList.remove('show'), 2800);
+  if (n > 0) Snd.tick();
+}
+function renderAcctBar() {
+  const b = $('acBar'); if (!b) return;
+  const a = Acct.me, w = Acct.meWerfer();
+  b.innerHTML = a ? `<button class="acme" id="acOpen"><span class="acpic">${w ? wPic(w, 'acb') : ''}</span><span class="acn"><b>${escH(a.name)}</b><small>Wertung ${Acct.elo()}</small></span>${klTxt(a.kl)}</button>`
+    : `<button class="acin" id="acOpen"><b>Anmelden</b><small>Eigener Werfer · ${KL.start} Kluntjes Startguthaben</small></button>`;
+  $('acOpen').onclick = () => openAcct();
+}
+
+// ---- Konto-Seite: Anmelden (neu) oder Profil
+let acDel = false, acNext = null;
+function openAcct(next) {
+  Snd.init(); acDel = false; if (next) acNext = next;
+  renderAcct(); showScreen('scrAcct'); $('scrAcct').scrollTop = 0;
+}
+function renderAcct() {
+  const a = Acct.me, box = $('acBody');
+  if (!a) {
+    const pd = Acct.pending || (Acct.pending = { name: Net.name || '', club: MY.activeClub && clubById(MY.activeClub) ? MY.activeClub : null });
+    $('acTitle').textContent = 'Konto erstellen';
+    box.innerHTML = `<div class="panel">
+      <p class="acintro">Mit deinem Konto bekommst du <b>deinen eigenen Werfer</b>, sammelst ${KL_SVG}<b>Kluntjes</b> und kannst im <b>Wettkampf</b> antreten.</p>
+      <div class="lbl">Dein Spielername</div>
+      <input id="acName" maxlength="20" placeholder="z. B. Tammo" value="${escH(pd.name)}" autocomplete="nickname">
+      <div class="lbl">Dein Verein</div>
+      <div class="chips" id="acClub">${[null, ...MY.clubs.map(k => k.id)].map(id => { const k = id && clubById(id); return `<button class="chip ${pd.club === id ? 'on' : ''}" data-c="${id || ''}">${k ? clubBadge(k, 20) + escH(k.name) : 'Ohne Verein'}</button>`; }).join('')}</div>
+      <p class="acnote">Dein Konto liegt vorerst auf diesem Gerät. Bald meldest du dich per E-Mail an – dann ist es auf jedem Handy und PC dabei.</p>
+    </div>`;
+    $('acName').addEventListener('input', e => { pd.name = cleanText(e.target.value, 20); $('acGo').disabled = !pd.name.trim(); });
+    box.querySelectorAll('#acClub [data-c]').forEach(b => b.onclick = () => { pd.club = b.dataset.c || null; renderAcct(); });
+    $('acGo').textContent = 'Weiter zum Werfer'; $('acGo').disabled = !pd.name.trim(); $('acGo').style.display = '';
+    return;
+  }
+  const w = Acct.meWerfer(), r = a.rk || { elo: 1000, w: 0, d: 0, l: 0 }, k = a.club && clubById(a.club);
+  $('acTitle').textContent = 'Mein Konto';
+  const fmtT = t => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  box.innerHTML = `<div class="panel achead">
+      <div class="acbig">${w ? wPic(w, 'acp') : ''}</div>
+      <div><h3>${escH(a.name)}</h3><small>${k ? escH(k.name) : 'Ohne Verein'}${w ? ' · Werfer: ' + escH(w.name) : ''}</small>
+      <div class="acbal">${klTxt(a.kl)}<span>Kluntjes</span></div></div>
+    </div>
+    <div class="panel">
+      <div class="lbl">Wettkampf</div>
+      <div class="acrk"><div><b>${r.elo}</b><small>Wertung</small></div><div><b>${r.w}</b><small>Siege</small></div><div><b>${r.d}</b><small>Unentschieden</small></div><div><b>${r.l}</b><small>Niederlagen</small></div></div>
+      <div class="lbl">Kluntjes verdienen</div>
+      <ul class="acearn">
+        <li><span>Jeden Tag reinschauen</span><b>+${KL.daily}</b></li>
+        <li><span>Spiel gegen den Computer · Sieg</span><b>+5 · +5</b></li>
+        <li><span>Sieg auf „Hart“</span><b>+5 extra</b></li>
+        <li><span>Online gegen Freunde · Sieg</span><b>+8 · +7</b></li>
+        <li><span>Wettkampf: Einsatz ${KL.entry}, Sieger bekommt</span><b>${KL.pot}</b></li>
+      </ul>
+      <small class="acnote">Kurze Strecken bringen etwas weniger, 6 km und Bensersiel mehr. Pro Tag gibt’s bis zu ${KL.cap} Kluntjes aus normalen Spielen.</small>
+      <button class="big dark" disabled style="margin-top:12px">Kluntjes kaufen<small>kommt mit der App im Store</small></button>
+    </div>
+    <div class="panel">
+      <div class="lbl">Zuletzt</div>
+      <ul class="aclog">${(a.log || []).slice(0, 6).map(x => `<li><span>${fmtT(x.t)} · ${escH(x.why)}</span><b class="${x.n < 0 ? 'neg' : ''}">${x.n > 0 ? '+' : '−'}${Math.abs(x.n)}</b></li>`).join('') || '<li><span>Noch nichts</span></li>'}</ul>
+      <div class="acbtns"><button class="mini" id="acEditW">Werfer bearbeiten</button><button class="mini warn" id="acDel">${acDel ? 'Wirklich löschen? Kluntjes sind dann weg' : 'Konto löschen'}</button></div>
+    </div>`;
+  $('acEditW').onclick = () => { if (w) openPlayer(w, 'me'); else openPlayer(null, 'me'); };
+  $('acDel').onclick = () => { if (!acDel) { acDel = true; renderAcct(); return; } Acct.remove(); acDel = false; toast('Konto gelöscht', 'Du kannst jederzeit ein neues anlegen'); showTitle(); };
+  $('acGo').style.display = 'none';
+}
+$('acBack').onclick = () => { acNext = null; Acct.pending = null; showTitle(); };
+$('acGo').onclick = () => { if (Acct.me) return; const pd = Acct.pending; if (!pd || !pd.name.trim()) return; openPlayer(null, 'me'); };
+// nach dem Speichern des eigenen Werfers
+function acctWerferSaved(p) {
+  if (!Acct.me) {
+    Acct.create(p); Snd.cheer && Snd.cheer();
+    toast(`Moin, ${Acct.me.name}!`, `Dein Werfer ist fertig · ${KL.start} Kluntjes Startguthaben`, 3500);
+    const nx = acNext; acNext = null;
+    if (nx === 'ranked') { openRanked(); return; }
+  } else if (Acct.me.wid !== p.id) { Acct.me.wid = p.id; Acct.save(); }
+  renderAcctBar(); openAcct();
+}
+window.Acct = Acct;
+renderAcctBar();
+Acct.daily();
+
 // ---------------- Start ----------------
 $('titleLogo').innerHTML = GAME_LOGO();
 $('crew').innerHTML = WERFER.map((w, i) => [w, i]).sort(() => Math.random() - 0.5).slice(0, 12).map(([w, i], k) => `<div class="f" style="animation-delay:${(k * 0.17).toFixed(2)}s">${wPic(w, 'crew' + i)}</div>`).join('');
@@ -5530,7 +5967,7 @@ const titleCam = () => {
 };
 titleCam();
 requestAnimationFrame(frame);
-window.__fleu = { G, PH, GS, bwScreen, enterFree, exitFree, doThrow, curWerfer, cpuThrow, standingNow, abwurfPoint, throwMods, schoetFx, toast, resultCard, shareText, finalResult };
+window.__fleu = { G, PH, GS, WERFER, bwScreen, enterFree, exitFree, doThrow, curWerfer, cpuThrow, standingNow, abwurfPoint, throwMods, schoetFx, toast, resultCard, shareText, finalResult };
 window.__draw = draw;
 }
 
