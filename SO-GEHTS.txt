@@ -1,0 +1,55 @@
+FLEU HERUT! – DAT BOSSEL-SPILL · App-Version
+=============================================
+
+Diese Dateien sind das komplette Spiel als App (eine "Web-App" / PWA).
+Man installiert sie auf dem Handy über den Browser – ohne App Store, kostenlos.
+Online-Spiele laufen direkt von Handy zu Handy über einen kostenlosen,
+öffentlichen Nachrichten-Server. Ein eigener Server ist nicht nötig.
+
+-----------------------------------------------------------------
+1) KOSTENLOS INS INTERNET STELLEN (GitHub Pages, ca. 5 Minuten, am PC)
+-----------------------------------------------------------------
+ 1. Auf github.com anmelden (Konto Sinnon88 ist vorhanden).
+ 2. Oben rechts "+" -> "New repository".
+    Name: fleu-herut   ·   Sichtbarkeit: Public   ·   "Create repository".
+ 3. Auf der neuen Seite: "uploading an existing file" anklicken.
+ 4. ZIP-Datei entpacken (Rechtsklick -> "Alle extrahieren") und ALLE Dateien
+    aus dem Ordner in das Browserfenster ziehen (auch .nojekyll, sw.js usw.).
+    Unten "Commit changes".
+ 5. Im Repository: "Settings" -> links "Pages".
+    Bei "Branch" "main" und "/ (root)" wählen -> "Save".
+ 6. Nach 1–2 Minuten läuft das Spiel unter:
+        https://sinnon88.github.io/fleu-herut/
+
+ Update später: neue Dateien genauso hochladen (gleiche Namen überschreiben).
+ Die Handys holen sich die neue Version automatisch beim nächsten Start mit Internet.
+
+ Alternativen (auch kostenlos): Netlify (app.netlify.com/drop – Ordner reinziehen,
+ kostenloses Konto) oder Cloudflare Pages. Eigene Adresse wie spiel.bosselstuuv.de
+ lässt sich bei allen drei später kostenlos verbinden (nur die Domain kostet).
+
+-----------------------------------------------------------------
+2) AUFS HANDY HOLEN
+-----------------------------------------------------------------
+ Android (Chrome):  Link öffnen -> Menü (⋮) -> "App installieren" bzw.
+                    "Zum Startbildschirm hinzufügen".
+ iPhone (Safari):   Link öffnen -> Teilen-Knopf -> "Zum Home-Bildschirm".
+
+ Danach startet das Spiel wie eine normale App im Vollbild.
+ Gegen den Computer und zu zweit geht auch ohne Internet.
+
+-----------------------------------------------------------------
+3) ONLINE SPIELEN
+-----------------------------------------------------------------
+ Spieler 1: "Online gegen Freunde" -> "Spiel erstellen" -> Code (z. B. KLMN1)
+            weitergeben oder "Code & Link teilen" (WhatsApp).
+ Spieler 2: "Online gegen Freunde" -> Code eingeben -> "Beitreten"
+            (oder einfach den geteilten Link antippen).
+ Beide stellen ihren Kader auf (mit eigenem Verein, Logo und eigenen Werfern),
+ dann geht's los. Strecke, Wetter usw. kommen von Spieler 1.
+
+-----------------------------------------------------------------
+4) SPÄTER: ECHTE APP IM GOOGLE PLAY STORE / APPLE APP STORE
+-----------------------------------------------------------------
+ Aus genau dieser Web-App lässt sich eine Store-App bauen (z. B. mit pwabuilder.com).
+ Kosten: Google Play einmalig 25 US-$, Apple 99 US-$ pro Jahr.
