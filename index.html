@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.FLEU_APP = "202612011856"; if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script>window.FLEU_APP = "202612012040"; if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
@@ -564,6 +564,28 @@ svg.photo { transform: none !important; }
 .bwbub.opp .bwn small { color: #555; }
 #setTempo.locked { opacity: .45; pointer-events: none; }
 
+/* ---------- v13: Lobby, freie Kamera, Bahnweiser-Blase ---------- */
+#scrLobby h2 { font: 400 clamp(28px, 6vw, 42px)/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; text-align: center; margin: 8px 0 6px; }
+#scrLobby .panel { margin-top: 10px; }
+#scrLobby .lbl:first-child { margin-top: 0; }
+.selset { font: 700 12.5px/1.35 'DM Sans', sans-serif; color: #ffd84a; opacity: 1 !important; margin: 6px auto 0 !important; max-width: 560px; }
+.ib.free { font-size: 20px; }
+.ib.free.on { background: #ffd84a; border-color: #ffd84a; }
+.freebar { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; background: rgba(20,20,20,.9); border: 2px solid #ffd84a; border-radius: 22px; padding: 5px 6px 5px 14px; font: 700 13px 'DM Sans', sans-serif; white-space: nowrap; pointer-events: auto; z-index: 32; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+.freebar.on { display: flex; }
+.freebar button { background: #ffd84a; color: #141414; border: 0; border-radius: 16px; padding: 7px 12px; font: 800 13px 'DM Sans', sans-serif; cursor: pointer; }
+.bwx { flex: 0 0 auto; width: 26px; height: 26px; margin: -2px -3px 0 0; border-radius: 50%; border: 2px solid #141414; background: #fff; color: #141414; font: 800 13px/1 'DM Sans', sans-serif; display: grid; place-items: center; cursor: pointer; pointer-events: auto; padding: 0; }
+.bwx:hover { background: #ffd84a; }
+@media (max-width: 600px) {
+  .freebar { bottom: calc(var(--dockH, 250px) + 10px); font-size: 11.5px; padding: 4px 4px 4px 10px; gap: 6px; }
+  .freebar button { padding: 6px 9px; font-size: 12px; }
+  .bwbub { width: min(150px, calc(100% - 16px)); }
+  .bwx { width: 22px; height: 22px; font-size: 11px; }
+  .selset { font-size: 11.5px; }
+}
+@media (max-width: 900px) and (min-width: 601px) and (min-height: 521px) { .freebar { bottom: 180px; } }
+@media (max-height: 520px) and (min-width: 601px) { .freebar { bottom: 96px; } }
+
 </style>
 </head>
 <body>
@@ -593,8 +615,9 @@ svg.photo { transform: none !important; }
     </div>
     </div>
     <div class="hint" id="hint">Ziehen &amp; loslassen zum Werfen</div>
+    <div class="freebar" id="freeBar"><span>🔭 Strecke erkunden · ziehen &amp; zoomen</span><button id="bFreeBack">Zurück zum Werfer</button></div>
     <div class="bub h" id="bubH"></div><div class="bub g" id="bubG"></div>
-    <div class="bwbub" id="bwBub"><div class="bwh"><span class="bwpic" id="bwPic"></span><div class="bwn"><b id="bwName"></b><small id="bwStyle"></small></div></div><div class="bwtip" id="bwTip"></div></div>
+    <div class="bwbub" id="bwBub"><div class="bwh"><span class="bwpic" id="bwPic"></span><div class="bwn"><b id="bwName"></b><small id="bwStyle"></small></div><button class="bwx" id="bwX" aria-label="Tipp ausblenden" title="Für dieses Spiel ausblenden">✕</button></div><div class="bwtip" id="bwTip"></div></div>
     <div class="emopanel" id="emoPanel">
       <div class="emohead"><b id="emoTitle">Sprüche</b><button class="ipx" id="emoClose" aria-label="Schließen">✕</button></div>
       <div class="emogrid" id="emoGrid"></div>
@@ -605,6 +628,7 @@ svg.photo { transform: none !important; }
     <div class="power" id="power"><i id="powerFill"></i><span id="powerTxt"></span></div>
     <div class="btnrow">
       <button class="ib emo" id="bEmo" aria-label="Sprüche und Chat" title="Sprüche &amp; Chat"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="8" cy="10.5" r="1.4" fill="#141414"/><circle cx="12" cy="10.5" r="1.4" fill="#141414"/><circle cx="16" cy="10.5" r="1.4" fill="#141414"/></svg></button>
+      <button class="ib free" id="bFree" aria-label="Strecke erkunden" title="Strecke erkunden">🔭</button>
       <button class="ib sub" id="bSubX" aria-label="Auswechseln" title="Auswechseln">⇄</button>
       <button class="ib" id="bZin" aria-label="Hineinzoomen">+</button>
       <button class="ib" id="bZout" aria-label="Herauszoomen">−</button>
@@ -632,6 +656,20 @@ svg.photo { transform: none !important; }
         <button class="big online" id="bOnline">Online gegen Freunde<small>zwei Handys · über das Internet</small></button>
         <button class="big dark club" id="bClubs">Mein Verein &amp; eigene Werfer</button>
         <button class="big dark club" id="bBest">🏆 Bestenliste</button>
+        <div class="best" id="best"></div>
+      </div>
+      <div style="max-width:520px;margin:14px auto 0;display:flex;gap:10px"><button class="big dark" id="bRules" style="min-height:48px;font-size:18px">So geiht dat</button><button class="big dark" id="bSettings" style="min-height:48px;font-size:18px">Einstellungen</button></div>
+      <div style="text-align:center;margin-top:12px"><button class="mini" id="bShareApp">📲 App mit Freunden teilen</button></div>
+      <div class="foot"><img id="bsLogo" alt="Bosselstuuv"><span>Ein Spiel von Bosselstuuv · <a href="https://bosselstuuv.shop" target="_blank" rel="noopener">bosselstuuv.shop</a></span></div>
+    </div>
+  </section>
+
+  <!-- Lobby: Einstellungen je Spielart -->
+  <section class="screen glass" id="scrLobby">
+    <div class="wrap lobby" style="max-width:560px">
+      <h2 id="lbyTitle">Gegen den Computer</h2>
+      <p class="osub" id="lbySub">Stell ein, wie gespielt wird.</p>
+      <div class="panel">
         <div class="lbl">Strecke (hin und zurück)</div>
         <div class="chips" id="chLen">
           <button class="chip" data-v="500">Schnupper<small>2 × 500 m</small></button>
@@ -664,8 +702,8 @@ svg.photo { transform: none !important; }
           <button class="chip" data-v="stark">Stürmisch</button>
           <button class="chip" data-v="zufall">Zufall</button>
         </div>
-        <div class="lbl">Gegner (Computer)</div>
-        <div class="chips" id="chDiff">
+        <div class="lbl lb-cpu">Gegner (Computer)</div>
+        <div class="chips lb-cpu" id="chDiff">
           <button class="chip" data-v="0">Lütt<small>gemütlich</small></button>
           <button class="chip" data-v="1">Middel<small>Vereinsniveau</small></button>
           <button class="chip" data-v="2">Hart<small>Landesliga</small></button>
@@ -676,18 +714,15 @@ svg.photo { transform: none !important; }
           <button class="chip" data-v="1">Streuung<small>heller Fächer</small></button>
           <button class="chip" data-v="2">Lernhilfe<small>erste 40 m</small></button>
         </div>
-        <div class="best" id="best"></div>
       </div>
-      <div style="max-width:520px;margin:14px auto 0;display:flex;gap:10px"><button class="big dark" id="bRules" style="min-height:48px;font-size:18px">So geiht dat</button><button class="big dark" id="bSettings" style="min-height:48px;font-size:18px">Einstellungen</button></div>
-      <div style="text-align:center;margin-top:12px"><button class="mini" id="bShareApp">📲 App mit Freunden teilen</button></div>
-      <div class="foot"><img id="bsLogo" alt="Bosselstuuv"><span>Ein Spiel von Bosselstuuv · <a href="https://bosselstuuv.shop" target="_blank" rel="noopener">bosselstuuv.shop</a></span></div>
+      <div class="selbar"><button class="big dark back" id="lbyBack" aria-label="Zurück">‹</button><button class="big" id="lbyGo">Weiter zur Aufstellung</button></div>
     </div>
   </section>
 
   <!-- Werfer-Auswahl -->
   <section class="screen" id="scrSelect">
     <div class="wrap">
-      <div class="sel-h"><h2 id="selTitle">Stell dien Kader op</h2><p id="selSub"></p></div>
+      <div class="sel-h"><h2 id="selTitle">Stell dien Kader op</h2><p class="selset" id="selSet"></p><p id="selSub"></p></div>
       <div class="chips clubpick" id="selClub"></div>
       <div class="selweiser" id="selWeiser"></div>
       <div class="budget" id="selBudget"></div>
@@ -706,7 +741,7 @@ svg.photo { transform: none !important; }
         <button class="big" id="onHost">Spiel erstellen</button>
         <div class="odiv"><span>oder</span></div>
         <div class="ojoin"><input id="onCode" placeholder="CODE" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Spielcode"><button class="big dark" id="onJoin">Beitreten</button></div>
-        <p class="onote">Strecke, Wetter, Wind und Klasse stellt der ein, der das Spiel erstellt (im Hauptmenü). Dein Verein mit Logo und deine eigenen Werfer kommen mit.</p>
+        <p class="onote">Strecke, Wetter, Wind und Klasse stellt der ein, der das Spiel erstellt. Dein Verein mit Logo und deine eigenen Werfer kommen mit.</p>
       </div>
       <div id="onWait" style="display:none">
         <div class="ocodel">Spielcode</div>
@@ -855,7 +890,8 @@ svg.photo { transform: none !important; }
         <label class="tog"><input type="checkbox" data-set="showMarks"><span>Meter-Markierungen auf der Straße</span></label>
         <label class="tog"><input type="checkbox" data-set="showTrail"><span>Kugelspur beim Rollen</span></label>
         <label class="tog"><input type="checkbox" data-set="showHints"><span>Hinweise beim Zielen</span></label>
-        <label class="tog"><input type="checkbox" data-set="showWeiser"><span>Bahnweiser auf der Straße (zeigt die Linie und gibt Tipps)</span></label>
+        <label class="tog"><input type="checkbox" data-set="showWeiser"><span>Bahnweiser auf der Straße (zeigt die Linie)</span></label>
+        <label class="tog"><input type="checkbox" data-set="showWeiserTip"><span>Tipps vom Bahnweiser als Sprechblase</span></label>
         <label class="tog"><input type="checkbox" data-set="weatherFx"><span>Wettereffekte (Regen, Schnee, Nebel)</span></label>
       </div>
       <div class="sgrp"><h3>Spiel &amp; Steuerung</h3>
@@ -2633,7 +2669,7 @@ const G = {
   mode: 'cpu', leg: [500, 1500, 3000].includes(store.get('leg', 3000)) ? store.get('leg', 3000) : 3000, diff: store.get('diff', 1), help: store.get('help', 1), tempo: store.get('tempo', 1),
   time: store.get('time', 9), weather: store.get('weather', 'wolken'), wind: store.get('wind', 'maessig'),
   zoom: store.get('zoom', 2.6), zielM: store.get('zielM', 150),
-  set: Object.assign({ showInfo: true, showAhead: true, showCard: true, showMarks: true, showTrail: true, showHints: true, weatherFx: true, dragFwd: false, leftHand: false, vibrate: true, showWeiser: true, volFx: 80, volWx: 25, volRoll: 40, volMus: 35, musInGame: false, qual: 'hoch' }, store.get('set', {})),
+  set: Object.assign({ showInfo: true, showAhead: true, showCard: true, showMarks: true, showTrail: true, showHints: true, weatherFx: true, dragFwd: false, leftHand: false, vibrate: true, showWeiser: true, showWeiserTip: true, volFx: 80, volWx: 25, volRoll: 40, volMus: 35, musInGame: false, qual: 'hoch' }, store.get('set', {})),
   course: null, teams: [], turn: 0, last: -1, phase: 'title', mid: 0, paused: false,
   cam: { x: 0, y: 0, a: 0, k: 5 }, camT: { x: 0, y: 0, a: 0, k: 5 },
   aim: null, throwAnim: null, particles: [], t: 0, shake: 0, firstThrow: true,
@@ -2662,7 +2698,7 @@ function startMatch(seedIn) {
     t.ball = { x: p.x, y: p.y, s: c.start, d: i ? 1 : -1, rot: 0 };
     Object.assign(t, { idx: 0, throws: 0, leg: 1, hist: [0], patzer: 0, longest: 0, werfer: t.squad.start.slice(), bank: t.squad.bank.slice(), out: [], subs: 0, wCount: {}, wStat: {}, legN: 0 });
   });
-  G.swapped = false; G.final = null; G.spruch = null; emoteReset();
+  G.swapped = false; G.final = null; G.spruch = null; G.bwTipOff = false; emoteReset(); exitFree();
   G.last = 1; G.particles = [];
   buildDecoIndex(); setupHUD();
   Snd.init(); Snd.amb(G.weather, c.wind.v); Snd.game(true);
@@ -2680,7 +2716,24 @@ function resize() {
   updateK();
 }
 function updateK() { G.baseK = Math.max(1.2, G.zoom * Math.min(H / 170, W / 70)); }
-function setZoom(z) { G.zoom = clamp(z, 0.5, 4.5); store.set('zoom', G.zoom); updateK(); }
+function setZoom(z) { if (G.free) { freeZoom(z / G.zoom); return; } G.zoom = clamp(z, 0.5, 4.5); store.set('zoom', G.zoom); updateK(); }
+// Freie Kamera: Strecke erkunden, ohne dass sie zum Werfer zurückspringt
+function enterFree() {
+  if (!G.course || !G.teams.length || G.phase === 'fly' || G.throwAnim) return;
+  G.free = { x: G.cam.x, y: G.cam.y, a: G.cam.a, k: G.cam.k };
+  $('freeBar').classList.add('on'); $('bFree').classList.add('on'); showHint(false); Snd.tick();
+}
+function exitFree() {
+  if (!G.free) return;
+  G.free = null; $('freeBar').classList.remove('on'); $('bFree').classList.remove('on');
+  if (G.phase === 'aim') showHint(true);
+}
+function freeZoom(f) { if (!G.free) return; G.free.k = clamp(G.free.k * f, G.baseK * 0.16, G.baseK * 3); }
+function freePan(dx, dy) {
+  const F = G.free, a = F.a, k = G.cam.k || F.k;
+  const wx = (dx * Math.cos(a) + dy * Math.sin(a)) / k, wy = (-dx * Math.sin(a) + dy * Math.cos(a)) / k;
+  F.x -= wx; F.y -= wy; G.cam.x -= wx; G.cam.y -= wy;
+}
 const mobileDock = () => W < 601;
 function measurePanel() {
   const top0 = cv.getBoundingClientRect().top;
@@ -2792,6 +2845,7 @@ function spread(w, pow, human) {
 }
 function doThrow(team, ang, pow, spin, abwVal, forced) {
   const w = curWerfer(team), g = gs(w), r = G.rand, c = G.course;
+  exitFree();
   const follow = forced ? null : bwFollow(team, ang, pow);
   const M = throwMods(team, w, follow), nTot = G.teams[0].throws + G.teams[1].throws;
   let P = forced, sendNet = false;
@@ -3065,24 +3119,26 @@ $('bThrow').onclick = throwNow;
 $('bReset').onclick = resetAim;
 // Zeiger: Zielen (ein Finger), Zoomen (zwei Finger)
 const ptrs = new Map();
-let drag = null, pinch = null;
+let drag = null, pinch = null, pan = null;
 cv.addEventListener('pointerdown', e => {
   Snd.init();
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* manche Browser mögen das nicht */ }
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) {
     const [p1, p2] = [...ptrs.values()];
-    pinch = { d0: Math.hypot(p1.x - p2.x, p1.y - p2.y), z0: G.zoom };
+    pinch = { d0: Math.hypot(p1.x - p2.x, p1.y - p2.y), z0: G.zoom, k0: G.free ? G.free.k : 0 }; pan = null;
     if (drag) { if (G.aim) { Object.assign(G.aim, drag.prev); G.aim.active = G.aim.set; } drag = null; $('power').style.display = 'none'; }
     return;
   }
+  if (G.free) { pan = { x: e.clientX, y: e.clientY, id: e.pointerId }; return; }
   if (G.phase !== 'aim') return;
   drag = { x0: e.clientX, y0: e.clientY, id: e.pointerId, prev: { ang: G.aim.ang, pow: G.aim.pow, set: G.aim.set } };
   G.aim.active = true;
 });
 cv.addEventListener('pointermove', e => {
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pinch && ptrs.size >= 2) { const [p1, p2] = [...ptrs.values()]; setZoom(pinch.z0 * Math.hypot(p1.x - p2.x, p1.y - p2.y) / Math.max(20, pinch.d0)); return; }
+  if (pinch && ptrs.size >= 2) { const [p1, p2] = [...ptrs.values()], r = Math.hypot(p1.x - p2.x, p1.y - p2.y) / Math.max(20, pinch.d0); if (G.free) G.free.k = clamp(pinch.k0 * r, G.baseK * 0.16, G.baseK * 3); else setZoom(pinch.z0 * r); return; }
+  if (pan && G.free && e.pointerId === pan.id) { freePan(e.clientX - pan.x, e.clientY - pan.y); pan.x = e.clientX; pan.y = e.clientY; return; }
   if (!drag || G.phase !== 'aim' || e.pointerId !== drag.id) return;
   const dx = drag.x0 - e.clientX, dy = drag.y0 - e.clientY, L = Math.hypot(dx, dy);
   if (L < 12) return;
@@ -3093,6 +3149,7 @@ cv.addEventListener('pointermove', e => {
 });
 const release = e => {
   ptrs.delete(e.pointerId);
+  if (pan && e.pointerId === pan.id) { pan = null; return; }
   if (pinch) { if (ptrs.size < 2) pinch = null; return; }
   if (!drag || e.pointerId !== drag.id) return;
   const d0 = drag; drag = null;
@@ -3104,14 +3161,17 @@ const release = e => {
 };
 cv.addEventListener('pointerup', release);
 cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch = null; if (drag && G.aim) { Object.assign(G.aim, drag.prev); G.aim.active = G.aim.set; } drag = null; $('power').style.display = 'none'; });
-cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(G.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); }, { passive: false });
-$('bZin').onclick = () => setZoom(G.zoom * 1.3);
-$('bZout').onclick = () => setZoom(G.zoom / 1.3);
+cv.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? 1.12 : 1 / 1.12; if (G.free) freeZoom(f); else setZoom(G.zoom * f); }, { passive: false });
+$('bFree').onclick = () => { if (G.free) exitFree(); else enterFree(); };
+$('bFreeBack').onclick = () => exitFree();
+$('bZin').onclick = () => G.free ? freeZoom(1.3) : setZoom(G.zoom * 1.3);
+$('bZout').onclick = () => G.free ? freeZoom(1 / 1.3) : setZoom(G.zoom / 1.3);
 window.addEventListener('keydown', e => {
   const tg = e.target; if (tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || (tg.tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes(tg.type)))) return;
   if (e.key === '+' || e.key === '=') { setZoom(G.zoom * 1.2); return; }
   if (e.key === '-') { setZoom(G.zoom / 1.2); return; }
   if ($('scrSub').classList.contains('on')) { if (e.key === 'Escape') $('subCancel').click(); return; }
+  if (G.free && e.key === 'Escape') { exitFree(); return; }
   if (G.phase !== 'aim') { if (e.key === 'Escape' && $('hud').classList.contains('on')) togglePause(); return; }
   const a = G.aim; let used = true;
   if (e.key.startsWith('Arrow') && !a.set) { a.set = true; a.active = true; a.pow = Math.max(a.pow, 0.7); }
@@ -3885,7 +3945,8 @@ function update(dt) {
     }
   } else if (G.phase === 'aim' || G.phase === 'cpu' || G.phase === 'remote' || G.phase === 'intro') {
     const team = G.teams[G.turn];
-    if (team) { const c2 = camFor(team.ball, team.leg); T.x = c2.x; T.y = c2.y; T.a = c2.a; T.k = c2.k; }
+    if (G.free) { T.x = G.free.x; T.y = G.free.y; T.a = G.free.a; T.k = G.free.k; }
+    else if (team) { const c2 = camFor(team.ball, team.leg); T.x = c2.x; T.y = c2.y; T.a = c2.a; T.k = c2.k; }
   } else if (G.phase === 'settle') { T.k = G.baseK; }
   const f = 1 - Math.pow(0.003, dt * Math.max(1, G.tempo * 0.8));
   cam.x = lerp(cam.x, T.x, f); cam.y = lerp(cam.y, T.y, f); cam.k = lerp(cam.k, T.k || G.baseK, 1 - Math.pow(0.01, dt));
@@ -4174,6 +4235,7 @@ function renderSelect() {
   const onC = $('selWeiser').querySelector('.bwc.on'); if (onC && !sel.bwScrolled) { sel.bwScrolled = true; requestAnimationFrame(() => onC.scrollIntoView({ block: 'nearest', inline: 'center' })); }
   $('selClubEdit').onclick = () => { clubBack = 'select'; sel.ids = sel.picks.map(q => ({ start: q.start.map(i => WERFER[i].id), bank: q.bank.map(i => WERFER[i].id) })); openClubs(); };
   const cs = sumCost(mine.start), cb = sumCost(mine.bank);
+  $('selSet').textContent = settingsLine();
   $('selSub').innerHTML = `Erst <b>4 Starter</b> (in Wurfreihenfolge, max. <b>${BUDGET.start} Punkte</b>), dann bis zu <b>4 Ersatz</b> für die Bank (max. <b>${BUDGET.bank} Punkte</b>). Im Spiel darfst du ${BUDGET.subs}× wechseln.`;
   $('selBudget').innerHTML = `<span class="${cs > BUDGET.start ? 'over' : ''}">Starter ${mine.start.length}/4 · <b>${cs}</b>/${BUDGET.start} P</span><span>Bank ${mine.bank.length}/${BUDGET.nBank} · <b>${cb}</b>/${BUDGET.bank} P</span>`;
   const needStart = mine.start.length < 4;
@@ -4217,8 +4279,28 @@ $('bGo').onclick = () => {
 };
 function togglePause() { if ($('scrPause').classList.contains('on')) resume(); else { G.paused = true; Snd.rollStop(); Snd.pause(true); showScreen('scrPause'); } }
 function resume() { G.paused = false; Snd.pause(false); showScreen(null); lastT = performance.now(); }
-$('bCpu').onclick = () => openSelect('cpu');
-$('bTwo').onclick = () => openSelect('two');
+// Lobby: Einstellungen erst nach der Wahl der Spielart
+let lobbyMode = 'cpu';
+function lobbyChips() {
+  chips('chLen', 'leg', true); chips('chDiff', 'diff', true); chips('chHelp', 'help', true);
+  chips('chTime', 'time', true); chips('chZiel', 'zielM', true); chips('chWeather', 'weather'); chips('chWind', 'wind');
+}
+function openLobby(mode) {
+  Snd.init(); lobbyMode = mode; lobbyChips();
+  $('lbyTitle').textContent = { cpu: 'Gegen den Computer', two: 'Zu zweit an einem Gerät', online: 'Online-Spiel erstellen' }[mode];
+  $('lbySub').textContent = mode === 'online' ? 'Du stellst ein – dein Gegner spielt mit diesen Einstellungen.' : 'Stell ein, wie gespielt wird.';
+  document.querySelectorAll('#scrLobby .lb-cpu').forEach(e => { e.style.display = mode === 'cpu' ? '' : 'none'; });
+  $('lbyGo').textContent = mode === 'online' ? 'Spiel erstellen' : 'Weiter zur Aufstellung';
+  showScreen('scrLobby'); $('scrLobby').scrollTop = 0;
+}
+function settingsLine() {
+  const wn = { still: 'Wind still', maessig: 'Wind mäßig', stark: 'stürmisch', zufall: 'Wind zufällig' }[G.wind] || '';
+  return `2 × ${G.leg >= 1000 ? (G.leg / 1000).toLocaleString('de-DE') + ' km' : G.leg + ' m'} · ${WEATHER[G.weather] ? WEATHER[G.weather].name : ''} · ${wn} · ${G.time} Uhr · ${G.zielM === 100 ? 'Frauen' : 'Männer'}${G.mode === 'cpu' ? ' · Computer: ' + ['Lütt', 'Middel', 'Hart'][G.diff] : ''}`;
+}
+$('bCpu').onclick = () => openLobby('cpu');
+$('bTwo').onclick = () => openLobby('two');
+$('lbyGo').onclick = () => { if (lobbyMode === 'online') { showScreen('scrOnline'); Net.host(); } else openSelect(lobbyMode); };
+$('lbyBack').onclick = () => { if (lobbyMode === 'online') openOnline(); else showTitle(); };
 let rulesBack = 'scrTitle';
 function fillSpezList() {
   $('spezList').innerHTML = WERFER.map(w => [w, gs(w)]).sort((x, y) => y[1].cost - x[1].cost).map(([w, g]) => `<div class="sl"><div class="im">${wPic(w, 'sl' + w.id)}</div><div><b>${w.name}</b> <span class="c">${g.cost} P</span><br><small>Fahrt ${g.fahrt} · Präz. ${g.praez} · Konst. ${g.konst} · ${drallTxt(g.drall)}</small><br><i>${SPEZ[g.spez].name}:</i> ${SPEZ[g.spez].txt}</div></div>`).join('');
@@ -4231,7 +4313,7 @@ $('bResume').onclick = () => resume();
 $('bQuit').onclick = () => { if (G.mode === 'online') Net.leave(); G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop(); Snd.ambStop(); Snd.pause(false); $('hud').classList.remove('on'); showTitle(); };
 $('bAgain').onclick = () => { if (G.mode === 'online') { Net.rematch(); return; } startMatch(); };
 $('bHome').onclick = () => { if (G.mode === 'online') Net.leave(); G.mid++; $('hud').classList.remove('on'); showTitle(); };
-$('selBack').onclick = () => { if (G.mode === 'online') Net.leave(); showTitle(); };
+$('selBack').onclick = () => { if (G.mode === 'online') { Net.leave(); showTitle(); } else openLobby(G.mode); };
 $('bCopy').onclick = () => shareResult();
 $('bSound').onclick = () => { Snd.on = !Snd.on; store.set('sound', Snd.on); if (!Snd.on) { Snd.rollStop(); Snd.ambStop(); Snd.musicStop(); } else { Snd.init(); Snd.musicStart(); if (G.course && $('hud').classList.contains('on')) Snd.amb(G.course.weather, G.windNow ? G.windNow.v : 2); } $('sndWave').style.display = Snd.on ? '' : 'none'; $('sndOff').style.display = Snd.on ? 'none' : ''; };
 $('bTempo').onclick = () => { if (G.mode === 'online' && Net.live) { toast('Online immer 1×', 'Damit beide gleich schnell spielen', 1800); return; } G.tempo = G.tempo >= 3 ? 1 : G.tempo + 1; store.set('tempo', G.tempo); $('tempoLbl').textContent = G.tempo + 'x'; };
@@ -4277,7 +4359,7 @@ $('setResetBest').onclick = () => { store.set('best', null); $('setResetBest').t
 $('setResetAll').onclick = () => {
   const keep = ['clubs', 'mywerfer', 'activeClub', 'stats', 'lb', 'lbId', 'netName'].map(k => 'fleu4_' + k);   // Vereine, Werfer & Bestenliste bleiben
   try { Object.keys(localStorage).filter(k => k.startsWith('fleu4_') && !keep.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* egal */ }
-  G.set = { showInfo: true, showAhead: true, showCard: true, showMarks: true, showTrail: true, showHints: true, weatherFx: true, dragFwd: false, leftHand: false, vibrate: true, showWeiser: true, volFx: 80, volWx: 25, volRoll: 40, volMus: 35, musInGame: false, qual: 'hoch' };
+  G.set = { showInfo: true, showAhead: true, showCard: true, showMarks: true, showTrail: true, showHints: true, weatherFx: true, dragFwd: false, leftHand: false, vibrate: true, showWeiser: true, showWeiserTip: true, volFx: 80, volWx: 25, volRoll: 40, volMus: 35, musInGame: false, qual: 'hoch' };
   G.help = 1; G.tempo = 1; Snd.on = true; setZoom(2.6); saveSet(); renderSettings(); $('setResetAll').textContent = 'Zurückgesetzt ✓';
 };
 function openSettings(back) { setBack = back; renderSettings(); showScreen('scrSettings'); }
@@ -4290,8 +4372,7 @@ function showTitle() {
   if (G.mode === 'online' && !Net.peer) G.mode = 'cpu';
   const best = store.get('best', null);
   $('best').textContent = best ? `Dien beste Sieg gegen den Computer: ${best.txt} (2 × ${fmtM(best.leg)} m)` : '';
-  chips('chLen', 'leg', true); chips('chDiff', 'diff', true); chips('chHelp', 'help', true);
-  chips('chTime', 'time', true); chips('chZiel', 'zielM', true); chips('chWeather', 'weather'); chips('chWind', 'wind');
+  exitFree();
   showScreen('scrTitle');
   if (!G.course) { G.course = PH.buildCourse(1500, 42, 'wolken'); buildDecoIndex(); }
 }
@@ -4700,6 +4781,7 @@ const Net = {
     if (m.t === 'need') { for (const x of this.log) if (x.q >= m.from) this.cl.pub(x); return; }
     if (m.t === 'aim') { if (m.g === this.gameId) this.showAim(m); return; }
     if (m.t === 'chat') { recvChat(m); return; }
+    if (m.t === 'bye') { this.peerLeft(); return; }                 // Abschied sofort, ohne Reihenfolge
     if (m.t === 'bw') { if (m.g !== this.gameId) return; if (m.pos && typeof m.pos === 'object' && !bwRemote(m)) this.bwPending = m; return; }
     if (typeof m.q !== 'number') return;
     if (m.q <= this.rseq) return;                        // doppelt
@@ -4826,7 +4908,7 @@ const Net = {
     this.started = false; this.maybeStart();
   },
   leave() {
-    if (this.peer && this.cl) { this.send({ t: 'bye' }); const cl = this.cl; this.cl = null; setTimeout(() => cl.close(), 400); }
+    if (this.peer && this.cl) { const cl = this.cl, bye = { t: 'bye', v: NET_VER, f: this.id }; this.send({ t: 'bye' }); [150, 320].forEach(ms => setTimeout(() => { try { cl.pub(bye); } catch (e) { /* weg */ } }, ms)); this.cl = null; setTimeout(() => cl.close(), 500); }
     this.reset();
   },
   peerLeft() {
@@ -4841,7 +4923,7 @@ function netFailTxt() {
   return 'Keine Verbindung zum Spielserver. Prüfe dein Internet. In der Vorschau bei Claude ist Online-Spielen gesperrt – öffne dafür die App-Version (Link in der Anleitung).';
 }
 function setSummary(s) {
-  return `Strecke 2 × ${fmtM(s.leg)} m · ${WEATHER[s.weather].name} · Wind ${{ still: 'still', maessig: 'mäßig', stark: 'stürmisch', zufall: 'zufällig' }[s.wind]} · ${s.time} Uhr · ${s.zielM === 100 ? 'Frauen' : 'Männer'}<br><small>Die Einstellungen kommen von dem, der das Spiel erstellt – ändern kannst du sie im Hauptmenü.</small>`;
+  return `Strecke 2 × ${fmtM(s.leg)} m · ${WEATHER[s.weather].name} · Wind ${{ still: 'still', maessig: 'mäßig', stark: 'stürmisch', zufall: 'zufällig' }[s.wind]} · ${s.time} Uhr · ${s.zielM === 100 ? 'Frauen' : 'Männer'}<br><small>Die Einstellungen kommen von dem, der das Spiel erstellt – festgelegt beim Erstellen des Spiels.</small>`;
 }
 function onView(v) { $('onMenu').style.display = v === 'menu' ? '' : 'none'; $('onWait').style.display = v === 'wait' ? '' : 'none'; }
 function openOnline(code) {
@@ -4854,7 +4936,7 @@ function netToSquad() { openSelect('online'); }
 $('onName').addEventListener('input', e => { Net.name = cleanText(e.target.value, 20); store.set('netName', Net.name); });
 $('onCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); });
 $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('onJoin').click(); });
-$('onHost').onclick = () => { if (!$('onName').value.trim()) $('onName').value = Net.name || 'Spieler'; Net.host(); };
+$('onHost').onclick = () => { if (!$('onName').value.trim()) { $('onName').value = Net.name || 'Spieler'; Net.name = cleanText($('onName').value, 20); store.set('netName', Net.name); } openLobby('online'); };
 $('onJoin').onclick = () => { if (!$('onName').value.trim()) $('onName').value = Net.name || 'Spieler'; Net.join($('onCode').value); };
 $('onBack').onclick = () => { Net.leave(); showTitle(); };
 $('onShare').onclick = async () => {
@@ -5335,25 +5417,34 @@ function bwScreen(x, y) {
 }
 function bwFrame() {
   const bw = G.bw, el = $('bwBub');
-  const vis = bw && ['aim', 'cpu', 'remote'].includes(G.phase) && G.turn === bw.team && bw.key === bwKey() && G.set.showWeiser && !G.paused && !document.querySelector('.screen.on') && !$('infoPop').classList.contains('on');
+  const vis = bw && ['aim', 'cpu', 'remote'].includes(G.phase) && G.turn === bw.team && bw.key === bwKey() && G.set.showWeiser && G.set.showWeiserTip !== false && !G.bwTipOff && !G.free && !G.paused && !document.querySelector('.screen.on') && !$('infoPop').classList.contains('on');
   if (!vis) { if (el.classList.contains('on')) bwHide(); return; }
   if (!el.classList.contains('on') || el.dataset.k !== bw.key + bw.team) bwShow();
   const p = bwScreen(bw.pos.x, bw.pos.y), bwW = el.offsetWidth, bwH = el.offsetHeight;
-  const fr = Math.max(1.4, 4 / G.cam.k) * G.cam.k * 1.65;         // Leuchtring der Figur in Pixeln
   const top0 = (W < 601 ? 128 : 76), bot = (G.panelTop || H) - 8;
-  let x, y, mode;
-  if (p.y - fr - 34 - bwH >= top0 && p.y <= bot) { mode = 'up'; x = clamp(p.x - bwW / 2, 8, W - bwW - 8); y = p.y - fr - 34 - bwH; }
-  else {
-    const roomL = p.x - fr - 18, roomR = W - p.x - fr - 18;
-    mode = roomL >= roomR ? 'sl' : 'sr';
-    x = mode === 'sl' ? Math.max(8, p.x - fr - 14 - bwW) : Math.min(W - bwW - 8, p.x + fr + 14);
-    y = clamp(p.y - bwH / 2, top0, bot - bwH);
-  }
+  // Blase neben die Straße setzen (links oder rechts), nicht mitten auf die Bahn
+  const c = G.course, pr = PH.project(c, bw.pos.x, bw.pos.y, bw.hint || 0); bw.hint = pr.i;
+  const i = clamp(pr.i, 0, c.n - 1), half = c.rw[i] + 1.2;
+  const eA = PH.pointAt(c, i, -half), eB = PH.pointAt(c, i, half);
+  const sA = bwScreen(eA.x, eA.y), sB = bwScreen(eB.x, eB.y);
+  const roadL = Math.min(sA.x, sB.x, p.x - 10), roadR = Math.max(sA.x, sB.x, p.x + 10), gap = 12;
+  const roomL = roadL - gap - 8, roomR = W - 8 - roadR - gap;
+  let mode, x;
+  if (roomR >= bwW) mode = 'sr';
+  else if (roomL >= bwW) mode = 'sl';
+  else mode = roomR >= roomL ? 'sr' : 'sl';
+  if (bw.side && bw.side !== mode && ((bw.side === 'sr' ? roomR : roomL) >= bwW)) mode = bw.side;   // nicht hin- und herspringen
+  bw.side = mode;
+  x = mode === 'sr' ? Math.min(W - bwW - 8, roadR + gap) : Math.max(8, roadL - gap - bwW);
+  const y = clamp(p.y - bwH / 2, top0, Math.max(top0, bot - bwH));
   el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-  el.style.setProperty('--tail', clamp(p.x - x, 18, bwW - 18) + 'px'); el.style.setProperty('--tailY', clamp(p.y - y, 18, bwH - 18) + 'px');
-  el.classList.toggle('up', mode === 'up'); el.classList.toggle('sl', mode === 'sl'); el.classList.toggle('sr', mode === 'sr');
-  el.classList.toggle('far', p.y < top0 - 20 || p.y > bot || p.x < 0 || p.x > W);
+  el.style.setProperty('--tailY', clamp(p.y - y, 18, bwH - 18) + 'px');
+  el.classList.remove('up'); el.classList.toggle('sl', mode === 'sl'); el.classList.toggle('sr', mode === 'sr');
+  const covers = mode === 'sr' ? x < p.x + 6 : x + bwW > p.x - 6;
+  el.classList.toggle('far', covers || p.y < top0 - 20 || p.y > bot || p.x < 0 || p.x > W);
 }
+$('bwX').addEventListener('pointerdown', e => e.stopPropagation());
+$('bwX').onclick = e => { e.stopPropagation(); G.bwTipOff = true; bwHide(); toast('Bahnweiser-Tipps aus', 'für dieses Spiel · dauerhaft in den Einstellungen', 2500); };
 // Figur auf der Straße: Signaljacke, Fahne mit Vereinswappen, Kescher
 function drawWeiser() {
   const bw = G.bw;
@@ -5439,7 +5530,7 @@ const titleCam = () => {
 };
 titleCam();
 requestAnimationFrame(frame);
-window.__fleu = { G, PH, GS, doThrow, curWerfer, cpuThrow, standingNow, abwurfPoint, throwMods, schoetFx, toast, resultCard, shareText, finalResult };
+window.__fleu = { G, PH, GS, bwScreen, enterFree, exitFree, doThrow, curWerfer, cpuThrow, standingNow, abwurfPoint, throwMods, schoetFx, toast, resultCard, shareText, finalResult };
 window.__draw = draw;
 }
 
