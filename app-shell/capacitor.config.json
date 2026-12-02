@@ -3,7 +3,21 @@
   "appName": "Fleu herut!",
   "webDir": "www",
   "backgroundColor": "#141414",
-  "server": { "androidScheme": "https" },
-  "android": { "backgroundColor": "#141414", "adjustMarginsForEdgeToEdge": "auto" },
-  "ios": { "backgroundColor": "#141414", "contentInset": "always" }
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#141414"
+  },
+  "ios": {
+    "backgroundColor": "#141414",
+    "contentInset": "always"
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "style": "DARK",
+      "insetsHandling": "css"
+    }
+  }
 }
