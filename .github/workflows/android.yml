@@ -38,6 +38,7 @@ jobs:
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#141414' --splashBackgroundColor '#141414' || echo "Icons: Standard bleibt"
           cp native/android/MainActivity.java android/app/src/main/java/shop/bosselstuuv/fleuherut/MainActivity.java
+          python3 native/android/deeplink.py
           npx cap sync android
 
       - name: Android-App bauen
