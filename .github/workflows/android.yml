@@ -1,0 +1,54 @@
+name: Android-Test-App
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'app-shell/**', '.github/workflows/android.yml']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Spiel-Dateien in die App packen
+        run: |
+          mkdir -p app-shell/www
+          cp index.html manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png app-shell/www/
+          cp impressum.html datenschutz.html nutzungsbedingungen.html konto-loeschen.html OFL-Anton.txt OFL-DMSans.txt app-shell/www/
+
+      - name: Capacitor einrichten
+        working-directory: app-shell
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#141414' --splashBackgroundColor '#141414' || echo "Icons: Standard bleibt"
+          npx cap sync android
+
+      - name: Android-App bauen
+        working-directory: app-shell/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: APK umbenennen
+        run: |
+          mkdir -p out
+          cp app-shell/android/app/build/outputs/apk/debug/app-debug.apk "out/fleu-herut-test-$(date +%Y%m%d-%H%M).apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fleu-herut-android-test
+          path: out/*.apk
+          retention-days: 30
