@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'app-shell/**', '.github/workflows/android.yml']
+    paths: ['index.html', 'sounds/**', 'app-shell/**', '.github/workflows/android.yml']
 
 permissions:
   contents: write
@@ -30,6 +30,9 @@ jobs:
           mkdir -p app-shell/www
           cp index.html manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png app-shell/www/
           cp impressum.html datenschutz.html nutzungsbedingungen.html konto-loeschen.html OFL-Anton.txt OFL-DMSans.txt app-shell/www/
+          # Geräusche & Musik (v18.8): Android kann OGG, die MP3-Kopien braucht nur der Browser auf älteren iPhones
+          mkdir -p app-shell/www/sounds
+          cp sounds/*.ogg app-shell/www/sounds/
 
       - name: Capacitor einrichten
         working-directory: app-shell
