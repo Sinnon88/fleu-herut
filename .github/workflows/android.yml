@@ -13,8 +13,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Play-Version nur, wenn der Upload-Schlüssel als Secret hinterlegt ist
+      HAS_KEY: ${{ secrets.PLAY_UPLOAD_KEYSTORE != '' && secrets.PLAY_UPLOAD_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
 
       - uses: actions/setup-node@v4
         with:
@@ -67,3 +72,45 @@ jobs:
         run: |
           gh release view android-test >/dev/null 2>&1 || gh release create android-test --prerelease --title "Android-Test-App" --notes "Test-Version zum Ausprobieren auf Android. Nicht für den Store. Wird bei jeder neuen Spiel-Version automatisch erneuert."
           gh release upload android-test out/fleu-herut-test.apk --clobber
+
+      # ---------- Google Play: signierte .aab (Upload-Schlüssel aus den Secrets) ----------
+      - name: Play-Version (AAB) bauen und signieren
+        if: env.HAS_KEY == 'true'
+        working-directory: app-shell
+        env:
+          FLEU_KEYSTORE_B64: ${{ secrets.PLAY_UPLOAD_KEYSTORE }}
+          FLEU_KEYSTORE_PW: ${{ secrets.PLAY_UPLOAD_PASSWORD }}
+        run: |
+          printf '%s' "$FLEU_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          export FLEU_KEYSTORE="$RUNNER_TEMP/upload.keystore"
+          # versionCode aus dem Versionsstempel (JJMMTTSS), steigt mit jeder Spiel-Version
+          STAMP=$(grep -o 'FLEU_APP *= *"[0-9]*"' ../index.html | grep -o '[0-9]\{12\}')
+          export FLEU_VCODE="${STAMP:2:8}"
+          VER=$(git log -1 --format=%s -- ../index.html | grep -o '^v[0-9]*\.[0-9]*' | tr -d v || true)
+          export FLEU_VNAME="${VER:-1.0}"
+          python3 native/android/signing.py
+          cd android
+          ./gradlew bundleRelease --no-daemon
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile "$AAB" | grep -q 'SHA256' || { echo "AAB ist nicht signiert"; exit 1; }
+          mkdir -p ../../out
+          cp "$AAB" ../../out/fleu-herut-play.aab
+          {
+            echo "Fleu herut! – Google-Play-Version"
+            echo "Stand: $(date -u +%Y-%m-%dT%H:%MZ) · Commit ${GITHUB_SHA::7}"
+            echo "Paketname: $(grep -o 'applicationId "[^"]*"' app/build.gradle | cut -d'"' -f2)"
+            echo "versionCode: $FLEU_VCODE"
+            echo "versionName: $FLEU_VNAME"
+            grep -E 'minSdkVersion|compileSdkVersion|targetSdkVersion' variables.gradle | sed 's/^ *//'
+            echo "Upload-Zertifikat:"
+            keytool -printcert -jarfile "$AAB" | grep -E 'Owner|SHA256:' | sed 's/^/  /'
+          } > ../../out/build-info.txt
+          cat ../../out/build-info.txt
+
+      - name: Play-Version bereitstellen (Release „play-release“)
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view play-release >/dev/null 2>&1 || gh release create play-release --prerelease --title "Google-Play-Version (AAB)" --notes "Signierte .aab zum Hochladen in die Google Play Console. Nicht zum direkten Installieren. Wird bei jeder neuen Spiel-Version automatisch erneuert."
+          gh release upload play-release out/fleu-herut-play.aab out/build-info.txt --clobber
