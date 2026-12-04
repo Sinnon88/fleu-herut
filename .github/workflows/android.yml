@@ -43,6 +43,7 @@ jobs:
         working-directory: app-shell
         run: |
           npm install --no-audit --no-fund
+          npm ls --depth=0 || true
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#141414' --splashBackgroundColor '#141414' || echo "Icons: Standard bleibt"
           cp native/android/MainActivity.java android/app/src/main/java/shop/bosselstuuv/fleuherut/MainActivity.java

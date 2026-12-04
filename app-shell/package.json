@@ -4,14 +4,14 @@
   "version": "0.1.0",
   "description": "App-Hülle (Capacitor) für Fleu herut! – Dat Boßel-Spill · Bosselstuuv GbR",
   "dependencies": {
-    "@capacitor/core": "latest",
-    "@capacitor/android": "latest",
-    "@capacitor/ios": "latest",
-    "@capacitor/app": "latest",
-    "@capacitor/browser": "latest"
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "latest",
+    "@capacitor/cli": "^9.0.0",
     "@capacitor/assets": "latest"
   }
 }
