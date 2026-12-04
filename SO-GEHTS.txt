@@ -19,7 +19,7 @@ Online-Spiele laufen direkt von Handy zu Handy über einen kostenlosen,
  5. Im Repository: "Settings" -> links "Pages".
     Bei "Branch" "main" und "/ (root)" wählen -> "Save".
  6. Nach 1–2 Minuten läuft das Spiel unter:
-        https://sinnon88.github.io/fleu-herut/
+        https://spiel.bosselstuuv.de/  (früher sinnon88.github.io/fleu-herut, leitet automatisch weiter)
 
  Update später: neue Dateien genauso hochladen (gleiche Namen überschreiben).
  Die Handys holen sich die neue Version automatisch beim nächsten Start mit Internet.
