@@ -9,12 +9,14 @@ import com.getcapacitor.BridgeActivity;
 
 // Vollbild wie in Spielen: Status- und Navigationsleiste ausgeblendet, mit Wischen vom Rand kurz einblendbar.
 // Nach Start, Rückkehr in die App und jedem Fokuswechsel (z. B. Tastatur, Benachrichtigungen) wieder ausblenden.
-// Handys bleiben im Hochformat (v18.15); Tablets (ab 600 dp) dürfen weiter drehen.
+// Handys bleiben im Hochformat (v18.15); Tablets (ab 600 dp) dürfen weiter drehen. Text-Zoom fest 100 % (v18.18).
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
+        // v18.18: Schriftgröße des Handys nicht auf die Spiel-Oberfläche anwenden (sonst rutschen Anzeigen übereinander)
+        try { if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().getSettings().setTextZoom(100); } catch (Exception e) { /* egal */ }
         hideBars();
         getWindow().getDecorView().postDelayed(this::hideBars, 400);
     }
