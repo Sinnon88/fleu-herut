@@ -1,6 +1,7 @@
 #!/bin/bash
-# Test-Build im iPhone-Simulator starten (großes iPhone, kleines iPhone, iPad), Rundgang aus simtest.js abwarten,
-# Bildschirmfotos und Protokoll nach $OUT schreiben. Läuft im Ordner app-shell auf dem Mac-Runner.
+# Test-Build im iPhone-Simulator starten (großes iPhone, kleines iPhone, iPad) und Schritt für Schritt steuern:
+# Der Mac schreibt den nächsten Schritt in simstep.txt im App-Paket, wartet und macht dann das Foto.
+# Ergebnis: Fotos + Protokoll in $OUT. Läuft im Ordner app-shell auf dem Mac-Runner.
 set -uo pipefail
 OUT="${OUT:-$GITHUB_WORKSPACE/out/simtest}"; mkdir -p "$OUT"
 BUNDLE=shop.bosselstuuv.fleuherut
@@ -20,6 +21,26 @@ DEVS=("$(pick 'iPhone 17 Pro Max' 'iPhone 16 Pro Max' 'iPhone 15 Pro Max')"
       "$(pick 'iPhone SE (3rd generation)' 'iPhone 16e' 'iPhone 13 mini')"
       "$(pick 'iPad Pro 13-inch (M5)' 'iPad Pro 13-inch (M4)' 'iPad Air 13-inch (M3)' 'iPad Air 13-inch (M2)')")
 
+# Aktion  Wert  Foto  Wartezeit(s)   („deeplink“ macht der Mac selbst, „-“ = nichts)
+STEPS=(
+  "info - 01-hauptmenue 6"
+  "click bSettings 02-einstellungen 3"   "home - - 2"
+  "click bRules 03-regeln 3"             "home - - 2"
+  "click bShop 04-shop 3"                "home - - 2"
+  "click bBest 05-bestenliste 4"         "home - - 2"
+  "click bOnline 06-gegen-freunde 3"     "home - - 2"
+  "click bClubs 07-verein 3"             "home - - 2"
+  "click bFeedback 08-feedback 3"        "home - - 2"
+  "click bEM 09-einzelmeisterschaft 3"   "home - - 2"
+  "google - 10-google-anmeldung 8"
+  "closeBrowser - - 3"
+  "deeplink - 11-nach-deeplink 4"
+  "home - - 2"
+  "game - 12-spiel-zielen 7"
+  "throws 3 13-spiel-nach-wuerfen 17"
+  "done - - 3"
+)
+
 i=0
 for DT in "${DEVS[@]}"; do
   [ -n "$DT" ] || continue
@@ -29,31 +50,32 @@ for DT in "${DEVS[@]}"; do
   xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
   xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 >/dev/null 2>&1 || true
   xcrun simctl install "$UDID" "$APP"
+  AD=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" app)
+  PUB=$(dirname "$(find "$AD" -name simtest.js -maxdepth 3 | head -1)")
+  [ -d "$PUB" ] || { echo "::error::Spiel-Ordner im App-Paket nicht gefunden"; ls -R "$AD" | head -40; exit 1; }
+  echo "0 noop" > "$PUB/simstep.txt"
   LOG="$OUT/$TAG.log"
   xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE" > "$LOG" 2>&1 &
   LP=$!
-  done_shots=" "; dl=""; t0=$SECONDS; last=0
-  while (( SECONDS - t0 < 420 )); do
-    for s in $(grep -a -o 'SIMTEST SHOT [0-9A-Za-z_-]*' "$LOG" 2>/dev/null | awk '{print $3}'); do
-      case "$done_shots" in *" $s "*) ;; *)
-        xcrun simctl io "$UDID" screenshot --type=png "$OUT/$TAG-$s.png" >/dev/null 2>&1; done_shots="$done_shots$s "; last=$SECONDS;;
-      esac
-    done
-    if [ -z "$dl" ] && grep -a -q 'SIMTEST DO deeplink' "$LOG"; then
-      dl=1; xcrun simctl openurl "$UDID" "shop.bosselstuuv.fleuherut://login#error=access_denied&error_description=Simulator-Test" || echo "openurl ging nicht"
+  t0=$SECONDS; while (( SECONDS - t0 < 40 )) && ! grep -a -q 'SIMTEST READY' "$LOG"; do sleep 1; done
+  sleep 4
+  n=0
+  for st in "${STEPS[@]}"; do
+    read -r act arg shot wait <<< "$st"; n=$((n + 1))
+    if [ "$act" = deeplink ]; then
+      xcrun simctl openurl "$UDID" "shop.bosselstuuv.fleuherut://login#error=access_denied&error_description=Simulator-Test" || echo "openurl ging nicht"
+    else
+      [ "$arg" = - ] && arg=""
+      echo "$n $act $arg" > "$PUB/simstep.txt"
     fi
-    grep -a -q 'SIMTEST FERTIG' "$LOG" && break
-    # kommt gar nichts aus der Konsole: alle 15 s ein Foto, damit man trotzdem etwas sieht
-    if ! grep -a -q 'SIMTEST' "$LOG" && (( SECONDS - last >= 15 )); then
-      xcrun simctl io "$UDID" screenshot --type=png "$OUT/$TAG-zeit-$((SECONDS - t0))s.png" >/dev/null 2>&1; last=$SECONDS
-    fi
-    sleep 0.5
+    sleep "$wait"
+    [ "$shot" != - ] && xcrun simctl io "$UDID" screenshot --type=png "$OUT/$TAG-$shot.png" >/dev/null 2>&1
   done
-  grep -a -E 'SIMTEST|⚡️.*(error|ERROR|Error)|Fatal|crash' "$LOG" | sed 's/\r//' | head -80
+  sleep 2
+  grep -a -E 'SIMTEST (INFO|TON|SEITE|SPIEL|GOOGLE|BROWSER|ERR|FEHLT|FERTIG)|Fatal|crash' "$LOG" | sed 's/\r//' | tee "$OUT/$TAG-kurz.txt"
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
   kill "$LP" 2>/dev/null || true
   xcrun simctl shutdown "$UDID" >/dev/null 2>&1; xcrun simctl delete "$UDID" >/dev/null 2>&1
   echo "::endgroup::"
   echo "$DT: $(ls "$OUT"/$TAG-*.png 2>/dev/null | wc -l | tr -d ' ') Bilder, $(grep -a -c 'SIMTEST ERR' "$LOG") JS-Fehler, $(grep -a -c 'SIMTEST FERTIG' "$LOG") × fertig"
 done
-ls -la "$OUT"
