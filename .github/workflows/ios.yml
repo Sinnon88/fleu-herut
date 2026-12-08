@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27            # macOS 27 mit Xcode 27 (Apple verlangt ab April 2027 das iOS-27-SDK)
     timeout-minutes: 60
     env:
       TEAM_ID: J6L4YL248D          # Bosselstuuv GbR (Apple-Team-ID, nicht geheim)
@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: 24
 
-      - name: Neuestes Xcode wählen (Capacitor 9 braucht Xcode 27)
+      - name: Neuestes Xcode 27 wählen (Capacitor 9 und Apple verlangen Xcode 27)
         run: |
           ls -d /Applications/Xcode*.app
           XC=$(ls -d /Applications/Xcode_*.app | grep -v -i -E 'beta|release_candidate|_rc' \

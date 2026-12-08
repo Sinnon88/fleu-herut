@@ -17,9 +17,9 @@ print(r[-1]['identifier'] if r else '')")
 echo "Laufzeit: $RUNTIME"
 TYPES=$(xcrun simctl list devicetypes)
 pick() { for n in "$@"; do if grep -q "^$n (" <<< "$TYPES"; then echo "$n"; return; fi; done; }
-DEVS=("$(pick 'iPhone 17 Pro Max' 'iPhone 16 Pro Max' 'iPhone 15 Pro Max')"
+DEVS=("$(pick 'iPhone 18 Pro Max' 'iPhone 17 Pro Max' 'iPhone 16 Pro Max')"
       "$(pick 'iPhone SE (3rd generation)' 'iPhone 16e' 'iPhone 13 mini')"
-      "$(pick 'iPad Pro 13-inch (M5)' 'iPad Pro 13-inch (M4)' 'iPad Air 13-inch (M3)' 'iPad Air 13-inch (M2)')")
+      "$(pick 'iPad Pro 13-inch (M6)' 'iPad Pro 13-inch (M5)' 'iPad Pro 13-inch (M4)' 'iPad Air 13-inch (M4)' 'iPad Air 13-inch (M3)')")
 
 # Aktion  Wert  Foto  Wartezeit(s)   („deeplink“ macht der Mac selbst, „-“ = nichts)
 STEPS=(
