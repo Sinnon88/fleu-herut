@@ -11,7 +11,8 @@
   },
   "ios": {
     "backgroundColor": "#141414",
-    "contentInset": "always"
+    "contentInset": "never",
+    "scrollEnabled": false
   },
   "plugins": {
     "SystemBars": {

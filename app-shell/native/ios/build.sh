@@ -1,0 +1,87 @@
+#!/bin/bash
+# iPhone-App bauen, mit Apple-Cloud-Signierung signieren und zu TestFlight hochladen.
+# Läuft auf dem Mac-Runner von GitHub. Braucht: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (Secrets), TEAM_ID,
+# FLEU_VNAME (z. B. 18.26) und FLEU_BUILD (z. B. 30491790.12).
+set -uo pipefail
+T="${RUNNER_TEMP:-/tmp}"
+cd "$(dirname "$0")/../../ios/App" || exit 1
+
+# --- API-Schlüssel (.p8) aus dem Secret: Zeilenumbrüche von Windows entfernen, Kopf/Fuß ergänzen falls beim Kopieren verloren
+KEY="$T/AuthKey_${ASC_KEY_ID}.p8"
+printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$KEY"
+if ! grep -q 'BEGIN PRIVATE KEY' "$KEY"; then
+  { echo '-----BEGIN PRIVATE KEY-----'; tr -d ' \n' < "$KEY" | fold -w 64; echo; echo '-----END PRIVATE KEY-----'; } > "$KEY.tmp" && mv "$KEY.tmp" "$KEY"
+fi
+chmod 600 "$KEY"
+mkdir -p ~/.appstoreconnect/private_keys && cp "$KEY" ~/.appstoreconnect/private_keys/
+
+WS=$(ls -d *.xcworkspace 2>/dev/null | head -1)
+if [ -n "$WS" ]; then SRC=(-workspace "$WS"); else SRC=(-project App.xcodeproj); fi
+SCHEME=App
+AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+SET=(MARKETING_VERSION="$FLEU_VNAME" CURRENT_PROJECT_VERSION="$FLEU_BUILD" DEVELOPMENT_TEAM="$TEAM_ID")
+ARCH="$T/App.xcarchive"; OUT="$T/export"
+
+opts() {   # $1 = export | upload
+  cat > "$T/export-$1.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>teamID</key><string>$TEAM_ID</string>
+  <key>signingStyle</key><string>automatic</string>
+  <key>destination</key><string>$1</string>
+  <key>uploadSymbols</key><true/>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+</dict></plist>
+EOF
+}
+opts export; opts upload
+
+archive() {   # $1 = unsigned | signed
+  rm -rf "$ARCH"
+  echo "::group::Archiv ($1)"
+  if [ "$1" = unsigned ]; then
+    xcodebuild "${SRC[@]}" -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' \
+      -archivePath "$ARCH" "${SET[@]}" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet archive
+  else
+    xcodebuild "${SRC[@]}" -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' \
+      -archivePath "$ARCH" "${SET[@]}" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" -quiet archive
+  fi
+  local rc=$?; echo "::endgroup::"; return $rc
+}
+export_ipa() {
+  rm -rf "$OUT"
+  echo "::group::Export mit Apple-Cloud-Signierung"
+  xcodebuild -exportArchive -archivePath "$ARCH" -exportPath "$OUT" -exportOptionsPlist "$T/export-export.plist" "${AUTH[@]}"
+  local rc=$?; echo "::endgroup::"; return $rc
+}
+check_ipa() {   # signiert, mit App-Kennung und richtigem Team?
+  IPA=$(ls "$OUT"/*.ipa 2>/dev/null | head -1); [ -n "$IPA" ] || return 1
+  rm -rf "$T/ipa"; unzip -q -o "$IPA" -d "$T/ipa"
+  local app; app=$(ls -d "$T"/ipa/Payload/*.app | head -1)
+  codesign -d --entitlements - --xml "$app" > "$T/ent.xml" 2>/dev/null
+  plutil -p "$T/ent.xml" 2>/dev/null || cat "$T/ent.xml"
+  grep -q "$TEAM_ID.shop.bosselstuuv.fleuherut" "$T/ent.xml"
+}
+
+ok=0
+if archive unsigned && export_ipa && check_ipa; then ok=1
+else
+  echo "::warning::Weg A (Archiv ohne Signatur) hat nicht geklappt – versuche Weg B (Archiv mit automatischer Signierung)."
+  if archive signed && export_ipa && check_ipa; then ok=1; fi
+fi
+[ "$ok" = 1 ] || { echo "::error::Signieren/Exportieren fehlgeschlagen (Log oben)."; exit 1; }
+
+mkdir -p "$GITHUB_WORKSPACE/out"
+cp "$IPA" "$GITHUB_WORKSPACE/out/fleu-herut-ios.ipa"
+echo "IPA: $(du -h "$IPA" | cut -f1) · Version $FLEU_VNAME ($FLEU_BUILD)"
+
+echo "::group::Upload zu App Store Connect / TestFlight"
+if xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format normal; then
+  echo "::endgroup::"; echo "Hochgeladen mit altool."
+else
+  echo "::endgroup::"; echo "::warning::altool ging nicht – lade direkt über xcodebuild hoch."
+  xcodebuild -exportArchive -archivePath "$ARCH" -exportPath "$T/upload" -exportOptionsPlist "$T/export-upload.plist" "${AUTH[@]}" || exit 1
+  echo "Hochgeladen mit xcodebuild."
+fi

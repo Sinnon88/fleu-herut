@@ -21,8 +21,13 @@ Fertige Datei: https://github.com/Sinnon88/fleu-herut/releases/download/play-rel
 - `versionName` = die Spiel-Version aus der letzten Commit-Nachricht (z. B. 18.8).
 - Google signiert die App beim Ausliefern selbst (Play App Signing). Geht der Upload-Schlüssel verloren, kann er über den Play-Support ersetzt werden – trotzdem die Sicherung gut aufbewahren.
 
-## iPhone (später)
-Braucht das Apple-Entwicklerkonto (D-U-N-S). Dann: macOS-Build in der Cloud (GitHub Actions oder Codemagic) mit Zertifikat und Provisioning-Profil, Upload zu TestFlight.
+## iPhone (TestFlight)
+Läuft seit 08.12.2026 automatisch: GitHub → Actions → „iPhone-App (TestFlight)“ (bei jeder neuen Spiel-Version, sonst rechts **Run workflow**).
+- Mac in der Cloud (`macos-26`, neuestes Xcode), Capacitor-Projekt wird jedes Mal frisch erzeugt (`native/ios/patch.py`: Hochformat auf dem iPhone, Deep-Link, Version).
+- Signiert wird über die Apple-Cloud-Signierung mit dem App-Store-Connect-API-Schlüssel (Team-Schlüssel „GitHub Build“, Rolle Admin), danach Upload zu App Store Connect (`native/ios/build.sh`). Ein eigener Mac oder ein Zertifikat zum Hochladen ist nicht nötig.
+- Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (Inhalt der .p8-Datei). Team-ID J6L4YL248D steht im Workflow.
+- Version = Spiel-Version (z. B. 18.26), Build-Nummer = versionCode wie bei Android + Lauf-Nummer (z. B. 30491790.3).
+- Die fertige .ipa liegt zusätzlich unter „Artifacts“ des Laufs (14 Tage).
 
 ## Kennung der App
 `shop.bosselstuuv.fleuherut` – kann bis zum ersten Store-Upload noch geändert werden, danach nie mehr.

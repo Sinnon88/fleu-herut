@@ -1,0 +1,88 @@
+name: iPhone-App (TestFlight)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'sounds/**', 'app-shell/**', '.github/workflows/ios.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      TEAM_ID: J6L4YL248D          # Bosselstuuv GbR (Apple-Team-ID, nicht geheim)
+      HAS_KEY: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' }}
+    steps:
+      - name: App-Store-Connect-Schlüssel hinterlegt?
+        if: env.HAS_KEY != 'true'
+        run: |
+          echo "::error::Es fehlen Secrets: ASC_KEY_ID, ASC_ISSUER_ID und ASC_KEY_P8 (GitHub → Settings → Secrets and variables → Actions)."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Neuestes Xcode wählen (Capacitor 9 braucht Xcode 27)
+        run: |
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_*.app | grep -v -i -E 'beta|release_candidate|_rc' \
+               | sed -E 's#^(.*/Xcode_([0-9.]+)\.app)$#\2 \1#' | sort -V | tail -1 | cut -d' ' -f2)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          xcodebuild -version
+
+      - name: Version und Build-Nummer
+        run: |
+          # wie bei Android: 30.000.000 + Minuten seit 1.1.2026 aus FLEU_APP, dazu die Lauf-Nummer (jeder Upload braucht eine neue Nummer)
+          STAMP=$(grep -o 'FLEU_APP *= *"[0-9]*"' index.html | grep -o '[0-9]\{12\}')
+          VCODE=$(python3 -c "import datetime as d,sys;s=sys.argv[1];t=d.datetime(int(s[:4]),int(s[4:6]),int(s[6:8]),int(s[8:10]),int(s[10:12]));print(30000000+int((t-d.datetime(2026,1,1)).total_seconds()//60))" "$STAMP")
+          VER=$(git log -1 --format=%s -- index.html | grep -o '^v[0-9]*\.[0-9]*' | tr -d v || true)
+          echo "FLEU_VNAME=${VER:-1.0}" >> "$GITHUB_ENV"
+          echo "FLEU_BUILD=${VCODE}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "Version ${VER:-1.0} · Build ${VCODE}.${GITHUB_RUN_NUMBER}"
+
+      - name: Spiel-Dateien in die App packen
+        run: |
+          mkdir -p app-shell/www/sounds
+          cp index.html manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png app-shell/www/
+          cp impressum.html datenschutz.html nutzungsbedingungen.html konto-loeschen.html OFL-Anton.txt OFL-DMSans.txt app-shell/www/
+          # iPhone: OGG und MP3 mitnehmen – das Spiel nimmt OGG nur, wenn das Gerät es abspielen kann, sonst MP3
+          cp sounds/*.ogg sounds/*.mp3 app-shell/www/sounds/
+
+      - name: Capacitor einrichten (iOS)
+        working-directory: app-shell
+        run: |
+          npm install --no-audit --no-fund
+          npm ls --depth=0 || true
+          npx cap add ios
+          npx capacitor-assets generate --ios --iconBackgroundColor '#141414' --splashBackgroundColor '#141414' || echo "Icons: Standard bleibt"
+          npx cap sync ios
+          python3 native/ios/patch.py
+
+      - name: Bauen, signieren, zu TestFlight hochladen
+        working-directory: app-shell
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash native/ios/build.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fleu-herut-ios
+          path: out/*.ipa
+          if-no-files-found: ignore
+          retention-days: 14
