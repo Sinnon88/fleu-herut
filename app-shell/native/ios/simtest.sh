@@ -64,7 +64,12 @@ for DT in "${DEVS[@]}"; do
   LOG="$OUT/$TAG.log"
   xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE" > "$LOG" 2>&1 &
   LP=$!
-  t0=$SECONDS; while (( SECONDS - t0 < 40 )) && ! grep -a -q 'SIMTEST READY' "$LOG"; do sleep 1; done
+  t0=$SECONDS; while (( SECONDS - t0 < 60 )) && ! grep -a -q 'SIMTEST READY' "$LOG"; do sleep 1; done
+  if ! grep -a -q 'SIMTEST READY' "$LOG"; then
+    echo "$(date +%T) App meldet sich nicht – starte sie neu"; kill "$LP" 2>/dev/null
+    xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE" >> "$LOG" 2>&1 &
+    LP=$!; t0=$SECONDS; while (( SECONDS - t0 < 60 )) && ! grep -a -q 'SIMTEST READY' "$LOG"; do sleep 1; done
+  fi
   sleep 4
   n=0
   for st in "${STEPS[@]}"; do

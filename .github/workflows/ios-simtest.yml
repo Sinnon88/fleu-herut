@@ -3,7 +3,7 @@ name: iPhone-Simulator-Test
 on:
   workflow_dispatch:
   push:
-    branches: [main, ios-fix]
+    branches: [main]
     paths: ['index.html', 'sounds/**', 'app-shell/**', '.github/workflows/ios-simtest.yml']
 
 permissions:
