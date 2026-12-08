@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'sounds/**', 'app-shell/**', '.github/workflows/ios.yml']
+    paths: ['index.html', 'sounds/**', 'app-shell/**', '!app-shell/native/ios/simtest*', '.github/workflows/ios.yml']
 
 permissions:
   contents: read

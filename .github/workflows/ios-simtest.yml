@@ -1,0 +1,86 @@
+name: iPhone-Simulator-Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'sounds/**', 'app-shell/**', '.github/workflows/ios-simtest.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-simtest
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Neuestes Xcode wählen
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -v -i -E 'beta|release_candidate|_rc' \
+               | sed -E 's#^(.*/Xcode_([0-9.]+)\.app)$#\2 \1#' | sort -V | tail -1 | cut -d' ' -f2)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          xcodebuild -version
+
+      - name: Spiel-Dateien + Test-Rundgang in die App packen
+        run: |
+          mkdir -p app-shell/www/sounds
+          cp index.html manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png app-shell/www/
+          cp impressum.html datenschutz.html nutzungsbedingungen.html konto-loeschen.html OFL-Anton.txt OFL-DMSans.txt app-shell/www/
+          cp sounds/*.ogg sounds/*.mp3 app-shell/www/sounds/
+          # nur in diesem Test-Build: automatischer Rundgang
+          cp app-shell/native/ios/simtest.js app-shell/www/
+          python3 -c "p='app-shell/www/index.html';s=open(p,encoding='utf-8').read();i=s.rindex('</body>');open(p,'w',encoding='utf-8').write(s[:i]+'<script src=\"simtest.js\"></script>\n'+s[i:])"
+          grep -c 'simtest.js' app-shell/www/index.html
+
+      - name: Capacitor einrichten (iOS)
+        working-directory: app-shell
+        env:
+          FLEU_VNAME: '0.0'
+          FLEU_BUILD: '1'
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add ios
+          npx capacitor-assets generate --ios --iconBackgroundColor '#141414' --splashBackgroundColor '#141414' || echo "Icons: Standard bleibt"
+          npx cap sync ios
+          python3 native/ios/patch.py
+
+      - name: Für den Simulator bauen
+        working-directory: app-shell/ios/App
+        run: |
+          WS=$(ls -d *.xcworkspace 2>/dev/null | head -1)
+          if [ -n "$WS" ]; then SRC=(-workspace "$WS"); else SRC=(-project App.xcodeproj); fi
+          xcodebuild "${SRC[@]}" -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO -quiet build
+
+      - name: Im Simulator testen (iPhone groß, iPhone klein, iPad)
+        working-directory: app-shell
+        run: bash native/ios/simtest.sh
+
+      - name: Bilder bereitstellen (Release „ios-simtest“)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d out/simtest ] || exit 0
+          cd out && zip -q -r iphone-simulator-test.zip simtest && cd ..
+          gh release view ios-simtest >/dev/null 2>&1 || gh release create ios-simtest --prerelease --title "iPhone-Simulator-Test" --notes "Bildschirmfotos und Protokoll des automatischen Tests im iPhone-Simulator. Wird bei jeder neuen Spiel-Version erneuert."
+          gh release upload ios-simtest out/iphone-simulator-test.zip --clobber
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-simulator-test
+          path: out/simtest
+          if-no-files-found: ignore
+          retention-days: 14
