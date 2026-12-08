@@ -29,7 +29,9 @@
       document.body.appendChild(p); const cs = getComputedStyle(p); const C = window.Capacitor || {};
       log('INFO', JSON.stringify({ fenster: innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio, rand: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' '),
         app: !!(C.isNativePlatform && C.isNativePlatform()), plugins: Object.keys(C.Plugins || {}).join(','),
-        ogg: new Audio().canPlayType('audio/ogg; codecs="vorbis"'), mp3: new Audio().canPlayType('audio/mpeg'), version: window.FLEU_VER }));
+        ogg: new Audio().canPlayType('audio/ogg; codecs="vorbis"'), mp3: new Audio().canPlayType('audio/mpeg'), version: window.FLEU_VER,
+        cssVars: ['top', 'right', 'bottom', 'left'].map(k => getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-' + k).trim() || '-').join(' '),
+        systemBars: Object.keys((C.Plugins || {}).SystemBars || {}).join(','), screen: screen.width + 'x' + screen.height }));
       p.remove();
       log('TON ogg', await decode('.ogg'), '· mp3', await decode('.mp3'));
     },
@@ -48,6 +50,12 @@
         await sleep(4500);
       }
       const G = window.__fleu.G; log('SPIEL', G.phase, JSON.stringify(G.teams.map(t => t.throws)));
+    },
+    async sound() {
+      const F = window.__fleu; if (!F || !F.Snd) { log('TON kein Zugriff'); return; }
+      try { F.Snd.init(); } catch (e) { log('TON init', String(e)); }
+      await sleep(9000); const S = F.Snd.S || {};
+      log('TON im Spiel geladen', Object.keys(S).filter(k => S[k]).length + ' von 23', '· Zustand', F.Snd.ctx && F.Snd.ctx.state);
     },
     async google() { await A.click('acBar'); await sleep(600); if ($('ccGoogle')) { $('ccGoogle').click(); log('GOOGLE geöffnet'); } else log('GOOGLE kein Knopf'); },
     async closeBrowser() { try { await P().Browser.close(); log('BROWSER zu'); } catch (e) { log('BROWSER', String(e)); } },

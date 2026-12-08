@@ -30,7 +30,7 @@ html, body { margin: 0; height: 100%; background: #141414; color: #fff; font: 16
 #app { position: fixed; inset: 0; }
 canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
 .anton { font-family: 'Anton', Impact, sans-serif; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; }
-button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; -webkit-appearance: none; appearance: none; }
 button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 
 /* ---------- HUD ---------- */
@@ -3374,19 +3374,28 @@ const Snd = {
   S: null, smpDone: false, musCur: null, duckT: 0, uiT: 0, ambArgs: null,
   loadSmp() {
     if (this.S || !this.ctx) return; this.S = {};
-    const a = this.ctx; let ext = '.mp3';
-    try { if (new Audio().canPlayType('audio/ogg; codecs="vorbis"')) ext = '.ogg'; } catch (e) { /* MP3 */ }
+    const a = this.ctx; let order = ['.mp3'];
+    try { if (new Audio().canPlayType('audio/ogg; codecs="vorbis"')) order = ['.ogg', '.mp3']; } catch (e) { /* MP3 */ }
+    // iPhone/iPad/Safari (v18.27): melden OGG als abspielbar, können es aber nicht immer entpacken – dort MP3 zuerst
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /^Apple/.test(navigator.vendor || '');
+    if (apple) order = ['.mp3', '.ogg'];
     const list = ['ui_klick', 'ui_ok', 'ui_zurueck', 'abwurf', 'gummi_aufprall_1', 'gummi_aufprall_2', 'gummi_aufprall_3', 'holz_aufprall_1', 'holz_aufprall_2', 'holz_aufprall_3',
       'rollen_gummi_loop', 'rollen_holz_loop', 'schlagloch', 'graben_wasser', 'graben_gras', 'kluntje_b', 'schoeoet_jingle', 'sieg_jingle_b', 'niederlage_jingle_b',
       'wind_atmo_loop', 'moewe', 'musik_menue_loop', 'musik_spiel_loop'];
     const dec = ab => new Promise((res, rej) => { try { const p = a.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } });
     const one = async n => {
-      try {
-        const r = await fetch('sounds/' + n + ext); if (!r.ok) throw new Error(r.status);
-        this.S[n] = await dec(await r.arrayBuffer());
-        if (n.startsWith('musik_')) this.musicStart();
-        if (n === 'wind_atmo_loop' && this.amb0 && !this.amb0.smp && this.ambArgs) this.amb(...this.ambArgs);
-      } catch (e) { /* bleibt beim erzeugten Klang */ }
+      for (const ext of order.slice()) {
+        try {
+          // Status 0: Die iPhone-App liefert eigene Dateien (z. B. MP3) ohne HTTP-Status aus – dann zählt der Inhalt
+          const r = await fetch('sounds/' + n + ext); if (!r.ok && r.status !== 0) throw new Error(r.status);
+          const ab = await r.arrayBuffer(); if (!ab.byteLength) throw new Error('leer');
+          this.S[n] = await dec(ab);
+          if (ext !== order[0]) order = [ext, ...order.filter(x => x !== ext)];   // ging nur das andere Format: ab jetzt das zuerst
+          if (n.startsWith('musik_')) this.musicStart();
+          if (n === 'wind_atmo_loop' && this.amb0 && !this.amb0.smp && this.ambArgs) this.amb(...this.ambArgs);
+          return;
+        } catch (e) { /* nächstes Format, sonst bleibt der erzeugte Klang */ }
+      }
     };
     (async () => { for (const n of list) await one(n); this.smpDone = true; this.musicStart(); })();
   },
@@ -9898,7 +9907,7 @@ $('bRules').addEventListener('click', () => { $('rulesTut').style.display = ''; 
 $('bPauseRules').addEventListener('click', () => { $('rulesTut').style.display = 'none'; });
 window.addEventListener('resize', () => { if (tutCur && !tutRaf) tutRaf = requestAnimationFrame(tutLoop); });
 
-window.__fleu = { G, PH, GS, WERFER, klTxt, drawProfile, roadPlan, frameGap, roadLineFor, Acct, renderAcctBar, openShop, buildDecoIndex, LAND, landDraw, landPrefetch, landTileGen, landBucket, goBack, bwScreen, enterFree, exitFree, doThrow, curWerfer, cpuThrow, standingNow, abwurfPoint, throwMods, schoetFx, toast, resultCard, shareText, finalResult };
+window.__fleu = { Snd, G, PH, GS, WERFER, klTxt, drawProfile, roadPlan, frameGap, roadLineFor, Acct, renderAcctBar, openShop, buildDecoIndex, LAND, landDraw, landPrefetch, landTileGen, landBucket, goBack, bwScreen, enterFree, exitFree, doThrow, curWerfer, cpuThrow, standingNow, abwurfPoint, throwMods, schoetFx, toast, resultCard, shareText, finalResult };
 window.__draw = draw;
 }
 

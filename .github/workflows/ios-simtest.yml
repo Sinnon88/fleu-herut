@@ -3,7 +3,7 @@ name: iPhone-Simulator-Test
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, ios-fix]
     paths: ['index.html', 'sounds/**', 'app-shell/**', '.github/workflows/ios-simtest.yml']
 
 permissions:
@@ -53,6 +53,7 @@ jobs:
           npx capacitor-assets generate --ios --iconBackgroundColor '#141414' --splashBackgroundColor '#141414' || echo "Icons: Standard bleibt"
           npx cap sync ios
           python3 native/ios/patch.py
+          echo "--- Swift-Dateien der App (zur Kontrolle)"; for f in ios/App/App/*.swift; do echo "== $f"; cat "$f"; done
 
       - name: Für den Simulator bauen
         working-directory: app-shell/ios/App

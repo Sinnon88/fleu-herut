@@ -32,22 +32,29 @@ STEPS=(
   "click bClubs 07-verein 3"             "home - - 2"
   "click bFeedback 08-feedback 3"        "home - - 2"
   "click bEM 09-einzelmeisterschaft 3"   "home - - 2"
-  "google - 10-google-anmeldung 8"
-  "closeBrowser - - 3"
-  "deeplink - 11-nach-deeplink 4"
+  "game - 10-spiel-zielen 7"
+  "throws 3 11-spiel-nach-wuerfen 17"
   "home - - 2"
-  "game - 12-spiel-zielen 7"
-  "throws 3 13-spiel-nach-wuerfen 17"
-  "done - - 3"
+  "sound - - 11"
+  "done - - 2"
+  "google - 12-google-anmeldung 8"
 )
+
+declare -a UDIDS
+i=0
+for DT in "${DEVS[@]}"; do
+  i=$((i + 1)); [ -n "$DT" ] || continue
+  UDIDS[$i]=$(xcrun simctl create "fh-$i" "$DT" "$RUNTIME"); xcrun simctl boot "${UDIDS[$i]}" &
+done
+wait; echo "$(date +%T) Simulatoren gestartet"
 
 i=0
 for DT in "${DEVS[@]}"; do
-  [ -n "$DT" ] || continue
-  i=$((i + 1)); TAG="$i-$(tr ' ()' '-' <<< "$DT" | tr -s '-' | sed 's/-$//')"
+  i=$((i + 1)); [ -n "$DT" ] || continue
+  TAG="$i-$(tr ' ()' '-' <<< "$DT" | tr -s '-' | sed 's/-$//')"
   echo "::group::$DT"
-  UDID=$(xcrun simctl create "fh-$i" "$DT" "$RUNTIME")
-  xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
+  UDID=${UDIDS[$i]}
+  xcrun simctl bootstatus "$UDID" -b >/dev/null; echo "$(date +%T) bereit"
   xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 >/dev/null 2>&1 || true
   xcrun simctl install "$UDID" "$APP"
   AD=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" app)
@@ -71,7 +78,7 @@ for DT in "${DEVS[@]}"; do
     sleep "$wait"
     [ "$shot" != - ] && xcrun simctl io "$UDID" screenshot --type=png "$OUT/$TAG-$shot.png" >/dev/null 2>&1
   done
-  sleep 2
+  sleep 2; echo "$(date +%T) fertig"
   grep -a -E 'SIMTEST (INFO|TON|SEITE|SPIEL|GOOGLE|BROWSER|ERR|FEHLT|FERTIG)|Fatal|crash' "$LOG" | sed 's/\r//' | tee "$OUT/$TAG-kurz.txt"
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
   kill "$LP" 2>/dev/null || true
