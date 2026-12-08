@@ -82,7 +82,7 @@ for DT in "${DEVS[@]}"; do
   grep -a -E 'SIMTEST (INFO|TON|SEITE|SPIEL|GOOGLE|BROWSER|ERR|FEHLT|FERTIG)|Fatal|crash' "$LOG" | sed 's/\r//' | tee "$OUT/$TAG-kurz.txt"
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
   kill "$LP" 2>/dev/null || true
-  xcrun simctl shutdown "$UDID" >/dev/null 2>&1; xcrun simctl delete "$UDID" >/dev/null 2>&1
+  # Herunterfahren dauert auf dem Runner sehr lange – der Runner wird ohnehin verworfen
   echo "::endgroup::"
   echo "$DT: $(ls "$OUT"/$TAG-*.png 2>/dev/null | wc -l | tr -d ' ') Bilder, $(grep -a -c 'SIMTEST ERR' "$LOG") JS-Fehler, $(grep -a -c 'SIMTEST FERTIG' "$LOG") × fertig"
 done

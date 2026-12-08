@@ -47,3 +47,56 @@ for pbx in glob.glob('ios/App/*.xcodeproj/project.pbxproj'):
         print('Hochformat auch in', pbx)
     for m in sorted(set(re.findall(r'(?:CODE_SIGN_STYLE|DEVELOPMENT_TEAM|TARGETED_DEVICE_FAMILY|IPHONEOS_DEPLOYMENT_TARGET|GENERATE_INFOPLIST_FILE) = [^;]*;', n))):
         print(' ', m)
+
+# Ränder an Kamera-Insel und Home-Leiste: Capacitor 9 legt die Webansicht mit .ignoresSafeArea() randlos an,
+# dadurch meldet env(safe-area-inset-*) überall 0. Die App reicht die echten Ränder des Fensters deshalb als
+# CSS-Variablen --safe-area-inset-* an das Spiel weiter (das Spiel nimmt jeweils den größeren Wert).
+CAPVIEW = 'ios/App/App/CapacitorView.swift'
+SWIFT = """import SwiftUI
+import Capacitor
+import WebKit
+
+/// Webansicht mit weitergereichten Rändern (v18.27, Bosselstuuv)
+class FleuBridgeViewController: CAPBridgeViewController {
+    private var lastInsets = UIEdgeInsets(top: -1, left: -1, bottom: -1, right: -1)
+    private var lastSent = Date.distantPast
+    private var timer: Timer?
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        pushInsets()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        pushInsets()
+        if timer == nil {
+            // auch nach Neuladen der Seite und beim Drehen (iPad) wieder setzen
+            timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.pushInsets() }
+        }
+    }
+
+    private func pushInsets() {
+        guard let win = view.window else { return }
+        let i = win.safeAreaInsets
+        if i == lastInsets && Date().timeIntervalSince(lastSent) < 3 { return }
+        lastInsets = i
+        lastSent = Date()
+        let js = "(function(s){s.setProperty('--safe-area-inset-top','\\(i.top)px');s.setProperty('--safe-area-inset-right','\\(i.right)px');s.setProperty('--safe-area-inset-bottom','\\(i.bottom)px');s.setProperty('--safe-area-inset-left','\\(i.left)px');})(document.documentElement.style)"
+        bridge?.webView?.evaluateJavaScript(js, completionHandler: nil)
+    }
+}
+
+public struct CapacitorView: UIViewControllerRepresentable {
+    public func makeUIViewController(context: Context) -> CAPBridgeViewController {
+        FleuBridgeViewController()
+    }
+
+    public func updateUIViewController(_ vc: CAPBridgeViewController, context: Context) {}
+}
+"""
+if os.path.exists(CAPVIEW) and 'CAPBridgeViewController()' in open(CAPVIEW, encoding='utf-8').read():
+    open(CAPVIEW, 'w', encoding='utf-8').write(SWIFT)
+    print('Ränder: CapacitorView.swift ersetzt (FleuBridgeViewController)')
+else:
+    print('Ränder: CapacitorView.swift nicht im erwarteten Zustand – unverändert')
