@@ -79,7 +79,7 @@ for DT in "${DEVS[@]}"; do
     [ "$shot" != - ] && xcrun simctl io "$UDID" screenshot --type=png "$OUT/$TAG-$shot.png" >/dev/null 2>&1
   done
   sleep 2; echo "$(date +%T) fertig"
-  grep -a -E 'SIMTEST (INFO|TON|SEITE|SPIEL|GOOGLE|BROWSER|ERR|FEHLT|FERTIG)|Fatal|crash' "$LOG" | sed 's/\r//' | tee "$OUT/$TAG-kurz.txt"
+  grep -a -E 'SIMTEST (INFO|STIL|TON|SEITE|SPIEL|GOOGLE|BROWSER|ERR|FEHLT|FERTIG)|Fatal|crash' "$LOG" | sed 's/\r//' | tee "$OUT/$TAG-kurz.txt"
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
   kill "$LP" 2>/dev/null || true
   # Herunterfahren dauert auf dem Runner sehr lange – der Runner wird ohnehin verworfen

@@ -33,6 +33,10 @@
         cssVars: ['top', 'right', 'bottom', 'left'].map(k => getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-' + k).trim() || '-').join(' '),
         systemBars: Object.keys((C.Plugins || {}).SystemBars || {}).join(','), screen: screen.width + 'x' + screen.height }));
       p.remove();
+      for (const id of ['bCpu', 'bOnline', 'bRanked', 'bEM']) {
+        const e = $(id); if (!e) continue; const c = getComputedStyle(e);
+        log('STIL', id, JSON.stringify({ img: c.backgroundImage.slice(0, 60), farbe: c.backgroundColor, ap: c.appearance || c.webkitAppearance, op: c.opacity, dis: e.disabled, cls: e.className }));
+      }
       log('TON ogg', await decode('.ogg'), '· mp3', await decode('.mp3'));
     },
     async home() { for (let i = 0; i < 4 && !on().includes('scrTitle'); i++) { try { window.__fleu.goBack(); } catch (e) { /* weiter */ } await sleep(500); } log('SEITE home →', on()); },
