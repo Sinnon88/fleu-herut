@@ -15,8 +15,12 @@ concurrency:
 
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        geraet: [gross, klein, ipad]   # iPhone Pro Max, iPhone SE, iPad Pro 13" – je ein eigener Mac
     runs-on: xcode-27            # macOS 27 mit Xcode 27 (Apple verlangt ab April 2027 das iOS-27-SDK)
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
 
@@ -64,8 +68,11 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO -quiet build
 
-      - name: Im Simulator testen (iPhone groß, iPhone klein, iPad)
+      - name: Im Simulator testen (${{ matrix.geraet }})
         working-directory: app-shell
+        timeout-minutes: 50
+        env:
+          GERAET: ${{ matrix.geraet }}
         run: bash native/ios/simtest.sh
 
       - name: Bilder bereitstellen (Release „ios-simtest“)
@@ -74,14 +81,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -d out/simtest ] || exit 0
-          cd out && zip -q -r iphone-simulator-test.zip simtest && cd ..
-          gh release view ios-simtest >/dev/null 2>&1 || gh release create ios-simtest --prerelease --title "iPhone-Simulator-Test" --notes "Bildschirmfotos und Protokoll des automatischen Tests im iPhone-Simulator. Wird bei jeder neuen Spiel-Version erneuert."
-          gh release upload ios-simtest out/iphone-simulator-test.zip --clobber
+          Z="iphone-simulator-test-${{ matrix.geraet }}.zip"
+          cd out && zip -q -r "$Z" simtest && cd ..
+          gh release view ios-simtest >/dev/null 2>&1 || gh release create ios-simtest --prerelease --title "iPhone-Simulator-Test" --notes "Bildschirmfotos und Protokoll des automatischen Tests im iPhone-Simulator (großes iPhone, kleines iPhone, iPad). Wird bei jeder neuen Spiel-Version erneuert." || true
+          gh release delete-asset ios-simtest iphone-simulator-test.zip -y >/dev/null 2>&1 || true
+          gh release upload ios-simtest "out/$Z" --clobber
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-simulator-test
+          name: iphone-simulator-test-${{ matrix.geraet }}
           path: out/simtest
           if-no-files-found: ignore
           retention-days: 14
