@@ -10,20 +10,31 @@ APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name 'App.app' -path '*
 [ -n "$APP" ] || { echo "::error::App.app für den Simulator fehlt"; exit 1; }
 to() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }   # Befehl mit Zeitgrenze
 
-RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "
-import json, sys
-r = [x for x in json.load(sys.stdin)['runtimes'] if x.get('platform') == 'iOS' and x.get('isAvailable')]
-r.sort(key=lambda x: [int(p) for p in x['version'].split('.')])
-print(r[-1]['identifier'] if r else '')")
-[ -n "$RUNTIME" ] || { echo "::error::keine iOS-Simulator-Laufzeit"; exit 1; }
-TYPES=$(xcrun simctl list devicetypes)
-pick() { for n in "$@"; do if grep -q "^$n (" <<< "$TYPES"; then echo "$n"; return; fi; done; }
+# Gerät + passende Laufzeit wählen: neueste iOS-Laufzeit, die das Gerät auch unterstützt
+# (Xcode 27 bringt zusätzlich gerätespezifische Laufzeiten mit, die nur für einzelne neue Modelle gehen)
 case "$GERAET" in
-  gross) DT=$(pick 'iPhone 18 Pro Max' 'iPhone 17 Pro Max' 'iPhone 16 Pro Max');;
-  klein) DT=$(pick 'iPhone SE (3rd generation)' 'iPhone 16e' 'iPhone 17e' 'iPhone 13 mini');;
-  ipad)  DT=$(pick 'iPad Pro 13-inch (M6)' 'iPad Pro 13-inch (M5)' 'iPad Pro 13-inch (M4)' 'iPad Air 13-inch (M4)' 'iPad Air 13-inch (M3)');;
+  gross) WANT='iPhone 18 Pro Max|iPhone 17 Pro Max|iPhone 16 Pro Max|iPhone 15 Pro Max';;
+  klein) WANT='iPhone SE (3rd generation)|iPhone 16e|iPhone 17e|iPhone 13 mini';;
+  ipad)  WANT='iPad Pro 13-inch (M6)|iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)|iPad Air 13-inch (M4)|iPad Air 13-inch (M3)';;
 esac
-[ -n "${DT:-}" ] || { echo "::error::kein passendes Gerät für $GERAET"; xcrun simctl list devicetypes; exit 1; }
+CANDS=$(xcrun simctl list runtimes -j | WANT="$WANT" python3 -c "
+import json, os, re, sys
+rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
+# normale Laufzeiten (…SimRuntime.iOS-27-2) vor gerätespezifischen, jeweils neueste zuerst
+rs.sort(key=lambda r: (bool(re.search(r'iOS-[0-9-]+$', r['identifier'])), [int(p) for p in r['version'].split('.')]), reverse=True)
+for name in os.environ['WANT'].split('|'):
+    for r in rs:
+        if any(d.get('name') == name for d in r.get('supportedDeviceTypes', [])):
+            print(name + '|' + r['identifier'])
+")
+UDID=""
+while IFS= read -r c; do
+  [ -n "$c" ] || continue
+  DT="${c%%|*}"; RUNTIME="${c#*|}"
+  UDID=$(xcrun simctl create "fh-$GERAET" "$DT" "$RUNTIME" 2>/dev/null) && break
+  echo "geht nicht: $DT mit $RUNTIME"; UDID=""
+done <<< "$CANDS"
+[ -n "$UDID" ] || { echo "::error::kein Simulator für $GERAET anlegbar"; xcrun simctl list runtimes; exit 1; }
 TAG="$GERAET-$(tr ' ()' '-' <<< "$DT" | tr -s '-' | sed 's/-$//')"
 echo "$(date +%T) Gerät: $DT · Laufzeit: $RUNTIME · Xcode: $(xcodebuild -version | head -1)"
 
@@ -52,7 +63,6 @@ STEPS=(
 )
 
 echo "::group::Simulator starten"
-UDID=$(xcrun simctl create "fh-$GERAET" "$DT" "$RUNTIME")
 to 900 xcrun simctl boot "$UDID"; to 900 xcrun simctl bootstatus "$UDID" -b >/dev/null
 echo "$(date +%T) bereit"
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 >/dev/null 2>&1 || true
