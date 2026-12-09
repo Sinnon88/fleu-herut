@@ -21,6 +21,7 @@ SCHEME=App
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 SET=(MARKETING_VERSION="$FLEU_VNAME" CURRENT_PROJECT_VERSION="$FLEU_BUILD" DEVELOPMENT_TEAM="$TEAM_ID")
 ARCH="$T/App.xcarchive"; OUT="$T/export"
+ENT="App/App.entitlements"   # von patch.py angelegt (Mit Apple anmelden)
 
 opts() {   # $1 = export | upload
   cat > "$T/export-$1.plist" <<EOF
@@ -48,7 +49,17 @@ archive() {   # $1 = unsigned | signed
     xcodebuild "${SRC[@]}" -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' \
       -archivePath "$ARCH" "${SET[@]}" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" -quiet archive
   fi
-  local rc=$?; echo "::endgroup::"; return $rc
+  local rc=$?
+  # Weg A: das Archiv ist unsigniert, also fehlen ihm die Berechtigungen (z. B. „Mit Apple anmelden“).
+  # Vorläufig ohne Zertifikat signieren („-“), damit sie drinstehen – Apple signiert beim Export richtig nach.
+  if [ "$1" = unsigned ] && [ $rc = 0 ] && [ -f "$ENT" ]; then
+    local app; app=$(ls -d "$ARCH"/Products/Applications/*.app 2>/dev/null | head -1)
+    if [ -n "$app" ]; then
+      find "$app" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' \) -print0 | xargs -0 -I{} codesign --force --sign - --timestamp=none {}
+      codesign --force --sign - --timestamp=none --entitlements "$ENT" "$app" && echo "Berechtigungen ins Archiv übernommen: $ENT" || rc=1
+    fi
+  fi
+  echo "::endgroup::"; return $rc
 }
 export_ipa() {
   rm -rf "$OUT"
@@ -62,7 +73,10 @@ check_ipa() {   # signiert, mit App-Kennung und richtigem Team?
   local app; app=$(ls -d "$T"/ipa/Payload/*.app | head -1)
   codesign -d --entitlements - --xml "$app" > "$T/ent.xml" 2>/dev/null
   plutil -p "$T/ent.xml" 2>/dev/null || cat "$T/ent.xml"
-  grep -q "$TEAM_ID.shop.bosselstuuv.fleuherut" "$T/ent.xml"
+  grep -q "$TEAM_ID.shop.bosselstuuv.fleuherut" "$T/ent.xml" || return 1
+  if [ -f "$ENT" ] && grep -q applesignin "$ENT" && ! grep -q applesignin "$T/ent.xml"; then
+    echo "::warning::In der signierten App fehlt die Berechtigung „Mit Apple anmelden“."; return 1
+  fi
 }
 
 ok=0

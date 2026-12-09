@@ -23,11 +23,13 @@ Fertige Datei: https://github.com/Sinnon88/fleu-herut/releases/download/play-rel
 
 ## iPhone (TestFlight)
 Läuft seit 08.12.2026 automatisch: GitHub → Actions → „iPhone-App (TestFlight)“ (bei jeder neuen Spiel-Version, sonst rechts **Run workflow**).
-- Mac in der Cloud (`macos-26`, neuestes Xcode), Capacitor-Projekt wird jedes Mal frisch erzeugt (`native/ios/patch.py`: Hochformat auf dem iPhone, Deep-Link, Version).
+- Mac in der Cloud (neuestes Xcode), Capacitor-Projekt wird jedes Mal frisch erzeugt (`native/ios/patch.py`: Hochformat auf dem iPhone, Deep-Link, Version).
 - Signiert wird über die Apple-Cloud-Signierung mit dem App-Store-Connect-API-Schlüssel (Team-Schlüssel „GitHub Build“, Rolle Admin), danach Upload zu App Store Connect (`native/ios/build.sh`). Ein eigener Mac oder ein Zertifikat zum Hochladen ist nicht nötig.
 - Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (Inhalt der .p8-Datei). Team-ID J6L4YL248D steht im Workflow.
 - Version = Spiel-Version (z. B. 18.26), Build-Nummer = versionCode wie bei Android + Lauf-Nummer (z. B. 30491790.3).
 - Die fertige .ipa liegt zusätzlich unter „Artifacts“ des Laufs (14 Tage).
+- „Mit Apple anmelden“ (ab v18.28): eigenes kleines Plugin `FleuApple` (in `patch.py`, Swift) zeigt das Apple-Fenster und das offizielle Knopfbild; Berechtigung steht in `App/App.entitlements` und wird in `build.sh` vor dem Export ins Archiv übernommen. Anmeldung bei Supabase per `grant_type=id_token` (Anbieter Apple, Client-ID = App-Kennung). Beim Löschen eines Apple-Kontos widerruft die Supabase-Funktion `apple-revoke` die Verbindung bei Apple.
+- Mac-Runner: `xcode-27` (Xcode 27); Simulator-Test: Workflow „iPhone-Simulator-Test“.
 
 ## Kennung der App
 `shop.bosselstuuv.fleuherut` – kann bis zum ersten Store-Upload noch geändert werden, danach nie mehr.

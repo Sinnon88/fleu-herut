@@ -60,7 +60,7 @@
       document.body.appendChild(p); const cs = getComputedStyle(p), C = window.Capacitor || {}, R = getComputedStyle(document.documentElement);
       log('INFO', JSON.stringify({ fenster: innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio, env: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' '),
         appRand: ['top', 'right', 'bottom', 'left'].map(k => R.getPropertyValue('--safe-area-inset-' + k).trim() || '-').join(' '),
-        app: !!(C.isNativePlatform && C.isNativePlatform()), plugins: Object.keys(C.Plugins || {}).join(','), version: window.FLEU_VER,
+        app: !!(C.isNativePlatform && C.isNativePlatform()), plugins: Object.keys(C.Plugins || {}).join(','), applePlugin: !!(C.isPluginAvailable && C.isPluginAvailable('FleuApple')), version: window.FLEU_VER,
         ogg: new Audio().canPlayType('audio/ogg; codecs="vorbis"'), mp3: new Audio().canPlayType('audio/mpeg'), ua: navigator.userAgent.slice(0, 90) }));
       p.remove();
       for (const id of ['bCpu', 'bOnline', 'bRanked', 'bEM']) {
@@ -95,6 +95,14 @@
     async acct(mode) {
       await A.home(); await tap($('acOpen'), 900); const m = q(`[data-cm='${mode}']`); if (m) await tap(m, 500);
       log('SEITE konto', mode, '→', on(), 'Felder: ' + document.querySelectorAll('#scrAcct input').length, 'Google: ' + !!$('ccGoogle') + wide());
+    },
+    async apple() {
+      // Knopf zeigen, auch wenn Apple bei Supabase noch nicht eingeschaltet ist (nur im Test)
+      try { window.Cloud.prov.apple = true; } catch (e) { /* egal */ }
+      await A.home(); await tap($('acOpen'), 900); const l = q("[data-cm='login']"); if (l) await tap(l, 600);
+      await sleep(2500); const b = $('ccApple'), im = b && b.querySelector('img');
+      log('APPLE', JSON.stringify({ knopf: !!b, bild: !!im, bildGroesse: im ? im.naturalWidth + 'x' + im.naturalHeight : '-', knopfGroesse: b ? b.offsetWidth + 'x' + b.offsetHeight : '-',
+        google: $('ccGoogle') ? $('ccGoogle').offsetWidth + 'x' + $('ccGoogle').offsetHeight : '-', reihenfolge: [...document.querySelectorAll('.ccsso')].map(x => x.id).join(',') }));
     },
     async online() {
       await A.home(); await tap($('bOnline'), 700);

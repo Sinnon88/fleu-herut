@@ -51,6 +51,7 @@ STEPS=(
   "home - - 2"   "click bFeedback 14-feedback 4"
   "home - - 2"   "click bEM 15-einzelmeisterschaft-ohne-konto 4"
   "acct login 16-anmelden 5"                  "acct signup 17-registrieren 4"
+  "apple - 17b-mit-apple-anmelden 7"          "home - - 2"
   "online - 18-gegen-freunde-raum 10"
   "tutorial - 19-einfuehrung-a 20"   "noop - 20-einfuehrung-b 30"   "noop - 21-einfuehrung-c 35"   "noop - 22-einfuehrung-d 45"
   "home - - 3"
