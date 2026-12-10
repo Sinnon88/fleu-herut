@@ -1,0 +1,67 @@
+// apple-revoke: widerruft beim Löschen eines Kontos die Verbindung "Mit Apple anmelden"
+// (App-Store-Regel 5.1.1(v)).
+// Aufruf aus der App (index.html, appleRevoke): POST /functions/v1/apple-revoke  { code }
+// Secrets: APPLE_SIGNIN_KEY (Inhalt der .p8-Datei), APPLE_SIGNIN_KEY_ID (Key ID)
+
+const TEAM_ID = 'J6L4YL248D';
+const CLIENT_ID = 'shop.bosselstuuv.fleuherut';
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+
+const b64url = (data: ArrayBuffer | Uint8Array | string) => {
+  const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data);
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+
+// Client-Secret für Apple: ein mit dem .p8-Schlüssel signiertes JWT (ES256), 5 Minuten gültig
+async function clientSecret(): Promise<string> {
+  const pem = Deno.env.get('APPLE_SIGNIN_KEY') ?? '';
+  const kid = (Deno.env.get('APPLE_SIGNIN_KEY_ID') ?? '').trim();
+  if (!pem || !kid) throw new Error('APPLE_SIGNIN_KEY / APPLE_SIGNIN_KEY_ID fehlen');
+  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: 'ES256', kid }));
+  const body = b64url(JSON.stringify({ iss: TEAM_ID, iat: now, exp: now + 300, aud: 'https://appleid.apple.com', sub: CLIENT_ID }));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(`${head}.${body}`));
+  return `${head}.${body}.${b64url(sig)}`;
+}
+
+async function apple(path: 'token' | 'revoke', params: Record<string, string>) {
+  const res = await fetch(`https://appleid.apple.com/auth/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(params),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Apple ${path}: ${res.status} ${text}`);
+  return text ? JSON.parse(text) : {};
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return json({ error: 'nur POST' }, 405);
+  try {
+    const { code } = await req.json().catch(() => ({}));
+    if (!code || typeof code !== 'string') return json({ error: 'code fehlt' }, 400);
+    const base = { client_id: CLIENT_ID, client_secret: await clientSecret() };
+    // 1. Autorisierungscode bei Apple gegen ein Token tauschen
+    const tok = await apple('token', { ...base, grant_type: 'authorization_code', code });
+    const token = tok.refresh_token ?? tok.access_token;
+    if (!token) throw new Error('Apple hat kein Token geliefert');
+    // 2. Token widerrufen – damit ist die App vom Apple-Konto getrennt
+    await apple('revoke', { ...base, token, token_type_hint: tok.refresh_token ? 'refresh_token' : 'access_token' });
+    return json({ ok: true });
+  } catch (e) {
+    console.error(e);
+    return json({ error: e instanceof Error ? e.message : String(e) }, 500);
+  }
+});
