@@ -77,6 +77,12 @@ check_ipa() {   # signiert, mit App-Kennung und richtigem Team?
   if [ -f "$ENT" ] && grep -q applesignin "$ENT" && ! grep -q applesignin "$T/ent.xml"; then
     echo "::warning::In der signierten App fehlt die Berechtigung „Mit Apple anmelden“."; return 1
   fi
+  # ohne diese Texte stürzt die App bei „Foto aufnehmen“ bzw. „Bild sichern“ ab (Apple-Ablehnung 12.12.2026)
+  local k
+  for k in NSCameraUsageDescription NSPhotoLibraryUsageDescription NSPhotoLibraryAddUsageDescription; do
+    plutil -extract "$k" raw "$app/Info.plist" >/dev/null 2>&1 || { echo "::error::In der Info.plist der App fehlt $k."; return 1; }
+    echo "$k: $(plutil -extract "$k" raw "$app/Info.plist")"
+  done
 }
 
 ok=0

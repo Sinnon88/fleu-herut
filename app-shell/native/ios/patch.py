@@ -3,6 +3,7 @@
 # - Deep-Link shop.bosselstuuv.fleuherut://login (Rückweg vom Google-Login)
 # - keine eigene Verschlüsselung (spart die Exportfrage bei jedem Build), Statusleiste aus
 # - „Mit Apple anmelden“: eigenes kleines Plugin FleuApple + Berechtigung in App.entitlements (v18.28)
+# - Hinweistexte für Kamera/Fotos (sonst Absturz bei „Foto aufnehmen“ und „Bild sichern“, Apple-Ablehnung 12.12.2026)
 import glob, os, plistlib, re
 
 SCHEME = 'shop.bosselstuuv.fleuherut'
@@ -30,6 +31,16 @@ d['UIStatusBarHidden'] = True
 # Spiel ist deutsch: Systemtexte (Apple-Anmeldung, Teilen, Hinweise) auf Deutsch statt Englisch
 d['CFBundleDevelopmentRegion'] = 'de'
 d['CFBundleLocalizations'] = ['de']
+# Hinweistexte für Kamera und Fotos (v18.28, nach Ablehnung durch Apple am 12.12.2026, Guideline 2.1(a)):
+# „Foto hochladen“/„Logo hochladen“ (<input type=file accept=image/*>) öffnet auf dem iPhone das System-Menü
+# mit „Foto aufnehmen“. Ohne NSCameraUsageDescription beendet iOS die App sofort (Absturz beim Prüfer).
+# Gleiches gilt für „Bild sichern“ im Teilen-Menü von „Ergebnis teilen“ (NSPhotoLibraryAddUsageDescription).
+d['NSCameraUsageDescription'] = ('Fleu herut! nutzt die Kamera nur, wenn du selbst ein Foto für deinen Werfer '
+                                 'oder ein Logo für deinen Verein aufnimmst.')
+d['NSPhotoLibraryUsageDescription'] = ('Fleu herut! öffnet deine Fotos nur, wenn du selbst ein Bild für deinen Werfer '
+                                       'oder ein Logo für deinen Verein auswählst.')
+d['NSPhotoLibraryAddUsageDescription'] = ('Fleu herut! speichert nur dann ein Bild in deinen Fotos, wenn du dein '
+                                          'Spielergebnis selbst sichern möchtest.')
 types = d.setdefault('CFBundleURLTypes', [])
 if not any(SCHEME in (t.get('CFBundleURLSchemes') or []) for t in types):
     types.append({'CFBundleURLName': SCHEME, 'CFBundleURLSchemes': [SCHEME]})
@@ -38,7 +49,8 @@ with open(p, 'wb') as f:
     plistlib.dump(d, f)
 print('Info.plist:', p)
 for k in ('CFBundleIdentifier', 'CFBundleDisplayName', 'CFBundleShortVersionString', 'CFBundleVersion',
-          'UISupportedInterfaceOrientations', 'CFBundleURLTypes', 'ITSAppUsesNonExemptEncryption', 'CFBundleLocalizations'):
+          'UISupportedInterfaceOrientations', 'CFBundleURLTypes', 'ITSAppUsesNonExemptEncryption', 'CFBundleLocalizations',
+          'NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription'):
     print(' ', k, '=', d.get(k))
 
 # Erzeugt Xcode Teile der Info.plist aus Build-Einstellungen, würden diese das Hochformat überschreiben
