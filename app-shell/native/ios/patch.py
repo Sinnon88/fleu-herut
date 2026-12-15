@@ -189,18 +189,18 @@ public class FleuStorePlugin: CAPPlugin, CAPBridgedPlugin {
     private func listen() {
         if updates != nil { return }
         updates = Task.detached { [weak self] in
-            for await res in Transaction.updates {
+            for await res in StoreKit.Transaction.updates {
                 guard case .verified(let t) = res else { continue }
                 self?.notifyListeners("tx", data: FleuStorePlugin.info(t))
             }
         }
     }
 
-    static func info(_ t: Transaction) -> [String: Any] {
+    static func info(_ t: StoreKit.Transaction) -> [String: Any] {
         var d: [String: Any] = [
             "tx": String(t.id), "orig": String(t.originalID), "id": t.productID,
             "env": t.environment.rawValue,
-            "kind": t.productType == .autoRenewable ? "sub" : (t.productType == .consumable ? "pack" : "other"),
+            "kind": t.productType == Product.ProductType.autoRenewable ? "sub" : (t.productType == Product.ProductType.consumable ? "pack" : "other"),
             "date": t.purchaseDate.timeIntervalSince1970 * 1000
         ]
         if let e = t.expirationDate { d["expires"] = e.timeIntervalSince1970 * 1000 }
@@ -279,7 +279,7 @@ public class FleuStorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func finish(_ call: CAPPluginCall) {
         let tx = call.getString("tx") ?? ""
         Task {
-            for await res in Transaction.unfinished {
+            for await res in StoreKit.Transaction.unfinished {
                 if case .verified(let t) = res, String(t.id) == tx {
                     await t.finish()
                     call.resolve(["ok": true])
@@ -295,7 +295,7 @@ public class FleuStorePlugin: CAPPlugin, CAPBridgedPlugin {
         listen()
         Task {
             var out: [[String: Any]] = []
-            for await res in Transaction.unfinished {
+            for await res in StoreKit.Transaction.unfinished {
                 if case .verified(let t) = res { out.append(FleuStorePlugin.info(t)) }
             }
             call.resolve(["list": out])
@@ -306,8 +306,8 @@ public class FleuStorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func entitlements(_ call: CAPPluginCall) {
         Task {
             var out: [[String: Any]] = []
-            for await res in Transaction.currentEntitlements {
-                if case .verified(let t) = res, t.productType == .autoRenewable { out.append(FleuStorePlugin.info(t)) }
+            for await res in StoreKit.Transaction.currentEntitlements {
+                if case .verified(let t) = res, t.productType == Product.ProductType.autoRenewable { out.append(FleuStorePlugin.info(t)) }
             }
             call.resolve(["list": out])
         }
@@ -324,8 +324,8 @@ public class FleuStorePlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             var out: [[String: Any]] = []
-            for await res in Transaction.currentEntitlements {
-                if case .verified(let t) = res, t.productType == .autoRenewable { out.append(FleuStorePlugin.info(t)) }
+            for await res in StoreKit.Transaction.currentEntitlements {
+                if case .verified(let t) = res, t.productType == Product.ProductType.autoRenewable { out.append(FleuStorePlugin.info(t)) }
             }
             call.resolve(["status": "ok", "list": out])
         }
