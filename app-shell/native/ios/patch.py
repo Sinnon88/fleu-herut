@@ -73,6 +73,7 @@ import Capacitor
 import WebKit
 import AuthenticationServices
 import CryptoKit
+import StoreKit
 
 /// „Mit Apple anmelden“ (v18.28, Bosselstuuv): zeigt das Apple-Fenster des Systems und gibt dem Spiel
 /// den Anmelde-Schlüssel (identityToken) und den Einmal-Code (authorizationCode) zurück.
@@ -159,7 +160,192 @@ public class FleuApplePlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationContro
     }
 }
 
-/// Webansicht mit weitergereichten Rändern (v18.27) und eigenem Apple-Plugin (v18.28, Bosselstuuv)
+/// Käufe über den App Store (v18.29, Bosselstuuv): Kluntje-Pakete (Verbrauchsartikel) und Fleu-Pass (Abo), StoreKit 2.
+/// Die App schreibt nichts selbst gut: jeder Kauf geht nur mit seiner Transaktions-Nummer an den Server
+/// (Supabase-Funktion „iap“), der ihn direkt bei Apple prüft. Erst danach schließt das Spiel den Kauf ab (finish).
+/// Beim Kauf geht die Konto-Kennung des Spielers als appAccountToken mit – so weiß der Server, wem er gehört.
+@objc(FleuStorePlugin)
+public class FleuStorePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "FleuStorePlugin"
+    public let jsName = "FleuStore"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "buy", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "unfinished", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "entitlements", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "manage", returnType: CAPPluginReturnPromise)
+    ]
+    private var cache: [String: Product] = [:]
+    private var updates: Task<Void, Never>?
+
+    override public func load() {
+        listen()
+    }
+
+    /// Käufe, die außerhalb des Kauf-Fensters fertig werden: Verlängerung, „Kaufen erlauben“ (Familie),
+    /// unterbrochener Kauf, Kauf auf einem anderen Gerät. Das Spiel bekommt sie als Ereignis „tx“.
+    private func listen() {
+        if updates != nil { return }
+        updates = Task.detached { [weak self] in
+            for await res in Transaction.updates {
+                guard case .verified(let t) = res else { continue }
+                self?.notifyListeners("tx", data: FleuStorePlugin.info(t))
+            }
+        }
+    }
+
+    static func info(_ t: Transaction) -> [String: Any] {
+        var d: [String: Any] = [
+            "tx": String(t.id), "orig": String(t.originalID), "id": t.productID,
+            "env": t.environment.rawValue,
+            "kind": t.productType == .autoRenewable ? "sub" : (t.productType == .consumable ? "pack" : "other"),
+            "date": t.purchaseDate.timeIntervalSince1970 * 1000
+        ]
+        if let e = t.expirationDate { d["expires"] = e.timeIntervalSince1970 * 1000 }
+        if let r = t.revocationDate { d["revoked"] = r.timeIntervalSince1970 * 1000 }
+        if let a = t.appAccountToken { d["account"] = a.uuidString.lowercased() }
+        return d
+    }
+
+    private func scene() async -> UIWindowScene? {
+        return await MainActor.run { self.bridge?.viewController?.view.window?.windowScene }
+    }
+
+    /// Preise und Namen aus dem App Store (in der Währung des Spielers)
+    @objc func products(_ call: CAPPluginCall) {
+        listen()
+        let ids = (call.getArray("ids") ?? []).compactMap { $0 as? String }
+        Task {
+            do {
+                let list = try await Product.products(for: ids)
+                var out: [[String: Any]] = []
+                for p in list {
+                    self.cache[p.id] = p
+                    var d: [String: Any] = ["id": p.id, "price": p.displayPrice, "title": p.displayName, "desc": p.description,
+                                            "value": NSDecimalNumber(decimal: p.price).doubleValue]
+                    if let s = p.subscription { d["group"] = s.subscriptionGroupID }
+                    out.append(d)
+                }
+                call.resolve(["products": out])
+            } catch {
+                call.reject(error.localizedDescription, "products")
+            }
+        }
+    }
+
+    @objc func buy(_ call: CAPPluginCall) {
+        listen()
+        guard let id = call.getString("id"), let acc = UUID(uuidString: call.getString("account") ?? "") else {
+            call.reject("Produkt oder Konto fehlt", "args")
+            return
+        }
+        Task {
+            do {
+                var found = self.cache[id]
+                if found == nil { found = try await Product.products(for: [id]).first }
+                guard let product = found else { call.reject("Produkt nicht gefunden", "noproduct"); return }
+                let res: Product.PurchaseResult
+                if #available(iOS 17.0, *), let s = await self.scene() {
+                    res = try await product.purchase(confirmIn: s, options: [.appAccountToken(acc)])
+                } else {
+                    res = try await product.purchase(options: [.appAccountToken(acc)])
+                }
+                switch res {
+                case .success(let v):
+                    switch v {
+                    case .verified(let t):
+                        var d = FleuStorePlugin.info(t)
+                        d["status"] = "ok"
+                        call.resolve(d)
+                    case .unverified(_, let err):
+                        call.reject("Apple konnte den Kauf nicht bestätigen: " + err.localizedDescription, "unverified")
+                    }
+                case .userCancelled:
+                    call.resolve(["status": "cancel"])
+                case .pending:
+                    call.resolve(["status": "pending"])
+                @unknown default:
+                    call.resolve(["status": "unknown"])
+                }
+            } catch {
+                call.reject(error.localizedDescription, "buy")
+            }
+        }
+    }
+
+    /// Kauf abschließen, nachdem der Server ihn verbucht hat
+    @objc func finish(_ call: CAPPluginCall) {
+        let tx = call.getString("tx") ?? ""
+        Task {
+            for await res in Transaction.unfinished {
+                if case .verified(let t) = res, String(t.id) == tx {
+                    await t.finish()
+                    call.resolve(["ok": true])
+                    return
+                }
+            }
+            call.resolve(["ok": false])
+        }
+    }
+
+    /// Noch nicht abgeschlossene Käufe (z. B. Server war beim Kauf nicht erreichbar)
+    @objc func unfinished(_ call: CAPPluginCall) {
+        listen()
+        Task {
+            var out: [[String: Any]] = []
+            for await res in Transaction.unfinished {
+                if case .verified(let t) = res { out.append(FleuStorePlugin.info(t)) }
+            }
+            call.resolve(["list": out])
+        }
+    }
+
+    /// Laufende Abos dieses Apple-Accounts
+    @objc func entitlements(_ call: CAPPluginCall) {
+        Task {
+            var out: [[String: Any]] = []
+            for await res in Transaction.currentEntitlements {
+                if case .verified(let t) = res, t.productType == .autoRenewable { out.append(FleuStorePlugin.info(t)) }
+            }
+            call.resolve(["list": out])
+        }
+    }
+
+    /// „Käufe wiederherstellen“: mit dem App Store abgleichen, dann laufende Abos zurückgeben
+    @objc func restore(_ call: CAPPluginCall) {
+        Task {
+            do {
+                try await AppStore.sync()
+            } catch {
+                if let e = error as? StoreKitError, case .userCancelled = e { call.resolve(["status": "cancel", "list": []]); return }
+                call.reject(error.localizedDescription, "restore")
+                return
+            }
+            var out: [[String: Any]] = []
+            for await res in Transaction.currentEntitlements {
+                if case .verified(let t) = res, t.productType == .autoRenewable { out.append(FleuStorePlugin.info(t)) }
+            }
+            call.resolve(["status": "ok", "list": out])
+        }
+    }
+
+    /// Abo-Verwaltung von Apple (kündigen, wechseln) direkt in der App
+    @objc func manage(_ call: CAPPluginCall) {
+        Task {
+            guard let s = await self.scene() else { call.reject("kein Fenster", "noscene"); return }
+            do {
+                try await AppStore.showManageSubscriptions(in: s)
+                call.resolve(["ok": true])
+            } catch {
+                call.reject(error.localizedDescription, "manage")
+            }
+        }
+    }
+}
+
+/// Webansicht mit weitergereichten Rändern (v18.27) und eigenen Plugins (Apple-Anmeldung v18.28, Käufe v18.29, Bosselstuuv)
 class FleuBridgeViewController: CAPBridgeViewController {
     private var lastInsets = UIEdgeInsets(top: -1, left: -1, bottom: -1, right: -1)
     private var lastSent = Date.distantPast
@@ -168,6 +354,7 @@ class FleuBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(FleuApplePlugin())
+        bridge?.registerPluginInstance(FleuStorePlugin())
     }
 
     override func viewDidLayoutSubviews() {
