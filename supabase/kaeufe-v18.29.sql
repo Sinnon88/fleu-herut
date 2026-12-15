@@ -8,6 +8,8 @@
 -- Jeder Kauf wird genau einmal gutgeschrieben (eindeutige Transaktions-Nummer). Spieler können die Tabellen
 -- weder lesen noch ändern; ihren eigenen Pass sehen sie über my_pass(), den Pass-Tagesbonus holen sie mit
 -- claim_pass_bonus(). Erstattungen meldet Apple an „iap“, dann werden die Kluntje wieder abgezogen.
+-- Teil 2 (Pass-Vorteile): Pass-Sachen in den Spind, 2. EM-Gratisversuch für Plus (em_enter), goldener Name
+-- in den Bestenlisten (Spalte gd in lb_em und lb_rk).
 
 -- Produkte (gleiche Kennungen bei Apple und Google)
 create or replace function public._iap_menge(p_produkt text) returns int
@@ -55,15 +57,32 @@ create table if not exists public.fleu_pass (
   geaendert   timestamptz not null default now(),
   unique (store, orig)
 );
+alter table public.fleu_pass add column if not exists em_tag date;   -- Tag, an dem der 2. EM-Gratisversuch (Plus) genutzt wurde
 alter table public.fleu_pass enable row level security;
 revoke all on public.fleu_pass from anon, authenticated;
+
+-- Sachen aus dem Pass (Shop-Sachen mit rar = 'pass', nicht kaufbar). Sie bleiben im Spind, auch wenn der Pass endet.
+-- Dezember 2026: Titel „Fleu-Pass-Boßler“ + Kugel-Muster „Möwe“; Plus zusätzlich Wurfspur „Goldstaub“.
+-- Für neue Monate: Sache in shop_items (rar 'pass', buyable false) und im Spiel (SHOP) anlegen und hier ergänzen.
+create or replace function public._pass_sachen(p_stufe int) returns text[]
+language sql immutable as $$
+  select case when p_stufe >= 2 then array['t_pass', 'moewe', 'goldstaub']
+              when p_stufe = 1 then array['t_pass', 'moewe'] else '{}'::text[] end
+$$;
+create or replace function public._pass_geben(p_uid uuid, p_stufe int) returns text[]
+language sql security definer set search_path = public as $$
+  update profiles set inv = inv || array(select x from unnest(_pass_sachen(p_stufe)) x where not x = any(inv))
+   where id = p_uid
+  returning inv
+$$;
 
 create or replace function public._pass_info(p_uid uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select case when f.user_id is null then null else jsonb_build_object(
            'stufe', f.stufe, 'produkt', f.produkt, 'bis', f.bis, 'aktiv', f.bis > now(),
            'verlaengert', f.verlaengert, 'store', f.store,
-           'bonus', f.bis > now() and (f.bonus_tag is null or f.bonus_tag < (now() at time zone 'Europe/Berlin')::date)) end
+           'bonus', f.bis > now() and (f.bonus_tag is null or f.bonus_tag < _today()),
+           'em2', f.stufe = 2 and f.bis > now() and f.em_tag is distinct from _today()) end
   from (select 1) x left join fleu_pass f on f.user_id = p_uid
 $$;
 
@@ -135,6 +154,7 @@ begin
    -- gleiches Abo: immer übernehmen (auch Kündigung/Erstattung) · anderes Abo: nur wenn das alte abgelaufen ist
    -- oder das neue länger läuft
    where f.orig = excluded.orig or f.bis <= now() or excluded.bis > f.bis;
+  if p_bis > now() then perform _pass_geben(p_uid, v_stufe); end if;
   return jsonb_build_object('pass', _pass_info(p_uid));
 end $$;
 
@@ -148,22 +168,60 @@ $$;
 -- Einmal pro Tag (deutsche Zeit), nur solange der Pass läuft.
 create or replace function public.claim_pass_bonus() returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare p profiles := _me(); f fleu_pass; v_tag date := (now() at time zone 'Europe/Berlin')::date; v_n int;
+declare p profiles := _me(); f fleu_pass; v_n int; v_inv text[];
 begin
-  update fleu_pass set bonus_tag = v_tag
-   where user_id = p.id and bis > now() and (bonus_tag is null or bonus_tag < v_tag)
+  update fleu_pass set bonus_tag = _today()
+   where user_id = p.id and bis > now() and (bonus_tag is null or bonus_tag < _today())
   returning * into f;
   if f.user_id is null then return jsonb_build_object('n', 0, 'kl', p.kl); end if;
+  v_inv := _pass_geben(p.id, f.stufe);
   v_n := case f.stufe when 2 then 50 else 20 end;
-  return jsonb_build_object('n', v_n, 'stufe', f.stufe,
+  return jsonb_build_object('n', v_n, 'stufe', f.stufe, 'inv', v_inv,
     'kl', _book(p.id, v_n, case f.stufe when 2 then 'Fleu-Pass Plus: Tagesbonus' else 'Fleu-Pass: Tagesbonus' end));
 end $$;
 
+-- Einzelmeisterschaft: ein Versuch pro Tag gratis, mit Fleu-Pass Plus zwei; jeder weitere kostet 10 Kluntje Einsatz.
+-- (wie setup.sql, nur der zweite Gratisversuch ist neu)
+create or replace function public.em_enter() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare p profiles := _me(); v int; mo text := _week(); r em_results; v_free boolean;
+begin
+  if p.banned then raise exception 'Konto gesperrt'; end if;
+  update profiles set em_free_day = _today() where id = p.id and em_free_day is distinct from _today();
+  v_free := found;
+  if not v_free then
+    update fleu_pass set em_tag = _today()
+     where user_id = p.id and stufe = 2 and bis > now() and em_tag is distinct from _today();
+    v_free := found;
+  end if;
+  if v_free then v := p.kl; else v := _book(p.id, -10, 'Einzelmeisterschaft ' || mo || ': Einsatz'); end if;
+  insert into em_results(month, user_id, tries) values (mo, p.id, 1)
+    on conflict (month, user_id) do update set tries = em_results.tries + 1 returning * into r;
+  return jsonb_build_object('kl', v, 'month', mo, 'tries', r.tries, 'free', v_free);
+end $$;
+
+-- Goldener Name in den Bestenlisten (Fleu-Pass Plus aktiv): neue Spalte gd am Ende der beiden Ansichten
+create or replace view public.lb_em as
+ SELECT e.month, p.id, p.name, p.club, (p.werfer ->> 'name'::text) AS wn, (p.eq ->> 'titel'::text) AS ti,
+    e.t, e.m, e.d, e.place, e.prize,
+    exists (select 1 from fleu_pass f where f.user_id = p.id and f.stufe = 2 and f.bis > now()) AS gd
+   FROM (em_results e JOIN profiles p ON ((p.id = e.user_id)))
+  WHERE ((e.t IS NOT NULL) AND (NOT p.lb_off) AND (NOT p.banned));
+create or replace view public.lb_rk as
+ SELECT p.id, c.cls, p.name, p.club, (p.werfer ->> 'name'::text) AS wn, (p.eq ->> 'titel'::text) AS ti,
+    (((p.rk -> c.cls) ->> 'elo'::text))::integer AS elo, (((p.rk -> c.cls) ->> 'w'::text))::integer AS w,
+    (((p.rk -> c.cls) ->> 'd'::text))::integer AS d, (((p.rk -> c.cls) ->> 'l'::text))::integer AS l,
+    p.updated_at AS u,
+    exists (select 1 from fleu_pass f where f.user_id = p.id and f.stufe = 2 and f.bis > now()) AS gd
+   FROM (profiles p CROSS JOIN ( VALUES ('m'::text), ('f'::text)) c(cls))
+  WHERE ((NOT p.lb_off) AND (NOT p.banned) AND (((COALESCE((((p.rk -> c.cls) ->> 'w'::text))::integer, 0) + COALESCE((((p.rk -> c.cls) ->> 'd'::text))::integer, 0)) + COALESCE((((p.rk -> c.cls) ->> 'l'::text))::integer, 0)) > 0));
+
 revoke all on function public._iap_menge(text), public._iap_stufe(text), public._pass_info(uuid),
+  public._pass_sachen(int), public._pass_geben(uuid, int),
   public._iap_kluntje(uuid, text, text, text, text, text, timestamptz), public._iap_widerruf(text, text, timestamptz),
   public._iap_pass(uuid, text, text, text, text, timestamptz, boolean, text, timestamptz) from public, anon, authenticated;
-revoke all on function public.my_pass(), public.claim_pass_bonus() from public, anon;
-grant execute on function public.my_pass(), public.claim_pass_bonus() to authenticated;
+revoke all on function public.my_pass(), public.claim_pass_bonus(), public.em_enter() from public, anon;
+grant execute on function public.my_pass(), public.claim_pass_bonus(), public.em_enter() to authenticated;
 
 -- Übersicht zum Nachschauen/Exportieren (nur im Table Editor, nicht über die App)
 create or replace view public.kaeufe_uebersicht with (security_invoker = on) as
