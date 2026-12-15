@@ -23,3 +23,16 @@ if 'android.permission.VIBRATE' not in s:
     s = s[:i] + '<uses-permission android:name="android.permission.VIBRATE" />\n    ' + s[i:]
     open(p, 'w', encoding='utf-8').write(s)
 print('Vibration erlaubt')
+
+# v18.30: Käufe über Google Play – Plugin FleuStore (FleuStorePlugin.java) und Play Billing Library.
+# Die Bibliothek bringt die Berechtigung com.android.vending.BILLING selbst mit (Manifest wird zusammengeführt).
+import re, shutil, sys
+shutil.copy('native/android/FleuStorePlugin.java', 'android/app/src/main/java/shop/bosselstuuv/fleuherut/FleuStorePlugin.java')
+g = 'android/app/build.gradle'
+s = open(g, encoding='utf-8').read()
+if 'com.android.billingclient:billing' not in s:
+    s, n = re.subn(r'(?m)^dependencies \{', 'dependencies {\n    implementation "com.android.billingclient:billing:8.3.0"', s, count=1)
+    if not n:
+        sys.exit('dependencies-Block in app/build.gradle nicht gefunden')
+    open(g, 'w', encoding='utf-8').write(s)
+print('Google-Play-Käufe (Billing 8.3.0 + FleuStore) eingetragen')
