@@ -1,1 +1,1 @@
-Nur zum Hochladen in die Play Console (interner Test, v18.30). Kein Spiel-Code.
+Hilfszweig nur für den Upload in die Play Console. Enthält das AAB 18.31 (versionCode 30502635).
