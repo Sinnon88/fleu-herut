@@ -36,3 +36,23 @@ if 'com.android.billingclient:billing' not in s:
         sys.exit('dependencies-Block in app/build.gradle nicht gefunden')
     open(g, 'w', encoding='utf-8').write(s)
 print('Google-Play-Käufe (Billing 8.3.0 + FleuStore) eingetragen')
+
+# v18.31: „Ergebnis teilen“ / „Bild speichern“ – Plugin FleuShare mit eigenem FileProvider (Bild aus dem Cache teilen)
+import os
+shutil.copy('native/android/FleuSharePlugin.java', 'android/app/src/main/java/shop/bosselstuuv/fleuherut/FleuSharePlugin.java')
+os.makedirs('android/app/src/main/res/xml', exist_ok=True)
+open('android/app/src/main/res/xml/fleu_teilen.xml', 'w', encoding='utf-8').write(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<paths xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '    <cache-path name="teilen" path="teilen/" />\n'
+    '</paths>\n')
+s = open(p, encoding='utf-8').read()
+if 'FleuSharePlugin$Provider' not in s:
+    prov = ('        <provider android:name=".FleuSharePlugin$Provider" android:authorities="${applicationId}.teilen" '
+            'android:exported="false" android:grantUriPermissions="true">\n'
+            '            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/fleu_teilen" />\n'
+            '        </provider>\n    ')
+    i = s.rindex('</application>')
+    s = s[:i] + prov + s[i:]
+    open(p, 'w', encoding='utf-8').write(s)
+print('Teilen/Speichern (FleuShare) eingetragen')

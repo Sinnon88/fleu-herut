@@ -345,7 +345,65 @@ public class FleuStorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-/// Webansicht mit weitergereichten Rändern (v18.27) und eigenen Plugins (Apple-Anmeldung v18.28, Käufe v18.29, Bosselstuuv)
+/// „Ergebnis teilen“ / „Bild speichern“ (v18.31, Bosselstuuv): Teilen-Menü des Systems mit Bild und Text bzw. Bild
+/// direkt in die Fotos (braucht nur NSPhotoLibraryAddUsageDescription, steht in der Info.plist).
+@objc(FleuSharePlugin)
+public class FleuSharePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "FleuSharePlugin"
+    public let jsName = "FleuShare"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise)
+    ]
+    private var saveCall: CAPPluginCall?
+
+    private func image(_ call: CAPPluginCall) -> UIImage? {
+        var b64 = call.getString("data") ?? ""
+        if let r = b64.range(of: "base64,") { b64 = String(b64[r.upperBound...]) }
+        guard let d = Data(base64Encoded: b64, options: .ignoreUnknownCharacters) else { return nil }
+        return UIImage(data: d)
+    }
+
+    @objc func share(_ call: CAPPluginCall) {
+        let img = image(call)
+        let text = call.getString("text") ?? ""
+        var items: [Any] = []
+        if let i = img { items.append(i) }
+        if !text.isEmpty { items.append(text) }
+        if items.isEmpty { call.reject("nichts zu teilen", "empty"); return }
+        DispatchQueue.main.async {
+            guard let vc = self.bridge?.viewController else { call.reject("kein Fenster", "noview"); return }
+            let av = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            if let pop = av.popoverPresentationController {
+                pop.sourceView = vc.view
+                pop.sourceRect = CGRect(x: vc.view.bounds.midX, y: vc.view.bounds.maxY - 80, width: 1, height: 1)
+                pop.permittedArrowDirections = []
+            }
+            av.completionWithItemsHandler = { _, done, _, err in
+                if let e = err { call.reject(e.localizedDescription, "share"); return }
+                call.resolve(["status": done ? "ok" : "cancel"])
+            }
+            vc.present(av, animated: true)
+        }
+    }
+
+    @objc func save(_ call: CAPPluginCall) {
+        guard let img = image(call) else { call.reject("kein Bild", "noimage"); return }
+        if saveCall != nil { call.reject("Speichern läuft schon", "busy"); return }
+        saveCall = call
+        DispatchQueue.main.async {
+            UIImageWriteToSavedPhotosAlbum(img, self, #selector(self.saved(_:didFinishSavingWithError:contextInfo:)), nil)
+        }
+    }
+
+    @objc func saved(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeRawPointer) {
+        guard let c = saveCall else { return }
+        saveCall = nil
+        if let e = error { c.reject(e.localizedDescription, "save") } else { c.resolve(["ok": true]) }
+    }
+}
+
+/// Webansicht mit weitergereichten Rändern (v18.27) und eigenen Plugins (Apple-Anmeldung v18.28, Käufe v18.29, Teilen v18.31, Bosselstuuv)
 class FleuBridgeViewController: CAPBridgeViewController {
     private var lastInsets = UIEdgeInsets(top: -1, left: -1, bottom: -1, right: -1)
     private var lastSent = Date.distantPast
@@ -355,6 +413,7 @@ class FleuBridgeViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(FleuApplePlugin())
         bridge?.registerPluginInstance(FleuStorePlugin())
+        bridge?.registerPluginInstance(FleuSharePlugin())
     }
 
     override func viewDidLayoutSubviews() {
