@@ -9561,12 +9561,20 @@ function spLines(g, txt, maxW, px, font, minPx) {
 // Vorgezeichnete Bilder je Sponsor und Fläche
 function spEyelets(g, W, H, m) { g.fillStyle = 'rgba(120,120,120,.9)'; g.strokeStyle = 'rgba(40,40,40,.6)'; g.lineWidth = 2; for (let x = m; x <= W - m + 0.1; x += (W - 2 * m) / Math.max(1, Math.round((W - 2 * m) / 120))) for (const y of [m, H - m]) { g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.stroke(); } for (let y = m; y <= H - m + 0.1; y += (H - 2 * m) / Math.max(1, Math.round((H - 2 * m) / 120))) for (const x of [m, W - m]) { g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.stroke(); } }
 function spFolds(g, W, H, seed) { const R = rng(seed); for (let k = 0; k < 7; k++) { const x = R() * W, gr = g.createLinearGradient(x - 40, 0, x + 40, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, `rgba(0,0,0,${0.04 + R() * 0.05})`); gr.addColorStop(0.55, `rgba(255,255,255,${0.05 + R() * 0.05})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - 40, 0, 80, H); } }
+// Fertige Grafik des Hauptsponsors für eine Fläche; ohne eigenes Wende-Banner gilt das vom Start
+const spBild = (sp, kind) => sp.bild ? { banner: sp.bild.start, bannerW: sp.bild.wende || sp.bild.start, feld: sp.bild.feld, plane: sp.bild.plane }[kind] || null : null;
 function spArt(sp, kind) {
+  const bild = spBild(sp, kind); if (kind === 'bannerW' && !bild) kind = 'banner';
   const key = sp.name + '|' + kind + '|' + (sp.img ? 1 : 0); let cv = SP.art.get(key); if (cv) return cv;
   cv = document.createElement('canvas'); const g = cv.getContext('2d'), img = sp.img, breit = !!img && img.naturalWidth / img.naturalHeight > 2.2;   // breites Logo: Zeichen + Schriftzug, braucht keinen Namen daneben
   const logoIn = (x, y, w, h) => { if (!img) return false; const s = Math.min(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s; g.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); return true; };
   const sz = (w, h) => { cv.width = w; cv.height = h; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; };   // Größe setzen löscht die Text-Einstellungen
-  if (kind === 'feld' && sp.free) {
+  if (bild) {   // ganze Fläche mit der Grafik füllen (Überstand wird mittig abgeschnitten), dann wie jedes Banner bzw. Feldlogo behandeln
+    const [w, h] = kind === 'feld' ? [1200, 480] : kind === 'plane' ? [1140, 375] : [1200, 300]; sz(w, h); g.imageSmoothingQuality = 'high';
+    const k = Math.max(w / bild.naturalWidth, h / bild.naturalHeight), iw = bild.naturalWidth * k, ih = bild.naturalHeight * k; g.drawImage(bild, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    if (kind === 'feld') { const R = rng(sp.name.length * 977 + 13); g.globalCompositeOperation = 'destination-out'; for (let n = 0; n < 4600; n++) { g.fillStyle = `rgba(0,0,0,${0.12 + R() * 0.3})`; g.fillRect(R() * w, R() * h, 2 + R() * 3, 2 + R() * 3); } g.globalCompositeOperation = 'source-atop'; for (let n = 0; n < 7000; n++) { g.fillStyle = R() < 0.6 ? 'rgba(60,90,30,.13)' : 'rgba(255,255,255,.12)'; g.fillRect(R() * w, R() * h, 2, 2); } }
+    else { spFolds(g, w, h, sp.name.length * 7 + 3); spEyelets(g, w, h, 16); }
+  } else if (kind === 'feld' && sp.free) {
     // Plane im Feld: „Hier könnte Ihre Werbung stehen“ – so groß wie das Bosselstuuv-Logo
     sz(600, 450);
     g.fillStyle = sp.c1; g.fillRect(0, 0, 600, 450); g.strokeStyle = sp.c3; g.lineWidth = 16; g.strokeRect(8, 8, 584, 434);
@@ -9686,7 +9694,7 @@ function spDrawGround(c, i0, i1) {   // große Banner flach im Feld an Start und
     const sp = hsPlatz(b.pl) || spFor('bande', b.k); if (!sp) continue;
     // Auf schmalen Handys so breit, dass der ganze Banner ins Bild passt (bleibt an der Straßenseite bündig)
     const d0 = edgeOf(c, Math.round(b.s)) + SPB.gap, L = clamp(W / 2 / (G.baseK || 20) - d0 - 1.5, 8, SPB.L), D = SPB.D * L / SPB.L, q = PH.pointAt(c, b.s, b.side * (d0 + L / 2));
-    const cv = spArt(sp, 'banner');
+    const cv = spArt(sp, b.k >= 4 ? 'bannerW' : 'banner');
     ctx.save(); ctx.translate(q.x, q.y);
     ctx.globalAlpha = shA * 0.7; ctx.fillStyle = '#000'; ctx.save(); ctx.translate(sv.x * 0.25, sv.y * 0.25); ctx.rotate(b.h + Math.PI / 2); ctx.fillRect(-L / 2, -D / 2, L, D); ctx.restore(); ctx.globalAlpha = 1;
     ctx.rotate(b.h + Math.PI / 2 + flip); ctx.drawImage(cv, -L / 2, -D / 2, L, D);
@@ -9750,7 +9758,8 @@ function spDrawObjects(c, i0, i1, sv) {   // Anhänger, Siloballen, Wende-Pavill
 // Höchstens 4 im ganzen Spiel. Jeder hat fest: ein Gebäude auf halber Strecke (nur ausgedachte Strecken), den Banner-Platz „platz“
 // am Start/Ziel und an der Wende, dazu Feldlogo und Anhänger-Plane (wechseln sich mit weiteren Partnern bzw. der Plane „Ihre Werbung“ ab).
 // Nach „bis“ verschwindet der Sponsor von selbst. Eine Zeile mit gleichem Namen in der Server-Tabelle „sponsors“ kann ohne App-Update ändern:
-// line, logo und (Spalte haupt, JSON) aus: true/false · bis: "JJJJ-MM-TT" · team: [{ name, role, quote, st }, …]
+// line, logo und (Spalte haupt, JSON) aus: true/false · bis: "JJJJ-MM-TT" · team: [{ name, role, quote, st, look, photo }, …]
+// · bilder: { start, wende, feld, plane } = fertige Grafiken des Sponsors (Adressen im eigenen Speicher; Banner 4:1, Feld 5:2, Plane 3,04:1)
 // Steht hier „aus: true“, ist der Sponsor vorbereitet, aber unsichtbar (auch seine Bilder werden nicht geladen), bis die Server-Zeile haupt: { "aus": false } hat.
 // Im Browser lässt er sich vorab ansehen: spiel.bosselstuuv.de/?vorschau=nv (gilt nur auf dem eigenen Gerät, ?vorschau=aus beendet es).
 const HAUPT = [{
@@ -9804,7 +9813,7 @@ function hsLaden(h) {   // Logo erst holen, wenn der Sponsor sichtbar ist
   if (h.lade) return; h.lade = true;
   const img = new Image(); img.onload = () => { h.img = img; SP.art.clear(); }; img.onerror = () => { h.lade = false; }; img.src = h.logo;
 }
-for (const h of HAUPT) { h.std = { line: h.line, bis: h.bis, aus: !!h.aus }; hsReg(h); if (hsOn(h)) hsLaden(h); }
+for (const h of HAUPT) { h.std = { line: h.line, bis: h.bis, aus: !!h.aus, bild: null }; hsReg(h); if (hsOn(h)) hsLaden(h); }
 // Änderungen vom Server (nur geprüfte Werte, siehe oben)
 function hsServer(x) {
   const h = HAUPT.find(q => q.name.toLowerCase() === String((x && x.name) || '').trim().toLowerCase()); if (!h) return false;
@@ -9812,7 +9821,8 @@ function hsServer(x) {
   const lg = spLogoOk(x.logo); if (lg && lg !== h.logo) { h.lade = true; const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { h.img = img; h.mark = h.wort = null; SP.art.clear(); }; img.src = lg; }
   const o = x.haupt && typeof x.haupt === 'object' ? x.haupt : {};
   if (typeof o.aus === 'boolean') h.aus = o.aus; if (/^\d{4}-\d\d-\d\d$/.test(o.bis || '')) h.bis = o.bis;
-  if (Array.isArray(o.team)) { o.team.slice(0, h.team.werfer.length).forEach((t, k) => { const w = h.team.werfer[k]; if (!t || typeof t !== 'object') return; for (const [f, n] of [['name', 28], ['role', 40], ['quote', 80]]) if (t[f]) w[f] = noTags(spText(t[f], n)); if (t.st) w.st = cleanSt(t.st); }); hsReg(h); }
+  if (Array.isArray(o.team)) { o.team.slice(0, h.team.werfer.length).forEach((t, k) => { const w = h.team.werfer[k]; if (!t || typeof t !== 'object') return; for (const [f, n] of [['name', 28], ['role', 40], ['quote', 80]]) if (t[f]) w[f] = noTags(spText(t[f], n)); if (t.st) w.st = cleanSt(t.st); if (t.look) w.look = cleanLook(t.look); if (cleanLogo(t.photo)) w.photo = t.photo; }); hsReg(h); }
+  if (o.bilder && typeof o.bilder === 'object' && hsOn(h)) { const B = h.bild = {}; for (const k of ['start', 'wende', 'feld', 'plane']) { const u = spLogoOk(o.bilder[k]); if (!u) continue; const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { B[k] = img; SP.art.clear(); }; img.src = u; } }
   return true;
 }
 // Computer-Mannschaft eines Hauptsponsors (Lobby „Gegen den Computer“ → Gegner)
