@@ -9745,13 +9745,20 @@ function mktPlatz(c) {   // möglichst gerade Stelle auf halber Strecke, auf der
   return bauFertig(c, best);
 }
 const mktHat = (c, s, sd, m) => [[c.mk, MKT.U], [c.lt, LTM.U]].some(([M, U]) => M && M.sd === sd && Math.abs(s - M.s) < U + (m || 0));
-function mktFrei(c, blocks) { for (let u = -54; u <= 54; u += 18) for (let v = 6; v <= 118; v += 16) { const p = c.mk.at(u, v); blocks.push({ x: p.x, y: p.y, r: 12 }); } }
+function mktFrei(c, blocks) { for (let u = -60; u <= 60; u += 17) for (let v = 6; v <= 124; v += 14.5) { const p = c.mk.at(u, v); blocks.push({ x: p.x, y: p.y, r: 12 }); } c.mk.wiese = bauWiese(c, c.mk, 74); }
+// Das Grundstück liegt in einer durchgehenden Wiese: kein Acker, keine Gräben und Hecken, die mitten am Gelände enden
+function bauWiese(c, M, U) {
+  const L = c.parcels.filter(p => p.side === M.sd && p.s1 > M.s - U && p.s0 < M.s + U), a = L[0]; if (!a) return null;
+  a.s1 = L[L.length - 1].s1; Object.assign(a, { kind: 3, tint: null, rot: 0, back: 0, fence: false }); c.parcels = c.parcels.filter(p => p === a || !L.includes(p)); return a;
+}
 function mktBaeume(c, add) {   // Bäume und Büsche am Grundstück (normale Deko-Objekte)
   const M = c.mk, r = rng((M.seed ^ 0x7ee5) >>> 0), L = M.trees = [];
   const put = (kind, v, u, vv, sz) => { const p = M.at(u, vv); L.push(add({ kind, v, x: p.x, y: p.y, sz }, M.s + u)); };
-  for (let vv = 8; vv <= 110; vv += 10.5) for (const sg of [-1, 1]) put(r() < 0.75 ? 'tree' : 'conifer', Math.floor(r() * 4), sg * 54 + (r() - 0.5) * 1.5, vv, 0.9 + r() * 0.5);
-  for (let u = -46; u <= 46; u += 9.5) put('tree', Math.floor(r() * 6), u, 115 + (r() - 0.5) * 2, 1.0 + r() * 0.5);
-  for (const u of [-43.5, 42.5]) for (const vv of [16, 30, 45]) put(r() < 0.5 ? 'tree' : 'bush', Math.floor(r() * 3), u, vv, 0.7 + r() * 0.25);
+  // Gehölz an den Seiten und hinten: lockere Gruppen mit Lücken statt einer geraden Reihe
+  const gruppe = (u, v, nu, nv) => { const n = r() < 0.22 ? 1 : 2 + Math.floor(r() * 4), big = r() < 0.7; for (let k = 0; k < n; k++) { const q = r(), a = (r() - 0.5) * 9, b = r() * 7.5; put(big && k === 0 ? 'tree' : q < 0.4 ? 'tree' : q < 0.55 ? 'conifer' : 'bush', Math.floor(r() * 6), u + nu * b + (nu ? 0 : a), v + nv * b + (nv ? 0 : a), (big && k === 0 ? 1.15 : 0.75) + r() * 0.45); } };
+  for (const sg of [-1, 1]) for (let vv = 13 + r() * 5; vv <= 106; vv += 8 + r() * 13) gruppe(sg * 51.5, vv, sg, 0);
+  for (let u = -46 + r() * 6; u <= 48; u += 8 + r() * 13) gruppe(u, 118, 0, 1);
+  for (const u of [-43.5, 42.5]) for (const vv of u < 0 ? [16, 30] : [16, 30, 45]) put(r() < 0.5 ? 'tree' : 'bush', Math.floor(r() * 3), u, vv, 0.7 + r() * 0.25);
   for (const u of [-22, 14, 34]) put('bush', Math.floor(r() * 4), u, 2.2, 0.8 + r() * 0.3);
   const cols = ['#2b2d31', '#e9e9e6', '#9aa0a6', '#a51f24', '#1f3f7a', '#4b5563', '#f2f2ef', '#2f4f3a', '#c7c9c4', '#7a1d22', '#111214', '#5b6b7d', '#c96a1b', '#e4e1d8'], occ = [0.45, 0.62, 0.58, 0.6, 0.5];
   M.cars = [];
@@ -9767,7 +9774,7 @@ function mktSprite(c) {
   const sh = (c0, f) => { const n = parseInt(c0.slice(1), 16); return 'rgb(' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => clamp(Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)), 0, 255)).join(',') + ')'; };
   const ca = Math.cos(-(M.h + Math.PI / 2)), sa = Math.sin(-(M.h + Math.PI / 2)), SV = { x: sv.x * ca - sv.y * sa, y: sv.x * sa + sv.y * ca };   // Schattenvektor im Rahmen des Marktes
   const Ln = Math.hypot(SV.x, SV.y) || 1, LI = { x: -SV.x / Ln, y: -SV.y / Ln }, shA = G.art.sunny ? 0.3 : 0.2;
-  const V0 = M.e0 - 5, V1 = e + 124, U0 = -62, U1 = 62, xmin = Math.min(sd * V0, sd * V1), xmax = Math.max(sd * V0, sd * V1), ymin = -U1, ymax = -U0;
+  const V0 = M.e0 - 5, V1 = e + 132, U0 = -68, U1 = 68, xmin = Math.min(sd * V0, sd * V1), xmax = Math.max(sd * V0, sd * V1), ymin = -U1, ymax = -U0;
   const cv = document.createElement('canvas'); cv.width = Math.ceil((xmax - xmin) * PPM); cv.height = Math.ceil((ymax - ymin) * PPM);
   const g = cv.getContext('2d'); g.setTransform(PPM, 0, 0, PPM, -xmin * PPM, -ymin * PPM);
   const R = (u, v) => [sd * v, -u];
@@ -9778,8 +9785,15 @@ function mktSprite(c) {
   const shadowBox = (u0, u1, v0, v1, H, a) => { const [x, y, w, hh] = box(u0, u1, v0, v1); g.save(); g.globalAlpha = a; g.fillStyle = '#000'; g.beginPath(); for (const [a0, b0, a1, b1] of [[x, y, x + w, y], [x + w, y, x + w, y + hh], [x + w, y + hh, x, y + hh], [x, y + hh, x, y]]) { const q = [[a0, b0], [a1, b1], [a1 + SV.x * H, b1 + SV.y * H], [a0 + SV.x * H, b0 + SV.y * H]]; const ar = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]); if (ar < 0) q.reverse(); q.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); } g.moveTo(x + SV.x * H, y + SV.y * H); g.lineTo(x + w + SV.x * H, y + SV.y * H); g.lineTo(x + w + SV.x * H, y + hh + SV.y * H); g.lineTo(x + SV.x * H, y + hh + SV.y * H); g.closePath(); g.fill(); g.restore(); };
   const speck = (u0, u1, v0, v1, n, cols, sz) => { for (let i = 0; i < n; i++) { const [x, y] = R(u0 + r() * (u1 - u0), v0 + r() * (v1 - v0)); g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(x, y, sz * (0.5 + r()), sz * (0.5 + r())); } };
   const lineSet = (st, lw, fn) => { g.strokeStyle = st; g.lineWidth = lw; g.beginPath(); fn((u0, v0, u1, v1) => { const [x0, y0] = R(u0, v0), [x1, y1] = R(u1, v1); g.moveTo(x0, y0); g.lineTo(x1, y1); }); g.stroke(); };
-  // Rasen
-  g.fillStyle = pat('gruen', 4); g.fillRect(...box(-60, 60, e + 0.3, e + 122));
+  // Gelände: dieselbe Wiese wie rundherum (deckt nur, was sonst durchscheinen würde), darauf gemähter Rasen, beides mit weichem, unregelmäßigem Rand
+  const weich = (d, f, seed, st, al) => {   // d = Abstand um Parkplatz und Markt, f = Breite des Übergangs
+    const k = 2, mw = Math.ceil((xmax - xmin) * k), mh = Math.ceil((ymax - ymin) * k), m = document.createElement('canvas'), q = m.getContext('2d'), w = rng((M.seed ^ seed) >>> 0), ph = [w() * TAU, w() * TAU, w() * TAU]; m.width = mw; m.height = mh; q.setTransform(k, 0, 0, k, -xmin * k, -ymin * k);
+    for (let n = 0; n < 12; n++) { const o = d + f * (0.5 - n / 11); q.fillStyle = `rgba(0,0,0,${n === 11 ? 1 : 0.16})`; q.beginPath(); for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU, W1 = 46 + o, H1 = 55 + o, z = Math.pow(Math.pow(Math.abs(Math.cos(a)) / W1, 5) + Math.pow(Math.abs(Math.sin(a)) / H1, 5), -0.2) + 1.6 * Math.sin(a * 5 + ph[0]) + 1.2 * Math.sin(a * 9 + ph[1]) + 0.7 * Math.sin(a * 17 + ph[2]), [x, y] = R(Math.cos(a) * z, e + 59 + Math.sin(a) * z); i ? q.lineTo(x, y) : q.moveTo(x, y); } q.closePath(); q.fill(); }
+    const l = document.createElement('canvas'), h = l.getContext('2d'); l.width = cv.width; l.height = cv.height; h.imageSmoothingQuality = 'high'; h.drawImage(m, 0, 0, l.width, l.height); h.globalCompositeOperation = 'source-in'; h.setTransform(PPM, 0, 0, PPM, -xmin * PPM, -ymin * PPM); h.fillStyle = st; h.fillRect(xmin, ymin, xmax - xmin, ymax - ymin);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = al; g.drawImage(l, 0, 0); g.restore(); m.width = l.width = 0;   // Speicher gleich wieder frei
+  };
+  { const P = M.wiese, t = G.art.tex.wiese, p = g.createPattern(t, 'repeat'), ref = P ? PH.pointAt(c, P.s0, P.side * 10) : M; if (p.setTransform) p.setTransform(new DOMMatrix().rotate(-(M.h + Math.PI / 2) * 180 / Math.PI).translate(ref.x - M.x, ref.y - M.y).rotate((P ? c.hs[P.s0] + P.rot : 0) * 180 / Math.PI).scale(FIELDM.wiese / t.width)); weich(9, 7, 0x1d3, p, 1); }
+  weich(4, 4, 0x2e7, pat('gruen', 4), 0.6);
   // Zufahrten über den Graben (bis genau an die Straße)
   for (const u of [-31, 25]) {
     const i = clamp(Math.round(M.s + u), 0, c.n - 1), q = PH.pointAt(c, i, sd * (c.rw[i] - 0.1)), ve = ((q.x - M.x) * -Math.sin(M.h) + (q.y - M.y) * Math.cos(M.h)) * sd;
@@ -9790,6 +9804,11 @@ function mktSprite(c) {
   fill(-46.4, 46.4, e + 4.1, e + 48.4, '#c9c3b8');
   g.fillStyle = pat('teer', 4); g.fillRect(...box(-46, 46, e + 4.5, e + 48)); fill(-46, 46, e + 4.5, e + 48, 'rgba(255,255,255,.05)');
   for (const u of [-31, 25]) { g.fillStyle = pat('teer', 4); g.fillRect(...box(u - 4.2, u + 4.2, e + 3.9, e + 5)); }
+  // Lieferzone hinter dem Markt, mit eigener Spur am Gebäude vorbei zum Parkplatz
+  const lief = (d, st, ab) => {   // als ein Umriss, damit sich durchscheinende Farben nicht überlagern
+    const a = -45.6 - d, b = -39.8 + d, v0 = e + 98 - d, v1 = e + 114 + d, r1 = 5 + d, P = (u, v) => { const [x, y] = R(u, v); return [x, y]; };
+    g.fillStyle = st; g.beginPath(); g.moveTo(...P(a, e + (ab || 40))); g.lineTo(...P(a, v1 - r1)); g.quadraticCurveTo(...P(a, v1), ...P(a + r1, v1)); g.lineTo(...P(12 + d - r1, v1)); g.quadraticCurveTo(...P(12 + d, v1), ...P(12 + d, v1 - r1)); g.lineTo(...P(12 + d, v0)); g.lineTo(...P(b + 3.6, v0)); g.quadraticCurveTo(...P(b, v0), ...P(b, v0 - 3.6)); g.lineTo(...P(b, e + (ab || 40))); g.closePath(); g.fill(); };
+  lief(0.4, '#c9c3b8');
   // Stellplätze: rotes Pflaster, weiße Linien, Ölflecken
   MKT_ROWS.forEach((row, ri) => {
     const ua = ri === 0 ? -34 : -40.7;
@@ -9801,22 +9820,21 @@ function mktSprite(c) {
   });
   // E-Ladeplätze (grün) mit Ladesäulen
   for (let k = 0; k < 2; k++) { const u0 = -34 + k * 2.6; fill(u0 + 0.08, u0 + 2.52, e + 6.1, e + 10.9, '#3f9a52'); const [x, y] = R(u0 + 1.3, e + 5.2); g.fillStyle = '#e8ece8'; g.fillRect(x - 0.3, y - 0.2, 0.6, 0.4); g.fillStyle = '#2d7a3e'; g.fillRect(x - 0.3, y - 0.2, 0.6, 0.12); }
+  lief(0, pat('teer', 4)); lief(0, 'rgba(255,255,255,.05)', 48);
   // Pfeile auf den Fahrspuren
   g.fillStyle = 'rgba(255,255,255,.8)';
-  for (const [u, v, dir] of [[-20, 14.2, 1], [8, 14.2, -1], [-12, 30.2, -1], [20, 30.2, 1], [-30, 45.5, 1], [30, 45.5, -1]]) { const [x, y] = R(u, e + v); g.save(); g.translate(x, y); g.rotate(dir > 0 ? 0 : Math.PI); g.beginPath(); [[0, -1.6], [0.7, -0.4], [0.25, -0.4], [0.25, 1.4], [-0.25, 1.4], [-0.25, -0.4], [-0.7, -0.4]].forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.restore(); }
+  for (const [u, v, dir] of [[-20, 14.2, 1], [8, 14.2, -1], [-12, 30.2, -1], [20, 30.2, 1], [-30, 45.5, 1], [30, 45.5, -1], [-42.7, 74, 2]]) { const [x, y] = R(u, e + v); g.save(); g.translate(x, y); g.rotate(dir === 2 ? sd * Math.PI / 2 : dir > 0 ? 0 : Math.PI); g.beginPath(); [[0, -1.6], [0.7, -0.4], [0.25, -0.4], [0.25, 1.4], [-0.25, 1.4], [-0.25, -0.4], [-0.7, -0.4]].forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.restore(); }
   for (let k = 0; k < 6; k++) fill(-3.3 + k * 1.15, -2.65 + k * 1.15, e + 43.4, e + 47.8, 'rgba(255,255,255,.88)');   // Zebrastreifen
   // Gehweg und Pflanzinseln
-  fill(-46, 46, e + 48, e + 51.6, '#d3ccbf');
-  lineSet('rgba(110,100,85,.22)', 0.03, L => { for (let u = -46; u <= 46; u += 0.6) L(u, e + 48, u, e + 51.6); for (let v = 48.3; v < 51.6; v += 0.3) L(-46, e + v, 46, e + v); });
-  fill(-46, 46, e + 47.9, e + 48.15, '#efebe4');
-  for (const [u0, u1] of [[-46, -41.2], [41.6, 46]]) { fill(u0, u1, e + 5, e + 47.5, '#eae5dc'); g.fillStyle = pat('gruen', 4); g.fillRect(...box(u0 + 0.25, u1 - 0.25, e + 5.25, e + 47.25)); fill(u0 + 0.25, u1 - 0.25, e + 5.25, e + 47.25, 'rgba(70,50,30,.25)'); }
+  fill(-39.4, 46, e + 48, e + 51.6, '#d3ccbf');
+  lineSet('rgba(110,100,85,.22)', 0.03, L => { for (let u = -39.4; u <= 46; u += 0.6) L(u, e + 48, u, e + 51.6); for (let v = 48.3; v < 51.6; v += 0.3) L(-39.4, e + v, 46, e + v); });
+  fill(-39.4, 46, e + 47.9, e + 48.15, '#efebe4');
+  for (const [u0, u1, v1] of [[-46, -41.2, 39], [41.6, 46, 47.5]]) { fill(u0, u1, e + 5, e + v1, '#eae5dc'); g.fillStyle = pat('gruen', 4); g.fillRect(...box(u0 + 0.25, u1 - 0.25, e + 5.25, e + v1 - 0.25)); fill(u0 + 0.25, u1 - 0.25, e + 5.25, e + v1 - 0.25, 'rgba(70,50,30,.25)'); }
   if (snow) { fill(-46, 46, e + 4.5, e + 51.6, 'rgba(238,243,248,.62)'); speck(-46, 46, e + 4.5, e + 51.6, 900, ['rgba(255,255,255,.35)', 'rgba(150,165,180,.18)'], 0.5); for (const v of [14.2, 30.2, 45.5]) for (const dv of [-0.9, 0.9]) fill(-45, 45, e + v + dv - 0.28, e + v + dv + 0.28, 'rgba(90,96,104,.28)'); }
   // Hecken
   const hedge = (u0, u1, v0, v1) => { fill(u0, u1, v0, v1, snow ? '#7d8f80' : '#35552a'); for (let i = 0; i < Math.abs((u1 - u0) * (v1 - v0)) * 4; i++) { const [x, y] = R(u0 + r() * (u1 - u0), v0 + r() * (v1 - v0)); g.fillStyle = r() < (snow ? 0.75 : 0.5) ? (snow ? 'rgba(250,252,255,.7)' : 'rgba(120,160,70,.35)') : 'rgba(20,40,15,.35)'; g.beginPath(); g.arc(x, y, 0.18 + r() * 0.25, 0, TAU); g.fill(); } };
-  for (const [a, b] of [[-58, -35.8], [-26.2, 20.8], [29.2, 58]]) { g.save(); g.globalAlpha = shA; g.fillStyle = '#000'; const bx = box(a, b, e + 1.2, e + 3.2); g.fillRect(bx[0] + SV.x * 1.2, bx[1] + SV.y * 1.2, bx[2], bx[3]); g.restore(); hedge(a, b, e + 1.2, e + 3.2); }
-  hedge(-58, -56.4, e + 3.2, e + 119); hedge(56.4, 58, e + 3.2, e + 119); hedge(-58, 58, e + 119, e + 120.6);
-  // Lieferzone hinter dem Markt
-  g.fillStyle = pat('teer', 4); g.fillRect(...box(-36, 12, e + 98, e + 114)); fill(-36, 12, e + 113.8, e + 114.2, '#bdb8ae'); if (snow) fill(-36, 12, e + 98, e + 114, 'rgba(238,243,248,.55)');
+  for (const [a, b] of [[-46.5, -35.8], [-26.2, 20.8], [29.2, 46.5]]) { g.save(); g.globalAlpha = shA; g.fillStyle = '#000'; const bx = box(a, b, e + 1.2, e + 3.2); g.fillRect(bx[0] + SV.x * 1.2, bx[1] + SV.y * 1.2, bx[2], bx[3]); g.restore(); hedge(a, b, e + 1.2, e + 3.2); }
+  if (snow) { lief(0, 'rgba(238,243,248,.62)', 51.6); for (const u of [-43.7, -41.7]) fill(u - 0.28, u + 0.28, e + 52, e + 106, 'rgba(90,96,104,.28)'); }
   // ---- Gebäude: Schatten, Flachdach mit Bitumenbahnen
   shadowBox(BLD.u0, BLD.u1, e + BLD.v0, e + BLD.v1, 8.5, shA); shadowBox(BLD.u0, BLD.u1, e + FRONT.v0, e + FRONT.v1, 4.6, shA);
   fill(BLD.u0, BLD.u1, e + BLD.v0, e + BLD.v1, '#8a8d8f'); fill(BLD.u0 + 0.7, BLD.u1 - 0.7, e + BLD.v0 + 0.7, e + BLD.v1 - 0.7, snow ? '#dde4eb' : '#62666a');
@@ -9896,8 +9914,6 @@ function mktDraw(c, i0, i1, lowZ) {
   const M = c.mk, h = M && hsBau(); if (!h || M.s < i0 - 150 || M.s > i1 + 150) return;
   if (!c.mkSpr) c.mkSpr = mktSprite(c);
   const S = c.mkSpr, e = M.e, t = G.teams[G.turn], flip = t && t.leg === 2 ? Math.PI : 0, R = (u, v) => [M.sd * v, -u];
-  // Rasen zwischen Graben und Grundstück (folgt der Straße)
-  if (!lowZ) { const a = Math.max(i0, M.s - 60), b = Math.min(i1, M.s + 60); if (b > a) ribbon(a, b, i => M.sd * (edgeOf(c, i) + 0.35), i => M.sd * (edgeOf(c, i) + M.e - M.e0 + 1.5), tex('gruen', 4), 3); }
   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(M.h + Math.PI / 2);
   ctx.drawImage(G.cam.k * DPR < 3.2 ? S.lo : S.cv, S.xmin, S.ymin, S.w, S.h);
   if (G.cam.k > 2.2) for (const [u, v] of MKT_LAMPS) { const [x, y] = R(u, e + v); ctx.strokeStyle = '#5b6168'; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 1.1); ctx.stroke(); ctx.fillStyle = '#2f3338'; ctx.fillRect(x - 0.35, y - 1.45, 0.7, 0.4); ctx.fillStyle = 'rgba(255,248,215,.9)'; ctx.fillRect(x - 0.25, y - 1.38, 0.5, 0.2); }
@@ -9962,9 +9978,7 @@ function ltmPlatz(c) {   // gerade Stelle mit viel Abstand zum Markt (möglichst
 }
 function ltmFrei(c, blocks) {
   const M = c.lt; for (let u = -64; u <= 64; u += 16) for (let v = 4; v <= 120; v += 14.5) { const p = M.at(u, v); blocks.push({ x: p.x, y: p.y, r: 12 }); }
-  // Grundstück liegt in einer durchgehenden Wiese: keine Gräben und Hecken, die mitten am Gelände enden
-  const L = c.parcels.filter(p => p.side === M.sd && p.s1 > M.s - 68 && p.s0 < M.s + 68), a = L[0]; if (!a) return;
-  a.s1 = L[L.length - 1].s1; Object.assign(a, { kind: 3, tint: null, rot: 0, back: 0, fence: false }); c.parcels = c.parcels.filter(p => p === a || !L.includes(p));
+  bauWiese(c, M, 68);
 }
 function ltmBaeume(c, add) {
   const M = c.lt, r = rng((M.seed ^ 0x3c71) >>> 0); M.trees = [];
@@ -10159,6 +10173,9 @@ function landBuild(c) {
       }
       if (ub < u1) lines.push({ a: P(ub, v0), b: P(ub, v1), w: 1.6, reed: r() < 0.2 });
       u = ub;
+    }
+    for (const M of [c.mk, c.lt]) if (M) for (let u = -84; u <= 84; u += 14) for (let v = 6; v <= 146; v += 14) {   // auch dahinter Wiese statt Acker, wo das Grundstück eines Hauptsponsors in die zweite Reihe reicht
+      const q = M.at(u, v), a = q.x * ux + q.y * uy, b = q.x * vx + q.y * vy, F = parcels.find(p => { const [x0, y0] = p.pts[0], [x1, y1] = p.pts[2]; return a >= x0 * ux + y0 * uy && a <= x1 * ux + y1 * uy && b >= x0 * vx + y0 * vy && b <= x1 * vx + y1 * vy; }); if (F && F.kind !== 3) { F.kind = 3; F.tint = null; F.rot = th + Math.PI / 2; }
     }
     L.grid = { parcels, th, P, ux, uy, vx, vy };
     L.lines = lines.map(q => Object.assign(q, { bb: bbOf([q.a, q.b]) }));
