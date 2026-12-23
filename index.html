@@ -5029,7 +5029,7 @@ function flag(t) {
   const c = G.course, b = t.ball, w = c.rw[Math.round(clamp(b.s, 0, c.n - 1))];
   const sd = (b.d || 1) >= 0 ? 1 : -1;
   const p = PH.pointAt(c, b.s, sd * (w + 0.6));
-  if (t.club) { const ca = Math.cos(G.cam.a), sa = Math.sin(G.cam.a), left = (p.x - b.x) * ca - (p.y - b.y) * sa < 0; clubFlag(p.x, p.y, t, Math.max(1, 21 / G.cam.k), 1, left); return; }   // groß genug fürs Wappen/Muster; weht von der Straße weg
+  if (t.club || SPF[t.flag]) { const ca = Math.cos(G.cam.a), sa = Math.sin(G.cam.a), left = (p.x - b.x) * ca - (p.y - b.y) * sa < 0; clubFlag(p.x, p.y, t, Math.max(1, 21 / G.cam.k), 1, left); return; }   // groß genug fürs Wappen/Muster; weht von der Straße weg
   const sc = Math.max(1, 3.2 / G.cam.k);
   ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-G.cam.a); ctx.scale(sc, sc);
   ctx.strokeStyle = '#141414'; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -2.6); ctx.stroke();
@@ -8160,6 +8160,7 @@ function clubFlag(x, y, team, sc, pole, left) {
   const wv = Math.sin(G.t * 5 + (team === G.teams[0] ? 0 : 2)) * 0.08;
   if (pole) { ctx.strokeStyle = '#141414'; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.moveTo(0, 0.3); ctx.lineTo(0, -1.2); ctx.stroke(); }
   const w = 1.5, h = 1.1, x0 = left ? -w : 0, y0 = -1.2;
+  if (SPF[team.flag]) { spFlag(ctx, team.flag, x0, y0, w, h, wv, left); ctx.restore(); return; }   // Hauptsponsor-Flagge ersetzt Vereinsfarbe und Wappen
   ctx.fillStyle = k ? k.c1 : team.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.08;
   const fx = left ? x0 + w : x0, tx = left ? x0 : x0 + w;   // Stangenseite fest, freies Ende weht
   ctx.beginPath(); ctx.moveTo(fx, y0); ctx.lineTo(tx, y0 + wv); ctx.lineTo(tx, y0 + h + wv); ctx.lineTo(fx, y0 + h); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -8510,10 +8511,14 @@ const RAR = {
   epi: { name: 'Episch', price: 1200, c: '#9b4fe0' },
   leg: { name: 'Legendär', price: 2000, c: '#f0a020' },
   pass: { name: 'Fleu-Pass', price: 0, c: '#d4202c' },
+  spons: { name: 'Hauptsponsor', price: 0, c: '#3f9a52' },
 };
 const KIND = { skin: 'Kugel-Muster', trail: 'Wurfspur', jubel: 'Schööt-Jubel', titel: 'Titel', flag: 'Vereinsflagge' };
 const SHOP = [
   { id: 'band', kind: 'skin', name: 'Klassik-Band', rar: 'gew', free: true },
+  // Hauptsponsoren: kostenlos für alle, nur solange der Sponsor im Spiel ist (hs = id in HAUPT)
+  { id: 'sp_edeka', kind: 'skin', name: 'EDEKA-Kugel', rar: 'spons', free: true, hs: 'edeka-janssen' }, { id: 'tr_edeka', kind: 'trail', name: 'Frischer Einkauf', rar: 'spons', free: true, hs: 'edeka-janssen' }, { id: 'f_edeka', kind: 'flag', name: 'EDEKA-Flagge', rar: 'spons', free: true, hs: 'edeka-janssen' },
+  { id: 'sp_nv', kind: 'skin', name: 'Rettungsring', rar: 'spons', free: true, hs: 'nv-versicherungen' }, { id: 'tr_nv', kind: 'trail', name: 'Kielwasser', rar: 'spons', free: true, hs: 'nv-versicherungen' }, { id: 'f_nv', kind: 'flag', name: 'NV-Flagge', rar: 'spons', free: true, hs: 'nv-versicherungen' },
   { id: 'streifen', kind: 'skin', name: 'Doppelstreifen', rar: 'gew' },
   { id: 'punkte', kind: 'skin', name: 'Tüpfel', rar: 'gew' },
   { id: 'kreuz', kind: 'skin', name: 'Kreuz', rar: 'gew' },
@@ -8742,6 +8747,7 @@ function tMark(cx, s, x, y, r, rot, u, ol) {
 }
 // Eine Spur zeichnen – im Spiel und im Shop gleich (P: älteste zuerst, k: Bildpunkte je Welt-Einheit)
 function drawTrail(cx, tr, P, now, k) {
+  if (SPTRAIL[tr]) { const n = P.length, e = n ? P[n - 1].d - 9.5 / k : 0, i = P.findIndex(p => p.d > e), Q = i > 0 ? P.slice(0, i) : []; if (i > 0) { const A = P[i - 1], B = P[i], q = (e - A.d) / (B.d - A.d || 1), m = o => A[o] + (B[o] - A[o]) * q; Q.push({ x: m('x'), y: m('y'), t: m('t'), d: e, j: A.j }); } if (Q.length > 1) SPTRAIL[tr](cx, Q, now, k); return; }   // Band endet kurz hinter der Kugel
   const cols = TRAIL[tr], st = TSTYLE[tr] || {}, ga = cx.globalAlpha, A = st.a == null ? 0.9 : st.a;
   if (!cols || !P.length) return;
   const life = p => Math.max(0, 1 - (now - p.t) / 0.9), seg = (p, g) => Math.floor(p.d * k / g);
@@ -8790,6 +8796,71 @@ function drawTrail(cx, tr, P, now, k) {
   cx.globalAlpha = ga;
 }
 
+// ---- Ausrüstung der Hauptsponsoren (kostenlos): Zeichen, Früchte, Rettungsring
+// Logo-Zeichen als Pfade, damit sie in jeder Größe scharf bleiben: mittig bei x/y, q = Höhe, w = Breite
+function edMark(cx, x, y, q, rand) { const k = q / 404, R = (c, a, b, w, h) => { cx.fillStyle = c; cx.fillRect(x + a * k, y + b * k, w * k, h * k); };
+  cx.fillStyle = '#ffcc00'; cx.beginPath(); cx.roundRect(x - 202 * k, y - 205 * k, 404 * k, 410 * k, 14 * k); if (rand) { cx.strokeStyle = rand; cx.lineWidth = 26 * k; cx.stroke(); } cx.fill();
+  R('#003399', -157, -160, 314, 320); R('#ffcc00', -62, -76, 224, 34); R('#ffcc00', -62, 41, 224, 36); }
+function edE(cx, x, y, q, c = '#003399', g = '#ffcc00') { const k = q / 320; cx.fillStyle = c; cx.fillRect(x - 157 * k, y - 160 * k, 314 * k, 320 * k); cx.fillStyle = g; cx.fillRect(x - 62 * k, y - 76 * k, 221 * k, 34 * k); cx.fillRect(x - 62 * k, y + 41 * k, 221 * k, 36 * k); }   // blaues E allein, auf gelbem Grund
+const NVN = [[555, 131, 610, 131, 628, 154, 628, 131, 683, 131, 683, 244, 628, 244, 610, 222, 610, 292, 555, 292], [701, 131, 756, 131, 756, 154, 815, 80, 884, 80, 756, 244, 701, 244]], NVI = [[573, 150, 601, 150, 646, 208, 646, 150, 665, 150, 665, 226, 637, 226, 591, 168, 591, 274, 573, 274], [719, 150, 738, 150, 738, 208, 824, 98, 847, 98, 747, 226, 719, 226]];
+function nvMark(cx, x, y, w, c = '#64b32e', i = '#ffffff') { const k = w / 329, P = L => { cx.beginPath(); for (const l of L) { for (let j = 0; j < l.length; j += 2) cx[j ? 'lineTo' : 'moveTo'](x + (l[j] - 719.5) * k, y + (l[j + 1] - 186) * k); cx.closePath(); } cx.fill(); }; cx.fillStyle = c; P(NVN); cx.fillStyle = i; P(NVI); }
+function obst(cx, n, r) {   // kleine Früchte für die Spur, r = halbe Größe
+  const F = (c, f) => { cx.fillStyle = c; cx.beginPath(); f(); cx.fill(); }, rand = f => { cx.strokeStyle = 'rgba(20,30,10,.55)'; cx.lineWidth = r * 0.16; cx.beginPath(); f(); cx.stroke(); };
+  if (n === 0) {   // Apfel
+    const f = () => { cx.moveTo(0, -r * 0.5); cx.bezierCurveTo(r * 0.5, -r * 1.05, r * 1.25, -r * 0.4, r * 0.85, r * 0.45); cx.bezierCurveTo(r * 0.6, r * 1.05, r * 0.2, r * 0.95, 0, r * 0.82); cx.bezierCurveTo(-r * 0.2, r * 0.95, -r * 0.6, r * 1.05, -r * 0.85, r * 0.45); cx.bezierCurveTo(-r * 1.25, -r * 0.4, -r * 0.5, -r * 1.05, 0, -r * 0.5); cx.closePath(); };
+    const g = cx.createRadialGradient(-r * 0.3, -r * 0.2, 0, 0, 0, r * 1.1); g.addColorStop(0, '#ff7b5c'); g.addColorStop(0.5, '#e02a24'); g.addColorStop(1, '#a01018'); F(g, f); rand(f); cx.strokeStyle = '#5a3a1a'; cx.lineWidth = r * 0.17; cx.beginPath(); cx.moveTo(0, -r * 0.5); cx.lineTo(r * 0.12, -r * 1.0); cx.stroke(); F('#4caf50', () => cx.ellipse(r * 0.45, -r * 0.9, r * 0.36, r * 0.17, -0.4, 0, TAU)); F('rgba(255,255,255,.75)', () => cx.ellipse(-r * 0.42, -r * 0.12, r * 0.14, r * 0.26, 0.4, 0, TAU));
+  } else if (n === 1) {   // Möhre
+    const f = () => { cx.moveTo(-r * 1.15, 0); cx.quadraticCurveTo(-r * 0.1, -r * 0.62, r * 0.6, -r * 0.38); cx.quadraticCurveTo(r * 0.85, 0, r * 0.6, r * 0.38); cx.quadraticCurveTo(-r * 0.1, r * 0.62, -r * 1.15, 0); cx.closePath(); };
+    F('#3fae4a', () => { for (const a of [-0.55, 0, 0.55]) cx.ellipse(r * (0.95 + 0.1 * Math.cos(a)), Math.sin(a) * r * 0.5, r * 0.42, r * 0.15, a, 0, TAU); }); F('#ff8a1f', f); rand(f); cx.strokeStyle = 'rgba(160,70,0,.6)'; cx.lineWidth = r * 0.1; cx.beginPath(); for (const x of [-0.45, 0, 0.35]) { cx.moveTo(x * r, -r * 0.3); cx.lineTo((x - 0.08) * r, -r * 0.02); } cx.stroke();
+  } else if (n === 2) {   // Banane
+    const f = () => { cx.moveTo(-r * 0.95, -r * 0.45); cx.quadraticCurveTo(-r * 0.2, r * 0.55, r * 0.95, -r * 0.3); cx.lineTo(r * 1.08, -r * 0.08); cx.quadraticCurveTo(r * 0.1, r * 1.25, -r * 1.08, -r * 0.25); cx.closePath(); };
+    F('#ffd92e', f); rand(f); F('#6b4a1a', () => cx.arc(-r * 1.0, -r * 0.36, r * 0.15, 0, TAU)); F('#6b4a1a', () => cx.arc(r * 1.02, -r * 0.2, r * 0.13, 0, TAU));
+  } else if (n === 3) {   // Orangenscheibe
+    F('#ff9418', () => cx.arc(0, 0, r * 0.95, 0, TAU)); rand(() => cx.arc(0, 0, r * 0.95, 0, TAU)); F('#fff1cf', () => cx.arc(0, 0, r * 0.76, 0, TAU)); for (let i = 0; i < 7; i++) F('#ffb03a', () => { const a = i * TAU / 7; cx.moveTo(Math.cos(a + 0.45) * r * 0.1, Math.sin(a + 0.45) * r * 0.1); cx.arc(0, 0, r * 0.68, a + 0.09, a + TAU / 7 - 0.09); cx.closePath(); });
+  } else {   // Tomate
+    const g = cx.createRadialGradient(-r * 0.3, -r * 0.3, 0, 0, 0, r); g.addColorStop(0, '#ff8468'); g.addColorStop(0.5, '#e8321f'); g.addColorStop(1, '#b01810'); F(g, () => cx.arc(0, 0, r * 0.88, 0, TAU)); rand(() => cx.arc(0, 0, r * 0.88, 0, TAU)); F('#3f9a3a', () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? r * 0.17 : r * 0.58; cx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } cx.closePath(); });
+  }
+}
+function rring(cx, r) {   // Rettungsring in Grün-Weiß
+  cx.lineWidth = r * 0.52; cx.strokeStyle = 'rgba(10,40,20,.6)'; cx.beginPath(); cx.arc(0, 0, r * 0.7, 0, TAU); cx.lineWidth = r * 0.7; cx.stroke(); cx.lineWidth = r * 0.5; cx.strokeStyle = '#ffffff'; cx.beginPath(); cx.arc(0, 0, r * 0.7, 0, TAU); cx.stroke(); cx.strokeStyle = '#4d9e22'; for (let i = 0; i < 4; i++) { cx.beginPath(); cx.arc(0, 0, r * 0.7, i * Math.PI / 2 + 0.42, i * Math.PI / 2 + 1.15); cx.stroke(); }
+}
+// Band hinter der Kugel: Breite in Bildpunkten, läuft nach hinten spitz zu, off = seitlicher Versatz (wächst mit dem Alter um auf)
+function spBand(cx, P, now, k, w, col, al, off = 0, auf = 0, welle = 0) {
+  const n = P.length; if (n < 2) return; const L = P.map(p => Math.max(0, 1 - (now - p.t) / 0.9)), A = [], B = [];
+  for (let i = 0; i < n; i++) { const q = P[Math.min(n - 1, i + 1)], o = P[Math.max(0, i - 1)], dx = q.x - o.x, dy = q.y - o.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, sh = (off + Math.sign(off) * auf * (1 - L[i]) + (welle ? Math.sin(P[i].d * k / 9 - now * 9) * welle * (1 - L[i]) : 0)) * Math.min(1, 0.6 + (P[n - 1].d - P[i].d) * k / 60) / k, v0 = Math.min(1, (P[n - 1].d - P[i].d) * k / 26), b = w * (0.12 + 0.88 * L[i]) * (0.55 + 0.45 * v0) / k / 2; A.push([P[i].x + nx * (sh + b), P[i].y + ny * (sh + b)]); B.push([P[i].x + nx * (sh - b), P[i].y + ny * (sh - b)]); }
+  const g = cx.createLinearGradient(P[0].x, P[0].y, P[n - 1].x, P[n - 1].y), v = parseInt(col.slice(1), 16), c = a => `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${a.toFixed(3)})`; g.addColorStop(0, c(0)); g.addColorStop(0.35, c(al * 0.55)); g.addColorStop(1, c(al));
+  cx.fillStyle = g; cx.beginPath(); A.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); for (let i = n - 1; i >= 0; i--) cx.lineTo(B[i][0], B[i][1]); cx.closePath(); cx.fill();
+}
+// Zeichen in festem Abstand entlang der Spur
+function spReihe(cx, P, now, k, gap, fn) { const e = P[P.length - 1].d; for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], l = B.d - A.d; if (!(l > 0)) continue; for (let s = Math.floor(A.d * k / gap) + 1; s * gap / k <= B.d; s++) { const D = s * gap / k, q = (D - A.d) / l, a = 1 - (now - (A.t + (B.t - A.t) * q)) / 0.9, h = Math.abs(Math.sin(s * 127.1 + 3.7) * 43758.5453) % 1, z = Math.abs(Math.sin(s * 311.7 + 1.3) * 24634.6345) % 1; if (a <= 0.02 || (e - D) * k < 4) continue; cx.save(); cx.translate(A.x + (B.x - A.x) * q, A.y + (B.y - A.y) * q); cx.rotate(Math.atan2(B.y - A.y, B.x - A.x)); fn(s, a, h, z); cx.restore(); } } }
+const SPTRAIL = {
+  tr_edeka(cx, P, now, k) { const ga = cx.globalAlpha;   // blau-gelbes Band, daraus fliegt der frische Einkauf
+    spBand(cx, P, now, k, 25, '#ffcc00', 0.28); spBand(cx, P, now, k, 15, '#ffcc00', 0.95); spBand(cx, P, now, k, 8, '#003399', 1);
+    spReihe(cx, P, now, k, 13, (i, a, h, z) => { const s = (i & 1 ? 1 : -1) * (3 + (1 - a) * (9 + h * 13)) / k, w = z * TAU; cx.globalAlpha = ga * Math.min(1, a * 2.2); cx.translate(Math.cos(w) * 1.5 / k, s); cx.rotate(w + (1 - a) * (h - 0.5) * 7); obst(cx, ((i % 5) + 5) % 5, (6.6 + z * 1.6) * (0.75 + 0.25 * a) / k); });
+    cx.globalAlpha = ga; },
+  tr_nv(cx, P, now, k) { const ga = cx.globalAlpha;   // Kielwasser: Schaumkanten laufen auseinander, dazwischen grünes Wasser und kleine Rettungsringe
+    spBand(cx, P, now, k, 30, '#d8f3f7', 0.30); spBand(cx, P, now, k, 20, '#1d8aa3', 0.85); spBand(cx, P, now, k, 9, '#64b32e', 0.95, 0, 0, 2.5); spBand(cx, P, now, k, 3, '#c9f08f', 0.9, 0, 0, 2.5);
+    for (const o of [-7.5, 7.5]) { spBand(cx, P, now, k, 5.5, '#ffffff', 0.95, o, 9, 1.6); }
+    spReihe(cx, P, now, k, 3.4, (i, a, h, z) => { const s = (i & 1 ? 1 : -1) * (7 + (1 - a) * 10 + (h - 0.5) * 6) / k; cx.globalAlpha = ga * a * 0.9; cx.fillStyle = '#ffffff'; cx.beginPath(); cx.arc((z - 0.5) * 5 / k, s, (0.8 + h * 1.6) / k, 0, TAU); cx.fill(); });
+    spReihe(cx, P, now, k, 27, (i, a, h, z) => { cx.globalAlpha = ga * Math.min(1, a * 2.4); cx.translate(0, (i & 1 ? 1 : -1) * (2 + (1 - a) * 5) / k); cx.rotate(h * 6 + (1 - a) * 2.4); rring(cx, 6.6 / k); });
+    cx.globalAlpha = ga; },
+};
+// Flaggen der Hauptsponsoren: Bild einmal zeichnen, dann in schmalen Streifen wehen lassen
+const SPFLAG = {}, SPF = { f_edeka: 1, f_nv: 1 };
+function spFlagBild(f) { if (SPFLAG[f]) return SPFLAG[f]; const W = 480, H = 352, v = document.createElement('canvas'); v.width = W; v.height = H; const c = v.getContext('2d'), F = (col, o) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 6) c.lineTo(x, o(x / W) * H); c.lineTo(W, H); c.closePath(); c.fill(); };
+  if (f === 'f_edeka') { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a45b5'); g.addColorStop(1, '#002a80'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, H * 0.43); c.fillStyle = 'rgba(255,255,255,.055)'; for (let i = 0; i < 16; i++) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, W, i * TAU / 16, (i + 0.5) * TAU / 16); c.closePath(); c.fill(); } c.restore();
+    F('#ffffff', a => 0.79 + 0.05 * Math.sin(a * 6.6 + 0.6)); F('#ffcc00', a => 0.825 + 0.05 * Math.sin(a * 6.6 + 0.6)); F('#f2b400', a => 0.92 + 0.04 * Math.sin(a * 6.6 + 1.5)); edMark(c, W / 2, H * 0.4, H * 0.62, '#003399'); }
+  else { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e6f3ee'); c.fillStyle = g; c.fillRect(0, 0, W, H); const lx = W * 0.15, ly = H * 0.215; for (const [a, b] of [[-0.2, 0.09], [2.95, 3.35]]) { const q = c.createRadialGradient(lx, ly, 8, lx, ly, W * 0.95); q.addColorStop(0, 'rgba(255,214,60,.85)'); q.addColorStop(1, 'rgba(255,224,110,.10)'); c.fillStyle = q; c.beginPath(); c.moveTo(lx, ly); c.arc(lx, ly, W, a, b); c.closePath(); c.fill(); }
+    nvMark(c, W * 0.6, H * 0.43, W * 0.58, '#3f8a18');
+    F('#8fd05a', a => 0.77 + 0.035 * Math.sin(a * 9)); F('#4d9e22', a => 0.835 + 0.035 * Math.sin(a * 9 + 2)); F('#2f7414', a => 0.92 + 0.03 * Math.sin(a * 9 + 4));
+    const T = (b0, b1, col, q0, q1) => { c.fillStyle = col; c.beginPath(); c.moveTo(lx - q0 * W, b0 * H); c.lineTo(lx + q0 * W, b0 * H); c.lineTo(lx + q1 * W, b1 * H); c.lineTo(lx - q1 * W, b1 * H); c.closePath(); c.fill(); }; for (let i = 0; i < 5; i++) T(0.28 + i * 0.12, 0.4 + i * 0.12, i % 2 ? '#ffffff' : '#4d9e22', 0.042 + i * 0.0045, 0.0465 + i * 0.0045); T(0.262, 0.285, '#26331f', 0.058, 0.058); T(0.165, 0.262, '#ffd84a', 0.034, 0.034); T(0.075, 0.165, '#2f7414', 0.006, 0.046);
+    const s = c.createLinearGradient(lx - W * 0.06, 0, lx + W * 0.06, 0); s.addColorStop(0, 'rgba(0,30,0,.05)'); s.addColorStop(0.35, 'rgba(255,255,255,.25)'); s.addColorStop(1, 'rgba(0,30,0,.42)'); c.save(); c.globalCompositeOperation = 'source-atop'; T(0.075, 0.88, s, 0.034, 0.062); c.restore(); F('#5fb32c', a => 0.868 + 0.9 * Math.max(0, Math.abs(a - 0.13) - 0.03) ** 1.5); }
+  return SPFLAG[f] = v; }
+function spFlag(cx, f, x0, y0, w, h, wv, links) { const b = spFlagBild(f), n = 30, t = typeof G !== 'undefined' && G.t ? G.t : 0, Y = u => wv * u + Math.sin(u * 5.6 - t * 6) * 0.075 * h * Math.pow(u, 0.7), pt = (u, v) => [links ? x0 + w - u * w : x0 + u * w, y0 + v * h + Y(u)];
+  const um = () => { cx.beginPath(); for (let i = 0; i <= n; i++) cx.lineTo(...pt(i / n, 0)); for (let i = n; i >= 0; i--) cx.lineTo(...pt(i / n, 1)); cx.closePath(); };
+  cx.save(); cx.imageSmoothingQuality = 'high'; um(); cx.lineJoin = 'round'; cx.strokeStyle = 'rgba(0,0,0,.45)'; cx.lineWidth = 0.13; cx.stroke(); cx.strokeStyle = '#ffffff'; cx.lineWidth = 0.09; cx.stroke(); um(); cx.clip();
+  for (let i = 0; i < n; i++) { const a = i / n, e = (i + 1) / n, s = links ? 1 - e : a, [xa, ya] = pt(links ? e : a, 0), [xe, ye] = pt(links ? a : e, 0), sw = xe - xa; cx.save(); cx.transform(1, (ye - ya) / sw, 0, 1, xa, ya); const q = Math.min(b.width / n + 3, b.width - s * b.width); cx.drawImage(b, s * b.width, 0, q, b.height, 0, 0, sw * q * n / b.width, h); cx.restore(); }
+  const g = cx.createLinearGradient(links ? x0 + w : x0, 0, links ? x0 : x0 + w, 0); for (let i = 0; i <= 14; i++) { const u = i / 14, v = Math.cos(u * 5.6 - t * 6) * Math.min(1, 0.35 + u); g.addColorStop(u, v > 0 ? `rgba(0,0,0,${(v * 0.26).toFixed(3)})` : `rgba(255,255,255,${(-v * 0.26).toFixed(3)})`); } cx.fillStyle = g; cx.fillRect(x0 - 0.2, y0 - 0.4, w + 0.4, h + 0.8); cx.restore(); }
 // ---- Kugel-Muster zeichnen (lokale Kugel-Koordinaten, Radius rr)
 function ballSkin(skin, rr, ac, cx) {
   cx = cx || ctx; ac = ac || '#fff';
@@ -8802,6 +8873,14 @@ function ballSkin(skin, rr, ac, cx) {
   const spk = (x, y, r, c) => F(c, () => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * 0.24 : r; cx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } cx.closePath(); });
   const ga = cx.globalAlpha;
   switch (skin) {
+    // Hauptsponsoren
+    case 'sp_edeka': { const g = cx.createRadialGradient(-rr * 0.35, -rr * 0.4, rr * 0.05, 0, 0, rr * 0.95); g.addColorStop(0, '#fff3a6'); g.addColorStop(0.35, '#ffd21f'); g.addColorStop(0.8, '#f7b900'); g.addColorStop(1, '#c98a00'); fill(g);
+      cx.strokeStyle = '#003399'; cx.lineWidth = rr * 0.13; cx.beginPath(); cx.arc(0, 0, rr * 0.79, 0, TAU); cx.stroke(); edE(cx, 0, 0, rr * 0.94, '#003399', '#ffcf14');
+      { const s = cx.createRadialGradient(-rr * 0.35, -rr * 0.45, 0, -rr * 0.2, -rr * 0.25, rr * 1.1); s.addColorStop(0, 'rgba(255,255,255,.42)'); s.addColorStop(0.35, 'rgba(255,255,255,.08)'); s.addColorStop(0.7, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,30,.38)'); fill(s); } F('rgba(255,255,255,.55)', () => cx.ellipse(-rr * 0.46, -rr * 0.52, rr * 0.2, rr * 0.09, -0.8, 0, TAU)); break; }
+    case 'sp_nv': { fill('#eef3ee'); for (let i = 0; i < 4; i++) F('#4d9e22', () => { const a = i * Math.PI / 2 + 0.4; cx.arc(0, 0, rr, a, a + 0.77); cx.arc(0, 0, rr * 0.5, a + 0.77, a, true); cx.closePath(); });
+      cx.strokeStyle = 'rgba(20,60,20,.4)'; cx.lineWidth = rr * 0.035; cx.beginPath(); for (let i = 0; i < 4; i++) for (const d of [0.4, 1.17]) { const a = i * Math.PI / 2 + d; cx.moveTo(Math.cos(a) * rr * 0.5, Math.sin(a) * rr * 0.5); cx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } cx.stroke();
+      { const t = cx.createRadialGradient(0, 0, rr * 0.46, 0, 0, rr * 0.9); t.addColorStop(0, 'rgba(0,30,0,.42)'); t.addColorStop(0.3, 'rgba(255,255,255,.10)'); t.addColorStop(0.55, 'rgba(255,255,255,.26)'); t.addColorStop(1, 'rgba(0,30,0,.40)'); F(t, () => { cx.arc(0, 0, rr, 0, TAU); cx.arc(0, 0, rr * 0.48, 0, TAU, true); }); }
+      F('#ffffff', () => cx.arc(0, 0, rr * 0.54, 0, TAU)); cx.strokeStyle = '#2f6d14'; cx.lineWidth = rr * 0.05; cx.beginPath(); cx.arc(0, 0, rr * 0.54, 0, TAU); cx.stroke(); nvMark(cx, rr * 0.01, 0, rr * 0.84, '#4d9e22'); F('rgba(255,255,255,.6)', () => cx.ellipse(-rr * 0.44, -rr * 0.56, rr * 0.22, rr * 0.1, -0.85, 0, TAU)); break; }
     case 'streifen': cx.fillStyle = ac; cx.fillRect(-rr, -rr * 0.36, 2 * rr, rr * 0.18); cx.fillRect(-rr, rr * 0.18, 2 * rr, rr * 0.18); break;
     case 'punkte': for (const [x, y] of [[0, 0], [-0.45, -0.4], [0.45, -0.4], [-0.45, 0.4], [0.45, 0.4]]) F(ac, () => cx.arc(x * rr, y * rr, rr * 0.16, 0, TAU)); break;
     case 'kreuz': cx.fillStyle = ac; cx.fillRect(-rr, -rr * 0.13, 2 * rr, rr * 0.26); cx.fillRect(-rr * 0.13, -rr, rr * 0.26, 2 * rr); break;
@@ -8869,7 +8948,7 @@ function ballSkin(skin, rr, ac, cx) {
 }
 // ---- Wurfspur hinter der fliegenden/rollenden Kugel
 function ballTrail(A3) {
-  const tr = A3.team.trail, b = A3.ball; if (!tr || !TRAIL[tr] || !b) return;
+  const tr = A3.team.trail, b = A3.ball; if (!tr || !(TRAIL[tr] || SPTRAIL[tr]) || !b) return;
   const P = A3.trailPts || (A3.trailPts = []);
   const last = P[P.length - 1], dist = last ? Math.hypot(b.x - last.x, b.y - last.y) : 0;
   if (!last || dist > 0.35) P.push({ x: b.x, y: b.y, t: G.t, d: last ? last.d + dist : 0, j: Math.random() });
@@ -8951,6 +9030,7 @@ function jubelPlay(j) {
 function jubelFx(ti) { const t = G.teams[ti]; if (t && t.jubel) jubelPlay(t.jubel); }
 // ---- Vereinsflaggen-Muster (über der Flagge, Koordinaten wie clubFlag)
 function flagPattern(f, x0, y0, w, h, wv, cx) {
+  if (SPF[f]) { spFlag(cx || ctx, f, x0, y0, w, h, wv, false); return; }
   cx = cx || ctx; if (!f) return;
   cx.save(); cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x0 + w, y0 + wv); cx.lineTo(x0 + w, y0 + h + wv); cx.lineTo(x0, y0 + h); cx.closePath(); cx.clip();
   if (f === 'f_streifen') { cx.fillStyle = 'rgba(255,255,255,.35)'; for (let i = -3; i < 5; i++) { cx.beginPath(); cx.moveTo(x0 + i * 0.35, y0 + h + 0.2); cx.lineTo(x0 + i * 0.35 + 0.15, y0 + h + 0.2); cx.lineTo(x0 + i * 0.35 + 0.15 + h, y0 - 0.2); cx.lineTo(x0 + i * 0.35 + h, y0 - 0.2); cx.fill(); } }
@@ -8983,10 +9063,22 @@ function flagPattern(f, x0, y0, w, h, wv, cx) {
 // ---- Besitz & Ausrüstung
 const shopInv = () => { if (!Acct.me) return ['band']; const v = Acct.me.inv || (Acct.me.inv = ['band']); if (!v.includes('band')) v.push('band'); return v; };
 const shopEq = () => (Acct.me && (Acct.me.eq || (Acct.me.eq = { skin: 'band' }))) || { skin: 'band' };
-const owns = id => shopInv().includes(id);
-function myCos() { const e = shopEq(); return { skin: e.skin || 'band', trail: e.trail || null, jubel: e.jubel || null, flag: e.flag || null, titel: e.titel || null }; }
+// Sachen der Hauptsponsoren gehören jedem, auch ohne Konto. Die Wahl liegt auf dem Gerät (SPW), der Server kennt diese Sachen nicht.
+const SPW = (() => { const o = store.get('spWahl', null); return o && typeof o === 'object' ? o : {}; })();
+let hsDa = () => false;   // wird bei HAUPT gesetzt; die Kontoleiste fragt beim Start schon vorher
+const spDa = it => !!it && (!it.hs || hsDa(it.hs));
+const owns = id => { const it = shopItem(id); return it && it.hs ? spDa(it) : shopInv().includes(id); };
+const spWahl = kind => { const id = SPW[kind], it = id && shopItem(id); return it && it.kind === kind && it.hs && spDa(it) ? id : null; };
+const eqVon = kind => spWahl(kind) || shopEq()[kind] || null;
+function ausruesten(kind, id) {
+  const it = id && shopItem(id);
+  if (it && it.hs) { SPW[kind] = id; store.set('spWahl', SPW); return; }
+  if (SPW[kind]) { delete SPW[kind]; store.set('spWahl', SPW); }
+  shopEq()[kind] = id; Acct.save();
+}
+function myCos() { return { skin: eqVon('skin') || 'band', trail: eqVon('trail'), jubel: eqVon('jubel'), flag: eqVon('flag'), titel: eqVon('titel') }; }
 function cleanCos(c) {
-  const ok = (id, kind) => { const it = shopItem(id); return it && it.kind === kind ? id : null; };
+  const ok = (id, kind) => { const it = shopItem(id); return it && it.kind === kind && spDa(it) ? id : null; };
   c = c && typeof c === 'object' ? c : {};
   return { skin: ok(c.skin, 'skin') || 'band', trail: ok(c.trail, 'trail'), jubel: ok(c.jubel, 'jubel'), flag: ok(c.flag, 'flag'), titel: ok(c.titel, 'titel') };
 }
@@ -9096,7 +9188,7 @@ function openShop(tab) {
   clearInterval(shopTimer); shopTimer = setInterval(() => { if (!$('scrShop').classList.contains('on')) { clearInterval(shopTimer); return; } const e = $('shopT1'), f = $('shopT2'); if (e) e.textContent = 'neu in ' + untilTxt(msToMidnight()); if (f) f.textContent = 'neu in ' + untilTxt(msToMonday()); if (!rotOk()) reRot(); }, 30000);
 }
 function itemCard(it, big, extra) {
-  const own = owns(it.id), eq = Object.values(shopEq()).includes(it.id), r = RAR[it.rar];
+  const own = owns(it.id), eq = eqVon(it.kind) === it.id, r = RAR[it.rar];
   const pn = priceNow(it), base = priceOf(it), off = !own && pn < base ? Math.round((1 - pn / base) * 100) : 0;
   const poor = !own && Acct.kl < pn;
   const act = !cloudMe() && !own ? 'Konto nötig' : shopBusy === it.id ? 'Moment …' : own ? (eq ? 'Ausgerüstet' : 'Ausrüsten') : shopArm === it.id ? (poor ? `Dir fehlen ${pn - Acct.kl}` : `Kaufen für ${pn}?`) : '';
@@ -9121,27 +9213,27 @@ function renderShop() {
       <p class="onote">Alles im Shop ist nur Optik – es macht deine Würfe nicht weiter. Jeden Tag um Mitternacht gibt es neue Tagesangebote mit Rabatt und einen Knaller des Tages, montags drei neue vorgestellte Sachen. Tipp: Tipp einen Jubel an, dann siehst du ihn in groß.</p>`;
   } else if (shopTab === 'spind') {
     B.innerHTML = Object.entries(KIND).map(([k, name]) => {
-      const mine = SHOP.filter(i => i.kind === k && owns(i.id)), cur = shopEq()[k];
+      const mine = SHOP.filter(i => i.kind === k && owns(i.id)), cur = eqVon(k);
       const none = k === 'skin' ? '' : `<button class="sitem mini ${!cur ? 'eq' : ''}" data-none="${k}" style="--rc:#555"><span class="spv none">–</span><b>Nichts</b><small>${name} aus</small><span class="sprice"><em>${!cur ? 'Ausgerüstet' : 'Ausrüsten'}</em></span></button>`;
-      return `<div class="shead"><b>${name}</b><span>${mine.length} von ${SHOP.filter(i => i.kind === k).length}</span></div><div class="sgrid">${none}${mine.map(i => itemCard(i)).join('') || ''}</div>`;
+      return `<div class="shead"><b>${name}</b><span>${mine.length} von ${SHOP.filter(i => i.kind === k && spDa(i)).length}</span></div><div class="sgrid">${none}${mine.map(i => itemCard(i)).join('') || ''}</div>`;
     }).join('') + '<p class="onote">Tipp: Kugel-Muster, Wurfspur und Jubel sieht im Online-Spiel auch dein Gegner.</p>';
   } else renderPassTab(B);
   B.querySelectorAll('[data-pv]').forEach(s => { const it = shopItem(s.dataset.pv); if (it) s.append(shopPreview(it, s.closest('.big') ? 110 : 76)); });
   B.querySelectorAll('[data-it]').forEach(b => b.onclick = () => shopTap(b.dataset.it));
-  B.querySelectorAll('[data-none]').forEach(b => b.onclick = () => { const e = shopEq(), k = b.dataset.none; e[k] = null; Acct.save(); Snd.tick(); renderShop(); shopEquipSrv(k, null); });
+  B.querySelectorAll('[data-none]').forEach(b => b.onclick = () => { const k = b.dataset.none; ausruesten(k, null); Snd.tick(); renderShop(); shopEquipSrv(k, null); });
   if ($('shopAcct')) $('shopAcct').onclick = () => openAcct();
 }
 let shopBusy = null;
 // Ausrüsten: sofort sichtbar, der Server merkt es sich (gilt dann auf allen Geräten)
 function shopEquipSrv(kind, id) {
-  if (!cloudMe()) return;
+  if (!cloudMe() || (id && shopItem(id).hs)) return;
   Cloud.rpc('equip', { p_kind: kind, p_item: id }).then(eq => { if (eq && typeof eq === 'object') { Acct.me.eq = eq; Acct.save(); } }).catch(e => toast('Nicht gespeichert', cloudMsg(e), 2600));
 }
 async function shopTap(id) {
   const it = shopItem(id); if (!it || shopBusy) return;
   if (it.kind === 'jubel') jubelPlay(id);   // Jubel beim Antippen in groß zeigen
-  if (!Acct.me) { openAcct(); return; }
-  if (owns(id)) { shopEq()[it.kind] = id; Acct.save(); Snd.tick(); renderShop(); shopEquipSrv(it.kind, id); return; }
+  if (!Acct.me && !owns(id)) { openAcct(); return; }
+  if (owns(id)) { ausruesten(it.kind, id); Snd.tick(); renderShop(); shopEquipSrv(it.kind, id); return; }
   if (!cloudMe()) { openAcct(); toast('Erst online anmelden', 'Einkaufen geht nur mit Online-Konto', 3000); return; }
   const pn = priceNow(it), fehlt = pn - Acct.kl;
   if (shopArm !== id) { shopArm = id; Snd.tick(); renderShop(); if (fehlt > 0) toast('Zu wenig Kluntje', `Dir fehlen ${fehlt} – Kluntje gibt’s fürs Spielen, den Tagesbonus und die Einzelmeisterschaft`, 3200); return; }
@@ -9151,7 +9243,7 @@ async function shopTap(id) {
     let r;
     try { r = await Cloud.rpc('shop_kaufen', { p_item: id, p_preis: pn }); }
     catch (e) { if (e.status === 404) r = await Cloud.rpc('shop_buy', { p_item: id }); else throw e; }   // Server noch ohne v18.31
-    Acct.me.inv = Array.isArray(r.inv) ? r.inv : shopInv().concat(id); shopEq()[it.kind] = id;
+    Acct.me.inv = Array.isArray(r.inv) ? r.inv : shopInv().concat(id); ausruesten(it.kind, id);
     cloudKl(r.kl, `Shop: ${it.name}`); Acct.save(); Snd.cheer();
     toast('Gekauft!', `${it.name} ist jetzt ausgerüstet`, 2400);
   } catch (e) {
@@ -9704,6 +9796,7 @@ const hsHeute = () => { try { return new Date().toLocaleDateString('sv-SE', { ti
 const HS_VOR = (() => { try { if (window.FLEU_VORSCHAU) return String(window.FLEU_VORSCHAU); if (inApp()) return ''; const q = new URLSearchParams(location.search).get('vorschau'); if (q != null) store.set('vorschau', /^[a-z]{1,12}$/.test(q) && q !== 'aus' ? q : ''); return store.get('vorschau', '') || ''; } catch (e) { return ''; } })();   // Vorschau eines noch nicht freigegebenen Hauptsponsors
 const hsOn = h => (!h.aus || (!!HS_VOR && h.kurz === HS_VOR)) && hsHeute() <= h.bis;
 const hsList = () => HAUPT.filter(hsOn);
+hsDa = id => hsList().some(h => h.id === id);
 const hsPlatz = n => hsList().find(h => h.platz === n) || null;
 const hsBau = () => hsList().find(h => h.bau === 'markt' && h.img) || null;   // Gebäude: „markt“ und „leuchtturm“ (ltmDa)
 function hsReg(h) { for (const w of h.team.werfer) GS[w.id] = Object.assign({}, w.st, { cost: customCost(w.st) }); }
