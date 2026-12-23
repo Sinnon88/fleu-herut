@@ -8,7 +8,10 @@ const oben = () => { const s = execSync('adb shell dumpsys activity activities',
   const [d] = await _android.devices(); console.log('Gerät', d.model(), 'Android', (await d.shell('getprop ro.build.version.release')).toString().trim());
   await d.shell(`am start -W -n ${PKG}/.MainActivity`); const wv = await d.webView({ pkg: PKG }, { timeout: 90000 }); const p = await wv.page();
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && console.log('Konsole', m.text().slice(0, 200)));
-  await p.waitForFunction(() => window.__fleu && window.Capacitor, null, { timeout: 60000 }); await W(5000); foto('start');
+  const da = () => p.waitForFunction(() => window.__fleu && window.Capacitor, null, { timeout: 60000 });
+  console.log('WebView', await p.evaluate(() => navigator.userAgent.match(/Chrome\/[\d.]+/)[0] + ' ' + document.readyState + ' ' + location.href));
+  try { await da(); } catch (e) { foto('startet-nicht'); await p.reload(); await W(15000); console.log('nach Neuladen', await p.evaluate(() => [typeof window.__fleu, typeof window.Capacitor, document.body.innerText.slice(0, 300)]), errs); foto('neu-geladen'); throw e; }
+  await W(5000); foto('start');
   const on = () => p.evaluate(() => [...document.querySelectorAll('.screen.on')].map(e => e.id).join());
   const klick = async (id, ms = 1200) => { await p.evaluate(i => document.getElementById(i).click(), id); await W(ms); };
   const info = await p.evaluate(() => ({ ver: FLEU_VER, app: Capacitor.isNativePlatform(), store: Capacitor.isPluginAvailable('FleuStore'), share: Capacitor.isPluginAvailable('FleuShare'), fenster: innerWidth + 'x' + innerHeight, ua: navigator.userAgent.match(/Chrome\/\d+/)[0] }));

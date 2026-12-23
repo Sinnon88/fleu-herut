@@ -31,7 +31,7 @@ jobs:
       - name: Test-App und Werkzeug holen
         run: |
           curl -fsSL -o app.apk https://github.com/${{ github.repository }}/releases/download/android-test/fleu-herut-test.apk
-          cd .github/emutest && npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1
+          cd .github/emutest && npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1 sharp
       - name: Auf dem simulierten Handy testen
         uses: reactivecircus/android-emulator-runner@v2
         with:
