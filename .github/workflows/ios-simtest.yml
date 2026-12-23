@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'sounds/**', 'app-shell/**', '.github/workflows/ios-simtest.yml']
+    paths: ['index.html', 'nv/**', 'sounds/**', 'app-shell/**', '.github/workflows/ios-simtest.yml']
 
 permissions:
   contents: write
@@ -41,6 +41,8 @@ jobs:
           cp index.html manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png app-shell/www/
           cp impressum.html datenschutz.html nutzungsbedingungen.html konto-loeschen.html OFL-Anton.txt OFL-DMSans.txt app-shell/www/
           cp sounds/*.ogg sounds/*.mp3 app-shell/www/sounds/
+          mkdir -p app-shell/www/nv
+          cp nv/*.webp app-shell/www/nv/
           # nur in diesem Test-Build: automatischer Rundgang
           cp app-shell/native/ios/simtest.js app-shell/www/
           python3 -c "p='app-shell/www/index.html';s=open(p,encoding='utf-8').read();i=s.rindex('</body>');open(p,'w',encoding='utf-8').write(s[:i]+'<script src=\"simtest.js\"></script>\n'+s[i:])"
