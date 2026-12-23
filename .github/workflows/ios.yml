@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'sounds/**', 'app-shell/**', '!app-shell/native/ios/simtest*', '.github/workflows/ios.yml']
+    paths: ['index.html', 'nv/**', 'sounds/**', 'app-shell/**', '!app-shell/native/ios/simtest*', '.github/workflows/ios.yml']
 
 permissions:
   contents: read
@@ -60,6 +60,9 @@ jobs:
           cp impressum.html datenschutz.html nutzungsbedingungen.html konto-loeschen.html OFL-Anton.txt OFL-DMSans.txt app-shell/www/
           # iPhone: OGG und MP3 mitnehmen – das Spiel nimmt OGG nur, wenn das Gerät es abspielen kann, sonst MP3
           cp sounds/*.ogg sounds/*.mp3 app-shell/www/sounds/
+          # Bilder zum Gebäude eines Hauptsponsors (v18.34)
+          mkdir -p app-shell/www/nv
+          cp nv/*.webp app-shell/www/nv/
 
       - name: Capacitor einrichten (iOS)
         working-directory: app-shell
