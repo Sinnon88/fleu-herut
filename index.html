@@ -9988,7 +9988,7 @@ function ltmBild(art, n, klein) {
   LTM.cv.set(id, { cv, lo }); return klein ? lo : cv;
 }
 function ltmWarm() { const c = typeof G !== 'undefined' && G.course; if (c && c.lt && ltmDa()) for (const n of [1, 2]) for (const a of ['boden', 'bau']) ltmBild(a, n); }   // gleich beim Aufbau, damit später nichts ruckelt
-const ltmSatz = M => { const t = G.teams[G.turn]; return (t && t.leg === 2) === (M.sd < 0) ? 2 : 1; };
+const ltmSatz = M => { const q = Math.cos(G.cam.a + Math.PI / 2 + M.h); if (M.vor == null || Math.abs(q) > 0.12) M.vor = q > 0; return M.vor === (M.sd < 0) ? 1 : 2; };   // Bildsatz nach Blickrichtung: der Turm ragt auf dem Bildschirm immer nach oben
 const ltmNah = (M, i0, i1) => M && ltmDa() && M.s > i0 - 175 && M.s < i1 + 175;
 const ltmDreh = M => M.h + Math.PI / 2 + (M.sd > 0 ? Math.PI : 0);
 function ltmRahmen(M) { ctx.translate(M.x, M.y); ctx.rotate(M.h + Math.PI / 2); ctx.translate(M.sd * (M.e + 61), 0); if (M.sd > 0) ctx.rotate(Math.PI); }
