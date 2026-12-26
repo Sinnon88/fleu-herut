@@ -6196,7 +6196,7 @@ async function giftCheck(pause) {
 }
 function giftShow(uid, l) {
   const n = l.reduce((a, x) => a + x.n, 0), txt = [...new Set(l.map(x => spText(String(x.why).replace(/^Geschenk(:\s*| von Bosselstuuv$)/, ''), 80)).filter(Boolean))].slice(0, 3);
-  $('gpCard').innerHTML = `${KL_SVG}<h3 id="gpT">Geschenk von Bosselstuuv!</h3><div class="gn">+${n.toLocaleString('de-DE')} Kluntje</div><p>${txt.length ? txt.map(escH).join('<br>') : 'Viel Spaß damit!'}</p><button id="gpOk">Danke!</button>`;
+  $('gpCard').innerHTML = `${KL_SVG}<h3 id="gpT">Geschenk von Bosselstuuv!</h3><div class="gn">+${n.toLocaleString('de-DE')} Kluntje</div><p>${txt.length ? txt.map(escH).join('<br>') : 'Danke fürs Mitspielen!'}</p><button id="gpOk">Danke!</button>`;
   $('gpOk').onclick = () => { store.set('giftSeen', Object.assign({}, store.get('giftSeen', {}), { [uid]: l[0].at })); $('giftPop').classList.remove('on'); };
   $('giftPop').classList.add('on'); Snd.kl(); $('gpOk').focus({ preventScroll: true });
 }
