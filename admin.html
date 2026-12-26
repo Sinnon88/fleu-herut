@@ -34,6 +34,7 @@ label { display: block; font-weight: 600; font-size: 15px; } label input, label 
 .gitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; } .gitter .karte { margin: 0; display: flex; flex-direction: column; gap: 6px; } .gitter .karte > .zeile:not(.breit) { margin-top: auto; padding-top: 8px; }
 .zeile { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .zeile.breit { justify-content: space-between; }
 .zustand { font-size: 14px; font-weight: 700; } .zustand::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; margin-right: 6px; } .live { color: var(--green); } .aus { color: #77726a; } .test { color: var(--amber); } .plan { color: #245f96; }
+.teile { display: grid; border-top: 1px solid var(--line); margin-top: 4px; } .teile button { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 8px 0; font-weight: 500; } .teile i { flex: none; width: 38px; height: 22px; border-radius: 11px; background: #bdb8ae; position: relative; } .teile i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; } .teile [aria-checked=true] i { background: var(--green); } .teile [aria-checked=true] i::after { left: 19px; }
 .testband { background: #ffe9b8; border: 1px solid #e3bd5c; border-radius: 12px; padding: 12px 16px; margin: 16px 0 0; }
 .warn { background: #fdeceb; border: 1px solid #edb4b0; border-radius: 8px; padding: 10px 12px; }
 .felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
@@ -128,7 +129,15 @@ function sponsorStand(n) {   // Was sehen die Spieler gerade von diesem Sponsor?
   const r = D.sponsoren.find(s => s.name.trim().toLowerCase() === n.toLowerCase() && s.active && !s.weg); if (r) { const { line, c1, c2, logo, flaechen, haupt, prio } = r; return klon({ line, c1, c2, logo, flaechen, haupt, prio }); }
   return hauptSp(n) ? { haupt: {} } : { weg: true };
 }
-function sponsorAn(n, c) { const h = hauptSp(n); if (!h) return !c.weg; const o = c.haupt || {}; return !(typeof o.aus === 'boolean' ? o.aus : h.aus) && new Date(jetzt()).toLocaleDateString('sv-SE') <= (o.bis || h.bis); }
+// Einzelne Teile eines Hauptsponsors (haupt.teile, ab v18.36)
+const TEILE = { gebaeude: H => H.bau === 'markt' ? 'Markt' : 'Leuchtturm', bande: () => 'Banner an Start und Wende', feld: () => 'Logo im Feld', anhaenger: () => 'Plane am Anhänger', team: () => 'Mannschaft als Gegner', kugel: () => 'Kugel', spur: () => 'Wurfspur', flagge: () => 'Flagge' };
+const teilAn = (H, c, t) => { const v = ((c.haupt || {}).teile || {})[t]; return typeof v === 'boolean' ? v : (H.teile || {})[t] !== false; };
+const platzhalter = (H, c) => (H.teile || {}).team === false && !(c.haupt || {}).team;   // Namen hat der Sponsor noch nicht geliefert
+function hauptFertig(bereich, c) {   // „an“ gilt ab v18.36. Ältere Apps kennen nur „aus“ und zeigen immer alles: Fehlt die Mannschaft noch, bleibt der Sponsor dort ganz aus.
+  const H = bereich.startsWith('sponsor:') && hauptSp(bereich.slice(8)); if (!H || !c.haupt) return c;
+  const o = c.haupt, an = typeof o.an === 'boolean' ? o.an : !(typeof o.aus === 'boolean' ? o.aus : H.aus); o.an = an; o.aus = !an || (H.aus && !teilAn(H, c, 'team')); return c;
+}
+function sponsorAn(n, c) { const h = hauptSp(n); if (!h) return !c.weg; const o = c.haupt || {}; return (typeof o.an === 'boolean' ? o.an : !(typeof o.aus === 'boolean' ? o.aus : h.aus)) && new Date(jetzt()).toLocaleDateString('sv-SE') <= (o.bis || h.bis); }
 const sponsoren = () => { const m = new Map(); for (const n of [...Spiel.haupt.map(h => h.name), ...D.sponsoren.filter(s => s.active).map(s => s.name.trim()), ...[...D.plan, ...D.entwuerfe].filter(p => p.bereich.startsWith('sponsor:')).map(p => p.bereich.slice(8))]) if (!m.has(n.toLowerCase())) m.set(n.toLowerCase(), n); return [...m.values()]; };
 
 // ---------- Das Spiel selbst: Vorschau und Namen/Bilder der Shop-Sachen ----------
@@ -155,7 +164,7 @@ async function spielLesen() {   // einmal unsichtbar starten und Namen, Bilder u
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-900px;top:0;width:390px;height:700px'; f.setAttribute('aria-hidden', 'true'); document.body.append(f);
   try {
     const w = await rahmenLaden(f, html);
-    const r = JSON.parse(w.__ev(`JSON.stringify({ haupt: HAUPT.map(h => ({ name: h.name, aus: h.std.aus, bis: h.std.bis, line: h.std.line, bau: h.bau, team: h.team.werfer.map(x => ({ name: x.name, role: x.role, quote: x.quote })) })), shop: Object.fromEntries(SHOP.filter(i => !i.free).map(i => [i.id, { name: i.name, bild: shopPreview(i, 64).toDataURL('image/webp', .8) }])) })`));
+    const r = JSON.parse(w.__ev(`JSON.stringify({ haupt: HAUPT.map(h => ({ name: h.name, aus: h.std.aus, teile: h.std.teile, bis: h.std.bis, line: h.std.line, bau: h.bau, team: h.team.werfer.map(x => ({ name: x.name, role: x.role, quote: x.quote })) })), shop: Object.fromEntries(SHOP.filter(i => !i.free).map(i => [i.id, { name: i.name, bild: shopPreview(i, 64).toDataURL('image/webp', .8) }])) })`));
     Object.assign(Spiel, r); try { sessionStorage.setItem('adminSpiel', JSON.stringify(Object.assign({ ver }, r))); } catch (e) { /* zu groß: beim nächsten Mal neu */ }
   } finally { f.remove(); }
 }
@@ -166,7 +175,7 @@ const SZENE = {
   shop: ['Shop', () => "openShop('angebote')"],
   start: ['Banner Start', n => partie(n, 'c.sp.banners.find(b=>b.k<4&&(!H||b.pl===H.platz))', 'kamera(z.x,z.y,-(z.h+Math.PI/2),16)')],
   wende: ['Banner Wende', n => partie(n, 'c.sp.banners.find(b=>b.k>=4&&(!H||b.pl===H.platz))', 'kamera(z.x,z.y,-(z.h+Math.PI/2),16)')],
-  gebaeude: ['Gebäude', n => partie(n, "H&&(H.bau==='markt'?c.mk:c.lt)", '{const p=z.at(0,30);kamera(p.x,p.y,-(z.h+(z.sd>0?Math.PI:0)),3)}')],
+  gebaeude: ['Gebäude', n => partie(n, "H&&(H.bau==='markt'?c.mk:c.lt)", '{const l=H.bau!=="markt",p=z.at(0,l?48:30);kamera(p.x,p.y,-(z.h+(z.sd>0?Math.PI:0)),l?2.4:3)}')],
   feld: ['Feldlogo', n => partie(n, "c.spSlots.find(L=>ist(spNah(c,L.s,'feld',spRang('feld',L.r||0,c.seed%97))))", 'kamera(z.x,z.y,-(z.h+Math.PI/2),9)')],
   plane: ['Anhänger', n => partie(n, "c.sp.trailers.find(t=>ist(spNah(c,t.s,'anhaenger',spRang('anhaenger',t.k,c.seed%97))))", 'kamera(z.x,z.y,-(z.h+Math.PI/2),20)')],
   team: ['Mannschaft', n => `(()=>{const h=HAUPT.find(x=>x.name.toLowerCase()===${JSON.stringify(n.toLowerCase())});if(!h)return;let d=document.getElementById('admTeam');if(!d){d=document.createElement('div');d.id='admTeam';d.style.cssText='position:fixed;inset:0;z-index:999;background:#141414;color:#fff;overflow:auto;padding:16px;display:grid;gap:10px;align-content:start';document.body.append(d)}d.innerHTML=h.team.werfer.map((w,i)=>'<div style="display:flex;gap:12px;align-items:center"><div style="width:96px;flex:none">'+wPic(w,'adm'+i)+'</div><div><b></b><br><span></span><br><i></i></div></div>').join('');[...d.children].forEach((e,i)=>{const w=h.team.werfer[i];e.querySelector('b').textContent=w.name;e.querySelector('span').textContent=w.role;e.querySelector('i').textContent=w.quote})})()`],
@@ -196,14 +205,15 @@ function vorschauZu() { vorNr++; $('vor').hidden = true; $('vor').innerHTML = ''
 // ---------- Schalten ----------
 async function neuLaden(txt, knopf, f) { await laden(); zeichnen(); if (txt) toast(txt, false, knopf, f); }
 const schalten = (id, stufe, von, bis) => tu(async () => {
+  const e = D.entwuerfe.find(x => x.id === id), neu = e && hauptFertig(e.bereich, klon(e.inhalt)); if (e && JSON.stringify(neu) !== JSON.stringify(klon(e.inhalt))) await rpc('admin_entwurf', { p_id: id, p_bereich: e.bereich, p_titel: e.titel, p_text: e.text, p_inhalt: neu });   // ältere Entwürfe ohne „an“
   const p = await rpc('admin_schalten', { p_entwurf: id, p_stufe: stufe, p_von: von || null, p_bis: bis || null });
   await neuLaden(stufe === 'test' ? 'Nur auf deinem Konto an. Starte das Spiel neu, dann siehst du es.' : von && Date.parse(von) > jetzt() ? 'Eingeplant.' : 'Ist live. Spieler sehen es beim nächsten Start des Spiels.', 'Rückgängig', () => planSetzen(p, false));
 });
 const planSetzen = (id, an) => tu(async () => { await rpc('admin_plan_setzen', { p_id: id, p_aktiv: an }); await neuLaden(an ? 'Wieder eingeschaltet.' : 'Zurückgenommen.', an ? '' : 'Wieder einschalten', () => planSetzen(id, true)); });
-const direkt = (bereich, titel, inhalt) => tu(async () => {   // Schalter ohne eigenen Entwurf
-  const e = await rpc('admin_entwurf', { p_id: null, p_bereich: bereich, p_titel: titel, p_text: '', p_inhalt: inhalt });
+const direkt = (bereich, titel, inhalt, txt) => tu(async () => {   // Schalter ohne eigenen Entwurf
+  const e = await rpc('admin_entwurf', { p_id: null, p_bereich: bereich, p_titel: titel, p_text: '', p_inhalt: hauptFertig(bereich, inhalt) });
   let p; try { p = await rpc('admin_schalten', { p_entwurf: e, p_stufe: 'live' }); } finally { await rpc('admin_entwurf_weg', { p_id: e }); }
-  await neuLaden('Ist live. Spieler sehen es beim nächsten Start des Spiels.', 'Rückgängig', () => planSetzen(p, false));
+  await neuLaden(txt || 'Ist live. Spieler sehen es beim nächsten Start des Spiels.', 'Rückgängig', () => planSetzen(p, false));
 });
 
 // ---------- Bilder ----------
@@ -228,7 +238,7 @@ async function bilderAblegen(inhalt) {   // Bilder, die Claude im Entwurf mitgib
 function beschreib(b, c) {
   if (b === 'shop') { const t = []; const n = a => a.map(i => sache(i).name).join(', '); if (c.feat && c.feat.length) t.push('Vorgestellt: ' + n(c.feat)); if (c.deal) t.push('Knaller: ' + sache(c.deal).name + ` (−${c.rabatt_deal == null ? 40 : c.rabatt_deal} %)`); if (c.daily && c.daily.length) t.push(`Tagesangebote (−${c.rabatt_daily == null ? 20 : c.rabatt_daily} %): ` + n(c.daily)); return t.join('. ') || 'Automatische Auswahl' + (c.rabatt_deal != null || c.rabatt_daily != null ? ` mit −${c.rabatt_deal == null ? 40 : c.rabatt_deal} % und −${c.rabatt_daily == null ? 20 : c.rabatt_daily} %` : ''); }
   if (b === 'kluntje') return `Kluntje fürs Spielen ×${String(c.faktor || 1).replace('.', ',')}, Tagesbonus ${c.tagesbonus || 10}`;
-  const n = b.slice(8), o = c.haupt || {}, t = [sponsorAn(n, c) ? 'Sichtbar' : 'Ausgeschaltet']; if (c.line) t.push(`„${c.line}“`); const g = Object.keys(o.bilder || {}).length; if (g) t.push(g === 1 ? '1 eigene Grafik' : g + ' eigene Grafiken'); if (o.team) t.push('eigene Mannschaft'); if (o.bis) t.push('Laufzeit bis ' + tag(o.bis)); return t.join(', ');
+  const n = b.slice(8), o = c.haupt || {}, t = [sponsorAn(n, c) ? 'Sichtbar' : 'Ausgeschaltet']; if (c.line) t.push(`„${c.line}“`); const g = Object.keys(o.bilder || {}).length; if (g) t.push(g === 1 ? '1 eigene Grafik' : g + ' eigene Grafiken'); const H = hauptSp(n), ohne = H ? Object.keys(TEILE).filter(k => !teilAn(H, c, k)).map(k => TEILE[k](H)) : []; if (ohne.length) t.push('ohne ' + ohne.join(', ')); if (o.team) t.push('eigene Mannschaft'); if (o.bis) t.push('Laufzeit bis ' + tag(o.bis)); return t.join(', ');
 }
 const entwurfKarte = (e, mitBereich) => {
   const l = D.plan.find(p => p.titel === e.titel && p.bereich === e.bereich && laeuftPlan(p) && JSON.stringify(p.inhalt) === JSON.stringify(e.inhalt));
@@ -251,7 +261,7 @@ function oeffnen(bereich, e) {
 async function einlesen(txt) {   // Entwürfe von Claude: eine JSON-Datei mit einem oder mehreren Entwürfen
   let j; try { j = JSON.parse(txt); } catch (e) { throw new Error('Das ist keine gültige Entwurfs-Datei.'); }
   const l = Array.isArray(j) ? j : [j]; if (!l.length || l.some(e => !e || !e.bereich || !e.titel || !e.inhalt)) throw new Error('In der Datei fehlt Bereich, Name oder Inhalt.');
-  for (const e of l) await rpc('admin_entwurf', { p_id: null, p_bereich: String(e.bereich), p_titel: String(e.titel), p_text: String(e.text || ''), p_inhalt: await bilderAblegen(klon(e.inhalt)) });
+  for (const e of l) await rpc('admin_entwurf', { p_id: null, p_bereich: String(e.bereich), p_titel: String(e.titel), p_text: String(e.text || ''), p_inhalt: hauptFertig(String(e.bereich), await bilderAblegen(klon(e.inhalt))) });
   await neuLaden(l.length === 1 ? '1 Entwurf eingelesen.' : l.length + ' Entwürfe eingelesen.');
 }
 
@@ -272,6 +282,7 @@ function formular() {
     f = `${H && H.bau === 'leuchtturm' && H.aus ? '<p class="warn">Bitte erst einschalten, wenn der Sponsor die Bilder freigegeben hat.</p>' : ''}
     <div class="felder">${auf.neuSponsor ? `<label>Name des Sponsors<input id="fName" maxlength="40" value="${esc(n)}"></label>` : ''}<label>Zusatztext<input id="fLine" maxlength="60" value="${esc(c.line)}" placeholder="${esc(H ? H.line : 'z. B. Ort oder Spruch')}"></label>${H ? `<label>Laufzeit bis<input id="fBis" type="date" value="${esc(o.bis || H.bis)}"></label>` : `<label>Grundfarbe<br><input id="fC1" type="color" value="${esc(c.c1 || '#ffffff')}"></label><label>Schriftfarbe<br><input id="fC2" type="color" value="${esc(c.c2 || '#141414')}"></label>`}</div>
     <label class="inl"><input id="fAn" type="checkbox" ${sponsorAn(n, c) || auf.neuSponsor ? 'checked' : ''}> Im Spiel sichtbar</label>
+    ${H ? `<p><b>Was ist zu sehen?</b></p><div class="zeile">${Object.entries(TEILE).map(([k, t]) => `<label class="inl"><input type="checkbox" data-tl="${k}" ${teilAn(H, c, k) ? 'checked' : ''}> ${t(H)}</label>`).join('')}</div>` : ''}
     ${H ? '' : `<p><b>Wo soll er stehen?</b></p><div class="zeile">${Object.entries(FL).map(([k, t]) => `<label class="inl"><input type="checkbox" data-fl="${k}" ${!c.flaechen || !c.flaechen.length || c.flaechen.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div>`}
     <h3 style="margin-top:18px">Bilder</h3><div class="felder">${bild('logo', 'Logo', c.logo)}${H ? bild('start', 'Banner Start und Ziel (4:1)', B.start) + bild('wende', 'Banner Wende (4:1)', B.wende) + bild('feld', 'Logo im Feld (5:2)', B.feld) + bild('plane', 'Plane am Anhänger (etwa 3:1)', B.plane) : ''}</div>
     ${H ? `<h3>Mannschaft</h3>${H.team.map((w, i) => { const t = (o.team || [])[i] || {}; return `<div class="team"><input aria-label="Name" maxlength="28" data-t="${i}.name" value="${esc(t.name || w.name)}"><input aria-label="Beschreibung" maxlength="40" data-t="${i}.role" value="${esc(t.role || w.role)}"><input aria-label="Spruch" maxlength="80" data-t="${i}.quote" value="${esc(t.quote || w.quote)}"></div>`; }).join('')}` : ''}`;
@@ -287,9 +298,9 @@ function formLesen() {   // Eingaben in auf.inhalt übernehmen
     if ($('fName')) auf.bereich = 'sponsor:' + $('fName').value.trim();
     const H = hauptSp(auf.bereich.slice(8)); c.line = $('fLine').value.trim();
     if (H) {
-      const o = c.haupt = c.haupt || {}; if ($('fBis')) { if ($('fBis').value) o.bis = $('fBis').value; o.aus = !$('fAn').checked; }
+      const o = c.haupt = c.haupt || {}; if ($('fBis')) { if ($('fBis').value) o.bis = $('fBis').value; o.an = $('fAn').checked; o.teile = Object.fromEntries([...document.querySelectorAll('[data-tl]')].map(i => [i.dataset.tl, i.checked])); }
       const T = [...document.querySelectorAll('[data-t]')]; if (T.some(i => { const [k, f] = i.dataset.t.split('.'); return i.value.trim() !== (((o.team || [])[k] || {})[f] || H.team[k][f]); })) { o.team = H.team.map((w, k) => Object.assign({}, (o.team || [])[k])); T.forEach(i => { const [k, f] = i.dataset.t.split('.'); if (i.value.trim()) o.team[k][f] = i.value.trim(); }); }
-      if (!c.flaechen || !c.flaechen.length || !o.aus && c.flaechen.join() === 'ballen') c.flaechen = ['feld', 'anhaenger'];   // nur für Apps vor 18.32, die Hauptsponsoren als normalen Partner zeigen
+      hauptFertig(auf.bereich, c); if (!c.flaechen || !c.flaechen.length || o.an && c.flaechen.join() === 'ballen') c.flaechen = ['feld', 'anhaenger'];   // nur für Apps vor 18.32, die Hauptsponsoren als normalen Partner zeigen
     } else { c.c1 = $('fC1') ? $('fC1').value : c.c1; c.c2 = $('fC2') ? $('fC2').value : c.c2; const F = [...document.querySelectorAll('[data-fl]:checked')].map(i => i.dataset.fl); if (F.length) c.flaechen = F; if ($('fAn').checked && F.length) delete c.weg; else c.weg = true; }
   }
 }
@@ -313,7 +324,7 @@ const planZeile = p => { const an = laeuftPlan(p), ob = an && gilt(p.bereich, p.
   return `<tr><td><span class="zustand ${z[0]}">${z[1]}</span></td><td><b>${esc(p.titel)}</b><br><small>${esc(bName(p.bereich))}</small></td><td>${zeit(p.von)}</td><td>${p.bis ? zeit(p.bis) : 'offen'}</td><td>${an || kommt(p) ? `<button class="klein" data-aus="${+p.id}">Zurücknehmen</button>` : !p.bis || Date.parse(p.bis) > jetzt() ? `<button class="klein" data-an="${+p.id}">Wieder einschalten</button>` : ''}</td></tr>`; };
 const planTabelle = l => l.length ? `<div class="rollt"><table><thead><tr><th>Stand</th><th>Änderung</th><th>Beginn</th><th>Ende</th><th></th></tr></thead><tbody>${l.map(planZeile).join('')}</tbody></table></div>` : '<p class="leise">Noch nichts geschaltet.</p>';
 const standKarte = b => { const p = gilt(b, 'live'); return `<div class="karte"><small>${esc(bName(b))}</small><span class="zustand ${p ? 'live' : 'aus'}">${p ? esc(p.titel) : 'Standard'}</span><p>${esc(p ? beschreib(b, p.inhalt) : b === 'shop' ? 'Der Server wählt jeden Tag selbst aus: Knaller −40 %, Tagesangebote −20 %.' : 'Normale Belohnungen, Tagesbonus 10.')}</p>${p ? `<small>${p.bis ? 'Bis ' + zeit(p.bis) : 'Ohne Ende'}</small><div class="zeile"><button data-aus="${+p.id}">Zurücknehmen</button></div>` : `<div class="zeile"><button data-geh="${b}">Ändern</button></div>`}</div>`; };
-const spKarte = n => { const c = sponsorStand(n), an = sponsorAn(n, c), H = hauptSp(n); return `<div class="karte"><small>${H ? 'Hauptsponsor' : 'Weiterer Sponsor'}</small><h3>${esc(n)}</h3><span class="zustand ${an ? 'live' : 'aus'}">${an ? 'Im Spiel' : 'Aus'}</span><p>${esc(beschreib('sponsor:' + n, c).replace(/^(Sichtbar|Ausgeschaltet)(, )?/, '') || (H ? 'Wie im Spiel eingebaut' : ''))}</p><div class="zeile"><button data-spum="${esc(n)}">${an ? 'Ausschalten' : 'Einschalten'}</button><button data-sped="${esc(n)}">Ändern</button><button data-spvor="${esc(n)}">Vorschau</button></div></div>`; };
+const spKarte = n => { const c = sponsorStand(n), an = sponsorAn(n, c), H = hauptSp(n); return `<div class="karte"><small>${H ? 'Hauptsponsor' : 'Weiterer Sponsor'}</small><h3>${esc(n)}</h3><span class="zustand ${an ? 'live' : 'aus'}">${an ? 'Im Spiel' : 'Aus'}</span><p>${esc(beschreib('sponsor:' + n, c).replace(/^(Sichtbar|Ausgeschaltet)(, )?/, '').replace(/(^|, )ohne .*?(?=, eigene Mannschaft|, Laufzeit|$)/, '') || (H ? 'Wie im Spiel eingebaut' : ''))}</p>${H ? `<div class="teile" data-teile="${esc(n)}">${Object.entries(TEILE).map(([k, t]) => `<button role="switch" aria-checked="${teilAn(H, c, k)}" data-teil="${k}"><span>${t(H)}</span><i></i></button>`).join('')}</div>${an ? '' : '<small>Die Teile sind erst zu sehen, wenn der Sponsor eingeschaltet ist.</small>'}` : ''}<div class="zeile"><button data-spum="${esc(n)}">${an ? 'Ausschalten' : 'Einschalten'}</button><button data-sped="${esc(n)}">Ändern</button><button data-spvor="${esc(n)}">Vorschau</button></div></div>`; };
 const entwuerfe = (f, leer) => { const l = D.entwuerfe.filter(f); return l.length ? `<div class="gitter">${l.map(e => entwurfKarte(e, seite === 'start')).join('')}</div>` : `<p class="leise">${leer}</p>`; };
 
 const SEITEN = {
@@ -339,9 +350,13 @@ function zeichnen() {
   w.querySelectorAll('[data-uebernehmen]').forEach(b => { b.onclick = async () => { const p = D.plan.find(x => x.id === +b.dataset.uebernehmen); await direkt(p.bereich, p.titel, p.inhalt); if (gilt(p.bereich, 'live') && gilt(p.bereich, 'live').titel === p.titel) await tu(async () => { await rpc('admin_plan_setzen', { p_id: p.id, p_aktiv: false }); await neuLaden(); }); }; });
   w.querySelectorAll('[data-neu]').forEach(b => { b.onclick = () => { if (b.dataset.neu === 'sponsor:') { auf = { id: null, bereich: 'sponsor:', neuSponsor: true, titel: '', text: '', inhalt: { c1: '#ffffff', c2: '#141414' } }; zeichnen(); $('form').scrollIntoView({ behavior: 'smooth' }); } else oeffnen(b.dataset.neu); }; });
   w.querySelectorAll('[data-spum]').forEach(b => { b.onclick = () => { const n = b.dataset.spum, c = sponsorStand(n), an = sponsorAn(n, c), H = hauptSp(n); if (!an && H && H.bau === 'leuchtturm' && b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.textContent = 'Bilder sind freigegeben: einschalten'; return; }
-    if (H) { c.haupt = Object.assign({}, c.haupt, { aus: an }); if (an || !c.flaechen || c.flaechen.join() === 'ballen') c.flaechen = ['feld', 'anhaenger']; if (!an && c.haupt.bis && c.haupt.bis < new Date(jetzt()).toLocaleDateString('sv-SE')) return toast('Die Laufzeit ist abgelaufen. Trag unter „Ändern“ ein neues Ende ein.', true); } else if (an) c.weg = true; else { const alt = [...D.plan].filter(p => p.bereich.toLowerCase() === 'sponsor:' + n.toLowerCase() && p.stufe === 'live' && !p.inhalt.weg)[0], r = D.sponsoren.find(s => s.name.trim().toLowerCase() === n.toLowerCase()); if (!alt && !r) return toast('Schalte dafür den Entwurf live.', true); if (c.weg && Object.keys(c).length === 1) Object.assign(c, klon(alt ? alt.inhalt : { line: r.line, c1: r.c1, c2: r.c2, logo: r.logo, flaechen: r.flaechen, prio: r.prio })); delete c.weg; }
+    if (H) { c.haupt = Object.assign({}, c.haupt, { an: !an }); if (an || !c.flaechen || c.flaechen.join() === 'ballen') c.flaechen = ['feld', 'anhaenger']; if (!an && c.haupt.bis && c.haupt.bis < new Date(jetzt()).toLocaleDateString('sv-SE')) return toast('Die Laufzeit ist abgelaufen. Trag unter „Ändern“ ein neues Ende ein.', true); } else if (an) c.weg = true; else { const alt = [...D.plan].filter(p => p.bereich.toLowerCase() === 'sponsor:' + n.toLowerCase() && p.stufe === 'live' && !p.inhalt.weg)[0], r = D.sponsoren.find(s => s.name.trim().toLowerCase() === n.toLowerCase()); if (!alt && !r) return toast('Schalte dafür den Entwurf live.', true); if (c.weg && Object.keys(c).length === 1) Object.assign(c, klon(alt ? alt.inhalt : { line: r.line, c1: r.c1, c2: r.c2, logo: r.logo, flaechen: r.flaechen, prio: r.prio })); delete c.weg; }
     direkt('sponsor:' + n, n + (an ? ' ausgeschaltet' : ' eingeschaltet'), c); }; });
-  w.querySelectorAll('[data-sped]').forEach(b => { b.onclick = () => oeffnen('sponsor:' + b.dataset.sped); }); w.querySelectorAll('[data-spvor]').forEach(b => { b.onclick = () => tu(() => { const n = b.dataset.spvor, c = sponsorStand(n); if (hauptSp(n)) c.haupt = Object.assign({}, c.haupt, { aus: false }); delete c.weg; return vorschau('sponsor:' + n, c, n); }); });
+  w.querySelectorAll('[data-teil]').forEach(b => { b.onclick = () => { const n = b.closest('[data-teile]').dataset.teile, k = b.dataset.teil, H = hauptSp(n), c = sponsorStand(n), an = teilAn(H, c, k);
+    if (k === 'team' && !an && platzhalter(H, c) && b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.firstChild.textContent = 'Namen sind noch erfunden: trotzdem einschalten'; return; }
+    c.haupt = Object.assign({}, c.haupt); c.haupt.teile = Object.assign({}, c.haupt.teile, { [k]: !an }); if (!c.flaechen || c.flaechen.join() === 'ballen') c.flaechen = ['feld', 'anhaenger'];
+    direkt('sponsor:' + n, `${n}: ${TEILE[k](H)} ${an ? 'aus' : 'an'}`, c, sponsorAn(n, c) ? '' : 'Gespeichert. Zu sehen ist es erst, wenn der Sponsor eingeschaltet ist.'); }; });
+  w.querySelectorAll('[data-sped]').forEach(b => { b.onclick = () => oeffnen('sponsor:' + b.dataset.sped); }); w.querySelectorAll('[data-spvor]').forEach(b => { b.onclick = () => tu(() => { const n = b.dataset.spvor, c = sponsorStand(n); if (hauptSp(n)) c.haupt = Object.assign({}, c.haupt, { an: true }); delete c.weg; return vorschau('sponsor:' + n, c, n); }); });
   if ($('einDatei')) $('einDatei').onchange = ev => { const f = ev.target.files[0]; if (f) tu(async () => einlesen(await f.text())); };
   entwurfKnoepfe(w); if ($('form')) formKnoepfe(w); if (SEITEN[seite][2]) tu(SEITEN[seite][2]);
 }
