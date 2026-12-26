@@ -131,11 +131,14 @@ function sponsorStand(n) {   // Was sehen die Spieler gerade von diesem Sponsor?
 }
 // Einzelne Teile eines Hauptsponsors (haupt.teile, ab v18.36)
 const TEILE = { gebaeude: H => H.bau === 'markt' ? 'Markt' : 'Leuchtturm', bande: () => 'Banner an Start und Wende', feld: () => 'Logo im Feld', anhaenger: () => 'Plane am Anhänger', team: () => 'Mannschaft als Gegner', kugel: () => 'Kugel', spur: () => 'Wurfspur', flagge: () => 'Flagge' };
+// Die NV hat bisher nur den Leuchtturm freigegeben (Stand 26.12.2026): alles andere startet im Menü aus, egal was im Spiel eingebaut ist.
+const STARTTEILE = { 'NV-Versicherungen': { gebaeude: true, bande: false, feld: false, anhaenger: false, team: false, kugel: false, spur: false, flagge: false } };
+const mitStart = l => l.map(h => Object.assign({}, h, { teile: Object.assign({}, h.teile, STARTTEILE[h.name]) }));
 const teilAn = (H, c, t) => { const v = ((c.haupt || {}).teile || {})[t]; return typeof v === 'boolean' ? v : (H.teile || {})[t] !== false; };
 const platzhalter = (H, c) => (H.teile || {}).team === false && !(c.haupt || {}).team;   // Namen hat der Sponsor noch nicht geliefert
 function hauptFertig(bereich, c) {   // „an“ gilt ab v18.36. Ältere Apps kennen nur „aus“ und zeigen immer alles: Fehlt die Mannschaft noch, bleibt der Sponsor dort ganz aus.
   const H = bereich.startsWith('sponsor:') && hauptSp(bereich.slice(8)); if (!H || !c.haupt) return c;
-  const o = c.haupt, an = typeof o.an === 'boolean' ? o.an : !(typeof o.aus === 'boolean' ? o.aus : H.aus); o.an = an; o.aus = !an || (H.aus && !teilAn(H, c, 'team')); return c;
+  const o = c.haupt, an = typeof o.an === 'boolean' ? o.an : !(typeof o.aus === 'boolean' ? o.aus : H.aus); o.an = an; o.teile = Object.fromEntries(Object.keys(TEILE).map(t => [t, teilAn(H, c, t)])); o.aus = !an || (H.aus && !teilAn(H, c, 'team')); return c;
 }
 function sponsorAn(n, c) { const h = hauptSp(n); if (!h) return !c.weg; const o = c.haupt || {}; return (typeof o.an === 'boolean' ? o.an : !(typeof o.aus === 'boolean' ? o.aus : h.aus)) && new Date(jetzt()).toLocaleDateString('sv-SE') <= (o.bis || h.bis); }
 const sponsoren = () => { const m = new Map(); for (const n of [...Spiel.haupt.map(h => h.name), ...D.sponsoren.filter(s => s.active).map(s => s.name.trim()), ...[...D.plan, ...D.entwuerfe].filter(p => p.bereich.startsWith('sponsor:')).map(p => p.bereich.slice(8))]) if (!m.has(n.toLowerCase())) m.set(n.toLowerCase(), n); return [...m.values()]; };
@@ -160,12 +163,13 @@ function rahmenLaden(f, html) {
 async function spielLesen() {   // einmal unsichtbar starten und Namen, Bilder und Hauptsponsoren herausholen
   const html = await spielSeite({ sponsoren: [], shop: null }), fonts = html.match(/@font-face\s*\{[^}]*\}/g); if (fonts) document.head.append(Object.assign(document.createElement('style'), { textContent: fonts.slice(0, 2).join('\n') }));
   const ver = (/FLEU_APP = "(\d+)"/.exec(html) || [])[1] || '', alt = (() => { try { return JSON.parse(sessionStorage.getItem('adminSpiel')); } catch (e) { return null; } })();
-  if (alt && alt.ver === ver) { Spiel.haupt = alt.haupt; Spiel.shop = alt.shop; return; }
+  if (alt && alt.ver === ver) { Spiel.haupt = mitStart(alt.haupt); Spiel.shop = alt.shop; return; }
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-900px;top:0;width:390px;height:700px'; f.setAttribute('aria-hidden', 'true'); document.body.append(f);
   try {
     const w = await rahmenLaden(f, html);
     const r = JSON.parse(w.__ev(`JSON.stringify({ haupt: HAUPT.map(h => ({ name: h.name, aus: h.std.aus, teile: h.std.teile, bis: h.std.bis, line: h.std.line, bau: h.bau, team: h.team.werfer.map(x => ({ name: x.name, role: x.role, quote: x.quote })) })), shop: Object.fromEntries(SHOP.filter(i => !i.free).map(i => [i.id, { name: i.name, bild: shopPreview(i, 64).toDataURL('image/webp', .8) }])) })`));
     Object.assign(Spiel, r); try { sessionStorage.setItem('adminSpiel', JSON.stringify(Object.assign({ ver }, r))); } catch (e) { /* zu groß: beim nächsten Mal neu */ }
+    Spiel.haupt = mitStart(Spiel.haupt);
   } finally { f.remove(); }
 }
 const sache = id => Spiel.shop[id] || { name: id, bild: '' };
@@ -189,6 +193,7 @@ const partie = (n, suche, dann) => `(()=>{const E=document.getElementById('admTe
   G.paused=true;document.getElementById('banner').style.display='none';return false})()`;
 let vorNr = 0;
 async function vorschau(bereich, inhalt, titel) {
+  inhalt = hauptFertig(bereich, klon(inhalt));   // zeigt genau das, was live gehen würde
   const nr = ++vorNr, v = $('vor'), sp = bereich.startsWith('sponsor:') ? bereich.slice(8) : null, H = sp && hauptSp(sp);
   const knoepfe = bereich === 'shop' ? ['shop', 'menue'] : H ? ['gebaeude', 'start', 'wende', 'feld', 'plane', 'team'] : ['feld', 'start', 'wende', 'plane'].filter(k => !(inhalt.flaechen || []).length || inhalt.flaechen.includes({ feld: 'feld', start: 'bande', wende: 'bande', plane: 'anhaenger' }[k]));
   v.hidden = false; $('haupt').classList.add('mitvor');
