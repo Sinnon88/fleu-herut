@@ -420,6 +420,7 @@ async function downloads() {   // null: Der Server kennt die Downloads noch nich
 }
 function dlHinweis(s, k) {
   if (s.fehler === 'schluessel') return 'noch nicht verbunden';
+  if (s.fehler === 'wartet') return 'noch kein Bericht vom Store';
   if (s.fehler === 'freigabe') return s.zuletzt ? 'Zugriff abgelehnt' : 'Freigabe fehlt noch';
   if (s.bis) return `Stand ${dlTag(s.bis)}${s.fehler ? ', Abruf klappt gerade nicht' : ''}`;
   return s.fehler ? 'Abruf klappt gerade nicht' : s.zuletzt ? (k === 'apple' ? 'erste Zahlen am Tag danach' : 'erste Zahlen nach 3 bis 7 Tagen') : 'noch nicht verbunden';
