@@ -432,6 +432,9 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 .pcost { text-align: center; padding-top: 10px; font: 600 15px 'DM Sans'; } .pcost b { color: #ffd84a; } .pcost small { display: block; opacity: .65; font-size: 12px; }
 .pedit .selbar { align-items: center; }
 .pedit .selbar .mini { flex: none; min-height: 52px; }
+.pedit .strow.col .chips { width: 100%; } .pedit .strow.col .chip { min-height: 44px; }
+.pedit .selbar .big { flex: 1 1 0; min-width: 0; padding: 0 8px; } .pedit .selbar .big.dark { flex: 1 1 0; }
+@media (max-width: 600px) { .pedit .selbar { gap: 8px; } .pedit .selbar .big { font-size: 18px; letter-spacing: .02em; } }
 @media (max-width: 600px) { .pe-top { flex-direction: column; align-items: stretch; } .pprev { margin: 0 auto; } .lrow { flex-direction: column; gap: 6px; } .lrow > span { flex: none; padding: 0; } }
 /* Auswahl: Verein & eigene Werfer */
 .clubpick { flex-wrap: wrap; justify-content: center; align-items: center; margin: 12px auto 4px; max-width: 900px; gap: 6px; }
@@ -3788,11 +3791,30 @@ const uOf = t => PH.progress(G.course, t.ball.s, t.leg);
 // Handy: standardmäßig 1,5-fache Auflösung (spart viel Rechenarbeit und Akku, kaum sichtbar); PC/Tablet: hoch
 function isPhone() { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } }
 function defQual() { return isPhone() ? 'mittel' : 'hoch'; }
+// Tablets haben etwa achtmal so viele Bildpunkte wie ein Handy, aber keine achtmal so schnelle Grafik: auf Touch-Geräten
+// höchstens so viele Millionen Bildpunkte zeichnen (Handys liegen immer darunter). AutoQ senkt weiter, wenn es trotzdem ruckelt.
+const PIXMAX = { hoch: 3, mittel: 2, spar: 1.2 };
+const AutoQ = { f: 1, gaps: [], last: 0, base: 0, off: false };
+function isTouch() { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
 function resize() {
   DPR = Math.min({ hoch: 2, mittel: 1.5, spar: 1 }[G.set.qual] || 2, window.devicePixelRatio || 1);
+  const px = cv.clientWidth * cv.clientHeight;
+  if (px > 0 && isTouch()) DPR = Math.min(DPR, Math.sqrt((PIXMAX[G.set.qual] || 3) * 1e6 / px));
+  DPR *= AutoQ.f;
   W = cv.clientWidth; H = cv.clientHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   updateK();
+}
+// Misst beim Wurf den Abstand der Bilder. Ruckelt es (im Mittel unter 40 Bilder pro Sekunde), wird die Auflösung in zwei Stufen
+// gesenkt. Bringt das nichts (z. B. Stromsparmodus mit fest 30 Bildern), kommt die volle Schärfe zurück und es bleibt dabei.
+function autoQStep(now) {
+  const A = AutoQ, gap = now - A.last; A.last = now;
+  if (A.off || window.__fps || !G.throwAnim || G.paused || document.hidden || gap > 400) return;
+  A.gaps.push(gap); if (A.gaps.length < 45) return;
+  const m = A.gaps.sort((a, b) => a - b)[22]; A.gaps = [];
+  if (A.f === 1) { if (m > 25) { A.base = m; A.f = 0.75; resize(); } }
+  else if (m > 25 && A.f > 0.6) { A.f = 0.55; resize(); }
+  else { A.off = true; if (m > A.base * 0.88) { A.f = 1; resize(); } }
 }
 function updateK() { G.baseK = Math.max(1.2, G.zoom * Math.min(H / 170, W / 70)); }
 function setZoom(z) { if (G.free) { freeZoom(z / G.zoom); return; } G.zoom = clamp(z, 0.5, 4.5); store.set('zoom', G.zoom); updateK(); }
@@ -3842,6 +3864,7 @@ function nextTurn(first) {
   G.turn = ti;
   const team = G.teams[ti], c = G.course;
   Object.assign(team.ball, PH.place(c, team.ball.s, team.ball.d));
+  gfxPruefen();
   const w = curWerfer(team);
   const base = c.wind;
   const wrng = rng(((c.seed >>> 0) ^ 0x5bd1e995) + (G.teams[0].throws + G.teams[1].throws) * 7919);   // gleich auf beiden Geräten
@@ -4352,6 +4375,30 @@ function makePatterns() {
   if (key !== artKey) { G.art = ART.build(G.course.weather, G.time); artKey = key; for (const k in G.art.tex) PAT[k] = ctx.createPattern(G.art.tex[k], 'repeat'); }
   PAL = palette(); G.shCache = new Map();
 }
+// Handys werfen den Grafikspeicher manchmal weg (App-Wechsel, wenig Speicher). Die große Zeichenfläche malt sich danach selbst neu,
+// alle vorgezeichneten Bilder bleiben aber leer: In der weiten Ansicht fehlte dann die Straße, sonst Bäume und Häuser, und zwar bis zum Neustart.
+// Deshalb alles Vorgezeichnete neu anlegen. Nur Bilder: Strecke, Physik und Zufall bleiben unberührt.
+function gfxNeu() {
+  if (!G.course || !G.art) return;
+  artKey = ''; makePatterns();
+  LAND.tiles.clear(); LAND.jobs.clear(); SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
+  for (const k in SPFLAG) delete SPFLAG[k];
+  const c = G.course; c.mkSpr = c.mkSchild = c.mkFahne = null; if (c.lt) c.lt.sch = null;
+  if (c.lt) ltmWarm();
+  G.coverDrawn = false;
+}
+// Nicht jedes Gerät meldet den Verlust: an zwei Bildern, die in der Mitte nie durchsichtig sind, selbst nachsehen
+let gfxProbe = null;
+function gfxLeer() {
+  if (!G.art) return false;
+  if (!gfxProbe) { const q = document.createElement('canvas'); q.width = q.height = 1; gfxProbe = q.getContext('2d', { willReadFrequently: true }); }
+  const g = gfxProbe, T = LAND.tiles.values().next().value;
+  for (const b of [G.art.farms[0].build.c, T && T.cv]) if (b) { g.clearRect(0, 0, 1, 1); g.drawImage(b, b.width >> 1, b.height >> 1, 1, 1, 0, 0, 1, 1); if (!g.getImageData(0, 0, 1, 1).data[3]) return true; }
+  return false;
+}
+function gfxPruefen() { try { if (!(ctx.isContextLost && ctx.isContextLost()) && gfxLeer()) gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } }
+cv.addEventListener('contextrestored', () => { try { gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(gfxPruefen, 300); });
 // Textur: Kachel deckt `m` Meter ab
 function tex(name, m, rot, ox, oy) {
   const p = PAT[name], px = G.art.tex[name].width;
@@ -5277,6 +5324,7 @@ function frameGap(now) {
 }
 function frame(now) {
   requestAnimationFrame(frame);           // Schleife läuft weiter, auch wenn mal etwas schiefgeht
+  autoQStep(now);
   titleStep(now);
   if (now - lastDraw < frameGap(now) - 2) return;
   lastDraw = now; G.fpsN = (G.fpsN || 0) + 1;
@@ -5293,7 +5341,7 @@ function frame(now) {
     // Ruhige Momente (Zielen, Computer überlegt) nutzen, um die weite Landschaft vorzuzeichnen
     const c = G.course; if (c && c.land && !G.paused && !G.throwAnim && (G.phase === 'aim' || G.phase === 'intro' || G.phase === 'cpu' || G.phase === 'remote')) landPrefetch(c, G.cam, Math.min(3, 8 - G.drawMs));
     bwFrame(); rvVis(); rvThru();
-  } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); recoverCam(); }
+  } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); cv.width = cv.width; recoverCam(); }   // Größe setzen löscht hängen gebliebene Zeichen-Einstellungen (Ausschnitt, Durchsichtigkeit)
 }
 function recoverCam() {
   const t = G.teams[G.turn] || G.teams[0];
@@ -6937,7 +6985,7 @@ function renderPlayer() {
   const statRow = (k, label, hint) => `<div class="strow"><div><b>${label}</b><small>${hint}</small></div><div class="step"><button data-s="${k}" data-d="-1" ${st[k] <= SKILL.min ? 'disabled' : ''} aria-label="${label} weniger">−</button><span class="pips">${'●'.repeat(st[k])}<i>${'○'.repeat(5 - st[k])}</i></span><button data-s="${k}" data-d="1" ${st[k] >= SKILL.top || incCost(k) > left ? 'disabled' : ''} aria-label="${label} mehr">+</button></div></div>`;
   $('pStats').innerHTML = `<div class="pts ${left < 0 ? 'over' : ''}">Fähigkeitspunkte: <b>${used}</b> von ${SKILL.max} vergeben · noch <b>${left}</b></div>
     ${statRow('fahrt', 'Fahrt', 'Weite · Stufe 4 und 5 je 2 Punkte')}${statRow('praez', 'Präzision', 'wenig Streuung')}${statRow('konst', 'Konstanz', 'selten Patzer')}${statRow('dstr', 'Drallstärke', 'wie stark der Drall zieht')}
-    <div class="strow"><div><b>Drall</b><small>beides kostet 1 Punkt extra</small></div><div class="chips">${[['F', 'Finger'], ['D', 'Daumen'], ['FD', 'Beides']].map(([v, t]) => `<button class="chip ${st.drall === v ? 'on' : ''}" data-dr="${v}" ${v === 'FD' && st.drall !== 'FD' && left < 1 ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>
+    <div class="strow col"><div><b>Drall</b><small>beides kostet 1 Punkt extra</small></div><div class="chips">${[['F', 'Finger'], ['D', 'Daumen'], ['FD', 'Beides']].map(([v, t]) => `<button class="chip ${st.drall === v ? 'on' : ''}" data-dr="${v}" ${v === 'FD' && st.drall !== 'FD' && left < 1 ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>
     <div class="strow col"><div><b>Spezialfähigkeit</b><small>sortiert nach Kader-Punkten, dann nach Namen</small></div><select id="pSpez">${spezGroups().map(([c, ks]) => `<optgroup label="${c ? '+' + String(c).replace('.', ',') + ' Kader-Punkte' : 'kostet nichts extra'}">${ks.map(k => `<option value="${k}" ${st.spez === k ? 'selected' : ''}>${SPEZ[k].name} – ${SPEZ[k].txt}</option>`).join('')}</optgroup>`).join('')}</select><small class="bwsk">${SPEZ[st.spez].txt}</small></div>
     <div class="pcost">Kader-Kosten: <b>${customCost(st)} Punkte</b> <small>(starke Werte und starke Fähigkeiten kosten mehr)</small></div>`;
   $('pStats').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s, d = +b.dataset.d; const nv = clamp(st[k] + d, SKILL.min, SKILL.top); if (d > 0 && incCost(k) > left) return; st[k] = nv; renderPlayer(); });
@@ -11225,6 +11273,15 @@ function landCorners(cam) {   // sichtbare Ecken in Weltkoordinaten
   for (const [u, v] of [[0, 0], [W, 0], [W, H], [0, H]]) { const dx = (u - W / 2) / cam.k, dy = (v - H / 2) / cam.k; out.push([cam.x + dx * ca - dy * sa, cam.y + dx * sa + dy * ca]); }
   return out;
 }
+// Kacheln, die wirklich im (gedrehten) Bild liegen. Nur das umschließende Rechteck zu nehmen, verdoppelt bei schräger Kamera die Zahl.
+function landVisible(cam, bb, TS) {
+  const ca = Math.cos(cam.a), sa = Math.sin(cam.a), h = (TS / 2 + 4) * (Math.abs(ca) + Math.abs(sa)), mx = W / 2 / cam.k + h, my = H / 2 / cam.k + h, out = [];
+  for (let tx = Math.floor(bb[0] / TS); tx <= Math.floor(bb[2] / TS); tx++) for (let ty = Math.floor(bb[1] / TS); ty <= Math.floor(bb[3] / TS); ty++) {
+    const dx = (tx + 0.5) * TS - cam.x, dy = (ty + 0.5) * TS - cam.y;
+    if (Math.abs(dx * ca - dy * sa) <= mx && Math.abs(dx * sa + dy * ca) <= my) out.push([tx, ty]);
+  }
+  return out;
+}
 function landNeedFar(c, C) { for (const [x, y] of C) { const p = PH.project(c, x, y, G.camHint || 0), i = clamp(p.i, 0, c.n - 1); if (p.s < 1 || p.s > c.n - 2 || Math.abs(p.d) > nearAt(c, i, Math.sign(p.d) || 1) - 6) return true; } return false; }
 function landKey(b, tx, ty, full) { return (full ? 'F' : 'f') + b.ppm + '|' + tx + '|' + ty; }
 function landStep(c, list, budget, put) {   // Kachel-Aufträge abarbeiten, bis das Zeitbudget verbraucht ist
@@ -11247,7 +11304,8 @@ function landStep(c, list, budget, put) {   // Kachel-Aufträge abarbeiten, bis 
     }
     if (performance.now() - t0 >= budget) break;
   }
-  if (LAND.tiles.size > LAND.MAXT) { const arr = [...LAND.tiles.entries()].sort((p, q) => p[1].used - q[1].used); for (let i = 0; i < arr.length - LAND.MAXT; i++) LAND.tiles.delete(arr[i][0]); }
+  const lim = LAND.lim || LAND.MAXT;
+  if (LAND.tiles.size > lim) { const arr = [...LAND.tiles.entries()].sort((p, q) => p[1].used - q[1].used); for (let i = 0; i < arr.length - lim; i++) LAND.tiles.delete(arr[i][0]); }
 }
 function landReset(c) { const key = c.seed + '|' + c.n + '|' + c.start + '|' + artKey + '|' + G.set.qual + '|' + (c.spKey || ''); if (LAND.key !== key) { LAND.tiles.clear(); LAND.jobs.clear(); LAND.key = key; } }
 // low = kleiner Zoom: alles Stillstehende kommt aus den Kacheln. Sonst nur, wenn die Sicht über den Nahbereich hinausgeht.
@@ -11257,9 +11315,9 @@ function landDraw(c, cam, low) {
   const C = landCorners(cam);
   if (!low && !landNeedFar(c, C)) return false;
   const bb = bbOf(C), b = landBucket(cam.k), TS = b.TS, now = performance.now(), full = !!low;
-  const tx0 = Math.floor(bb[0] / TS), tx1 = Math.floor(bb[2] / TS), ty0 = Math.floor(bb[1] / TS), ty1 = Math.floor(bb[3] / TS);
-  const need = [], have = [];
-  for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) { const t = LAND.tiles.get(landKey(b, tx, ty, full)); if (t) have.push(t); else need.push([b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), full]); }
+  const need = [], have = [], vis = landVisible(cam, bb, TS);
+  LAND.lim = Math.max(LAND.MAXT, vis.length + 40);   // immer mehr Platz als sichtbare Kacheln: sonst werfen sie sich gegenseitig raus und werden in jedem Bild neu gezeichnet (iPad, weite Ansicht)
+  for (const [tx, ty] of vis) { const t = LAND.tiles.get(landKey(b, tx, ty, full)); if (t) have.push(t); else need.push([b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), full]); }
   const put = t => { t.used = now; if (t.covered) return; ctx.drawImage(t.cv, t.x0 - t.pad, t.y0 - t.pad, t.b.TS + 2 * t.pad, t.b.TS + 2 * t.pad); };
   if (need.length) {   // solange etwas fehlt: vorhandene Kacheln anderer Auflösung als Unterlage (grob zuerst)
     const under = []; for (const t of LAND.tiles.values()) if ((t.full || !full) && (t.b !== b || t.full !== full) && t.x0 + t.b.TS > bb[0] && t.x0 < bb[2] && t.y0 + t.b.TS > bb[1] && t.y0 < bb[3]) under.push(t);
@@ -11271,8 +11329,7 @@ function landDraw(c, cam, low) {
 }
 function landFullReady(c, cam) {   // liegen für diese Ansicht alle Kacheln mit Nahbereich schon bereit?
   const bb = bbOf(landCorners(cam)), b = landBucket(cam.k), TS = b.TS;
-  for (let tx = Math.floor(bb[0] / TS); tx <= Math.floor(bb[2] / TS); tx++) for (let ty = Math.floor(bb[1] / TS); ty <= Math.floor(bb[3] / TS); ty++) if (!LAND.tiles.has(landKey(b, tx, ty, true))) return false;
-  return true;
+  return landVisible(cam, bb, TS).every(([tx, ty]) => LAND.tiles.has(landKey(b, tx, ty, true)));
 }
 // Vorladen, während man zielt: Kacheln für die weite Sicht rund um die Kamera, damit Rauszoomen sofort fertig aussieht
 function landPrefetch(c, cam, budget) {
