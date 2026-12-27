@@ -4224,8 +4224,23 @@ $('bReset').onclick = resetAim;
 // Zeiger: Zielen (ein Finger), Zoomen (zwei Finger)
 const ptrs = new Map();
 let drag = null, pinch = null, pan = null;
+// Alle Finger vergessen, laufendes Ziehen zurücknehmen
+function ptrReset() {
+  ptrs.clear(); pinch = null; pan = null;
+  if (drag) { if (G.aim) { Object.assign(G.aim, drag.prev); G.aim.active = G.aim.set; G.preview = null; } drag = null; $('power').style.display = 'none'; if (G.phase === 'aim') aimUI(); }
+}
+// Das iPhone meldet das Loslassen nicht immer (Mitteilung, App-Wechsel, Wischen vom Rand). Der verlorene Finger zählte dann
+// ewig mit, jeder neue galt als zweiter (Zoomen), und Zielen ging nur noch mit den Tasten.
+addEventListener('blur', ptrReset);
+document.addEventListener('visibilitychange', () => { if (document.hidden) ptrReset(); });
+for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, e => {
+  if (e.touches.length || !ptrs.size) return;
+  const ids = [...ptrs.keys()];   // kein Finger mehr auf dem Bildschirm: Übriggebliebene kurz danach streichen
+  setTimeout(() => { if (ids.some(id => ptrs.has(id))) ptrReset(); }, 60);
+}, { capture: true, passive: true });
 cv.addEventListener('pointerdown', e => {
   Snd.init();
+  if (e.isPrimary && ptrs.size) ptrReset();   // erster Finger: es kann kein anderer mehr liegen
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* manche Browser mögen das nicht */ }
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) {
@@ -4269,7 +4284,7 @@ const release = e => {
   $('power').style.display = 'none'; G.preview = null; aimUI();
 };
 cv.addEventListener('pointerup', release);
-cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch = null; if (drag && G.aim) { Object.assign(G.aim, drag.prev); G.aim.active = G.aim.set; } drag = null; $('power').style.display = 'none'; });
+cv.addEventListener('pointercancel', ptrReset);
 cv.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? 1.12 : 1 / 1.12; if (G.free) freeZoom(f); else setZoom(G.zoom * f); }, { passive: false });
 $('bFree').onclick = () => { if (G.free) exitFree(); else enterFree(); };
 $('bFreeBack').onclick = () => exitFree();
