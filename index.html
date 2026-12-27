@@ -664,6 +664,8 @@ svg.photo { transform: none !important; }
 .giftpop p { margin: 6px 0 16px; font: 600 15px/1.4 'DM Sans', sans-serif; overflow-wrap: anywhere; }
 .giftpop button { width: 100%; min-height: 50px; border: 3px solid #141414; border-radius: 14px; background: #d4202c; color: #fff; font: 400 21px/1 'Anton', Impact, sans-serif; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .giftpop > div { animation: none; } }
+.giftpop button.spaeter { margin-top: 8px; background: #fff; color: #141414; }
+.updpop { z-index: 86; } .updpop svg { width: 72px; height: 72px; } .updpop p { white-space: pre-line; }
 .postpop > div { width: min(400px, 100%); text-align: left; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .postpop .pohead { display: flex; align-items: flex-start; gap: 10px; } .postpop h3 { flex: 1; font-size: 25px; margin: 5px 0 0; }
 .postpop .pox { flex: none; width: 44px; min-height: 44px; padding: 0; background: #fff; color: #141414; font-size: 20px; }
@@ -1210,6 +1212,7 @@ svg.photo { transform: none !important; }
   <div class="toast" id="toast"></div>
   <div class="klfx" id="klFx"></div>
   <div class="giftpop" id="giftPop"><div role="dialog" aria-modal="true" aria-labelledby="gpT" id="gpCard"></div></div>
+  <div class="giftpop updpop" id="updPop"><div role="dialog" aria-modal="true" aria-labelledby="upT" id="upCard"></div></div>
   <div class="giftpop postpop" id="postPop"><div role="dialog" aria-modal="true" aria-labelledby="poT">
     <div class="pohead"><h3 id="poT">Nachricht von Bosselstuuv</h3><button class="pox" id="poX" aria-label="Schließen">✕</button></div>
     <div class="polog" id="poLog" role="log" tabindex="0" aria-label="Unterhaltung"></div>
@@ -6100,7 +6103,7 @@ function showTitle() {
   const best = store.get('best', null);
   $('best').textContent = best ? `Dien beste Sieg gegen den Computer: ${best.txt} (2 × ${fmtM(best.leg)} m)` : '';
   exitFree(); if (typeof renderAcctBar === 'function') { emRestore(); renderAcctBar(); }
-  showScreen('scrTitle'); navHome(); if (typeof rejoinShow === 'function') rejoinShow(); if (typeof giftCheck === 'function') giftCheck(4000); if (typeof postCheck === 'function') postCheck(POST.bar > POST.zu ? 0 : 4000);
+  showScreen('scrTitle'); navHome(); if (typeof rejoinShow === 'function') rejoinShow(); if (typeof giftCheck === 'function') giftCheck(4000); if (typeof verShow === 'function') verShow(); if (typeof postCheck === 'function') postCheck(POST.bar > POST.zu ? 0 : 4000);
   if (!G.course) { G.course = PH.buildCourse(1500, 42, 'wolken'); buildDecoIndex(); }
 }
 
@@ -6257,7 +6260,7 @@ async function onlinePing() {
   if (document.hidden) return;
   try { ONLINE.last = await Cloud.raw('/rest/v1/rpc/ping', { method: 'POST', body: { p_sid: ONLINE.sid, p_app: inApp(), p_wo: $('hud').classList.contains('on') ? 'spiel' : 'menu' } }, false); }
   catch (e) { ONLINE.last = null; }   // ohne Netz: Anzeige bleibt aus
-  onlineShow(); giftCheck(55000); postCheck(15000);
+  onlineShow(); await verCheck(); giftCheck(55000); postCheck(15000);
 }
 // Abmelden, sobald die Seite neu geladen/geschlossen wird oder die App in den Hintergrund geht – sonst zählt ein Neuladen doppelt
 function onlineBye() {
@@ -6382,11 +6385,43 @@ function cloudSync(opts) {
   })();
   return cloudSyncing;
 }
+// ---- Neue Version (v18.40): nur in den Apps. Der Server nennt je Store die neueste Version und, falls gesetzt, eine Mindestversion
+// (Admin-Menü, supabase/app-version.sql). Ist die eigene älter, kommt im Hauptmenü ein Hinweis zum Wegklicken bzw. unter der Mindestversion
+// eine Karte, die bis zum Update bleibt. Nie mitten im Spiel, und nicht, solange man einem laufenden Online-Spiel wieder beitreten kann.
+// Ohne Antwort vom Server wird niemand ausgesperrt: Dann gilt keine Pflicht, und eine offene Pflicht-Karte geht wieder zu.
+const VER = { d: null, t: -1e9, busy: false, fehlt: 0, muss: false };
+const VER_URL = { ios: 'https://apps.apple.com/de/app/id6844583740', android: 'https://play.google.com/store/apps/details?id=shop.bosselstuuv.fleuherut' };
+const verOffen = () => $('updPop').classList.contains('on');
+const verZahl = v => { const m = /^v?(\d{1,3})\.(\d{1,3})$/.exec(String(v || '').trim()); return m ? m[1] * 1000 + +m[2] : 0; };   // 18.9 ist älter als 18.40
+const verZu = () => { $('updPop').classList.remove('on'); VER.muss = false; };
+async function verCheck() {   // läuft mit der Online-Anzeige alle 20 s mit, fragt aber nur alle 10 Minuten (bei offener Pflicht-Karte jedes Mal)
+  if (!inApp() || VER.busy || document.hidden) return;
+  if (performance.now() - VER.t >= (VER.muss ? 0 : 600000) && Date.now() >= VER.fehlt) {
+    VER.busy = true;
+    try { VER.d = await Cloud.raw('/rest/v1/rpc/app_version', { method: 'POST', body: { p_art: iosApp() ? 'ios' : 'android' } }, false); VER.t = performance.now(); }
+    catch (e) { VER.d = null; if (e.status === 404) VER.fehlt = Date.now() + 600000; } finally { VER.busy = false; }
+  }
+  verShow();
+}
+function verShow() {
+  const d = VER.d || {}, ich = verZahl(window.FLEU_VER), neu = verZahl(d.neu), min = verZahl(d.pflicht), muss = ich > 0 && ich < min && min <= neu;
+  if (verOffen()) { if (!$('scrTitle').classList.contains('on') || !(ich < neu)) verZu(); else if (muss === VER.muss) return; else verZu(); }
+  if (!ich || ich >= neu || !giftFrei() || (muss && window.Net && Net.resumeInfo())) return;
+  const alt = store.get('verSpaeter', null);
+  if (!muss && alt && alt.v === d.neu && Date.now() - alt.t < 3 * 864e5) return;   // „Später“: drei Tage Ruhe, bei einer neueren Version gleich wieder
+  const wo = iosApp() ? 'App Store' : 'Google Play', wie = iosApp() ? 'im App Store' : 'bei Google Play', txt = spText(d.text, 200);
+  VER.muss = muss;
+  $('upCard').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="#d4202c" stroke="#141414" stroke-width="1.6"/><path d="M12 6v8.4M8.2 11 12 14.8 15.8 11M7.6 17.6h8.8" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><h3 id="upT">${muss ? 'Bitte aktualisieren' : 'Neue Version ist da!'}</h3><p>${muss ? `Mit deiner Version ${escH(String(window.FLEU_VER).replace(/^v/, ''))} geht es leider nicht weiter. Lade dir ${wie} die neue Version. Dein Konto und deine Kluntje bleiben erhalten.` : txt ? escH(txt) : `Version ${escH(d.neu)} gibt es jetzt ${wie}.`}</p><button id="upOk">${wo} öffnen</button>${muss ? '' : '<button id="upZu" class="spaeter">Später</button>'}`;
+  const spaeter = () => { store.set('verSpaeter', { v: d.neu, t: Date.now() }); verZu(); giftCheck(4000); postCheck(4000); };
+  $('upOk').onclick = () => { location.href = VER_URL[iosApp() ? 'ios' : 'android']; if (!muss) spaeter(); };   // die App-Hülle reicht fremde Adressen ans System weiter, das öffnet den Store
+  if (!muss) $('upZu').onclick = spaeter;
+  $('updPop').classList.add('on'); $('upOk').focus({ preventScroll: true });
+}
 // ---- Geschenke von Bosselstuuv (v18.37): Im Admin-Menü verschenkte Kluntje melden sich im Hauptmenü mit einer Karte –
 // beim Start, nach einer Partie und während man im Hauptmenü ist. Der Server hat sie da schon gebucht. Als Geschenk zählt eine
 // Buchung, deren Grund mit „Geschenk“ beginnt (setzt das Admin-Menü). Gesehen ist sie erst nach „Danke“, gemerkt pro Konto auf dem Gerät.
 let giftT = -1e9, giftBusy = false;
-const giftFrei = () => $('scrTitle').classList.contains('on') && !document.hidden && !G.tut && !$('giftPop').classList.contains('on') && !$('postPop').classList.contains('on');
+const giftFrei = () => $('scrTitle').classList.contains('on') && !document.hidden && !G.tut && !$('giftPop').classList.contains('on') && !$('postPop').classList.contains('on') && !verOffen();
 async function giftCheck(pause) {
   if (giftBusy || !cloudMe() || !giftFrei() || performance.now() - giftT < pause) return;
   giftBusy = true; giftT = performance.now();
@@ -6421,7 +6456,7 @@ async function postCheck(pause) {
     l = l.filter(x => x.id > POST.zu); if (!l.length) { postBarZu(); return; }
     POST.da = true; const id = l[l.length - 1].id;
     if (postOffen()) { if (id > POST.bis) await postLaden(); return; }
-    if ($('giftPop').classList.contains('on') || G.tut) { POST.t = -1e9; return; }
+    if ($('giftPop').classList.contains('on') || verOffen() || G.tut) { POST.t = -1e9; return; }
     if ($('scrTitle').classList.contains('on')) { postBarZu(); await postAuf(true); }
     else if (id > POST.bar) { POST.bar = id; $('pbT').textContent = spText(l[l.length - 1].text, 90); $('postBar').classList.add('on'); Snd.kl(); clearTimeout(POST.barT); POST.barT = setTimeout(postBarZu, 12000); }
   } catch (e) { if (e.status === 404) POST.fehlt = Date.now() + 600000; /* sonst: beim nächsten Mal */ } finally { POST.busy = false; }
@@ -11479,7 +11514,8 @@ function navHome() { try { if (history.state && history.state.fh) { navSkip = tr
 function goBack() {
   const on = [...document.querySelectorAll('.screen.on')].map(e => e.id)[0] || null, inGame = $('hud').classList.contains('on');
   let handled = true;
-  if ($('postPop').classList.contains('on')) postZu();
+  if (verOffen()) { if (VER.muss) handled = false; else $('upZu').click(); }   // Pflicht-Update: Zurück beendet nur die App
+  else if ($('postPop').classList.contains('on')) postZu();
   else if ($('giftPop').classList.contains('on')) $('gpOk').click();
   else if (rsOn()) rsClose();
   else if ($('infoPop').classList.contains('on')) $('ipClose').click();
