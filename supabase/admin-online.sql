@@ -19,7 +19,7 @@ begin
         union all select o.gast_konto, o.geaendert from online_spiele o where o.geaendert > v_ab and o.gast_konto is not null
         union all select e.user_id, e.los from em_results e where e.los > v_ab),
       z as (select a.id, max(a.t) as t from a where not exists (select 1 from admin_log g where g.ziel = a.id and g.zeit = a.t) group by a.id)
-      select p.id, p.name, left(coalesce(p.club->>'name', ''), 40) as verein, left(coalesce(p.werfer->>'name', ''), 40) as werfer, p.kl, p.banned, p.created_at as seit,
+      select p.id, p.name, left(coalesce(p.club->>'n', ''), 40) as verein, left(coalesce(p.werfer->>'name', ''), 40) as werfer, p.kl, p.banned, p.created_at as seit,
              z.t as zuletzt, floor(extract(epoch from now() - z.t) / 60)::int as minuten,
              (select f.stufe from fleu_pass f where f.user_id = p.id and f.bis > now()) as pass
         from z join profiles p on p.id = z.id order by z.t desc, p.id limit 200) x));
