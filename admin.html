@@ -406,14 +406,32 @@ const spKarte = n => { const c = sponsorStand(n), an = sponsorAn(n, c), H = haup
   ${H ? `<div class="teile" data-teile="${esc(n)}">${Object.entries(TEILE).map(([k, t]) => `<button role="switch" aria-checked="${teilAn(H, c, k)}" data-teil="${k}"><div class="foto ${/^(kugel|spur|flagge)$/.test(k) ? 'frei' : ''}"${hinter(teilBild(n, c, k))}></div><span>${t(H)}</span><i></i></button>`).join('')}</div>` : ''}</div>`; };
 const entwuerfe = (f, leer) => { const l = D.entwuerfe.filter(f); return l.length ? `<div class="gitter">${l.map(e => entwurfKarte(e)).join('')}</div>` : `<p class="leise">${leer}</p>`; };
 
+// Downloads aus den Stores: Der Server fragt höchstens alle paar Stunden bei Apple und Google nach, angestoßen vom offenen Menü.
+const STORES = [['apple', 'App Store'], ['google', 'Google Play']];
+const dlTag = t => { const [, m, d] = t.split('-'); return `${+d}.${+m}.`; };
+const dlDa = d => !!d && STORES.some(([k]) => d.stores[k].bis), dlSumme = d => STORES.reduce((a, [k]) => a + (d.stores[k].neu || 0), 0);
+let dlGefragt = 0;
+async function downloads() {   // null: Der Server kennt die Downloads noch nicht
+  const d = await rpc('admin_downloads').catch(() => null); if (!d || Date.now() - dlGefragt < 600000) return d;
+  dlGefragt = Date.now();
+  const r = await anfrage('/functions/v1/downloads', { method: 'POST', body: '{}' }).catch(() => null);
+  return r && r.neu ? rpc('admin_downloads').catch(() => d) : d;
+}
+function dlHinweis(s, k) {
+  if (s.fehler === 'schluessel') return 'noch nicht verbunden';
+  if (s.fehler === 'freigabe') return s.zuletzt ? 'Zugriff abgelehnt' : 'Freigabe fehlt noch';
+  if (s.bis) return `Stand ${dlTag(s.bis)}${s.fehler ? ', Abruf klappt gerade nicht' : ''}`;
+  return s.fehler ? 'Abruf klappt gerade nicht' : s.zuletzt ? (k === 'apple' ? 'erste Zahlen am Tag danach' : 'erste Zahlen nach 3 bis 7 Tagen') : 'noch nicht verbunden';
+}
+
 // Übersicht: Zahlen von heute und das heutige Shop-Angebot kommen nach und werden jede Minute frisch geholt
-const heute = { z: null, shop: '' };
+const heute = { z: null, shop: '', dl: null };
 const KACHELN = [['online', 'gerade online', z => z.online.n, z => `${zahl(z.online.spiel)} im Spiel`], ['konten', 'neue Konten heute', z => z.tage.at(-1).neu, z => 'gestern ' + zahl(z.tage.at(-2).neu)], ['spiele', 'Spiele heute', z => z.tage.at(-1).spiele, z => 'gestern ' + zahl(z.tage.at(-2).spiele)], ['besuche', 'Besuche heute', z => z.tage.at(-1).besuche, z => 'gestern ' + zahl(z.tage.at(-2).besuche)]];
-const kachelnHeute = () => KACHELN.map(([k, t, n, u]) => `<button class="kachel f-${k}" data-geh="zahlen"><span class="oben"><b>${heute.z ? zahl(n(heute.z)) : k === 'online' ? zahl(D.online) : '…'}</b>${k === 'online' ? '<span class="puls"></span>' : ''}</span><span>${t}</span><small>${heute.z ? u(heute.z) : '&nbsp;'}</small></button>`).join('');
+const kachelnHeute = () => KACHELN.map(([k, t, n, u]) => `<button class="kachel f-${k}" data-geh="zahlen"><span class="oben"><b>${heute.z ? zahl(n(heute.z)) : k === 'online' ? zahl(D.online) : '…'}</b>${k === 'online' ? '<span class="puls"></span>' : ''}</span><span>${t}</span><small>${heute.z ? u(heute.z) : '&nbsp;'}</small></button>`).join('') + (dlDa(heute.dl) ? `<button class="kachel f-kluntje" data-geh="zahlen"><span class="oben"><b>${zahl(dlSumme(heute.dl))}</b></span><span>Downloads gesamt</span><small>${STORES.filter(([k]) => heute.dl.stores[k].bis).map(([k, t]) => `${t} bis ${dlTag(heute.dl.stores[k].bis)}`).join(', ')}</small></button>` : '');
 async function heuteHolen() {
   try {
-    const [z, s] = await Promise.all([rpc('admin_zahlen', { p_tage: 7 }), rpc('admin_shop_vorschau', { p_inhalt: (gilt('shop', 'live') || {}).inhalt || {} })]);
-    heute.z = z; heute.shop = shopBilder([...s.deal, ...s.feat, ...s.daily].map(x => x.id), 4);
+    const [z, s, dl] = await Promise.all([rpc('admin_zahlen', { p_tage: 7 }), rpc('admin_shop_vorschau', { p_inhalt: (gilt('shop', 'live') || {}).inhalt || {} }), downloads()]);
+    heute.z = z; heute.dl = dl; heute.shop = shopBilder([...s.deal, ...s.feat, ...s.daily].map(x => x.id), 4);
     if ($('kHeute')) { $('kHeute').innerHTML = kachelnHeute(); gehKnoepfe($('kHeute')); } if ($('shopHeute') && heute.shop) $('shopHeute').innerHTML = heute.shop;
   } catch (e) { /* beim nächsten Mal */ }
 }
@@ -544,14 +562,17 @@ async function meldungSeite() {
 }
 
 // ---------- Zahlen ----------
-let zTage = 30;
+let zTage = 30; const DL_START = '2026-12-26';   // Tag der Veröffentlichung in beiden Stores
 const PROD = { kluntje_500: '500 Kluntje', kluntje_1200: '1.200 Kluntje', kluntje_3500: '3.500 Kluntje', kluntje_8000: '8.000 Kluntje', fleupass: 'Fleu-Pass (Zahlungen)', fleupass_plus: 'Fleu-Pass Plus (Zahlungen)' };
 async function zahlenSeite() {
   document.querySelectorAll('[data-tage]').forEach(b => { b.onclick = () => { zTage = +b.dataset.tage; zeichnen(); }; });
-  const [z, kf] = await Promise.all([rpc('admin_zahlen', { p_tage: zTage }), rpc('admin_kaeufe').catch(() => null)]), L = $('zListe'); if (!L) return;
+  const [z, kf, dl] = await Promise.all([rpc('admin_zahlen', { p_tage: zTage }), rpc('admin_kaeufe').catch(() => null), downloads()]), L = $('zListe'); if (!L) return;
   const kachel = (n, t, u, f) => `<div class="kachel f-${f}"><span class="oben"><b>${zahl(n)}</b>${f === 'online' ? '<span class="puls"></span>' : ''}</span><span>${t}</span><small>${u || '&nbsp;'}</small></div>`;
   const kurve = (k, t, u) => { const m = Math.max(1, ...z.tage.map(x => x[k])), s = z.tage.reduce((a, x) => a + x[k], 0); return `<div class="karte"><b>${t}</b><div class="summe">${zahl(s)}</div><small>${u}</small><div class="balken" role="img" aria-label="${t}: ${zahl(s)} in ${zTage} Tagen">${z.tage.map(x => `<div data-tip="${tag(x.tag + 'T12:00')}: ${zahl(x[k])}"><i style="height:${(x[k] / m * 100).toFixed(1)}%"></i></div>`).join('')}</div><div class="achse"><span>${tag(z.tage[0].tag + 'T12:00')}</span><span>bester Tag: ${zahl(Math.max(...z.tage.map(x => x[k])))}</span><span>heute</span></div></div>`; };
-  L.innerHTML = `<h2>Jetzt</h2><div class="kacheln">${kachel(z.online.n, 'Spieler online', `${zahl(z.online.spiel)} im Spiel, ${zahl(z.online.app)} in der App`, 'online')}${kachel(z.konten, 'Konten insgesamt', z.gesperrt ? zahl(z.gesperrt) + ' gesperrt' : '', 'konten')}${kachel(z.pass.pass + z.pass.plus, 'laufende Fleu-Pässe', `${zahl(z.pass.pass)} Pass, ${zahl(z.pass.plus)} Plus`, 'spiele')}</div>
+  const dlKurve = (k, t) => { const w = Object.fromEntries(dl.tage.map(x => [x.tag, x[k]])), l = z.tage.map(x => [x.tag, w[x.tag] == null ? null : w[x.tag]]), m = Math.max(1, ...l.map(x => x[1] || 0)), s = l.reduce((a, x) => a + (x[1] || 0), 0); return `<div class="karte"><b>${t}</b><div class="summe">${zahl(s)}</div><small>Downloads je Tag</small><div class="balken" role="img" aria-label="Downloads ${t}: ${zahl(s)} in ${zTage} Tagen">${l.map(([d, n]) => `<div data-tip="${tag(d + 'T12:00')}: ${n == null ? (d < DL_START ? 'noch nicht im Store' : 'noch keine Zahl') : zahl(n)}"><i style="height:${((n || 0) / m * 100).toFixed(1)}%"></i></div>`).join('')}</div><div class="achse"><span>${tag(l[0][0] + 'T12:00')}</span><span>bester Tag: ${zahl(Math.max(...l.map(x => x[1] || 0)))}</span><span>heute</span></div></div>`; };
+  const dlTeil = dl ? `<h2>Downloads</h2><div class="kacheln">${dlDa(dl) ? kachel(dlSumme(dl), 'Downloads gesamt', 'seit dem Start am 26.12.', 'kluntje') : ''}${STORES.map(([k, t]) => { const s = dl.stores[k]; return `<div class="kachel f-${k === 'apple' ? 'zahlen' : 'konten'}"><span class="oben"><b>${s.bis ? zahl(s.neu) : '–'}</b></span><span>${t}</span><small>${dlHinweis(s, k)}</small></div>`; }).join('')}</div>
+    ${dlDa(dl) ? `<div class="gitter" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))">${STORES.filter(([k]) => dl.stores[k].bis).map(([k, t]) => dlKurve(k, t)).join('')}</div>` : ''}<p class="leise">Die Stores melden keine Live-Zahlen: Apple den Vortag jeweils am späten Nachmittag, Google erst nach 3 bis 7 Tagen. Updates zählen nicht mit.</p>` : '';
+  L.innerHTML = `${dlTeil}<h2>Jetzt</h2><div class="kacheln">${kachel(z.online.n, 'Spieler online', `${zahl(z.online.spiel)} im Spiel, ${zahl(z.online.app)} in der App`, 'online')}${kachel(z.konten, 'Konten insgesamt', z.gesperrt ? zahl(z.gesperrt) + ' gesperrt' : '', 'konten')}${kachel(z.pass.pass + z.pass.plus, 'laufende Fleu-Pässe', `${zahl(z.pass.pass)} Pass, ${zahl(z.pass.plus)} Plus`, 'spiele')}</div>
     <h2>Letzte ${zTage} Tage</h2><div class="gitter" style="grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))">${kurve('besuche', 'Besuche', 'So oft wurde das Spiel geöffnet, App und Browser')}${kurve('neu', 'Neue Konten', 'Registrierungen')}${kurve('spiele', 'Spiele mit Konto', 'Gegen den Computer, zu zweit und online. Es zählen nur Spiele, für die es Kluntje gab')}${kurve('online', 'Online-Spiele', 'Gegen Freunde und Wettkampf')}</div>
     <details style="margin-top:10px"><summary>Alle Tage als Tabelle</summary><div class="rollt"><table><thead><tr><th>Tag</th><th class="z">Besuche</th><th class="z">Neue Konten</th><th class="z">Spiele mit Konto</th><th class="z">Online-Spiele</th></tr></thead><tbody>${[...z.tage].reverse().map(x => `<tr><td>${tag(x.tag + 'T12:00')}</td>${['besuche', 'neu', 'spiele', 'online'].map(k => `<td class="z">${zahl(x[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>
     <h2>Käufe</h2>${z.kaeufe.length ? `<div class="rollt"><table><thead><tr><th>Produkt</th><th>Store</th><th class="z">Anzahl</th><th class="z">Erstattet</th></tr></thead><tbody>${z.kaeufe.map(k => `<tr><td>${esc(PROD[k.produkt] || k.produkt)}</td><td>${k.store === 'apple' ? 'App Store' : 'Google Play'}</td><td class="z">${zahl(k.n)}</td><td class="z">${zahl(k.erstattet)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="leise">Noch keine Käufe in diesem Zeitraum. Testkäufe zählen nicht mit.</p>'}${kf && kf.liste.length ? `<h3 style="margin:18px 0 10px">Wer hat gekauft?</h3><div class="rollt"><table><thead><tr><th>Spieler</th><th>Produkt</th><th>Store</th><th>Wann</th><th></th></tr></thead><tbody>${kf.liste.map(k => `<tr><td><b>${esc(k.name || 'Konto gelöscht')}</b></td><td>${esc((PROD[k.produkt] || k.produkt).replace(' (Zahlungen)', ''))}${k.widerrufen ? ' <b style="color:var(--red2)">erstattet</b>' : ''}</td><td>${k.store === 'apple' ? 'App Store' : 'Google Play'}</td><td>${zeit(k.zeit)}</td><td>${k.name ? `<button class="klein" data-zu="${esc(k.konto)}">Zum Spieler</button>` : ''}</td></tr>`).join('')}</tbody></table></div>${kf.liste.length === 100 ? '<p class="leise">Es werden die letzten 100 Käufe gezeigt.</p>' : ''}` : ''}
