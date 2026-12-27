@@ -415,15 +415,17 @@ const entwuerfe = (f, leer) => { const l = D.entwuerfe.filter(f); return l.lengt
 const STORES = [['apple', 'App Store'], ['google', 'Google Play']];
 const dlTag = t => { const [, m, d] = t.split('-'); return `${+d}.${+m}.`; };
 const dlDa = d => !!d && STORES.some(([k]) => d.stores[k].bis), dlSumme = d => STORES.reduce((a, [k]) => a + (d.stores[k].neu || 0), 0);
-let dlGefragt = 0;
+let dlGefragt = 0, dlLaeuft = null;
 async function downloads() {   // null: Der Server kennt die Downloads noch nicht
-  const d = await rpc('admin_downloads').catch(() => null); if (!d || Date.now() - dlGefragt < 600000) return d;
-  dlGefragt = Date.now();
-  const r = await anfrage('/functions/v1/downloads', { method: 'POST', body: '{}' }).catch(() => null);
+  const d = await rpc('admin_downloads').catch(() => null); if (!d) return d;
+  if (Date.now() - dlGefragt >= 600000) { dlGefragt = Date.now(); dlLaeuft = anfrage('/functions/v1/downloads', { method: 'POST', body: '{}' }).catch(() => null).finally(() => { dlLaeuft = null; }); }
+  if (!dlLaeuft) return d;   // sonst auf den laufenden Abruf warten, auch wenn ihn eine andere Seite angestoßen hat
+  const r = await dlLaeuft;
   return r && r.neu ? rpc('admin_downloads').catch(() => d) : d;
 }
 function dlHinweis(s, k) {
   if (s.fehler === 'schluessel') return 'noch nicht verbunden';
+  if (s.fehler === 'wartet') return 'noch kein Bericht vom Store';
   if (s.fehler === 'freigabe') return s.zuletzt ? 'Zugriff abgelehnt' : 'Freigabe fehlt noch';
   if (s.bis) return `Stand ${dlTag(s.bis)}${s.fehler ? ', Abruf klappt gerade nicht' : ''}`;
   return s.fehler ? 'Abruf klappt gerade nicht' : s.zuletzt ? (k === 'apple' ? 'erste Zahlen am Tag danach' : 'erste Zahlen nach 3 bis 7 Tagen') : 'noch nicht verbunden';
@@ -520,6 +522,40 @@ function spielerMehr(m) {   // Verein, Werfer, Spiele, Ausrüstung
 }
 // Echte Käufe eines Kontos als kurzer Text, leer ohne Käufe (oder solange der Server admin_kaeufe nicht kennt)
 const gekauft = id => { const k = (P.kauf || {})[id]; return k ? [k.kl && zahl(k.kl) + ' gekauft', k.abo && 'Fleu-Pass bezahlt'].filter(Boolean).join(', ') : ''; };
+// In welchem Store ein Konto gekauft hat (aus den letzten 100 Käufen)
+const kaufStore = id => [...new Set((P.kaeufe || []).filter(k => k.konto === id && !k.widerrufen).map(k => k.store === 'apple' ? 'App Store' : 'Google Play'))].join(', ');
+// ---- Handy und Version ----
+// Der Server kennt sie aus drei Quellen: Meldung der App (genau, ab 18.40), Anmeldungen (grob) und die Version aus Online-Spielen und Feedback.
+const SAMSUNG = { S901: 'S22', S906: 'S22+', S908: 'S22 Ultra', S911: 'S23', S916: 'S23+', S918: 'S23 Ultra', S711: 'S23 FE', S921: 'S24', S926: 'S24+', S928: 'S24 Ultra', S721: 'S24 FE', S931: 'S25', S936: 'S25+', S938: 'S25 Ultra', S942: 'S26', S947: 'S26+', S948: 'S26 Ultra', G980: 'S20', G981: 'S20', G985: 'S20+', G986: 'S20+', G988: 'S20 Ultra', G780: 'S20 FE', G781: 'S20 FE', G991: 'S21', G996: 'S21+', G998: 'S21 Ultra', G990: 'S21 FE', A528: 'A52s' };
+const IPHONE = { '10,1': '8', '10,4': '8', '10,2': '8 Plus', '10,5': '8 Plus', '10,3': 'X', '10,6': 'X', '11,8': 'XR', '11,2': 'XS', '11,6': 'XS Max', '12,1': '11', '12,3': '11 Pro', '12,5': '11 Pro Max', '12,8': 'SE (2020)', '13,1': '12 mini', '13,2': '12', '13,3': '12 Pro', '13,4': '12 Pro Max', '14,4': '13 mini', '14,5': '13', '14,2': '13 Pro', '14,3': '13 Pro Max', '14,6': 'SE (2022)', '14,7': '14', '14,8': '14 Plus', '15,2': '14 Pro', '15,3': '14 Pro Max', '15,4': '15', '15,5': '15 Plus', '16,1': '15 Pro', '16,2': '15 Pro Max', '17,3': '16', '17,4': '16 Plus', '17,1': '16 Pro', '17,2': '16 Pro Max', '17,5': '16e', '18,3': '17', '18,1': '17 Pro', '18,2': '17 Pro Max', '18,4': 'Air' };
+function handyName(m) {   // Kennung in den Namen übersetzen, den man im Laden kennt. Unbekanntes bleibt, wie es ist.
+  const g = /^SM-([A-Z]\d{3})/.exec(m || ''), i = /^iPhone(\d+,\d+)$/.exec(m || '');
+  if (g) return SAMSUNG[g[1]] ? 'Galaxy ' + SAMSUNG[g[1]] : /^A\d\d[56]$/.test(g[1]) ? `Galaxy A${g[1].slice(1, 3)}` : m;
+  return i ? (IPHONE[i[1]] ? 'iPhone ' + IPHONE[i[1]] : m) : m || '';
+}
+IC.handy = '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>';
+const SYSTEM = { android: 'Android', iphone: 'iPhone', ipad: 'iPad', mac: 'Mac', windows: 'Windows', linux: 'Linux' };
+function handys(id) {   // [{ system, app: true | false | null (unklar), os, modell, version, zeit }], zuletzt benutztes zuerst
+  const g = (P.geraete || {})[id]; if (!g) return [];
+  const l = g.gemeldet.map(x => ({ system: x.art === 'android' ? 'android' : x.art === 'ios' ? (/^iPad/.test(x.modell) ? 'ipad' : 'iphone') : (Object.entries(SYSTEM).find(([, t]) => x.os.startsWith(t)) || [''])[0], app: x.art !== 'browser', os: x.os, modell: x.modell, version: x.version, zeit: x.zeit }));
+  const an = g.anmeldung.filter(x => !l.some(y => y.system === x.system && (x.app == null || y.app === x.app) && (!x.modell || !y.modell || x.modell === y.modell)));
+  an.forEach(x => { if (x.app == null && an.some(y => y.app != null && y.system === x.system)) return;
+    const alt = l.find(y => y.system === x.system && y.app === x.app && y.modell === x.modell && !y.version); if (alt) return;   // gleiches Handy nach einem Update
+    const os = x.os && (x.system === 'android' ? 'Android ' + x.os : (x.system === 'ipad' ? 'iPadOS ' : 'iOS ') + x.os + (x.app && /^18\.[67]$/.test(x.os) ? ' oder neuer' : ''));
+    l.push({ system: x.system, app: x.app, os, modell: x.modell, version: '', zeit: x.zeit }); });
+  return l.sort((a, b) => Date.parse(b.zeit) - Date.parse(a.zeit));
+}
+const handyArt = h => (SYSTEM[h.system] || 'Unbekannt') + (h.app == null ? '' : h.app ? '-App' : ', Browser');
+const letzteVersion = id => { const g = (P.geraete || {})[id], l = g ? [...g.gemeldet.filter(x => x.version), ...(g.version ? [g.version] : [])].sort((a, b) => Date.parse(b.zeit) - Date.parse(a.zeit)) : []; return l[0] || null; };
+function handyZelle(id) {
+  const l = handys(id), v = letzteVersion(id); if (!l.length && !v) return '<small>unbekannt</small>';
+  return l.slice(0, 2).map(h => `<span style="white-space:nowrap">${esc(handyArt(h))}</span>${h.modell ? `<br><small style="overflow-wrap:anywhere">${esc(handyName(h.modell))}</small>` : ''}`).join('<br>') + (l.length > 2 ? `<br><small>und ${l.length - 2} weitere</small>` : '') + (v ? `<br><small>${esc(v.version)}</small>` : '');
+}
+function handyKasten(id) {
+  if (!P.geraete) return '';
+  const l = handys(id), v = letzteVersion(id), genau = l.some(h => h.version);
+  return `<div class="felder" style="grid-template-columns:1fr"><div><b>${ic('handy')}Handy und Version</b>${l.length ? `<div class="rollt" style="contain:inline-size"><table><thead><tr><th>Gerät</th><th>Modell</th><th>System</th>${genau ? '<th>Version</th>' : ''}<th>Zuletzt gesehen</th></tr></thead><tbody>${l.map(h => `<tr><td>${esc(handyArt(h))}${h.app == null ? ' <small>(App oder Browser noch unklar)</small>' : ''}</td><td>${h.modell ? `<span${handyName(h.modell) !== h.modell ? ` data-tip="${esc(h.modell)}"` : ''}>${esc(handyName(h.modell))}</span>` : '<small>nicht gemeldet</small>'}</td><td>${h.os ? esc(h.os) : '<small>nicht gemeldet</small>'}</td>${genau ? `<td>${esc(h.version || '')}</td>` : ''}<td>${zeit(h.zeit)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="leise">Für dieses Konto ist noch kein Gerät bekannt.</p>'}${genau ? '' : `<p>${v ? `Letzte bekannte Version: <b>${esc(v.version)}</b>${v.app == null ? '' : v.app ? ' (App)' : ' (Browser)'}, ${zeit(v.zeit)}` : '<span class="leise">Version noch nicht bekannt.</span>'}</p>`}<small>Genaues Modell und Version kommen von der App ab Version 18.40. Vorher ist beides oft nur ungefähr oder gar nicht bekannt.</small></div></div>`;
+}
 async function spielerSeite() {
   $('spForm').onsubmit = ev => { ev.preventDefault(); P.q = $('spQ').value; P.offen = null; P.seite = 0; tu(spielerListe); };
   await spielerListe();
@@ -527,10 +563,11 @@ async function spielerSeite() {
 async function spielerListe() {
   const [s, an, kf] = await Promise.all([rpc('admin_spieler', { p_suche: P.q, p_seite: P.seite }), rpc('admin_online').catch(() => null), rpc('admin_kaeufe').catch(() => null)]), L = $('spListe'); if (!L) return;
   // Wer in den letzten 15 Minuten aktiv war, steht oben: ohne Suche alle davon, bei einer Suche nur die Treffer
-  P.an = an; P.kauf = kf && kf.summe; const wach = new Map(((an || {}).spieler || []).map(p => [p.id, p])), vorn = P.q.trim() ? s.filter(p => wach.has(p.id)) : P.seite ? [] : [...wach.values()];
+  P.an = an; P.kauf = kf && kf.summe; P.kaeufe = kf && kf.liste; const wach = new Map(((an || {}).spieler || []).map(p => [p.id, p])), vorn = P.q.trim() ? s.filter(p => wach.has(p.id)) : P.seite ? [] : [...wach.values()];
   const l = [...vorn, ...s.filter(p => !wach.has(p.id))], vor = p => { const m = wach.get(p.id).minuten; return m < 1 ? 'gerade eben' : `vor ${m} Min.`; };
+  P.geraete = l.length ? await rpc('admin_geraete', { p_ids: l.map(p => p.id) }).catch(() => null) : null; if ($('spListe') !== L) return;   // null: Der Server kennt die Geräte noch nicht
   const kopfzeile = an && !P.q.trim() && !P.seite ? `<p class="wach"><span class="puls gruen"></span><b>${zahl(vorn.length)} Spieler mit Konto gerade aktiv</b><small>Insgesamt ${an.online === 1 ? 'ist 1 Spieler' : `sind ${zahl(an.online)} Spieler`} online, auch ohne Konto. Grün heißt: in den letzten 15 Minuten aktiv.</small></p>` : '';
-  L.innerHTML = kopfzeile + (l.length ? `<div class="rollt"><table><thead><tr><th>Name</th><th>Verein</th><th class="z">Kluntje</th><th>Zuletzt</th><th>Dabei seit</th><th></th></tr></thead><tbody>${l.map(p => `<tr class="klick" data-sp="${esc(p.id)}"><td><div class="mitbild"><div class="mini k f-spieler">${esc([...String(p.name || '?')][0].toUpperCase())}${wach.has(p.id) ? '<span class="puls gruen"></span>' : ''}</div><div><b>${esc(p.name)}</b>${p.werfer ? `<br><small>Werfer: ${esc(p.werfer)}</small>` : ''}</div></div></td><td>${p.verein ? `<div class="mitbild eng"><span data-logo="${esc(p.id)}"></span>${esc(p.verein)}</div>` : ''}</td><td class="z">${zahl(p.kl)} ${KL}${gekauft(p.id) ? `<br><small class="gekauft">${esc(gekauft(p.id))}</small>` : ''}</td><td>${wach.has(p.id) ? `<b class="aktiv">${vor(p)}</b>` : `<span style="white-space:nowrap">${zeit(p.zuletzt)}</span>`}</td><td>${tag(p.seit)}</td><td>${p.banned ? '<b style="color:var(--red2)">Gesperrt</b>' : p.pass ? 'Fleu-Pass' + (p.pass === 2 ? ' Plus' : '') : ''} <button class="klein">Öffnen</button></td></tr><tr data-info="${esc(p.id)}" hidden><td colspan="6"></td></tr>`).join('')}</tbody></table></div><div class="zeile" style="margin-top:10px">${P.seite ? '<button data-bl="-1">Zurück</button>' : ''}${s.length === 50 ? '<button data-bl="1">Weitere</button>' : ''}</div>` : '<p class="leise">Kein Spieler gefunden.</p>');
+  L.innerHTML = kopfzeile + (l.length ? `<div class="rollt"><table><thead><tr><th>Name</th><th>Verein</th>${P.geraete ? '<th>Handy</th>' : ''}<th class="z">Kluntje</th><th>Zuletzt</th><th>Dabei seit</th><th></th></tr></thead><tbody>${l.map(p => `<tr class="klick" data-sp="${esc(p.id)}"><td><div class="mitbild"><div class="mini k f-spieler">${esc([...String(p.name || '?')][0].toUpperCase())}${wach.has(p.id) ? '<span class="puls gruen"></span>' : ''}</div><div><b>${esc(p.name)}</b>${p.werfer ? `<br><small>Werfer: ${esc(p.werfer)}</small>` : ''}</div></div></td><td>${p.verein ? `<div class="mitbild eng"><span data-logo="${esc(p.id)}"></span>${esc(p.verein)}</div>` : ''}</td>${P.geraete ? `<td>${handyZelle(p.id)}</td>` : ''}<td class="z">${zahl(p.kl)} ${KL}${gekauft(p.id) ? `<br><small class="gekauft">${esc(gekauft(p.id))}</small>${kaufStore(p.id) ? `<br><small>${kaufStore(p.id).replace(', ', '<br>')}</small>` : ''}` : ''}</td><td>${wach.has(p.id) ? `<b class="aktiv">${vor(p)}</b>` : zeit(p.zuletzt).replace(', ', ',<br>')}</td><td>${tag(p.seit)}</td><td>${p.banned ? '<b style="color:var(--red2)">Gesperrt</b>' : p.pass ? 'Fleu-Pass' + (p.pass === 2 ? ' Plus' : '') : ''} <button class="klein">Öffnen</button></td></tr><tr data-info="${esc(p.id)}" hidden><td colspan="${P.geraete ? 7 : 6}"></td></tr>`).join('')}</tbody></table></div><div class="zeile" style="margin-top:10px">${P.seite ? '<button data-bl="-1">Zurück</button>' : ''}${s.length === 50 ? '<button data-bl="1">Weitere</button>' : ''}</div>` : '<p class="leise">Kein Spieler gefunden.</p>');
   L.querySelectorAll('[data-bl]').forEach(b => { b.onclick = () => { P.seite += +b.dataset.bl; P.offen = null; tu(spielerListe); }; });
   L.querySelectorAll('[data-sp]').forEach(r => { r.onclick = () => tu(async () => { const id = r.dataset.sp, Z = L.querySelector(`[data-info="${CSS.escape(id)}"]`); if (!Z.hidden) { Z.hidden = true; P.offen = null; return; } P.offen = id; await spielerInfo(l.find(p => p.id === id), Z); }); });
   logosHolen(l);
@@ -544,6 +581,7 @@ async function spielerInfo(p, Z) {
   <div><b>${ic('pokal')}Stand</b><dl class="werte"><dt>Männer</dt><dd>${rk('m')}</dd><dt>Frauen</dt><dd>${rk('f')}</dd>${P.kauf ? `<dt>Gekauft</dt><dd>${((P.kauf[p.id] || {}).kl ? `${zahl(P.kauf[p.id].kl)} Kluntje <span style="white-space:nowrap">(${P.kauf[p.id].n === 1 ? '1 Kauf' : zahl(P.kauf[p.id].n) + ' Käufe'})</span>` : 'keine Kluntje') + ((P.kauf[p.id] || {}).abo ? `, Fleu-Pass ${zahl(P.kauf[p.id].abo)}-mal bezahlt` : '')}</dd>` : ''}<dt>Shop-Sachen</dt><dd>${zahl(i.sachen)}</dd><dt>Meldungen zu diesem Konto</dt><dd>${zahl(i.meldungen)}</dd></dl>${i.admin.length ? `<b>Im Admin-Menü geändert</b><p class="protokoll" tabindex="0">${i.admin.map(a => `${zeit(a.zeit)}: ${esc(a.was)}`).join('<br>')}</p>` : ''}</div></div>
   <details><summary>Letzte Kluntje-Buchungen</summary><table><tbody>${i.buchungen.map(b => `<tr><td>${zeit(b.at)}</td><td>${esc(b.why)}</td><td class="z">${b.n > 0 ? '+' : ''}${zahl(b.n)}</td></tr>`).join('')}</tbody></table></details>`;
   const F = k => Z.querySelector(`[data-f="${k}"]`), fertig = async t => { toast(t); await spielerListe(); };
+  F('schenken').closest('.felder').insertAdjacentHTML('beforebegin', handyKasten(p.id));
   Z.querySelectorAll('[data-zu]').forEach(b => { b.onclick = () => zumSpieler(b.dataset.zu); });
   Z.querySelectorAll('[data-viel]').forEach(b => { b.onclick = () => { F('schenken').querySelector('[data-n]').value = b.dataset.viel; }; });
   F('schenken').onsubmit = ev => { ev.preventDefault(); const n = Math.round(+F('schenken').querySelector('[data-n]').value); tu(async () => { await rpc('admin_schenken', { p_id: p.id, p_n: n, p_grund: (g => n > 0 ? 'Geschenk: ' + (g.replace(/^Geschenk:?\s*/i, '') || 'Danke fürs Mitspielen!') : g)(F('schenken').querySelector('[data-g]').value.trim()) }); await fertig(`${n > 0 ? '+' : ''}${zahl(n)} Kluntje für ${p.name}.`); }); };

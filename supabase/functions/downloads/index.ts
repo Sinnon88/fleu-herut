@@ -31,10 +31,17 @@ const json = (body: unknown, status = 200) =>
 
 type Sql = ReturnType<typeof postgres>;
 type Tag = { tag: string; neu: number; erneut: number; updates: number };
-// Fehler, die das Menü erklären kann: schluessel (Secret oder Kennung fehlt), freigabe (Store lehnt ab)
+// Fehler, die das Menü erklären kann: schluessel (Secret oder Kennung fehlt), freigabe (Store lehnt ab), wartet (noch kein Bericht)
 class Klar extends Error {}
 
 // ---------- kleine Helfer
+// Der genaue Grund steht nur im Protokoll der Funktion. Google unterscheidet „kein Zugriff“ und „Datei gibt es noch nicht“ nicht
+// („or it may not exist“): Dann heißt es „wartet“, solange noch gar kein Bericht gelesen werden konnte.
+const abgelehnt = async (res: Response) => {
+  const text = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 500);
+  console.warn('downloads abgelehnt', res.status, new URL(res.url || 'https://unbekannt').hostname, text);
+  return new Klar(/may not exist/i.test(text) ? 'wartet' : 'freigabe');
+};
 const b64url = (data: ArrayBuffer | string) => {
   const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data);
   let s = '';
@@ -64,14 +71,16 @@ export function appleZaehlen(tsv: string, tag: string): Tag {
   const sp = (n: string) => kopf.indexOf(n);
   const art = sp('product type identifier'), menge = sp('units'), app = sp('apple identifier');
   if (art < 0 || menge < 0 || app < 0) throw new Error('Apple: unbekannter Aufbau des Berichts');
-  const r = { tag, neu: 0, erneut: 0, updates: 0 };
+  const r = { tag, neu: 0, erneut: 0, updates: 0 }, arten: Record<string, number> = {};
   for (const z of zeilen) {
     if ((z[app] ?? '').trim() !== APPLE_ID) continue;
     const a = (z[art] ?? '').trim(), n = zahl(z[menge]);
+    arten[a] = (arten[a] ?? 0) + n;
     if (/^(1|F1)/.test(a)) r.neu += n;
     else if (/^(3|F3)/.test(a)) r.erneut += n;
     else if (/^(7|F7)/.test(a)) r.updates += n;
   }
+  console.log('downloads apple', tag, 'Zeilen', zeilen.length, 'je Produktart', JSON.stringify(arten));   // zum Nachprüfen im Protokoll
   return r;
 }
 
@@ -92,7 +101,7 @@ async function apple(sql: Sql, kennung: string) {
     const res = await fetch(`https://api.appstoreconnect.apple.com/v1/salesReports?${q}`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/a-gzip, application/json' },
     });
-    if (res.status === 401 || res.status === 403) { await res.body?.cancel(); throw new Klar('freigabe'); }
+    if (res.status === 401 || res.status === 403) throw await abgelehnt(res);
     if (res.status === 404) {   // noch nicht fertig, oder an dem Tag hat niemand geladen
       await res.body?.cancel();
       if (tag <= plus(heute(), -4)) await speichern(sql, 'apple', { tag, neu: 0, erneut: 0, updates: 0 });
@@ -140,16 +149,22 @@ async function google(sql: Sql, kennung: string) {
   // ab dem Monat des letzten bekannten Tages, eine Woche zurück: Google bessert die letzten Tage noch nach
   const [{ bis }] = await sql`select max(tag)::text as bis from public.store_downloads where store = 'google'`;
   const ab = bis ? plus(String(bis), -7) : START;
+  let wartet: Klar | null = null;
   for (let m = (ab < START ? START : ab).slice(0, 7); m <= heute().slice(0, 7); m = plus(m + '-28', 5).slice(0, 7)) {
     const datei = `stats/installs/installs_${PAKET}_${m.replace('-', '')}_overview.csv`;
     const res = await fetch(`https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(kennung)}/o/${encodeURIComponent(datei)}?alt=media`, {
       headers: { Authorization: `Bearer ${j.access_token}` },
     });
-    if (res.status === 401 || res.status === 403) { await res.body?.cancel(); throw new Klar('freigabe'); }
+    if (res.status === 401 || res.status === 403) {
+      const f = await abgelehnt(res);
+      if (f.message !== 'wartet') throw f;
+      wartet = f; continue;   // am Monatsanfang fehlt die neue Datei noch ein paar Tage
+    }
     if (res.status === 404) { await res.body?.cancel(); continue; }   // für diesen Monat gibt es noch keine Datei
     if (!res.ok) throw new Error(`Google ${res.status}: ${(await res.text()).slice(0, 150)}`);
     for (const t of googleZaehlen(new Uint8Array(await res.arrayBuffer()))) await speichern(sql, 'google', t);
   }
+  if (wartet && !bis && !(await sql`select 1 from public.store_downloads where store = 'google' limit 1`).length) throw wartet;
 }
 
 // ---------- Speichern und Ablauf
@@ -161,7 +176,7 @@ async function speichern(sql: Sql, store: string, t: Tag) {
 
 async function holen(sql: Sql, store: 'apple' | 'google'): Promise<boolean> {
   const dran = await sql`update public.store_abruf set versuch = now()
-     where store = ${store} and (versuch is null or versuch < now() - case when fehler is null then interval '3 hours' else interval '2 minutes' end)
+     where store = ${store} and (versuch is null or versuch < now() - case when fehler is null or fehler = 'wartet' then interval '3 hours' else interval '2 minutes' end)
      returning kennung`;
   if (!dran.length) return false;
   let fehler: string | null = null;
