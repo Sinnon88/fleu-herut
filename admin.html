@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
 :root { color-scheme: light; --ink: #161616; --mid: #55575a; --line: #d9dcd6; --bg: #edefea; --card: #fff; --red: #d4202c; --red2: #a3151f; --green: #1f7a3d; --amber: #8a5a00; --blau: #245f96; --f: var(--ink); --ft: #fff; }
-.f-shop { --f: linear-gradient(120deg, #8a45d6, #2f7fd0); } .f-kluntje { --f: linear-gradient(120deg, #f4c531, #dc9a14); --ft: #161616; } .f-sponsoren { --f: linear-gradient(120deg, #3b6b3a, #1f4a2a); } .f-spieler { --f: linear-gradient(120deg, #2f7fbf, #1d4a80); } .f-meldungen { --f: var(--red); } .f-zahlen, .f-verlauf, .f-start { --f: #2b2b2b; }
+.f-shop { --f: linear-gradient(120deg, #8a45d6, #2f7fd0); } .f-kluntje { --f: linear-gradient(120deg, #f4c531, #dc9a14); --ft: #161616; } .f-sponsoren { --f: linear-gradient(120deg, #3b6b3a, #1f4a2a); } .f-spieler { --f: linear-gradient(120deg, #2f7fbf, #1d4a80); } .f-gewinnspiel { --f: linear-gradient(120deg, #d4202c, #7d1420); } .f-meldungen { --f: var(--red); } .f-zahlen, .f-verlauf, .f-start { --f: #2b2b2b; }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'DM Sans', system-ui, 'Segoe UI', sans-serif; }
 h1, h2 { font-family: Anton, Impact, sans-serif; font-weight: 400; line-height: 1.15; margin: 0; }
@@ -54,6 +54,8 @@ label { display: block; font-weight: 600; font-size: 15px; } label input, label 
 .sponsor { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 22px; } .sponsor > .foto { border-radius: 12px; min-height: 212px; background: #dfe3da center / cover; } .sponsor > .foto.grau { filter: grayscale(1) opacity(.7); } .sponsor h3 { font: 28px/1.15 Anton, Impact, sans-serif; } .sponsor .teile, .sponsor > .fuss { grid-column: 1 / -1; }
 .teile { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .teile button { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0 12px 11px; gap: 10px 8px; text-align: left; overflow: hidden; font-weight: 600; font-size: 15px; line-height: 1.25; border: 2px solid var(--line); } .teile [aria-checked=true] { border-color: var(--green); } .teile .foto { grid-column: 1 / -1; margin: 0 -12px; height: 108px; background: #7f9a5a center / cover; } .teile .foto.frei { background-size: contain; background-repeat: no-repeat; background-color: #e4e8df; } .teile [aria-checked=false] .foto { filter: grayscale(1) opacity(.5); } .teile [aria-checked=false] span { color: var(--mid); }
 .teile i { flex: none; width: 42px; height: 24px; border-radius: 12px; background: #9a9e97; position: relative; } .teile i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; } .teile [aria-checked=true] i { background: var(--green); } .teile [aria-checked=true] i::after { left: 21px; }
+.schalter { border: 0; background: none; padding: 6px; min-height: 36px; } .schalter i { width: 42px; height: 24px; border-radius: 12px; background: #9a9e97; position: relative; } .schalter i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; } .schalter[aria-checked=true] i { background: var(--green); } .schalter[aria-checked=true] i::after { left: 21px; }
+tr[data-gwoffen] > td { background: #f2f4ef; padding: 16px; } .gwerg { text-align: right; }
 .testband { background: #ffe9b8; border: 1px solid #e3bd5c; border-radius: 12px; padding: 12px 16px; margin: 16px 0 0; }
 .warn { background: #fdeceb; border: 1px solid #edb4b0; border-radius: 10px; padding: 10px 12px; }
 .felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
@@ -112,7 +114,7 @@ const IC = {
   start: '<path d="M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>', shop: '<path d="M5 8h14l1 12.5H4zM8.5 8V7a3.5 3.5 0 0 1 7 0v1"/>', kluntje: '<path d="M4.5 9.5 11 3.8l8.2 2.6 1.3 8.1-6.3 6.2-9.4-3.1zM11 3.8l1.2 7.4 8.3-4.8M12.2 11.2 4.5 9.5m7.7 1.7 2 9.3"/>', sponsoren: '<path d="M6 21V4M6 5c4-2.5 7 2.5 13 0v9c-6 2.5-9-2.5-13 0"/>',
   spieler: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.3c2.3.7 3.7 2.7 4 5.7"/>', meldungen: '<path d="M4 5h16v11h-8l-4.5 4v-4H4zM8 9h8M8 12h5"/>', zahlen: '<path d="M4 20h16M6.5 16.5v-5M12 16.5V5M17.5 16.5v-8"/>', verlauf: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   auge: '<path d="M2.5 12c2.5-4.5 5.7-6.5 9.5-6.5s7 2 9.5 6.5c-2.5 4.5-5.7 6.5-9.5 6.5S5 16.5 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', stift: '<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/>', weg: '<path d="M4.5 7h15M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>', plan: '<path d="M4 6h16v14H4zM4 10.5h16M8 3.5V7M16 3.5V7"/>', test: '<path d="M9.5 3.5h5M10.5 3.5V9L5 19.5h14L13.5 9V3.5M8 15h8"/>', live: '<path d="M7 4.5v15l12-7.5z"/>',
-  geschenk: '<path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C9 7.5 7.5 6 8 4.7c.7-1.7 3.5-.7 4 2.8.5-3.5 3.3-4.5 4-2.8.5 1.3-1 2.8-4 2.8z"/>', neu: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4v5h-5"/>', raus: '<path d="M13 4h7v7M20 4l-9 9M10 5H5v14h14v-5"/>', plus: '<path d="M12 5v14M5 12h14"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', fehler: '<path d="M12 4l9 16H3zM12 10v4.5M12 17.2v.1"/>', vorschlag: '<path d="M9 17.5h6M10 20.5h4M9 17.5c0-2.5-3-3.5-3-7a6 6 0 0 1 12 0c0 3.5-3 4.5-3 7"/>', lob: '<path d="M12 20C5 15 3.5 12 3.5 9a4.3 4.3 0 0 1 8.5-1.2A4.3 4.3 0 0 1 20.5 9c0 3-1.5 6-8.5 11z"/>', stift2: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4.5 3.5-6.5 7.5-6.5s6.9 2 7.5 6.5"/>', pokal: '<path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3 1.2 4.5 3.7 4.8M16.5 5.5H20c0 3-1.2 4.5-3.7 4.8M12 14.5V18M8 20.5h8"/>', datei: '<path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15v5h15v-5"/>',
+  geschenk: '<path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C9 7.5 7.5 6 8 4.7c.7-1.7 3.5-.7 4 2.8.5-3.5 3.3-4.5 4-2.8.5 1.3-1 2.8-4 2.8z"/>', neu: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4v5h-5"/>', raus: '<path d="M13 4h7v7M20 4l-9 9M10 5H5v14h14v-5"/>', plus: '<path d="M12 5v14M5 12h14"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', fehler: '<path d="M12 4l9 16H3zM12 10v4.5M12 17.2v.1"/>', vorschlag: '<path d="M9 17.5h6M10 20.5h4M9 17.5c0-2.5-3-3.5-3-7a6 6 0 0 1 12 0c0 3.5-3 4.5-3 7"/>', lob: '<path d="M12 20C5 15 3.5 12 3.5 9a4.3 4.3 0 0 1 8.5-1.2A4.3 4.3 0 0 1 20.5 9c0 3-1.5 6-8.5 11z"/>', stift2: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4.5 3.5-6.5 7.5-6.5s6.9 2 7.5 6.5"/>', gewinnspiel: '<path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3 1.2 4.5 3.7 4.8M16.5 5.5H20c0 3-1.2 4.5-3.7 4.8M12 14.5V18M8 20.5h8"/>', pokal: '<path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3 1.2 4.5 3.7 4.8M16.5 5.5H20c0 3-1.2 4.5-3.7 4.8M12 14.5V18M8 20.5h8"/>', datei: '<path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15v5h15v-5"/>',
 };
 const ic = n => n === 'kluntje' ? KL : `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const hinter = u => u ? ` style="background-image:url(&quot;${esc(String(u).replace(/["\\\n]/g, c => '\\' + c.charCodeAt(0).toString(16) + ' '))}&quot;)"` : '';
@@ -425,15 +427,20 @@ const SEITEN = {
   spieler: ['Spieler', () => `${kopf('spieler', 'Spieler', 'Suchen, Kluntje schenken, umbenennen oder sperren.')}<form id="spForm" class="zeile" style="margin-top:22px"><input id="spQ" style="max-width:380px" placeholder="Name, Verein oder ganze E-Mail" value="${esc(P.q)}" aria-label="Spieler suchen"><button class="rot">Suchen</button></form><div id="spListe" style="margin-top:16px"></div>`, spielerSeite],
   meldungen: ['Meldungen', () => `${kopf('meldungen', 'Meldungen', 'Feedback aus dem Spiel, gemeldete Spieler, auffällige Ergebnisse und wartende Preise.')}<label class="inl" style="margin-top:18px"><input type="checkbox" id="mAlle" ${mAlle ? 'checked' : ''}> Auch erledigte zeigen</label><div id="mListe"></div>`, meldungSeite],
   zahlen: ['Zahlen', () => `${kopf('zahlen', 'Zahlen', 'Wie viele spielen, was gekauft wird und was beliebt ist.')}<div class="wahl" style="margin-top:18px">${[7, 30, 90].map(t => `<button class="klein ${zTage === t ? 'an' : ''}" data-tage="${t}">${t} Tage</button>`).join('')}</div><div id="zListe"></div>`, zahlenSeite],
+  gewinnspiel: ['Gewinnspiel', () => `${kopf('gewinnspiel', 'Gewinnspiel', 'Vereine nachtragen, die Rangliste prüfen und den Endstand bestätigen.')}<div id="gwInhalt"><p class="leise" style="margin-top:18px">Wird geladen …</p></div>`, gwSeite],
   verlauf: ['Verlauf', () => `${kopf('verlauf', 'Verlauf', 'Es gilt immer die zuletzt begonnene Änderung. Nimmst du sie zurück, gilt wieder die davor.')}<div style="margin-top:22px">${planTabelle(D.plan)}</div>`],
 };
-const GRUPPEN = [['', ['start']], ['Im Spiel', ['shop', 'kluntje', 'sponsoren']], ['Spieler', ['spieler', 'meldungen']], ['Auswertung', ['zahlen', 'verlauf']]];
+const GRUPPEN = [['', ['start']], ['Im Spiel', ['shop', 'kluntje', 'sponsoren', 'gewinnspiel']], ['Spieler', ['spieler', 'meldungen']], ['Auswertung', ['zahlen', 'verlauf']]];
 const gehKnoepfe = w => w.querySelectorAll('[data-geh]').forEach(b => { b.onclick = () => { seite = b.dataset.geh; auf = null; vorschauZu(); zeichnen(); scrollTo(0, 0); }; });
+function leiste() {
+  $('leiste').innerHTML = `<div class="marke">${LOGO}</div>${GRUPPEN.map(([g, l]) => (g ? `<div class="gruppe">${g}</div>` : '') + l.filter(k => k !== 'gewinnspiel' || GW.vereine).map(k => `<button data-geh="${k}" class="${k === seite ? 'an' : ''}"${k === seite ? ' aria-current="page"' : ''}>${`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`}${k === 'spieler' ? 'Spieler suchen' : SEITEN[k][0]}${k === 'meldungen' && D.offen ? `<i>${zahl(D.offen)}</i>` : ''}</button>`).join('')).join('')}<div class="unten"><a class="knopf" href="./" target="_blank" rel="noopener">${ic('raus')}Spiel öffnen</a>Angemeldet als ${esc(D.ich)}</div>`;
+  gehKnoepfe($('leiste'));
+}
 function zeichnen() {
-  $('leiste').innerHTML = `<div class="marke">${LOGO}</div>${GRUPPEN.map(([g, l]) => (g ? `<div class="gruppe">${g}</div>` : '') + l.map(k => `<button data-geh="${k}" class="${k === seite ? 'an' : ''}"${k === seite ? ' aria-current="page"' : ''}>${`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`}${k === 'spieler' ? 'Spieler suchen' : SEITEN[k][0]}${k === 'meldungen' && D.offen ? `<i>${zahl(D.offen)}</i>` : ''}</button>`).join('')).join('')}<div class="unten"><a class="knopf" href="./" target="_blank" rel="noopener">${ic('raus')}Spiel öffnen</a>Angemeldet als ${esc(D.ich)}</div>`;
+  leiste();
   const w = $('seite'), T = D.plan.filter(p => p.stufe === 'test' && laeuftPlan(p));
   w.innerHTML = (T.length ? T.map(p => `<div class="testband zeile breit" style="margin:0 0 16px"><span>Du testest gerade <b>${esc(p.titel)}</b>. Das sieht nur dein Konto.</span><span class="zeile"><button class="klein" data-uebernehmen="${+p.id}">Für alle live schalten</button><button class="klein" data-aus="${+p.id}">Test beenden</button></span></div>`).join('') : '') + SEITEN[seite][1]();
-  gehKnoepfe(document);
+  gehKnoepfe(w);
   if ($('frisch')) $('frisch').onclick = () => tu(() => neuLaden('Alles ist auf dem neuesten Stand.'));
   w.querySelectorAll('[data-aus]').forEach(b => { b.onclick = () => planSetzen(+b.dataset.aus, false); }); w.querySelectorAll('[data-an]').forEach(b => { b.onclick = () => planSetzen(+b.dataset.an, true); });
   w.querySelectorAll('[data-uebernehmen]').forEach(b => { b.onclick = async () => { const p = D.plan.find(x => x.id === +b.dataset.uebernehmen); await direkt(p.bereich, p.titel, p.inhalt); if (gilt(p.bereich, 'live') && gilt(p.bereich, 'live').titel === p.titel) await tu(async () => { await rpc('admin_plan_setzen', { p_id: p.id, p_aktiv: false }); await neuLaden(); }); }; });
@@ -507,6 +514,90 @@ async function zahlenSeite() {
     <h2>Kluntje und Shop</h2><div class="zwei"><div class="karte"><h3 style="margin-bottom:12px">Am meisten gekauft</h3>${z.beliebt.length ? `<div class="rang">${z.beliebt.map(b => `<div class="mini k f-shop">${shopBilder([b.id], 1) || ic('shop')}</div><span>${esc(sache(b.id).name)}</span><i style="--w:${(b.n / z.beliebt[0].n * 80).toFixed(1)}%">${zahl(b.n)}</i>`).join('')}</div>` : '<p class="leise">Noch nichts gekauft.</p>'}</div><div class="kacheln">${kachel(z.kluntje.verdient, 'Kluntje verdient', '', 'spiele')}${kachel(z.kluntje.ausgegeben, 'Kluntje ausgegeben', '', 'shop')}</div></div>`;
 }
 
+// ---------- Gewinnspiel der Vereine ----------
+// GW.vereine ist null, solange der Server das Gewinnspiel nicht kennt: Dann gibt es die Seite im Menü nicht.
+const GW = { vereine: null, stand: null, d: null, monat: '2027-W01', tab: '', q: '', kreis: '', auf: null, offen: null };
+const gwPruefen = async () => { try { GW.vereine = await rpc('admin_gw_vereine'); } catch (e) { GW.vereine = null; } };
+const gwName = v => v.name ? `${v.ort} „${v.name}“` : v.ort;
+const gwGlatt = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+const gwTag = t => new Date(t + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+const gwDauer = s => s == null ? '' : s < 120 ? `${zahl(s)} s` : `${zahl(Math.round(s / 60))} min`;
+const gwEigen = () => GW.d && GW.d.aktion ? GW.d.aktion : null;
+async function gwSeite() {
+  const st = await rpc('gw_stand').catch(() => null); GW.stand = st; if (st && st.month) GW.monat = st.month;
+  [GW.vereine, GW.d] = await Promise.all([rpc('admin_gw_vereine'), rpc('admin_gw', { p_month: GW.monat })]);
+  if (!GW.tab) GW.tab = st && st.phase === 'vorher' ? 'vereine' : 'stand';
+  gwZeichnen();
+}
+function gwZeichnen() {
+  const L = $('gwInhalt'); if (!L) return; const a = gwEigen(), st = GW.stand || {}, ph = { vorher: ['plan', 'Startet bald'], laeuft: ['live', 'Läuft gerade'], vorbei: ['aus', 'Vorbei'] }[st.phase] || ['aus', 'Vorbei'], sp = GW.d ? GW.d.spieler : [];
+  L.innerHTML = `${a ? `<div class="kacheln" style="margin-top:22px"><div class="kachel f-online"><span class="oben"><b>${zahl(sp.length)}</b></span><span>Teilnehmer</span><small>${zahl(sp.filter(p => p.t != null).length)} mit Ergebnis</small></div><div class="kachel f-konten"><span class="oben"><b>${zahl(GW.d.rang.length)}</b></span><span>Vereine in der Wertung</span><small>${zahl(GW.d.rang.filter(r => r.n >= a.koepfe).length)} mit ${zahl(a.koepfe)} Spielern</small></div><div class="kachel f-spiele"><span class="oben"><b>${a.preise.map(p => zahl(p)).join(' / ')} €</b></span><span>für die Plätze 1 bis ${a.preise.length}</span><small>${a.geprueft ? 'Endstand bestätigt' : 'Endstand noch nicht bestätigt'}</small></div></div>
+    <p style="margin-top:16px"><span class="zustand ${ph[0]}">${ph[1]}</span> <b>${esc(a.titel)}</b>${st.von ? `, ${esc(gwTag(st.von))} bis ${esc(gwTag(st.bis))}` : ''}</p>` : '<p class="leise" style="margin-top:18px">Gerade ist kein Gewinnspiel angelegt.</p>'}
+    <div class="wahl" style="margin-top:14px"><button data-gwtab="stand" class="${GW.tab === 'stand' ? 'an' : ''}">Rangliste prüfen</button><button data-gwtab="vereine" class="${GW.tab === 'vereine' ? 'an' : ''}">Vereine (${zahl(GW.vereine.length)})</button></div><div id="gwTeil"></div>`;
+  L.querySelectorAll('[data-gwtab]').forEach(b => { b.onclick = () => { GW.tab = b.dataset.gwtab; GW.auf = null; gwZeichnen(); }; });
+  (GW.tab === 'vereine' ? gwVereine : gwStand)();
+}
+
+// Vereine suchen, nachtragen, ändern, aus der Auswahl nehmen
+function gwVereine() {
+  const kreise = [...new Set(GW.vereine.map(v => v.kreis))], wahl = (w, leerer) => `${leerer ? `<option value="">${leerer}</option>` : ''}${kreise.map(k => `<option ${k === w ? 'selected' : ''}>${esc(k)}</option>`).join('')}`, f = GW.auf;
+  $('gwTeil').innerHTML = `<div class="zeile" style="margin-top:18px"><input id="gwQ" style="max-width:340px" placeholder="Ort oder Verein suchen" aria-label="Verein suchen" value="${esc(GW.q)}"><select id="gwK" style="max-width:240px" aria-label="Kreis">${wahl(GW.kreis, 'Alle Kreise')}</select><button class="rot" id="gwNeu">${ic('plus')}Verein nachtragen</button></div>
+    ${f ? `<form class="karte" id="gwForm" style="margin-top:14px"><h3>${f.id ? 'Verein ändern' : 'Verein nachtragen'}</h3><div class="felder"><label>Kreis<select id="gwfK" required>${wahl(f.kreis, 'Bitte wählen')}</select></label><label>Ort<input id="gwfO" maxlength="60" required value="${esc(f.ort)}"></label><label>Name (darf leer bleiben)<input id="gwfN" maxlength="60" placeholder="z. B. Hier up an" value="${esc(f.name)}"></label></div><label class="inl"><input type="checkbox" id="gwfA" ${f.aktiv ? 'checked' : ''}> Spieler können ihn auswählen</label>${f.id && f.spieler ? `<p class="warn">${f.spieler === 1 ? '1 Spieler hat' : zahl(f.spieler) + ' Spieler haben'} diesen Verein schon gewählt. Bessere nur Schreibfehler aus, sonst spielen sie plötzlich für einen anderen Verein.</p>` : ''}<div class="zeile" style="margin-top:14px"><button class="rot">Speichern</button><button type="button" id="gwfZu">Abbrechen</button></div></form>` : ''}
+    <div id="gwListe" style="margin-top:14px"></div>`;
+  $('gwQ').oninput = () => { GW.q = $('gwQ').value; gwListe(); }; $('gwK').onchange = () => { GW.kreis = $('gwK').value; gwListe(); };
+  $('gwNeu').onclick = () => { GW.auf = { id: null, kreis: GW.kreis, ort: '', name: '', aktiv: true }; gwVereine(); $('gwfK').focus(); };
+  if (f) {
+    $('gwfZu').onclick = () => { GW.auf = null; gwVereine(); };
+    $('gwForm').onsubmit = ev => { ev.preventDefault(); const n = { kreis: $('gwfK').value, ort: $('gwfO').value.trim(), name: $('gwfN').value.trim(), aktiv: $('gwfA').checked }; tu(async () => { await gwSpeichern(f.id, n); GW.auf = null; GW.q = n.ort; GW.kreis = ''; gwZeichnen(); toast(f.id ? 'Verein geändert.' : `${gwName(n)} ist nachgetragen.`); }); };
+  }
+  gwListe();
+}
+async function gwSpeichern(id, v) { await rpc('admin_gw_verein', { p_id: id, p_kreis: v.kreis, p_ort: v.ort, p_name: v.name, p_aktiv: v.aktiv }); GW.vereine = await rpc('admin_gw_vereine'); }
+function gwListe() {
+  const q = gwGlatt(GW.q).split(' ').filter(Boolean), l = GW.vereine.filter(v => (!GW.kreis || v.kreis === GW.kreis) && (t => q.every(w => t.includes(w)))(gwGlatt(`${v.kreis} ${v.ort} ${v.name}`))), L = $('gwListe');
+  L.innerHTML = l.length ? `<p class="leise">${l.length === 1 ? '1 Verein' : zahl(l.length) + ' Vereine'}</p><div class="rollt"><table><thead><tr><th>Ort</th><th>Verein</th><th>Kreis</th><th class="z">Spieler</th><th>Auswählbar</th><th></th></tr></thead><tbody>${l.map(v => `<tr data-gwv="${+v.id}"><td><b>${esc(v.ort)}</b></td><td>${esc(v.name)}</td><td>${esc(v.kreis)}</td><td class="z">${zahl(v.spieler)}</td><td><button class="schalter" role="switch" aria-checked="${!!v.aktiv}" aria-label="${esc(gwName(v))} auswählbar" data-gwan><i></i></button></td><td><button class="klein" data-gwed>Ändern</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="leise">Kein Verein gefunden. Mit „Verein nachtragen“ kannst du ihn anlegen.</p>';
+  L.querySelectorAll('[data-gwv]').forEach(z => {
+    const v = GW.vereine.find(x => x.id === +z.dataset.gwv);
+    z.querySelector('[data-gwan]').onclick = () => tu(async () => { await gwSpeichern(v.id, Object.assign({}, v, { aktiv: !v.aktiv })); gwListe(); toast(v.aktiv ? `${gwName(v)} ist nicht mehr auswählbar.` : `${gwName(v)} ist wieder auswählbar.`); });
+    z.querySelector('[data-gwed]').onclick = () => { GW.auf = klon(v); gwVereine(); scrollTo(0, 0); $('gwfO').focus(); };
+  });
+}
+
+// Rangliste und Prüfung vor der Auszahlung
+const GWLAGE = { s: 'Straße', strasse: 'Straße', g: 'Graben oder Grünstreifen', graben: 'Graben', gruen: 'Grünstreifen' };
+function gwWuerfe(w) {
+  const l = w && Array.isArray(w.l) ? w.l.filter(Array.isArray) : []; if (!l.length) return '<p class="leise">Keine Wurfliste, das kommt bei älteren App-Versionen vor.</p>';
+  const m = l.map(x => +x[0] || 0), S = w.st || {}, werte = [['fahrt', 'Fahrt'], ['praez', 'Präzision'], ['konst', 'Konstanz'], ['dstr', 'Drallstärke']].filter(([k]) => S[k] != null).map(([k, t]) => `${t} ${esc(S[k])}`);
+  return `<p>Weitester Wurf <b>${zahl(Math.max(...m))} m</b>, zusammen <b>${zahl(Math.round(m.reduce((a, b) => a + b, 0)))} m</b>${w.v ? `, App-Version <b>${esc(w.v)}</b>` : ''}</p>${w.w || werte.length ? `<small>${[w.w && 'Werfer ' + esc(w.w), ...werte].filter(Boolean).join(' · ')}</small>` : ''}
+    <div class="rollt" style="max-height:300px;margin-top:8px"><table><thead><tr><th class="z">Wurf</th><th class="z">Meter</th><th class="z">Nach</th><th>Lage</th></tr></thead><tbody>${l.map((x, i) => `<tr><td class="z">${i + 1}</td><td class="z">${x[0] == null ? '' : zahl(x[0])}</td><td class="z">${x[1] == null ? '' : zahl(x[1]) + ' s'}</td><td>${esc(GWLAGE[x[2]] || x[2])}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function gwSpieler(p, koepfe) {
+  const st = p.raus ? ['aus', 'Nicht gewertet: ' + p.raus] : p.gesperrt ? ['aus', 'Konto gesperrt'] : p.nr == null ? ['aus', 'Noch kein Ergebnis'] : p.nr <= koepfe ? ['live', 'Zählt für den Verein'] : ['aus', `Nicht unter den besten ${zahl(koepfe)}`];
+  return `<div class="karte" data-gwsp="${esc(p.konto)}"><div class="zeile breit"><div class="mitbild"><div class="mini k ${st[0] === 'live' ? 'f-sponsoren' : 'f-zahlen'}">${p.nr == null ? '–' : zahl(p.nr)}</div><div><b>${esc(p.spieler)}</b><br><span class="zustand ${st[0]}">${esc(st[1])}</span></div></div><div class="gwerg">${p.t == null ? '' : `<b>${zahl(p.t)} Würfe</b><br><small>${zahl(p.m)} m übers Ziel${p.sek == null ? '' : ', ' + gwDauer(p.sek) + ' gespielt'}</small>`}</div></div>
+    <small>Konto seit ${tag(p.seit)}, Verein gewählt am ${zeit(p.gewaehlt)}</small>
+    ${(p.tage || []).length ? `<details><summary>Alle Versuche und Würfe</summary><div class="zwei"><div class="rollt"><table><thead><tr><th>Tag</th><th class="z">Würfe</th><th class="z">Übers Ziel</th><th class="z">Dauer</th></tr></thead><tbody>${p.tage.map(x => `<tr><td>${esc(tag(x[0] + 'T12:00'))}</td>${x[1] == null ? '<td colspan="3">abgebrochen</td>' : `<td class="z">${zahl(x[1])}</td><td class="z">${zahl(x[2])} m</td><td class="z">${gwDauer(x[3])}</td>`}</tr>`).join('')}</tbody></table></div><div>${p.t == null ? '' : `<b>Würfe im besten Versuch</b>${gwWuerfe(p.wuerfe)}`}</div></div></details>` : ''}
+    <div class="zeile" style="margin-top:8px">${p.raus ? '<button class="klein" data-gwrein>Wieder werten</button>' : '<button class="klein" data-gwraus>Nicht werten</button>'}<button class="klein" data-zu="${esc(p.konto)}">Zum Spieler</button></div>
+    <form data-gwgrund hidden><label style="margin-top:8px">Warum zählt der Spieler nicht?<input maxlength="200" required placeholder="z. B. nicht im Verein"></label><p><button class="rot klein">Aus der Wertung nehmen</button></p></form></div>`;
+}
+function gwStand() {
+  const T = $('gwTeil'), a = gwEigen(); if (!a) { T.innerHTML = ''; return; }
+  const sp = GW.d.spieler, rang = [...GW.d.rang], da = new Set(rang.map(r => r.verein)), vorbei = (GW.stand || {}).phase === 'vorbei' || !GW.stand;
+  for (const id of new Set(sp.map(p => p.verein))) if (!da.has(id)) rang.push(Object.assign({ platz: null, n: 0, spieler: 0, verein: id }, (v => ({ ort: v.ort, name: v.name, kreis: v.kreis }))(GW.vereine.find(v => v.id === id) || { ort: 'Unbekannter Verein', name: '', kreis: '' })));   // nur Spieler ohne Ergebnis oder ohne Wertung
+  T.innerHTML = `<p class="leise" style="margin-top:14px">Erst zählt, wie viele Spieler im Ziel sind (höchstens ${zahl(a.koepfe)}), dann die wenigsten Würfe, dann die meisten Meter übers Ziel. Klick auf einen Verein, dann siehst du seine Spieler.</p>
+    ${rang.length ? `<div class="rollt"><table><thead><tr><th class="z">Platz</th><th>Verein</th><th class="z">Im Ziel</th><th class="z">Würfe</th><th class="z">Übers Ziel</th><th class="z">Preis</th><th></th></tr></thead><tbody>${rang.map(r => `<tr class="klick" data-gwr="${+r.verein}"><td class="z"><b>${r.platz == null ? '–' : zahl(r.platz)}</b></td><td><b>${esc(gwName(r))}</b><br><small>${esc(r.kreis)}</small></td><td class="z">${zahl(r.n)} von ${zahl(a.koepfe)}</td><td class="z">${r.t == null ? '' : zahl(r.t)}</td><td class="z">${r.m == null ? '' : zahl(r.m) + ' m'}</td><td class="z">${r.platz && a.preise[r.platz - 1] ? `<b>${zahl(a.preise[r.platz - 1])} €</b>` : ''}</td><td><button class="klein" aria-expanded="${GW.offen === r.verein}">${GW.offen === r.verein ? 'Schließen' : 'Spieler ansehen'}</button></td></tr>${GW.offen === r.verein ? `<tr data-gwoffen><td colspan="7">${sp.filter(p => p.verein === r.verein).map(p => gwSpieler(p, a.koepfe)).join('')}</td></tr>` : ''}`).join('')}</tbody></table></div>` : '<p class="leise">Noch hat niemand einen Verein gewählt.</p>'}
+    <div class="karte" style="margin-top:18px"><h3>Endstand</h3><p>${a.geprueft ? 'Du hast den Endstand bestätigt.' : vorbei ? 'Schau dir die Spieler der ersten Vereine an und bestätige dann den Endstand.' : 'Bestätigen kannst du den Endstand, wenn die Woche vorbei ist.'}</p><button id="gwFertig" class="${a.geprueft ? '' : 'rot'}" ${vorbei || a.geprueft ? '' : 'disabled'}>${a.geprueft ? 'Wieder öffnen' : 'Endstand bestätigen'}</button></div>`;
+  T.querySelectorAll('[data-gwr]').forEach(z => { z.onclick = () => { const id = +z.dataset.gwr; GW.offen = GW.offen === id ? null : id; gwZeichnen(); }; });
+  T.querySelectorAll('[data-zu]').forEach(b => { b.onclick = () => zumSpieler(b.dataset.zu); });
+  const holen = async t => { GW.d = await rpc('admin_gw', { p_month: GW.monat }); gwZeichnen(); toast(t); };
+  T.querySelectorAll('[data-gwsp]').forEach(k => {
+    const p = sp.find(x => x.konto === k.dataset.gwsp), F = k.querySelector('[data-gwgrund]'), setzen = (g, t) => tu(async () => { await rpc('admin_gw_raus', { p_month: GW.monat, p_id: p.konto, p_grund: g }); await holen(t); });
+    if (k.querySelector('[data-gwraus]')) k.querySelector('[data-gwraus]').onclick = () => { F.hidden = !F.hidden; if (!F.hidden) F.querySelector('input').focus(); };
+    if (k.querySelector('[data-gwrein]')) k.querySelector('[data-gwrein]').onclick = () => setzen('', `${p.spieler} wird wieder gewertet.`);
+    F.onsubmit = ev => { ev.preventDefault(); const g = F.querySelector('input').value.trim(); if (!g) return toast('Trag bitte einen Grund ein.', true); setzen(g, `${p.spieler} wird nicht mehr gewertet.`); };
+  });
+  $('gwFertig').onclick = ev => { const b = ev.target; if (!a.geprueft && b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.textContent = 'Wirklich bestätigen?'; return; } tu(async () => { await rpc('admin_gw_geprueft', { p_month: GW.monat, p_ja: !a.geprueft }); await holen(a.geprueft ? 'Der Endstand ist wieder offen.' : 'Endstand bestätigt.'); }); };
+}
+
 // Zahl zum Balken unter der Maus
 document.addEventListener('pointermove', ev => { const b = ev.target.closest && ev.target.closest('[data-tip]'), t = $('tip'); t.hidden = !b; if (!b) return; const r = b.getBoundingClientRect(); t.textContent = b.dataset.tip; t.style.top = r.top - 6 + 'px'; t.style.left = Math.min(innerWidth - t.offsetWidth / 2 - 8, Math.max(t.offsetWidth / 2 + 8, r.left + r.width / 2)) + 'px'; });
 
@@ -517,6 +608,7 @@ async function los() {
   if (!Konto.s) return zeigLogin();
   try { await laden(); } catch (e) { return zeigLogin(/kein Zugriff|permission denied/.test(e.message) ? 'Dieses Konto hat keinen Zugang zum Admin-Menü. Melde dich mit deinem Admin-Konto an.' : e.status === 404 ? 'Der Server-Teil des Admin-Menüs ist noch nicht eingerichtet.' : e.status === 400 || e.status === 401 ? 'Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.' : e.message); }
   $('login').hidden = true; $('rahmen').hidden = false; $('seite').innerHTML = '<p>Spiel wird geladen …</p>';
+  gwPruefen().then(() => { if (GW.vereine && D) leiste(); });
   try { await spielLesen(); } catch (e) { toast('Bilder und Namen aus dem Spiel fehlen gerade. ' + e.message, true); }
   zeichnen();
 }
