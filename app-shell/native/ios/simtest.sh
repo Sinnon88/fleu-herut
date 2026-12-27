@@ -85,7 +85,12 @@ echo "$(date +%T) App läuft"
 echo "::endgroup::"
 sleep 4
 
-n=0
+if [ -n "${MESSUNG:-1}" ]; then   # nur Bildraten vergleichen
+  echo "1 mess" > "$PUB/simstep.txt"; t0=$SECONDS
+  while (( SECONDS - t0 < 900 )) && ! grep -a -q 'SIMTEST MESSENDE' "$LOG"; do sleep 3; done
+  STEPS=("done - - 3")
+fi
+n=1
 for st in "${STEPS[@]}"; do
   read -r act arg shot wait <<< "$st"; n=$((n + 1))
   [ "$arg" = - ] && arg=""
@@ -95,7 +100,7 @@ for st in "${STEPS[@]}"; do
 done
 sleep 2
 echo "$(date +%T) Rundgang fertig"
-grep -a -E 'SIMTEST (INFO|STIL|TON|SEITE|SPIEL|ONLINE|TUT|LEISTUNG|WURF|TEILEN|GOOGLE|ERR|FEHLT|FERTIG)|Fatal|crash' "$LOG" | sed 's/\r//; s/^.*SIMTEST/SIMTEST/' | tee "$OUT/$TAG-kurz.txt"
+grep -a -E 'SIMTEST (INFO|STIL|TON|SEITE|SPIEL|MESS|MESSENDE|READY|ONLINE|TUT|LEISTUNG|WURF|TEILEN|GOOGLE|ERR|FEHLT|FERTIG)|Fatal|crash' "$LOG" | sed 's/\r//; s/^.*SIMTEST/SIMTEST/' | tee "$OUT/$TAG-kurz.txt"
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 kill "$LP" 2>/dev/null || true
 echo "$DT: $(ls "$OUT"/$TAG-*.png 2>/dev/null | wc -l | tr -d ' ') Bilder, $(grep -a -c 'SIMTEST ERR' "$LOG") JS-Fehler, $(grep -a -c 'SIMTEST FERTIG' "$LOG") × fertig"

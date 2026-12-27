@@ -403,6 +403,27 @@ public class FleuSharePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+/// Handymodell und iOS-Version fürs Admin-Menü (v18.40, Bosselstuuv): Die Webansicht verrät beides nicht.
+@objc(FleuGeraetPlugin)
+public class FleuGeraetPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "FleuGeraetPlugin"
+    public let jsName = "FleuGeraet"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func info(_ call: CAPPluginCall) {
+        var s = utsname()
+        uname(&s)
+        let modell = withUnsafeBytes(of: s.machine) { roh in
+            String(decoding: roh.prefix(while: { $0 != 0 }), as: UTF8.self)
+        }
+        DispatchQueue.main.async {
+            call.resolve(["modell": modell, "os": UIDevice.current.systemVersion])
+        }
+    }
+}
+
 /// Webansicht mit weitergereichten Rändern (v18.27) und eigenen Plugins (Apple-Anmeldung v18.28, Käufe v18.29, Teilen v18.31, Bosselstuuv)
 class FleuBridgeViewController: CAPBridgeViewController {
     private var lastInsets = UIEdgeInsets(top: -1, left: -1, bottom: -1, right: -1)
@@ -414,6 +435,7 @@ class FleuBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FleuApplePlugin())
         bridge?.registerPluginInstance(FleuStorePlugin())
         bridge?.registerPluginInstance(FleuSharePlugin())
+        bridge?.registerPluginInstance(FleuGeraetPlugin())
     }
 
     override func viewDidLayoutSubviews() {
