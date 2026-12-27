@@ -157,7 +157,7 @@
       let js = 0, n = 0; window.__m = f => { const t = performance.now(); f(); js += performance.now() - t; n++; }; window.__ev('window.__d0 = draw; draw = () => __m(__d0)'); await fps(2000); window.__ev('draw = __d0');
       const cv = $('world');
       log('MESS', name, JSON.stringify({ titel, sek, jsJeBild: +(js / Math.max(1, n)).toFixed(1), gezeichnet: n / 2, phase: F().G.phase, k: +F().G.cam.k.toFixed(1), leinwand: cv.width + 'x' + cv.height }));
-      if (i === 1 || i === 2) for (const t of ['draw', 'drawNear', 'saum', 'bauHaus', 'platzZeichnen', 'plotDraw', 'wegZeichnen', 'grenzZeichnen', 'landDraw', 'landPrefetch', 'ackerBoden', 'ackerFahrt', 'drawGame', 'drawWeatherFx', 'gfxPruefen']) {
+      if (i === 1 || i === 2) for (const t of ['draw', 'drawNear', 'saum', 'streifZeichnen', 'bauHaus', 'platzZeichnen', 'plotDraw', 'wegZeichnen', 'grenzZeichnen', 'landDraw', 'landPrefetch', 'ackerBoden', 'ackerFahrt', 'drawGame', 'drawWeatherFx', 'gfxPruefen']) {
         if (window.__ev('typeof ' + t) !== 'function') { log('MESS', name, 'ohne', t, 'gibt es nicht'); continue; }
         window.__ev('window.__o = ' + t + '; ' + t + ' = () => 0'); try { await sleep(300); log('MESS', name, 'ohne', t, await fps(2000)); } finally { window.__ev(t + ' = __o'); }
       }
