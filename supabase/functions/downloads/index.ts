@@ -35,6 +35,10 @@ type Tag = { tag: string; neu: number; erneut: number; updates: number };
 class Klar extends Error {}
 
 // ---------- kleine Helfer
+const abgelehnt = async (res: Response) => {   // der genaue Grund steht nur im Protokoll der Funktion
+  console.warn('downloads abgelehnt', res.status, new URL(res.url || 'https://unbekannt').hostname, (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400));
+  return new Klar('freigabe');
+};
 const b64url = (data: ArrayBuffer | string) => {
   const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data);
   let s = '';
@@ -64,14 +68,16 @@ export function appleZaehlen(tsv: string, tag: string): Tag {
   const sp = (n: string) => kopf.indexOf(n);
   const art = sp('product type identifier'), menge = sp('units'), app = sp('apple identifier');
   if (art < 0 || menge < 0 || app < 0) throw new Error('Apple: unbekannter Aufbau des Berichts');
-  const r = { tag, neu: 0, erneut: 0, updates: 0 };
+  const r = { tag, neu: 0, erneut: 0, updates: 0 }, arten: Record<string, number> = {};
   for (const z of zeilen) {
     if ((z[app] ?? '').trim() !== APPLE_ID) continue;
     const a = (z[art] ?? '').trim(), n = zahl(z[menge]);
+    arten[a] = (arten[a] ?? 0) + n;
     if (/^(1|F1)/.test(a)) r.neu += n;
     else if (/^(3|F3)/.test(a)) r.erneut += n;
     else if (/^(7|F7)/.test(a)) r.updates += n;
   }
+  console.log('downloads apple', tag, 'Zeilen', zeilen.length, 'je Produktart', JSON.stringify(arten));   // zum Nachprüfen im Protokoll
   return r;
 }
 
@@ -92,7 +98,7 @@ async function apple(sql: Sql, kennung: string) {
     const res = await fetch(`https://api.appstoreconnect.apple.com/v1/salesReports?${q}`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/a-gzip, application/json' },
     });
-    if (res.status === 401 || res.status === 403) { await res.body?.cancel(); throw new Klar('freigabe'); }
+    if (res.status === 401 || res.status === 403) throw await abgelehnt(res);
     if (res.status === 404) {   // noch nicht fertig, oder an dem Tag hat niemand geladen
       await res.body?.cancel();
       if (tag <= plus(heute(), -4)) await speichern(sql, 'apple', { tag, neu: 0, erneut: 0, updates: 0 });
@@ -145,7 +151,7 @@ async function google(sql: Sql, kennung: string) {
     const res = await fetch(`https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(kennung)}/o/${encodeURIComponent(datei)}?alt=media`, {
       headers: { Authorization: `Bearer ${j.access_token}` },
     });
-    if (res.status === 401 || res.status === 403) { await res.body?.cancel(); throw new Klar('freigabe'); }
+    if (res.status === 401 || res.status === 403) throw await abgelehnt(res);
     if (res.status === 404) { await res.body?.cancel(); continue; }   // für diesen Monat gibt es noch keine Datei
     if (!res.ok) throw new Error(`Google ${res.status}: ${(await res.text()).slice(0, 150)}`);
     for (const t of googleZaehlen(new Uint8Array(await res.arrayBuffer()))) await speichern(sql, 'google', t);

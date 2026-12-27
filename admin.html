@@ -410,11 +410,12 @@ const entwuerfe = (f, leer) => { const l = D.entwuerfe.filter(f); return l.lengt
 const STORES = [['apple', 'App Store'], ['google', 'Google Play']];
 const dlTag = t => { const [, m, d] = t.split('-'); return `${+d}.${+m}.`; };
 const dlDa = d => !!d && STORES.some(([k]) => d.stores[k].bis), dlSumme = d => STORES.reduce((a, [k]) => a + (d.stores[k].neu || 0), 0);
-let dlGefragt = 0;
+let dlGefragt = 0, dlLaeuft = null;
 async function downloads() {   // null: Der Server kennt die Downloads noch nicht
-  const d = await rpc('admin_downloads').catch(() => null); if (!d || Date.now() - dlGefragt < 600000) return d;
-  dlGefragt = Date.now();
-  const r = await anfrage('/functions/v1/downloads', { method: 'POST', body: '{}' }).catch(() => null);
+  const d = await rpc('admin_downloads').catch(() => null); if (!d) return d;
+  if (Date.now() - dlGefragt >= 600000) { dlGefragt = Date.now(); dlLaeuft = anfrage('/functions/v1/downloads', { method: 'POST', body: '{}' }).catch(() => null).finally(() => { dlLaeuft = null; }); }
+  if (!dlLaeuft) return d;   // sonst auf den laufenden Abruf warten, auch wenn ihn eine andere Seite angestoßen hat
+  const r = await dlLaeuft;
   return r && r.neu ? rpc('admin_downloads').catch(() => d) : d;
 }
 function dlHinweis(s, k) {
