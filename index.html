@@ -4382,7 +4382,9 @@ let PAL = null;
 // Jahreszeit nach dem Datum des Geräts: nur das Bild (Felder, Laub, Feldarbeit), nie Wurf oder Strecke. Zahlen sind Monat und Tag (MMTT).
 // Nach dem Ablauf in Ostfriesland: Gülle auf Grünland nur vom 1.2. bis 31.10. (Sperrfrist), Mais legen Ende April, erster Schnitt im Mai,
 // Getreide dreschen im Juli und August, Mais häckseln ab Mitte September, danach Wintergetreide drillen, bis in den Januar Winterfurche pflügen.
-const heute = () => { const w = G.course && G.course.weather; if (w === 'schnee' || w === 'frost') return 115; if (G.datum) return G.datum; const d = new Date(); return (d.getMonth() + 1) * 100 + d.getDate(); };
+const heute = () => {   // je Strecke einmal festgelegt, damit das Bild nicht mitten im Spiel wechselt, wenn um Mitternacht die nächste Jahreszeit anfängt
+  const c = G.course; if (c && c.tag) return c.tag; const d = new Date(), w = c && c.weather, t = w === 'schnee' || w === 'frost' ? 115 : G.datum || (d.getMonth() + 1) * 100 + d.getDate(); if (c) c.tag = t; return t;
+};
 const bisWann = (T, d) => T.find(q => d <= q[0]);
 const FELDBILD = [   // bis wann, dann Bild für Acker, Getreide, Mais, Wiese
   [228, 'acker', 'korn', 'mstoppel', 'wiese'], [414, 'acker', 'gruenkorn', 'mstoppel', 'wiese'], [515, 'saat', 'gruenkorn', 'saat', 'wiese'], [612, 'jung', 'gruenkorn', 'jung', 'wiese'], [630, 'jung', 'gelbkorn', 'jung', 'wiese'], [814, 'jung', 'reif', 'hoch', 'wiese'], [930, 'jung', 'stoppel', 'hoch', 'wiese'], [1015, 'saat', 'saat', 'hoch', 'wiese'], [1231, 'acker', 'korn', 'mstoppel', 'wiese']];
@@ -4431,7 +4433,7 @@ cv.addEventListener('contextrestored', () => { try { gfxNeu(); } catch (e) { con
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(gfxPruefen, 300); });
 // Textur: Kachel deckt `m` Meter ab
 function tex(name, m, rot, ox, oy) {
-  const p = PAT[name], px = G.art.tex[name].width;
+  if (!PAT[name]) name = 'acker'; const p = PAT[name], px = G.art.tex[name].width;
   if (p.setTransform) p.setTransform(new DOMMatrix().translate(ox || 0, oy || 0).rotate((rot || 0) * 180 / Math.PI).scale(m / px));
   return p;
 }
