@@ -3840,6 +3840,7 @@ function nextTurn(first) {
   G.turn = ti;
   const team = G.teams[ti], c = G.course;
   Object.assign(team.ball, PH.place(c, team.ball.s, team.ball.d));
+  gfxPruefen();
   const w = curWerfer(team);
   const base = c.wind;
   const wrng = rng(((c.seed >>> 0) ^ 0x5bd1e995) + (G.teams[0].throws + G.teams[1].throws) * 7919);   // gleich auf beiden Geräten
@@ -4350,6 +4351,30 @@ function makePatterns() {
   if (key !== artKey) { G.art = ART.build(G.course.weather, G.time); artKey = key; for (const k in G.art.tex) PAT[k] = ctx.createPattern(G.art.tex[k], 'repeat'); }
   PAL = palette(); G.shCache = new Map();
 }
+// Handys werfen den Grafikspeicher manchmal weg (App-Wechsel, wenig Speicher). Die große Zeichenfläche malt sich danach selbst neu,
+// alle vorgezeichneten Bilder bleiben aber leer: In der weiten Ansicht fehlte dann die Straße, sonst Bäume und Häuser, und zwar bis zum Neustart.
+// Deshalb alles Vorgezeichnete neu anlegen. Nur Bilder: Strecke, Physik und Zufall bleiben unberührt.
+function gfxNeu() {
+  if (!G.course || !G.art) return;
+  artKey = ''; makePatterns();
+  LAND.tiles.clear(); LAND.jobs.clear(); SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
+  for (const k in SPFLAG) delete SPFLAG[k];
+  const c = G.course; c.mkSpr = c.mkSchild = c.mkFahne = null; if (c.lt) c.lt.sch = null;
+  if (c.lt) ltmWarm();
+  G.coverDrawn = false;
+}
+// Nicht jedes Gerät meldet den Verlust: an zwei Bildern, die in der Mitte nie durchsichtig sind, selbst nachsehen
+let gfxProbe = null;
+function gfxLeer() {
+  if (!G.art) return false;
+  if (!gfxProbe) { const q = document.createElement('canvas'); q.width = q.height = 1; gfxProbe = q.getContext('2d', { willReadFrequently: true }); }
+  const g = gfxProbe, T = LAND.tiles.values().next().value;
+  for (const b of [G.art.farms[0].build.c, T && T.cv]) if (b) { g.clearRect(0, 0, 1, 1); g.drawImage(b, b.width >> 1, b.height >> 1, 1, 1, 0, 0, 1, 1); if (!g.getImageData(0, 0, 1, 1).data[3]) return true; }
+  return false;
+}
+function gfxPruefen() { try { if (!(ctx.isContextLost && ctx.isContextLost()) && gfxLeer()) gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } }
+cv.addEventListener('contextrestored', () => { try { gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(gfxPruefen, 300); });
 // Textur: Kachel deckt `m` Meter ab
 function tex(name, m, rot, ox, oy) {
   const p = PAT[name], px = G.art.tex[name].width;
@@ -5292,7 +5317,7 @@ function frame(now) {
     // Ruhige Momente (Zielen, Computer überlegt) nutzen, um die weite Landschaft vorzuzeichnen
     const c = G.course; if (c && c.land && !G.paused && !G.throwAnim && (G.phase === 'aim' || G.phase === 'intro' || G.phase === 'cpu' || G.phase === 'remote')) landPrefetch(c, G.cam, Math.min(3, 8 - G.drawMs));
     bwFrame(); rvVis(); rvThru();
-  } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); recoverCam(); }
+  } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); cv.width = cv.width; recoverCam(); }   // Größe setzen löscht hängen gebliebene Zeichen-Einstellungen (Ausschnitt, Durchsichtigkeit)
 }
 function recoverCam() {
   const t = G.teams[G.turn] || G.teams[0];
