@@ -690,6 +690,14 @@ svg.photo { transform: none !important; }
 .emrow { display: flex; gap: 14px; align-items: center; }
 .emrow .emw { display: block; font: 400 22px/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; } .emrow small { opacity: .75; }
 .emfacts { margin-top: 6px; font: 700 13px 'DM Sans'; color: #ffd84a; }
+.gwp { border-color: #ffd84a; }
+.gwpr { display: flex; gap: 8px; margin: 10px 0; } .gwpr span { flex: 1 1 0; text-align: center; background: #141414; border-radius: 12px; padding: 8px 4px; font: 600 12px/1.3 'DM Sans'; } .gwpr b { display: block; font: 400 24px/1.1 'Anton', Impact, sans-serif; color: #ffd84a; }
+.gwbt { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; } .gwbt .mini { flex: 1 1 auto; min-height: 44px; } .gwbt .mini.go { background: #ffd84a; border-color: #ffd84a; color: #141414; }
+.gwq { width: 100%; min-height: 46px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3); background: #141414; color: #fff; font: 600 16px 'DM Sans'; padding: 6px 12px; }
+.gwl { max-height: 46vh; overflow-y: auto; margin: 10px 0; } .gwl h4 { margin: 12px 0 6px; font: 700 13px 'DM Sans'; color: #ffd84a; }
+.gwv { display: block; width: 100%; text-align: left; min-height: 44px; margin-bottom: 6px; background: #141414; border: 2px solid rgba(255,255,255,.18); border-radius: 12px; padding: 7px 12px; color: #fff; font: 700 14px/1.25 'DM Sans'; cursor: pointer; } .gwv small { display: block; font-weight: 500; opacity: .75; } .gwv.on { border-color: #ffd84a; background: #2a2614; }
+.gwok { display: flex; gap: 10px; align-items: flex-start; font: 600 14px/1.4 'DM Sans'; margin-top: 6px; } .gwok input { width: 24px; height: 24px; flex: none; accent-color: #d4202c; }
+#scrGw a, .gwp a { color: #9fd0ff; }
 .embest { margin-top: 12px; padding: 10px 12px; background: #141414; border-radius: 12px; font: 600 14px 'DM Sans'; }
 .lbmon .chip { min-height: 32px; font-size: 13px; }
 .lbme .lbmine { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font: 600 14px 'DM Sans'; }
@@ -1285,6 +1293,8 @@ svg.photo { transform: none !important; }
 <p>Solange das Spiel geöffnet ist, meldet es sich etwa alle 20 Sekunden bei unserem Server (Supabase, Frankfurt) mit einer zufälligen Sitzungs-Kennung, der Angabe „App oder Browser“ und ob gerade gespielt wird; beim Schließen oder Neuladen meldet es sich ab. Die Kennung wird bei jedem Start neu erzeugt, nicht auf deinem Gerät gespeichert und nicht mit deinem Konto oder Namen verbunden. Daraus zählen wir, wie viele gerade online sind (Anzeige im Hauptmenü), und wie viele Besuche es pro Tag gibt. Rechtsgrundlage ist unser berechtigtes Interesse an einer lebendigen Spielgemeinschaft und am stabilen Betrieb (Art. 6 Abs. 1 lit. f DSGVO). Die Einträge werden nach einem Tag gelöscht, die Tageszählung nach 90 Tagen.</p>
 <h4>6b. Feedback</h4>
 <p>Über „Feedback“ kannst du uns Fehler, Verbesserungsvorschläge oder Lob schicken. Dabei speichern wir die Art der Meldung, deinen Text, freiwillig deine E-Mail-Adresse (nur ohne Konto, damit wir antworten können), die App-Version, ob App oder Browser, Gerätetyp und Betriebssystem, die Bildschirmgröße und den zuletzt gespielten Modus; bist du angemeldet, zusätzlich deine Konto-Kennung (damit sehen wir deinen Spielernamen). Wir nutzen das nur, um Fehler zu beheben und das Spiel zu verbessern (Art. 6 Abs. 1 lit. f DSGVO; die E-Mail-Adresse mit deiner Einwilligung, Art. 6 Abs. 1 lit. a DSGVO). Gespeichert wird bei Supabase in Frankfurt (siehe 3a). Über jede neue Meldung benachrichtigt uns der Server mit einer E-Mail an unser Postfach bosselstuuv@gmail.com; sie enthält den Inhalt der Meldung und liegt damit auch bei Google (Gmail). Wir löschen Meldungen und diese E-Mails, sobald die Meldung erledigt ist, spätestens nach 12 Monaten. Ohne Verbindung zum Server kannst du die Meldung stattdessen per E-Mail schicken.</p>
+<h4>6c. Vereins-Gewinnspiel</h4>
+<p>Machst du beim Vereins-Gewinnspiel mit, speichern wir zusätzlich den Boßelverein, für den du wirfst, den Zeitpunkt deiner Zustimmung zu den Teilnahmeregeln und deine gewerteten Versuche (Würfe, Meter, Dauer, Weite der einzelnen Würfe, Werte deines Werfers). Damit berechnen wir die Rangliste der Vereine und prüfen die Ergebnisse vor der Auszahlung. In der Rangliste stehen nur Vereine mit Spielerzahl, Würfen und Metern, keine Spielernamen. Rechtsgrundlage ist die Durchführung des Gewinnspiels (Art. 6 Abs. 1 lit. b DSGVO). Wir löschen diese Daten sechs Monate nach dem Ende des Gewinnspiels oder sofort, wenn du dein Konto löschst.</p>
 <h4>7. Fotos</h4>
 <p>Wenn du deinem Werfer ein Foto gibst, wird es verkleinert auf deinem Gerät gespeichert und in Online-Spielen deinem Gegner gezeigt. Lade nur Fotos hoch, an denen du die Rechte hast.</p>
 <h4>8. Schriften und Teilen</h4>
@@ -1305,7 +1315,7 @@ svg.photo { transform: none !important; }
 <h4>3. Kluntje</h4>
 <p>Kluntje sind eine virtuelle Spielwährung. Du bekommst sie fürs Spielen; in der App kann man sie auch kaufen (App Store, Google Play). Kluntje haben keinen Geldwert, werden nicht ausgezahlt oder in Geld getauscht und sind nicht übertragbar. Beim Löschen des Kontos verfallen sie. Wir dürfen offensichtlich falsche oder durch Fehler bzw. Manipulation entstandene Kontostände korrigieren.</p>
 <h4>4. Wettkampf und Einzelmeisterschaft</h4>
-<p>Im Wettkampf setzen beide Spieler Kluntje ein; der Sieger bekommt den Topf, bei Unentschieden gibt es einen Teil zurück. Zusätzlich gibt es fürs Spielen eine Belohnung in Kluntje, die zum Tageslimit zählt. Ab der sechsten Partie innerhalb von 24 Stunden gegen denselben Gegner bekommen beide nur ihren Einsatz zurück. Wer aufgibt oder drei Würfe hintereinander verpasst (pro Wurf gelten anderthalb Minuten), hat verloren. Die Einzelmeisterschaft läuft jeweils eine Kalenderwoche (Montag bis Sonntag, deutsche Zeit); jeden Tag ist ein Versuch gratis (mit Fleu-Pass Plus zwei), jeder weitere kostet einen Einsatz von 10 Kluntje, es zählt der beste Versuch. Die Preise in Kluntje werden nach Ende der Woche gutgeschrieben. Es handelt sich um Geschicklichkeitsspiele ohne Geldeinsatz.</p>
+<p>Im Wettkampf setzen beide Spieler Kluntje ein; der Sieger bekommt den Topf, bei Unentschieden gibt es einen Teil zurück. Zusätzlich gibt es fürs Spielen eine Belohnung in Kluntje, die zum Tageslimit zählt. Ab der sechsten Partie innerhalb von 24 Stunden gegen denselben Gegner bekommen beide nur ihren Einsatz zurück. Wer aufgibt oder drei Würfe hintereinander verpasst (pro Wurf gelten anderthalb Minuten), hat verloren. Die Einzelmeisterschaft läuft jeweils eine Kalenderwoche (Montag bis Sonntag, deutsche Zeit); jeden Tag ist ein Versuch gratis (mit Fleu-Pass Plus zwei), jeder weitere kostet einen Einsatz von 10 Kluntje, es zählt der beste Versuch. In Wochen mit einem Gewinnspiel gelten die Teilnahmeregeln: Dann haben alle gleich viele Gratisversuche am Tag, und weitere Versuche für Kluntje kann es nicht geben. Die Preise in Kluntje werden nach Ende der Woche gutgeschrieben. Es handelt sich um Geschicklichkeitsspiele ohne Geldeinsatz.</p>
 <h4>5. Shop, Kluntje-Käufe und Fleu-Pass</h4>
 <p>Im Shop gibt es nur optische Gegenstände (z. B. Kugel-Muster, Wurfspuren, Titel, Flaggen-Muster); sie verschaffen keinen spielerischen Vorteil. Gekaufte Gegenstände sind an dein Konto gebunden. Kluntje-Pakete und die Abos „Fleu-Pass“ und „Fleu-Pass Plus“ werden ausschließlich in der App über den App Store von Apple bzw. über Google Play bezahlt; es gilt der dort angezeigte Preis. Für die Zahlung gelten zusätzlich die Bedingungen des Stores, bei Apple auch der Standard-Lizenzvertrag für Apps (<a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">EULA</a>). Käufe gehören zu deinem Online-Konto und gelten auf allen Geräten, auf denen du damit angemeldet bist; ein Abo kann nur zu einem Spiel-Konto gehören. Der Fleu-Pass verlängert sich monatlich automatisch und kann jederzeit in den Abo-Einstellungen deines Apple- bzw. Google-Kontos gekündigt werden; die Vorteile gelten bis zum Ende des bezahlten Zeitraums. Gekaufte Kluntje und Pass-Vorteile werden sofort nach dem Kauf bereitgestellt. Die Monats-Sachen aus dem Pass (z. B. Kugel-Muster, Wurfspur, Titel) bleiben in deinem Vereinsheim, auch wenn das Abo endet. Erstattungen beantragst du beim jeweiligen Store; erstattet der Store einen Kauf, werden die dafür gutgeschriebenen Kluntje wieder abgezogen bzw. endet der Pass.</p>
 <h4>6. Fair Play</h4>
@@ -1314,6 +1324,21 @@ svg.photo { transform: none !important; }
 <p>Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit sowie bei Verletzung von Leben, Körper oder Gesundheit. Im Übrigen haften wir nur für die Verletzung wesentlicher Pflichten und begrenzt auf den typischen, vorhersehbaren Schaden. Für verlorene Spielstände oder Kluntje durch technische Probleme übernehmen wir keine Haftung, soweit gesetzlich zulässig.</p>
 <h4>8. Schlussbestimmungen</h4>
 <p>Es gilt deutsches Recht. Zwingende Verbraucherschutzvorschriften deines Wohnsitzlandes bleiben unberührt.</p>
+</template>
+<template id="lg-gewinnspiel"><h3>Teilnahmeregeln Vereins-Gewinnspiel</h3>
+<p class="small">Entwurf, Stand: 27. Dezember 2026</p>
+<h4>1. Veranstalter</h4>
+<p>Veranstalter ist allein die Bosselstuuv GbR (siehe Impressum). Apple und Google sind weder Sponsor noch in irgendeiner Weise an diesem Gewinnspiel beteiligt.</p>
+<h4>2. Zeitraum</h4>
+<p>Montag, 4. Januar 2027, 0 Uhr, bis Sonntag, 10. Januar 2027, 24 Uhr (deutsche Zeit).</p>
+<h4>3. Mitmachen</h4>
+<p>Du brauchst ein kostenloses Online-Konto und wählst in der Einzelmeisterschaft deinen Verein aus der Liste. Pro Person zählt ein Konto. Vor dem Start kannst du den Verein noch ändern, danach steht er für die Woche fest. Die Teilnahme ist kostenlos. Käufe sind nicht nötig und bringen keinen Vorteil.</p>
+<h4>4. Wertung</h4>
+<p>Jeder hat drei Gratisversuche am Tag. Weitere Versuche gibt es in dieser Woche nicht, auch nicht für Kluntje oder mit dem Fleu-Pass Plus. Von jedem Spieler zählt der beste gewertete Versuch: wenigste Würfe, bei Gleichstand die meisten Meter übers Ziel. Je Verein zählen die besten acht Spieler zusammen. Vorne liegt der Verein mit mehr Spielern im Ziel (höchstens acht), dann der mit den wenigsten Würfen, dann der mit den meisten Metern übers Ziel.</p>
+<h4>5. Preise</h4>
+<p>150 €, 100 € und 50 € für die Jugendarbeit der drei besten Vereine. Das Geld geht an den Verein, nicht an einzelne Spieler.</p>
+<h4>6. Fair Play</h4>
+<p>Wir prüfen die Ergebnisse vor der Auszahlung von Hand. Wer manipuliert oder mehrere Konten nutzt, wird nicht gewertet.</p>
 </template>
 <template id="lg-loeschen"><h3>Konto und Daten löschen</h3>
 <p><b>In der App:</b> Mein Konto → „Konto löschen“ (zweimal tippen, du musst angemeldet sein). Dabei werden dein Online-Konto mit E-Mail-Adresse, eigenem Werfer, Kluntje-Stand, Vereinsheim (Sachen aus dem Shop), Wertung und Ergebnissen sofort und vollständig von unserem Server gelöscht, ebenso deine Einträge in den Bestenlisten.</p>
@@ -1327,10 +1352,21 @@ svg.photo { transform: none !important; }
     <div class="wrap" style="max-width:560px">
       <h2 class="sech">Einzelmeisterschaft</h2>
       <p class="osub" id="emSub"></p>
+      <div class="panel gwp" id="emGw" hidden></div>
       <div class="panel" id="emInfo"></div>
       <div class="panel"><div class="lbl">Preise nach Wochenende (Sonntag 24 Uhr)</div><ul class="acearn" id="emPrizes"></ul></div>
       <div class="panel"><div class="lbl">Bestenliste · <span id="emMon"></span></div><div class="lblist" id="emList"></div></div>
       <div class="selbar"><button class="big dark back" id="emBack" aria-label="Zurück">‹</button><button class="big" id="emGo">Los geiht’s</button></div>
+    </div>
+  </section>
+
+  <!-- Vereins-Gewinnspiel: Verein wählen und Rangliste -->
+  <section class="screen glass" id="scrGw">
+    <div class="wrap" style="max-width:560px">
+      <h2 class="sech" id="gwTitle">Vereins-Gewinnspiel</h2>
+      <p class="osub" id="gwSub"></p>
+      <div class="panel" id="gwBody"></div>
+      <div class="selbar"><button class="big dark back" id="gwBack" aria-label="Zurück">‹</button><button class="big" id="gwGo" hidden>Verein nehmen</button></div>
     </div>
   </section>
 
@@ -8624,7 +8660,7 @@ function openEM() {
   Snd.init(); emRestore();
   if (!cloudMe()) { openAcct('em'); toast(Acct.me ? 'Erst online anmelden' : 'Erst ein Konto', 'Die Einzelmeisterschaft läuft über den Server – dafür brauchst du ein Online-Konto', 3400); return; }
   showScreen('scrEM'); $('scrEM').scrollTop = 0; G.phase = 'title';
-  renderEM(); emLoad();
+  renderEM(); emLoad(); gwLoad();
   emSyncMine().then(() => { if ($('scrEM').classList.contains('on')) renderEM(); }).catch(() => {});
   emPayout();
 }
@@ -8639,10 +8675,13 @@ function renderEM() {
     <div class="embest">${me.best ? `Deine Bestleistung: <b>${me.best.t} Würfe</b> · <b>${fmtM(me.best.m)} m</b> übers Ziel` : 'Noch kein Versuch in dieser Woche.'}</div>
     <small class="acnote">Gewertet wird: wenigste Würfe bis übers Ziel – bei Gleichstand zählen die Meter übers Ziel. Es zählt dein bester Versuch der Woche (Montag bis Sonntag 24 Uhr). Jeden Tag ${passOn() && IAP.pass.stufe === 2 ? 'sind mit deinem Fleu-Pass Plus zwei Versuche' : 'ist ein Versuch'} gratis, jeder weitere kostet ${EM.entry} Kluntje Einsatz.${me.tries ? ` Deine Versuche diese Woche: ${me.tries}.` : ''}</small>`;
   $('emPrizes').innerHTML = [[1, 'Platz 1'], [2, 'Platz 2'], [3, 'Platz 3'], [4, 'Platz 4 bis 10'], [11, 'Jeder, der ins Ziel kommt']].map(([p, t]) => `<li><span>${t}</span><b>${klTxt(emPrize(p))}</b></li>`).join('');
-  const free = emFree();
-  $('emGo').textContent = free ? 'Los geiht’s – Gratisversuch' : `Noch ein Versuch – ${EM.entry} Kluntje Einsatz`;
+  const free = emFree(), gf = gwFrei();
+  if (gwLaeuft()) $('emInfo').querySelector('.acnote').textContent = `Gewertet wird: wenigste Würfe bis übers Ziel – bei Gleichstand zählen die Meter übers Ziel. Es zählt dein bester Versuch der Woche (Montag bis Sonntag 24 Uhr). In dieser Woche hat jeder ${GW.d.gratis} Gratisversuche am Tag, nur die zählen fürs Gewinnspiel.${GW.d.extra ? ` Weitere Versuche für ${EM.entry} Kluntje${passOn() && IAP.pass.stufe === 2 ? ' und der aus deinem Fleu-Pass Plus' : ''} zählen nur für die Einzelmeisterschaft.` : ' Mehr Versuche gibt es in dieser Woche für niemanden.'}${me.tries ? ` Deine Versuche diese Woche: ${me.tries}.` : ''}`;
+  renderGwPanel();
+  $('emGo').textContent = gf ? `Los geiht’s – noch ${gf} gratis` : free ? 'Los geiht’s – Gratisversuch' : `Noch ein Versuch – ${EM.entry} Kluntje Einsatz`;
   $('emGo').disabled = !w || (!free && Acct.kl < EM.entry) || emBusy;
-  if (!free && Acct.kl < EM.entry) $('emGo').textContent = `Morgen wieder gratis – oder ${EM.entry} Kluntje`;
+  if (gwSchluss()) { $('emGo').disabled = true; $('emGo').textContent = 'Morgen geht es weiter'; }
+  else if (!free && Acct.kl < EM.entry) $('emGo').textContent = `Morgen wieder gratis – oder ${EM.entry} Kluntje`;
   renderEMList();
 }
 function renderEMList() {
@@ -8664,11 +8703,11 @@ function emLoad() {
 let emBusy = false;
 // Ein Versuch pro Tag ist gratis (Tag nach deutscher Zeit, so rechnet auch der Server)
 const berlinDay = () => { try { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }); } catch (e) { return today(); } };
-const emFree = () => !!Cloud.prof && (Cloud.prof.em_free_day !== berlinDay() || !!(passOn() && IAP.pass.em2));   // mit Fleu-Pass Plus zwei Gratisversuche am Tag
+const emFree = () => !!Cloud.prof && !gwSchluss() && (gwFrei() > 0 || Cloud.prof.em_free_day !== berlinDay() || !!(passOn() && IAP.pass.em2));   // mit Fleu-Pass Plus zwei Gratisversuche am Tag
 async function startEM() {
   const w = Acct.meWerfer(); if (!w) { openAcct(); return; }
   if (!cloudMe()) { openAcct('em'); return; }
-  if (emBusy) return;
+  if (emBusy || gwSchluss()) return;
   const free = emFree();
   if (!free && Acct.kl < EM.entry) { toast('Zu wenig Kluntje', `Der Gratisversuch für heute ist weg – jeder weitere kostet ${EM.entry} Kluntje`, 3200); return; }
   emBusy = true; $('emGo').disabled = true; $('emGo').textContent = free ? 'Moment …' : 'Einsatz wird gebucht …';
@@ -8677,7 +8716,8 @@ async function startEM() {
     const usedDaily = !!Cloud.prof && Cloud.prof.em_free_day === berlinDay();
     const r = await Cloud.rpc('em_enter'); m = r.month;
     if (Cloud.prof) Cloud.prof.em_free_day = berlinDay();
-    if (r.free && usedDaily && IAP.pass) { IAP.pass.em2 = false; iapSetPass(IAP.pass); }   // zweiter Gratisversuch (Plus) genutzt
+    if (r.gw && GW.d && GW.d.ich) GW.d.ich.frei = Math.max(0, (GW.d.ich.frei || 0) - 1);
+    if (r.free && usedDaily && !r.gw && IAP.pass) { IAP.pass.em2 = false; iapSetPass(IAP.pass); }   // zweiter Gratisversuch (Plus) genutzt
     if (r.free) toast('Gratisversuch', 'Heute kostet dich dieser Versuch nichts', 2200); else cloudKl(r.kl, `Einzelmeisterschaft ${emName(m)}: Einsatz`);
     emMine(m).tries = r.tries; Acct.save();
   }
@@ -8686,7 +8726,8 @@ async function startEM() {
   if (!$('scrEM').classList.contains('on')) return;
   const s = emSetup(m);
   emSaved = { leg: G.leg, weather: G.weather, wind: G.wind, time: G.time, zielM: G.zielM, mode: G.mode };
-  Object.assign(G, { mode: 'solo', leg: EM.leg, weather: s.weather, wind: s.wind, time: s.time, zielM: 150, emMonth: m });
+  Object.assign(G, { mode: 'solo', leg: EM.leg, weather: s.weather, wind: s.wind, time: s.time, zielM: 150, emMonth: m, emLog: { v: window.FLEU_VER || '', w: w.name, st: w.st || null, l: [] } });
+  const t0 = Date.now(); G.emLog.t0 = t0;
   const ww = WERFER.find(x => x.id === w.id) || w, k = Acct.me.club && clubById(Acct.me.club);
   const club = k ? { name: k.name, short: k.short, c1: k.c1, c2: k.c2, logo: k.logo } : null;
   const bw = defaultWeiser(0).map(weiserById).filter(Boolean).map(bwObj);
@@ -8697,6 +8738,7 @@ async function startEM() {
 // Wurf ist liegen geblieben (Einzel): Meldung, Ziel prüfen, weiter
 function soloFinish(A, team, res, backward, uRaw) {
   const c = G.course, gained = backward ? 0 : uRaw - A.uBefore, over = team.ball.s - c.wende, done = !backward && over >= 0;
+  if (G.emLog && !G.tut && G.emLog.l.length < 300) G.emLog.l.push([Math.round(gained * 10) / 10, Math.round((Date.now() - G.emLog.t0) / 1000), String(res.side || '').slice(0, 1)]);   // Wurfliste für die Prüfung beim Gewinnspiel
   if (gained > team.longest) team.longest = gained;
   const where = (res.side === 'strasse' ? 'auf der Straße' : res.side === 'graben' ? (onBike(res.stopAt.s, res.stopAt.d) ? 'auf dem Radweg' : 'im Graben') : 'im Grünstreifen') + (res.back > 0.3 ? ` · ${(Math.round(res.back * 10) / 10).toLocaleString('de-DE')} m zurückgerollt – zählt ab dem weitesten Punkt` : '');
   let msg, sub;
@@ -8733,11 +8775,86 @@ function emEnd() {
 // Ergebnis an den Server – bei Netzproblemen ein paar Versuche
 async function emSubmit(m, t, mm) {
   for (let i = 0; i < 4; i++) {
-    try { const r = await Cloud.rpc('em_submit', { p_month: m, p_t: t, p_m: mm }); const me = emMine(m); if (me && r.t != null) { me.best = { t: r.t, m: r.m, d: me.best && me.best.d || today() }; Acct.save(); } return; }
+    try { const r = await Cloud.rpc('em_submit', { p_month: m, p_t: t, p_m: mm }); const me = emMine(m); if (me && r.t != null) { me.best = { t: r.t, m: r.m, d: me.best && me.best.d || today() }; Acct.save(); } if (r.gw) gwGewertet(m); return; }
     catch (e) { if (e.status && e.status < 500 && e.status !== 401 && i > 0) { toast('Ergebnis nicht gewertet', cloudMsg(e), 3500); return; } await sleep(1500 * (i + 1)); }
   }
   toast('Ergebnis nicht gespeichert', 'Keine Verbindung zum Server', 3500);
 }
+// ---- Vereins-Gewinnspiel (v18.40): läuft in der Einzelmeisterschaft mit. Zeitraum, Preise, Vereine und Wertung kommen vom Server.
+const GW = { d: null, at: 0, sel: null, q: '', ok: false, wahl: false };
+const gwLaeuft = () => !!GW.d && GW.d.phase === 'laeuft' && GW.d.month === emMonth();
+const gwSchluss = () => gwLaeuft() && !GW.d.extra && !!GW.d.ich && !gwFrei();   // Gewinnspiel-Woche: nach den Gratisversuchen ist für den Tag Schluss
+const gwFrei = () => gwLaeuft() && GW.d.ich ? Math.max(0, +GW.d.ich.frei || 0) : 0;
+const gwVerein = id => { const v = GW.d && GW.d.vereine.find(x => x[0] === id); return v ? { id: v[0], kreis: String(v[1]), ort: String(v[2]), name: String(v[3] || '') } : null; };
+const gwVName = v => v ? escH(v.ort) + (v.name ? ` „${escH(v.name)}“` : '') : '';
+const gwDatum = () => { const f = x => { const p = String(x).split('-'); return `${+p[2]}. ${MONATE[+p[1] - 1]}`; }, a = f(GW.d.von), b = f(GW.d.bis); return a.split(' ')[1] === b.split(' ')[1] ? `${a.split(' ')[0]} bis ${b}` : `${a} bis ${b}`; };
+async function gwLoad() {
+  try {
+    const d = await Cloud.rpc('gw_stand');
+    GW.d = d && Array.isArray(d.vereine) && Array.isArray(d.rang) && Array.isArray(d.preise) ? d : null;
+  } catch (e) { GW.d = null; }   // Server kennt noch kein Gewinnspiel oder keine Verbindung: Einzelmeisterschaft läuft normal
+  if ($('scrEM').classList.contains('on')) renderEM();
+  if ($('scrGw').classList.contains('on')) renderGw();
+}
+const gwPreise = () => `<div class="gwpr">${GW.d.preise.map((p, i) => `<span><b>${+p} €</b>Platz ${i + 1}</span>`).join('')}</div>`;
+const gwZeile = r => `<div class="lbr${GW.d.ich && GW.d.ich.verein === r.v ? ' me' : ''}">${lbPlace(r.p - 1)}<div class="lbt"><b>${gwVName(gwVerein(r.v))}</b><small>${r.n} von ${GW.d.koepfe} Spielern gewertet${r.s > r.n ? ` · ${r.s} dabei` : ''}</small></div><span class="lbv">${r.t}<small>Würfe · ${fmtM(+r.m)} m</small></span></div>`;
+function renderGwPanel() {
+  const B = $('emGw'), d = GW.d; B.hidden = !d; if (!d) return;
+  const ich = d.ich || {}, v = gwVerein(ich.verein), pl = v && d.rang.find(r => r.v === v.id);
+  let h = `<div class="lbl">${escH(d.titel)} · ${gwDatum()}</div>${gwPreise()}<small class="acnote" style="margin-top:0">Für die Jugend der drei besten Vereine. Die besten ${d.koepfe} Spieler jedes Vereins zählen zusammen. Mitmachen kostet nichts.</small>`;
+  if (d.phase === 'vorbei') h += `<div class="embest">${d.geprueft ? 'Der Endstand ist geprüft.' : 'Das Gewinnspiel ist vorbei. Wir prüfen gerade die Ergebnisse.'}${pl ? ` Dein Verein: <b>Platz ${pl.p}</b>` : ''}</div>`;
+  else if (!v) h += '<div class="embest">Für welchen Verein wirfst du?</div>';
+  else h += `<div class="embest">Du wirfst für <b>${gwVName(v)}</b>${pl ? ` · <b>Platz ${pl.p}</b>` : ''}${ich.best ? `<br>Dein bester gewerteter Versuch: <b>${ich.best.t} Würfe</b> · ${fmtM(ich.best.m)} m${ich.nr ? ` · Nummer ${ich.nr} in deinem Verein` : ''}` : d.phase === 'laeuft' ? '<br>Noch kein gewerteter Versuch.' : ''}</div>`;
+  h += `<div class="gwbt">${d.phase !== 'vorbei' && !v ? '<button class="mini go" id="gwW">Verein wählen</button>' : d.phase === 'vorher' ? '<button class="mini" id="gwW">Verein ändern</button>' : ''}<button class="mini" id="gwR">Rangliste</button><button class="mini" id="gwL">Teilnahmeregeln</button></div>`;
+  B.innerHTML = h;
+  if ($('gwW')) $('gwW').onclick = () => openGw(true);
+  $('gwR').onclick = () => openGw(false);
+  $('gwL').onclick = () => openLegal('gewinnspiel', 'scrEM');
+}
+function openGw(wahl) { if (!GW.d) return; GW.wahl = wahl; GW.sel = GW.d.ich ? GW.d.ich.verein : null; GW.q = ''; GW.ok = false; showScreen('scrGw'); $('scrGw').scrollTop = 0; renderGw(); }
+function renderGw() {
+  const d = GW.d; if (!d) { openEM(); return; }
+  $('gwGo').hidden = !GW.wahl; $('gwTitle').textContent = GW.wahl ? 'Dein Verein' : d.titel;
+  if (!GW.wahl) {
+    $('gwSub').textContent = `${gwDatum()} · ${d.phase === 'vorbei' ? (d.geprueft ? 'Endstand' : 'Endstand, wird noch geprüft') : d.phase === 'vorher' ? 'geht bald los' : 'Zwischenstand'}`;
+    $('gwBody').innerHTML = `${gwPreise()}${d.rang.map(gwZeile).join('') || '<p class="lbmsg">Noch kein Verein im Ziel.</p>'}<small class="acnote">Zuerst zählt, wie viele Spieler eines Vereins im Ziel sind (höchstens ${d.koepfe}). Danach zählen die wenigsten Würfe zusammen, dann die meisten Meter übers Ziel. <a href="#" id="gwRg">Teilnahmeregeln</a></small>`;
+  } else {
+    $('gwSub').textContent = d.phase === 'vorher' ? `Bis zum Start am ${gwDatum().split(' bis ')[0].replace(/^(\d+)\.$/, '$1. ' + MONATE[+d.von.split('-')[1] - 1])} kannst du ihn noch ändern, danach steht er fest.` : 'Dein Verein steht danach für die ganze Woche fest.';
+    $('gwBody').innerHTML = `<input class="gwq" id="gwQ" type="search" placeholder="Ort oder Verein suchen" aria-label="Verein suchen" autocomplete="off"><div class="gwl" id="gwList"></div>
+      <label class="gwok"><input type="checkbox" id="gwOk"${GW.ok ? ' checked' : ''}><span>Ich habe die <a href="#" id="gwRg">Teilnahmeregeln</a> gelesen und stimme zu.</span></label>
+      <small class="acnote">Dein Verein fehlt? Schreib uns: bosselstuuv@gmail.com</small>`;
+    $('gwQ').value = GW.q; $('gwQ').oninput = e => { GW.q = e.target.value; gwListe(); };
+    $('gwOk').onchange = e => { GW.ok = e.target.checked; gwKnopf(); };
+    gwListe(); gwKnopf();
+  }
+  $('gwRg').onclick = e => { e.preventDefault(); openLegal('gewinnspiel', 'scrGw'); };
+}
+const gwNorm = x => String(x).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function gwListe() {
+  const q = gwNorm(GW.q).split(' ').filter(Boolean); let kr = '', h = '';
+  for (const x of GW.d.vereine) {
+    const v = gwVerein(x[0]), t = gwNorm(`${v.kreis} ${v.ort} ${v.name}`);
+    if (!q.every(w => t.includes(w))) continue;
+    if (v.kreis !== kr) { kr = v.kreis; h += `<h4>${escH(kr)}</h4>`; }
+    h += `<button class="gwv${GW.sel === v.id ? ' on' : ''}" data-gw="${v.id}">${escH(v.ort)}${v.name ? `<small>${escH(v.name)}</small>` : ''}</button>`;
+  }
+  $('gwList').innerHTML = h || '<p class="lbmsg">Kein Verein gefunden.</p>';
+  $('gwList').querySelectorAll('[data-gw]').forEach(b => b.onclick = () => { GW.sel = +b.dataset.gw; $('gwList').querySelectorAll('[data-gw]').forEach(o => o.classList.toggle('on', o === b)); gwKnopf(); });
+}
+function gwKnopf() { $('gwGo').disabled = !GW.sel || !GW.ok; $('gwGo').textContent = GW.sel && !GW.ok ? 'Regeln bestätigen' : 'Verein nehmen'; }
+$('gwGo').onclick = async () => {
+  $('gwGo').disabled = true;
+  try { await Cloud.rpc('gw_waehlen', { p_month: GW.d.month, p_verein: GW.sel, p_regeln: GW.ok }); const v = gwVerein(GW.sel); toast('Du bist dabei', `Du wirfst für ${v.ort}${v.name ? ` „${v.name}“` : ''}`, 3000); openEM(); }
+  catch (e) { toast('Geht gerade nicht', cloudMsg(e), 3500); gwKnopf(); gwLoad(); }
+};
+$('gwBack').onclick = () => openEM();
+// Versuch zählt fürs Gewinnspiel: Wurfliste für die Prüfung nachreichen und Bescheid sagen
+function gwGewertet(m) {
+  const L = G.emLog; if (L) Cloud.rpc('gw_wuerfe', { p_month: m, p_liste: { v: L.v, w: L.w, st: L.st, l: L.l } }).catch(() => {});
+  const v = GW.d && GW.d.ich && gwVerein(GW.d.ich.verein);
+  if (v) toast('Zählt fürs Gewinnspiel', `Dein Versuch ist für ${v.ort} gewertet`, 3200); else toast('Zählt fürs Gewinnspiel', 'Wähl in der Einzelmeisterschaft noch deinen Verein aus', 3800);
+}
+window.__gw = GW;
 $('bEM').onclick = () => openEM();
 $('emGo').onclick = () => startEM();
 $('emBack').onclick = () => showPlay();
@@ -11085,7 +11202,7 @@ requestAnimationFrame(frame);
 // ---------------- Zurück-Taste (Android, Browser, App): bleibt im Spiel ----------------
 // Außerhalb des Hauptmenüs liegt ein Merk-Eintrag im Verlauf. „Zurück“ öffnet im Spiel das Menü,
 // auf Unterseiten geht es eine Seite zurück, im Hauptmenü verlässt man die App.
-const NAV_BACK = { scrAcct: 'acBack', scrClub: 'bClubBack', scrRules: 'bRulesBack', scrSettings: 'bSetBack', scrEM: 'emBack', scrBest: 'lbBack', scrLobby: 'lbyBack', scrLegal: 'lgBack', scrOnline: 'onBack', scrRanked: 'rkBack', scrVote: 'voteBack', scrSelect: 'selBack', scrShop: 'shopBack', scrPlayer: 'pCancel', scrSub: 'subCancel', scrResult: 'bHome', scrFeedback: 'fbBack' };
+const NAV_BACK = { scrAcct: 'acBack', scrClub: 'bClubBack', scrRules: 'bRulesBack', scrSettings: 'bSetBack', scrEM: 'emBack', scrGw: 'gwBack', scrBest: 'lbBack', scrLobby: 'lbyBack', scrLegal: 'lgBack', scrOnline: 'onBack', scrRanked: 'rkBack', scrVote: 'voteBack', scrSelect: 'selBack', scrShop: 'shopBack', scrPlayer: 'pCancel', scrSub: 'subCancel', scrResult: 'bHome', scrFeedback: 'fbBack' };
 let navSkip = false;
 function navGuard() { try { if (!history.state || !history.state.fh) history.pushState({ fh: 1 }, ''); } catch (e) { /* egal */ } }
 function navHome() { try { if (history.state && history.state.fh) { navSkip = true; history.back(); } } catch (e) { /* egal */ } }
