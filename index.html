@@ -10956,12 +10956,12 @@ function bannerZug(x, y, h, cv) {   // Anhänger mit Banner, Ort = Mitte der Lad
 }
 function btStart(c, sofort) {   // freies Stück am Feldrand suchen, möglichst da, wo gerade geworfen wird
   if (!c.sp || !c.parcels) return false; const team = G.teams[G.turn], dir = team && team.leg === 2 ? -1 : 1, mitte = clamp(G.camHint || c.start, 0, c.n - 1) + dir * 22, hart = hindernisse(c), nr = c.btK || 0;
-  for (const dv of [0, 18, -18, 36, 54, -36, 75, 100, 130]) for (const sd of nr % 2 ? [1, -1] : [-1, 1]) for (const len of [58, 44, 34]) {
+  for (const dv of [0, 12, -18, 24, 36, -36, 54]) for (const sd of nr % 2 ? [1, -1] : [-1, 1]) for (const len of [62, 50, 42]) {
     const a = Math.round(mitte + dir * dv - len / 2), b = a + len, p = c.parcels.find(q => q.side === sd && a - 5 >= q.s0 && b + 9 <= q.s1); if (!p || a < 6 || b > c.n - 12 || mktHat(c, a, sd, 14) || mktHat(c, b, sd, 14)) continue;
     if (c.plots.some(q => q.side === sd && q.s1 > a - 5 && q.s0 < b + 9) || (c.acker || []).some(q => q.side === sd && q.s1 > a - 12 && q.s0 < b + 14)) continue;
     const tief = Math.min(p.back ? p.back - 6 : 1e9, Math.min(nearAt(c, a, sd), nearAt(c, b, sd)) - edgeOf(c, a) - 3, 50); if (tief < 26) continue;
     const W = wegNeu(), P = (s, d) => PH.pointAt(c, clamp(s, 1, c.n - 2), sd * (edgeOf(c, clamp(Math.round(s), 0, c.n - 1)) + d)), v = 4.4, d1 = 4.6, d2 = 16, bog = (s, d, r1, r2, w0, w1) => { for (let k = 1; k <= 10; k++) { const x = w0 + (w1 - w0) * k / 10; W.add(P(s + Math.cos(x) * r1, d + Math.sin(x) * r2), v * 0.7); } };
-    for (let d = tief; d > d1 + 7; d -= 3) W.add(P(a, d), v); bog(a + 7, d1 + 7, 7, 7, Math.PI, Math.PI * 1.5); for (let s = a + 10; s < b; s += 3) W.add(P(s, d1), v); bog(b, (d1 + d2) / 2, 6, (d2 - d1) / 2, -Math.PI / 2, Math.PI / 2); for (let s = b - 3; s > a + 9; s -= 3) W.add(P(s, d2), v); bog(a + 8, d2 + 7, 7, 7, -Math.PI / 2, -Math.PI); for (let d = d2 + 9; d < tief; d += 3) W.add(P(a + 1, d), v);
+    for (let d = tief; d > d1 + 7; d -= 3) W.add(P(a, d), v); bog(a + 7, d1 + 7, 7, 7, Math.PI, Math.PI * 1.5); for (let s = a + 10; s < b; s += 3) W.add(P(s, d1), v); bog(b, (d1 + d2) / 2, 6, (d2 - d1) / 2, -Math.PI / 2, Math.PI / 2); for (let s = b - 2; s > a + 9; s -= 2) W.add(P(s, d2 + (d1 - d2) * smoothstep(0, 24, b - s)), v); bog(a + 8, d1 + 7, 7, 7, -Math.PI / 2, -Math.PI); for (let d = d1 + 9; d < tief; d += 3) W.add(P(a + 1, d), v);   // zurück auf derselben Spur an der Straße, damit man ihn auch am Handy sieht
     if (W.L.some(q => hart.some(o => Math.abs(o[3] - a) < 130 && Math.hypot(o[0] - q.x, o[1] - q.y) < o[2] + 1.6))) continue;
     const sp = spNah(c, (a + b) / 2, 'anhaenger', spRang('anhaenger', nr, c.seed % 97)); if (!sp) return false;
     c.bt = { weg: W.L, W: W.w, T: W.t, rund: false, t0: G.t || 0, s: (a + b) / 2, sp }; c.btK = nr + 1; return true;
