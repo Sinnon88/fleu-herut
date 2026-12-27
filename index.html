@@ -2843,6 +2843,8 @@ const ART = (() => {
         return c;
       });
     }
+    // frisch gepflügt und gegrubbert: derselbe Boden, dunkler und feucht
+    for (const [n, f] of [['pflug', 'rgba(28,16,6,.24)'], ['grubber', 'rgba(31,18,7,.32)']]) { const cv = canvas(T.acker.width, T.acker.height), g = cv.getContext('2d'); g.drawImage(T.acker, 0, 0); g.fillStyle = f; g.fillRect(0, 0, cv.width, cv.height); T[n] = cv; }
     // ---- Getreide (16 m): Drillreihen + Fahrgassen, von der grünen Saat im Winter bis zur reifen Ähre
     for (const [art, bo, c1, c2, voll] of [['korn', '#7a6046', '#6f9a3e', '#8fb257', 0], ['gruenkorn', '#4f5a2c', '#3f7430', '#629644', 0.55], ['gelbkorn', '#6d6a34', '#8b9c48', '#b9b35c', 0.6], ['reif', '#a27a3c', '#cf9f45', '#ecc873', 0.6]]) {
       if (!nur(art)) continue;
@@ -11109,7 +11111,7 @@ function ackerBoden(c, i0, i1) {   // bearbeiteter Boden: alle fertigen Streifen
   const ppm = G.cam.k * DPR, da = (x, y) => Math.hypot(x - G.cam.x, y - G.cam.y) < Math.hypot(W, H) / 2 / G.cam.k + 8, lowZ = !!c.land && G.cam.k < LOWK;
   for (const a of c.acker || []) {
     if (!ackerNah(a, i0, i1)) continue; const P = a.P, wj = wegW(a, (G.t || 0) + a.t0) - ACK[a.art].nach, B = a.bahn, ref = PH.pointAt(c, P.s0, P.side * 10); let k = 0; while (k < B.length && B[k].w1 <= wj) k++;
-    const M = (n, m) => tex(n, m || FIELDM[n], c.hs[P.s0], ref.x, ref.y), ernte = a.art === 'md' || a.art === 'hk', L = a.art === 'pf' ? [[1.05, M('acker'), 1], [1.05, '#1c1006', 0.24]] : a.art === 'gr' ? [[1.05, M('acker', 7), 0.95], [1.05, '#1f1207', 0.32]] : a.art === 'fa' ? [[1.03, 'rgb(46,34,20)', 0.42]] : a.art === 'mw' ? [[1.05, '#c9cd86', 0.3], [0.17, '#4d6a2c', 0.75]] : a.art === 'dr' ? [[1.05, M('saat'), 1]] : [[1.13, '#2a1c08', 0.5], [1.06, M(a.nachher), 1], ...(a.art === 'md' ? [[0.2, '#f0d995', 0.85]] : [])];
+    const M = (n, m) => tex(n, m || FIELDM[n], c.hs[P.s0], ref.x, ref.y), ernte = a.art === 'md' || a.art === 'hk', L = a.art === 'pf' ? [[1.05, M('pflug'), 1]] : a.art === 'gr' ? [[1.05, M('grubber', 7), 1]] : a.art === 'fa' ? [[1.03, 'rgb(46,34,20)', 0.42]] : a.art === 'mw' ? [[1.05, '#c9cd86', 0.3], [0.17, '#4d6a2c', 0.75]] : a.art === 'dr' ? [[1.05, M('saat'), 1]] : [[1.13, '#2a1c08', 0.5], [1.06, M(a.nachher), 1], ...(a.art === 'md' ? [[0.2, '#f0d995', 0.85]] : [])];
     ctx.save(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; if (ernte) ctx.clip(a.kasten);
     if (!a.fp || a.fpK > k) { a.fp = new Path2D(); a.sp = new Path2D(); a.fpK = 0; }
     const zieh = (P2, Q, l) => { P2.moveTo(Q[0][0], Q[0][1]); for (let i = 1; i < Q.length && l > 0; i++) { const p = Q[i - 1], q = Q[i], m = Math.hypot(q[0] - p[0], q[1] - p[1]), g = Math.min(1, l / m); P2.lineTo(p[0] + (q[0] - p[0]) * g, p[1] + (q[1] - p[1]) * g); l -= m; } };
