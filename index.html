@@ -770,7 +770,7 @@ svg.photo { transform: none !important; }
 .sgrid.knall { grid-template-columns: 1fr; }
 .sgrid.feat { grid-template-columns: repeat(3, 1fr); }
 .packs .spack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 16px; border: 2px solid rgba(255,255,255,.25); background: #1c1c1c; color: #fff; opacity: .8; }
-.spack b { font: 400 20px 'Anton', Impact, sans-serif; } .spack i { position: absolute; top: -9px; background: #d4202c; color: #fff; font: 800 11px 'DM Sans'; font-style: normal; padding: 2px 8px; border-radius: 999px; }
+.spack small { font: 800 12px 'DM Sans'; color: #ffd84a; } .spack b { font: 400 20px 'Anton', Impact, sans-serif; } .spack i { position: absolute; top: -9px; background: #d4202c; color: #fff; font: 800 11px 'DM Sans'; font-style: normal; padding: 2px 8px; border-radius: 999px; }
 .passes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .pass { border-radius: 18px; padding: 16px; background: #2a1416 linear-gradient(160deg, #2a1416, #161616); border: 3px solid #d4202c; }
 .pass.plus { border-color: #f0a020; background: #2e2410 linear-gradient(160deg, #2e2410, #161616); }
@@ -1305,7 +1305,7 @@ svg.photo { transform: none !important; }
 <h4>3. Kluntje</h4>
 <p>Kluntje sind eine virtuelle Spielwährung. Du bekommst sie fürs Spielen; in der App kann man sie auch kaufen (App Store, Google Play). Kluntje haben keinen Geldwert, werden nicht ausgezahlt oder in Geld getauscht und sind nicht übertragbar. Beim Löschen des Kontos verfallen sie. Wir dürfen offensichtlich falsche oder durch Fehler bzw. Manipulation entstandene Kontostände korrigieren.</p>
 <h4>4. Wettkampf und Einzelmeisterschaft</h4>
-<p>Im Wettkampf setzen beide Spieler Kluntje ein; der Sieger bekommt den Topf, bei Unentschieden gibt es einen Teil zurück. Wer aufgibt oder drei Würfe hintereinander verpasst (pro Wurf gelten anderthalb Minuten), hat verloren. Die Einzelmeisterschaft läuft jeweils eine Kalenderwoche (Montag bis Sonntag, deutsche Zeit); jeden Tag ist ein Versuch gratis (mit Fleu-Pass Plus zwei), jeder weitere kostet einen Einsatz von 10 Kluntje, es zählt der beste Versuch. Die Preise in Kluntje werden nach Ende der Woche gutgeschrieben. Es handelt sich um Geschicklichkeitsspiele ohne Geldeinsatz.</p>
+<p>Im Wettkampf setzen beide Spieler Kluntje ein; der Sieger bekommt den Topf, bei Unentschieden gibt es einen Teil zurück. Zusätzlich gibt es fürs Spielen eine Belohnung in Kluntje, die zum Tageslimit zählt. Ab der sechsten Partie innerhalb von 24 Stunden gegen denselben Gegner bekommen beide nur ihren Einsatz zurück. Wer aufgibt oder drei Würfe hintereinander verpasst (pro Wurf gelten anderthalb Minuten), hat verloren. Die Einzelmeisterschaft läuft jeweils eine Kalenderwoche (Montag bis Sonntag, deutsche Zeit); jeden Tag ist ein Versuch gratis (mit Fleu-Pass Plus zwei), jeder weitere kostet einen Einsatz von 10 Kluntje, es zählt der beste Versuch. Die Preise in Kluntje werden nach Ende der Woche gutgeschrieben. Es handelt sich um Geschicklichkeitsspiele ohne Geldeinsatz.</p>
 <h4>5. Shop, Kluntje-Käufe und Fleu-Pass</h4>
 <p>Im Shop gibt es nur optische Gegenstände (z. B. Kugel-Muster, Wurfspuren, Titel, Flaggen-Muster); sie verschaffen keinen spielerischen Vorteil. Gekaufte Gegenstände sind an dein Konto gebunden. Kluntje-Pakete und die Abos „Fleu-Pass“ und „Fleu-Pass Plus“ werden ausschließlich in der App über den App Store von Apple bzw. über Google Play bezahlt; es gilt der dort angezeigte Preis. Für die Zahlung gelten zusätzlich die Bedingungen des Stores, bei Apple auch der Standard-Lizenzvertrag für Apps (<a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">EULA</a>). Käufe gehören zu deinem Online-Konto und gelten auf allen Geräten, auf denen du damit angemeldet bist; ein Abo kann nur zu einem Spiel-Konto gehören. Der Fleu-Pass verlängert sich monatlich automatisch und kann jederzeit in den Abo-Einstellungen deines Apple- bzw. Google-Kontos gekündigt werden; die Vorteile gelten bis zum Ende des bezahlten Zeitraums. Gekaufte Kluntje und Pass-Vorteile werden sofort nach dem Kauf bereitgestellt. Die Monats-Sachen aus dem Pass (z. B. Kugel-Muster, Wurfspur, Titel) bleiben in deinem Vereinsheim, auch wenn das Abo endet. Erstattungen beantragst du beim jeweiligen Store; erstattet der Store einen Kauf, werden die dafür gutgeschriebenen Kluntje wieder abgezogen bzw. endet der Pass.</p>
 <h4>6. Fair Play</h4>
@@ -1344,10 +1344,11 @@ svg.photo { transform: none !important; }
         <div class="rkspin" id="rkSpin"><i></i><i></i><i></i></div>
         <p class="ostat" id="rkStat">Suche Gegner …</p>
         <ul class="rkrules">
-          <li>Einsatz 10 Kluntje – der Sieger bekommt 20.</li>
+          <li>Einsatz 10 Kluntje – der Sieger bekommt 20. Dazu gibt’s fürs Spielen 15 für den Sieger und 8 für den anderen (ab 3 Minuten Spielzeit, zählt zum Tageslimit).</li>
           <li>Pro Wurf 1,5 Minuten – sonst verfällt der Wurf (zählt, Kugel bleibt liegen).</li>
           <li>Wer aufgibt oder 3 Würfe hintereinander verpasst, hat verloren.</li>
-          <li>Unentschieden: Jeder bekommt 8 seiner 10 Kluntje zurück.</li>
+          <li>Unentschieden: Jeder bekommt 8 seiner 10 Kluntje zurück, dazu 8 fürs Spielen.</li>
+          <li>Ab der 6. Partie in 24 Stunden gegen denselben Gegner geht es nur um die Ehre: Jeder bekommt seinen Einsatz zurück.</li>
           <li id="rkRule"></li>
         </ul>
       </div>
@@ -5777,7 +5778,7 @@ function renderSelect() {
   const onC = $('selWeiser').querySelector('.bwc.on'); if (onC && !sel.bwScrolled) { sel.bwScrolled = true; requestAnimationFrame(() => onC.scrollIntoView({ block: 'nearest', inline: 'center' })); }
   $('selClubEdit').onclick = () => { clubBack = 'select'; sel.ids = sel.picks.map(q => ({ start: q.start.map(i => WERFER[i].id), bank: q.bank.map(i => WERFER[i].id) })); openClubs(); };
   const cs = sumCost(mine.start), cb = sumCost(mine.bank);
-  $('selSet').textContent = (G.mode === 'online' && Net.ranked ? `Wettkampf · Einsatz ${KL.entry} Kluntje, Sieger bekommt ${KL.pot} · ` : '') + settingsLine(); $('selSet').classList.toggle('rk', G.mode === 'online' && !!Net.ranked);
+  $('selSet').textContent = (G.mode === 'online' && Net.ranked ? `Wettkampf · Einsatz ${KL.entry} Kluntje, Sieger bekommt ${KL.pot} + ${KL.lohnW} · ` : '') + settingsLine(); $('selSet').classList.toggle('rk', G.mode === 'online' && !!Net.ranked);
   $('selSub').innerHTML = `Erst <b>4 Starter</b> (in Wurfreihenfolge, max. <b>${BUDGET.start} Punkte</b>), dann bis zu <b>4 Ersatz</b> für die Bank (max. <b>${BUDGET.bank} Punkte</b>). Im Spiel darfst du ${BUDGET.subs}× wechseln.`;
   $('selBudget').innerHTML = `<span class="${cs > BUDGET.start ? 'over' : ''}">Starter ${mine.start.length}/4 · <b>${cs}</b>/${BUDGET.start} P</span><span>Bank ${mine.bank.length}/${BUDGET.nBank} · <b>${cb}</b>/${BUDGET.bank} P</span>`;
   const needStart = mine.start.length < 4;
@@ -6237,6 +6238,7 @@ function giftShow(uid, l) {
 // klappt der Server gerade nicht, bleibt der Kauf offen und wird beim nächsten Start nachgeholt.
 // Der Fleu-Pass gehört zum Spiel-Konto: gekauft auf dem iPhone, gilt er auch im Browser (Tagesbonus vom Server).
 const IAP_PACKS = [['kluntje_500', 500, '0,99'], ['kluntje_1200', 1200, '1,99', '+20 %'], ['kluntje_3500', 3500, '4,99', '+75 %'], ['kluntje_8000', 8000, '9,99', 'Bester Wert']];
+const packBonus = n => Math.round(n * 0.25);   // 25 % Bonus bucht der Server beim Kauf dazu
 const IAP_SUBS = [['fleupass', 1, '0,99'], ['fleupass_plus', 2, '1,99']];
 const IAP = { prod: {}, busy: '', seen: {}, t: 0, init: false, pass: null };
 window.IAP = IAP;
@@ -6360,10 +6362,10 @@ function renderPassTab(B) {
   const otherStore = !!(P && pass && pass.store && pass.store !== S);   // Pass läuft über den anderen Store: dort verwalten, hier kein zweites Abo
   if (P) iapRefresh();
   const note = P ? (cloudMe() ? '' : '<p class="lbmsg">Kaufen geht mit Online-Konto. <button class="mini" id="shopAcct">Anmelden</button></p>')
-    : `<p class="onote" style="margin-top:0">${web ? 'Kluntje und den Fleu-Pass kaufst du in der App. Ein Fleu-Pass gilt für dein Konto – auch hier im Browser.' : 'Kluntje kaufen geht hier bald.'} Kluntje gibt es außerdem für den Tagesbonus, jedes Spiel und die Einzelmeisterschaft.</p>`;
+    : `<p class="onote" style="margin-top:0">${web ? 'Kluntje und den Fleu-Pass kaufst du in der App. Ein Fleu-Pass gilt für dein Konto – auch hier im Browser.' : 'Kluntje kaufen geht hier bald.'} Kluntje gibt es außerdem für den Tagesbonus, das erste Spiel am Tag, jedes weitere Spiel und die Einzelmeisterschaft.</p>`;
   const packs = IAP_PACKS.map(([id, n, p, tag]) => {
     const ok = canBuy && !!IAP.prod[id], busy = IAP.busy === id;
-    return `<button class="spack ${ok ? 'buy' : ''} ${busy ? 'busy' : ''}" ${ok && !IAP.busy ? `data-buy="${id}"` : 'disabled'}>${tag ? `<i>${tag}</i>` : ''}${klTxt(n)}<b>${busy ? '…' : P ? iapPrice(id, p) : p + ' €'}</b></button>`;
+    return `<button class="spack ${ok ? 'buy' : ''} ${busy ? 'busy' : ''}" ${ok && !IAP.busy ? `data-buy="${id}"` : 'disabled'}>${tag ? `<i>${tag}</i>` : ''}${klTxt(n)}<small>+ ${packBonus(n).toLocaleString('de-DE')} Bonus</small><b>${busy ? '…' : P ? iapPrice(id, p) : p + ' €'}</b></button>`;
   }).join('');
   const subBtn = (id, stufe) => {
     if (pass && pass.stufe === stufe) return `<p class="pst">${pass.verlaengert ? `Aktiv · verlängert sich am ${dateTxt(pass.bis)}` : `Gekündigt · läuft bis ${dateTxt(pass.bis)}`}</p>${P && pass.store === S ? '<button class="big ghost" data-mng="1">Abo verwalten</button>' : pass.store === 'apple' ? '<p class="pst">Verwalten in den Abo-Einstellungen deines Apple-Accounts</p>' : '<p class="pst">Verwalten über Google Play</p>'}`;
@@ -6377,8 +6379,8 @@ function renderPassTab(B) {
       <div class="sgrid packs">${packs}</div>
       <div class="shead"><b>Fleu-Pass</b><span>Abo, monatlich kündbar</span></div>
       <div class="passes">
-        <div class="pass ${pass && pass.stufe === 1 ? 'on' : ''}"><h4>Fleu-Pass</h4><div class="pp">${price('fleupass', '0,99')}</div><ul><li>Tagesbonus <b>30</b> statt 10 Kluntje</li><li>jeden Monat ein exklusives Kugel-Muster (diesen Monat: Möwe)</li><li>Titel „Fleu-Pass-Boßler“</li></ul>${subBtn('fleupass', 1)}</div>
-        <div class="pass plus ${pass && pass.stufe === 2 ? 'on' : ''}"><h4>Fleu-Pass Plus</h4><div class="pp">${price('fleupass_plus', '1,99')}</div><ul><li>Tagesbonus <b>60</b> statt 10 Kluntje</li><li>alles aus dem Fleu-Pass</li><li>jeden Monat zusätzlich eine exklusive Wurfspur (diesen Monat: Goldstaub)</li><li>2 Gratisversuche pro Tag in der Einzelmeisterschaft statt 1</li><li>goldener Name in den Bestenlisten</li></ul>${subBtn('fleupass_plus', 2)}</div>
+        <div class="pass ${pass && pass.stufe === 1 ? 'on' : ''}"><h4>Fleu-Pass</h4><div class="pp">${price('fleupass', '0,99')}</div><ul><li>jeden Monat <b>300</b> Kluntje auf einen Schlag</li><li>Tagesbonus <b>30</b> statt 10 Kluntje</li><li>jeden Monat ein exklusives Kugel-Muster (diesen Monat: Möwe)</li><li>Titel „Fleu-Pass-Boßler“</li></ul>${subBtn('fleupass', 1)}</div>
+        <div class="pass plus ${pass && pass.stufe === 2 ? 'on' : ''}"><h4>Fleu-Pass Plus</h4><div class="pp">${price('fleupass_plus', '1,99')}</div><ul><li>jeden Monat <b>600</b> Kluntje auf einen Schlag</li><li>Tagesbonus <b>60</b> statt 10 Kluntje</li><li>alles aus dem Fleu-Pass</li><li>jeden Monat zusätzlich eine exklusive Wurfspur (diesen Monat: Goldstaub)</li><li>2 Gratisversuche pro Tag in der Einzelmeisterschaft statt 1</li><li>goldener Name in den Bestenlisten</li></ul>${subBtn('fleupass_plus', 2)}</div>
       </div>
       ${P ? `<p class="onote" style="text-align:center"><button class="mini" id="iapRestore" ${IAP.busy ? 'disabled' : ''}>${IAP.busy === 'restore' ? 'Einen Moment …' : 'Käufe wiederherstellen'}</button></p>` : ''}
       <p class="onote">Nur Optik und Kluntje – kein Vorteil beim Werfen. ${P ? `Bezahlt wird über ${iapAcct('akk')}.` : 'Bezahlt wird über den App Store bzw. Google Play.'} Das Abo verlängert sich jeden Monat automatisch zum angezeigten Preis und lässt sich jederzeit in den Abo-Einstellungen ${P ? iapAcct('gen') : 'deines Apple- bzw. Google-Kontos'} kündigen${P && S === 'google' ? '' : ' (spätestens 24 Stunden vor Ablauf)'}. Gekaufte Kluntje und der Fleu-Pass gehören zu deinem Online-Konto. Es gelten unsere <a href="#" data-lg3="nutzung">Nutzungsbedingungen</a> und die <a href="#" data-lg3="datenschutz">Datenschutzerklärung</a>.</p>`;
@@ -6439,12 +6441,19 @@ async function emPayout() {
 }
 
 // ---- Wettkampf: Einsatz buchen und Ergebnis melden
+// Partien je Gegner in 24 Stunden, nur für die Anzeige. Der Server zählt selbst und gibt ab der 6. beiden den Einsatz zurück.
+const RkPaar = {
+  alle() { const o = store.get('rkPaare', {}), n = {}, ab = Date.now() - 864e5; for (const k in o && typeof o === 'object' ? o : {}) { const l = (Array.isArray(o[k]) ? o[k] : []).filter(x => x && x.t > ab); if (l.length) n[k] = l; } return n; },
+  key: opp => `${Cloud.sess && Cloud.sess.uid}/${opp}`,
+  neu(opp, code) { const o = this.alle(), k = this.key(opp), l = o[k] || (o[k] = []); if (!l.some(x => x.c === code)) l.push({ t: Date.now(), c: code }); store.set('rkPaare', o); },
+  ehre(code) { const o = this.alle(); return Object.values(o).some(l => l.findIndex(x => x.c === code) >= KL.paar); },
+};
 const rkJoins = {};
 function rkJoin(code, cls, opp) { return (rkJoins[code] = rkJoinDo(code, cls, opp)); }
 async function rkJoinDo(code, cls, opp) {
   if (!cloudMe() || !UUID_RX.test(opp || '')) { if (Net.rkCode === code) Net.stakeOpen = false; toast('Wettkampf zählt nicht', 'Dein Gegner hat kein gültiges Online-Konto', 3500); return false; }
   for (let i = 0; i < 5; i++) {
-    try { const r = await Cloud.rpc('rk_join', { p_code: code, p_cls: cls, p_opp: opp }); cloudKl(r.kl, 'Wettkampf-Einsatz'); return true; }
+    try { const r = await Cloud.rpc('rk_join', { p_code: code, p_cls: cls, p_opp: opp }); cloudKl(r.kl, 'Wettkampf-Einsatz'); RkPaar.neu(opp, code); return true; }
     catch (e) { if (/zu wenig|gesperrt/.test(e.message)) { if (/gesperrt/.test(e.message)) { if (Net.rkCode === code) Net.stakeOpen = false; toast('Wettkampf zählt nicht', cloudMsg(e), 5000); return false; } break; } await sleep(900 + i * 700); }
   }
   if (Net.rkCode === code) Net.stakeOpen = false;
@@ -7113,7 +7122,7 @@ const Net = {
       else if (st.miss != null) txt = `${nm(st.miss)}: ${MISS_MAX} Würfe hintereinander verpasst` + (st.lead >= 0 ? ` – ${nm(st.lead)} gewinnt` : ' – kein Sieger');
       else if (st.lead < 0) txt = st.ahead != null ? `Unentschieden (${nm(st.ahead)} nur ${fmtM(st.meter)} m vorn)` : 'Unentschieden';
       else txt = `${nm(st.lead)} gewinnt mit ${st.schoet ? st.schoet + ' Schööt und ' : ''}${fmtM(st.meter)} m`;
-      const kl = { w: `+${KL.pot}`, d: `${KL.draw} zurück`, l: '0 (Einsatz weg)' }[this.klRes] || '';
+      const kl = { w: `+${KL.pot}`, d: `${KL.draw} zurück`, l: '0 (Einsatz weg)', e: 'Einsatz zurück' }[this.klRes] || '';
       const rep = { id: `${this.code}-${this.gameId.toString(36)}`.slice(0, 60), seite: me, modus: this.ranked ? 'wettkampf' : 'freunde', klasse: G.zielM === 100 ? 'f' : 'm',
         strecke: strTxt(G.course.leg), wetter: (WEATHER[G.course.weather] || {}).name || String(G.course.weather || ''), wind: `${{ still: 'still', maessig: 'mäßig', stark: 'stark', zufall: 'zufällig' }[G.wind] || G.wind || ''}${G.course.wind ? ` (${(Math.round(G.course.wind.v * 10) / 10).toLocaleString('de-DE')} m/s)` : ''}`,
         namen: [nm(0), nm(1)], konten: [lid(0), lid(1)], wuerfe: T.map(t => t.throws | 0), verpasst: T.map(t => t.missN | 0),
@@ -7376,6 +7385,7 @@ const Net = {
     this.stakeOpen = false;
     const res = st.lead < 0 ? 'd' : st.lead === this.me ? 'w' : 'l';
     rkReport(this.rkCode, res, this.rkCls);
+    if (RkPaar.ehre(this.rkCode)) { this.klRes = 'e'; return `${res === 'w' ? 'Gewonnen' : res === 'd' ? 'Unentschieden' : 'Verloren'} – ab der ${KL.paar + 1}. Partie gegen denselben Gegner geht es um die Ehre, dein Einsatz kommt zurück.`; }
     if (res === 'd') return `Unentschieden – ${KL.draw} von ${KL.entry} Kluntje kommen zurück.`;
     this.klRes = res;
     if (res === 'w') return `Du gewinnst ${KL.pot} Kluntje!`;
@@ -7476,7 +7486,7 @@ const Net = {
   },
   leave() {
     if (this.live && G.phase !== 'end') { if (this.ranked && this.stakeOpen) this.klRes = 'l'; this.logGame('aufgegeben'); }
-    if (this.ranked && this.stakeOpen && this.live && G.phase !== 'end') { this.stakeOpen = false; rkReport(this.rkCode, 'l', this.rkCls); toast('Wettkampf aufgegeben', `Dein Einsatz von ${KL.entry} Kluntje ist weg`, 3000); }
+    if (this.ranked && this.stakeOpen && this.live && G.phase !== 'end') { this.stakeOpen = false; rkReport(this.rkCode, 'l', this.rkCls); toast('Wettkampf aufgegeben', RkPaar.ehre(this.rkCode) ? 'Dein Einsatz kommt zurück' : `Dein Einsatz von ${KL.entry} Kluntje ist weg`, 3000); }
     if (this.peer && this.cl) { const cl = this.cl, bye = { t: 'bye', v: NET_VER, f: this.id }; this.send({ t: 'bye' }); [150, 320].forEach(ms => setTimeout(() => { try { cl.pub(bye); } catch (e) { /* weg */ } }, ms)); this.cl = null; setTimeout(() => cl.close(), 500); }
     this.reset();
   },
@@ -7488,7 +7498,7 @@ const Net = {
     if (inGame || G.phase === 'end') { G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop(); $('hud').classList.remove('on'); }
     if (ranked) {
       showScreen('scrRanked'); renderRkTop(); rkPlayed = true;
-      if (stake && inGame) { rkReport(code, 'w', cls); Snd.cheer(); rkView(false, `${name} ${timeout ? 'ist nicht mehr erreichbar' : 'hat das Spiel verlassen'} – du gewinnst ${KL.pot} Kluntje!`, 'ok'); }
+      if (stake && inGame) { rkReport(code, 'w', cls); Snd.cheer(); rkView(false, `${name} ${timeout ? 'ist nicht mehr erreichbar' : 'hat das Spiel verlassen'} – ${RkPaar.ehre(code) ? 'du bekommst deinen Einsatz zurück.' : `du gewinnst ${KL.pot} Kluntje!`}`, 'ok'); }
       else rkView(false, `${name} hat abgebrochen.`, 'err');
       return;
     }
@@ -7686,7 +7696,7 @@ function rkRanksInfo() {
     ${mine.map(({ k, r }) => `<p class="ipsub">Deine Wertung (${CLS[k].name}): <b>${r.games < PLACEMENT ? `Einstufung ${r.games}/${PLACEMENT}` : Math.round(r.elo) + ' Punkte'}</b></p>`).join('')}`);
 }
 function renderRkTop() {
-  $('rkPot').innerHTML = `Einsatz <b>${KL.entry}</b> ${KL_SVG} · Sieger bekommt <b>${KL.pot}</b> ${KL_SVG}`;
+  $('rkPot').innerHTML = `Einsatz <b>${KL.entry}</b> ${KL_SVG} · Sieger bekommt <b>${KL.pot} + ${KL.lohnW}</b>`;
   $('rkMe').innerHTML = (Acct.me ? `${escH(Acct.me.name)} · ${klTxt(Acct.kl)}<div class="rkbeide">${Object.keys(CLS).map(k => `<span>${CLS[k].name} ${rankBadge(myRank(k).elo, myRank(k).games)}</span>`).join('')}</div>` : '') + `<button class="rkinfo" id="rkRanks">🏅 Alle Ränge</button>`;
   $('rkRanks').onclick = rkRanksInfo;
   $('rkRule').textContent = 'Strecke 2 × 1,5 km, Wetter und Wind zufällig. Ist ein Gegner da, stimmt ihr ab: Männer (150 m je Schööt) oder Frauen (100 m je Schööt). Seid ihr euch nicht einig, wird gelost.';
@@ -9490,7 +9500,7 @@ window.__shop = { priceOf, shopItem, owns, shopEq, shopInv, SHOP, RAR, shopToday
 
 // ---------------- Konto, eigener Werfer & Kluntje ----------------
 // Online-Konto auf dem Server (cloud.js). Alte Gerätekonten ziehen bei der ersten Anmeldung um.
-const KL = { start: 100, daily: 10, cap: 150, entry: 10, pot: 20, draw: 8 };
+const KL = { start: 100, daily: 10, cap: 150, entry: 10, pot: 20, draw: 8, lohnW: 15, lohn: 8, first: 20, paar: 5 };   // lohn = Spielbelohnung im Wettkampf, first = erstes Spiel am Tag, paar = so viele gewertete Partien je Gegner in 24 Stunden
 const KL_SVG = '<svg class="kli" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5 11 3.8l8.2 2.6 1.3 8.1-6.3 6.2-9.4-3.1z" fill="#fff" stroke="#141414" stroke-width="1.7" stroke-linejoin="round"/><path d="M11 3.8l1.2 7.4 8.3-4.8M12.2 11.2 4.5 9.5m7.7 1.7 2 9.3" fill="none" stroke="#8fb3cc" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 const klTxt = n => `<span class="klv">${KL_SVG}<b>${Math.max(0, Math.round(n)).toLocaleString('de-DE')}</b></span>`;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -9646,14 +9656,16 @@ function renderAcct() {
       <div class="lbl">Kluntje verdienen</div>
       <ul class="acearn">
         <li><span>Jeden Tag reinschauen</span><b>+${KL.daily}</b></li>${tutBonusOpen() ? `<li><span>Einführung bis ins Ziel (einmalig, unter „So geiht dat“)</span><b>+${tutKl()}</b></li>` : ''}
+        <li><span>Erstes Spiel am Tag, egal wie es ausgeht</span><b>+${KL.first}</b></li>
         <li><span>Spiel gegen den Computer · Sieg</span><b>+5 · +5</b></li>
         <li><span>Sieg auf „Hart“</span><b>+5 extra</b></li>
         <li><span>Online gegen Freunde · Sieg</span><b>+8 · +7</b></li>
         <li><span>Wettkampf: Einsatz ${KL.entry}, Sieger bekommt</span><b>${KL.pot}</b></li>
         <li><span>Wettkampf unentschieden: zurück</span><b>${KL.draw}</b></li>
+        <li><span>Wettkampf fürs Spielen · Sieg</span><b>+${KL.lohn} · +${KL.lohnW - KL.lohn}</b></li>
         <li><span>Einzelmeisterschaft: 1 Versuch am Tag gratis, danach Einsatz</span><b>${EM.entry}</b></li>
       </ul>
-      <small class="acnote">Kurze Strecken bringen etwas weniger, 6 km und die echten Strecken (Bensersiel, Uttel) mehr. Pro Tag gibt’s bis zu ${KL.cap} Kluntje aus normalen Spielen.</small>
+      <small class="acnote">Kurze Strecken bringen etwas weniger, 6 km und die echten Strecken (Bensersiel, Uttel) mehr. Pro Tag gibt’s bis zu ${KL.cap} Kluntje fürs Spielen, das erste Spiel am Tag kommt obendrauf.</small>
       <button class="big dark" id="acShop" style="margin-top:12px">Zum Shop<small>Kugel-Muster, Spuren, Titel${iosApp() ? '' : ' · Kluntje & Fleu-Pass'}</small></button>
     </div>
     <div class="panel">
@@ -11479,9 +11491,9 @@ function tutTourStart(next) {
 function tutTourSteps() {
   const me = Acct.me, S = [];
   S.push({ el: () => $('acBar'), title: me ? 'Dein Konto' : 'Dein Konto',
-    text: me ? `Oben siehst du deinen Werfer und deine <b>Kluntje</b>. Kluntje gibt’s jeden Tag fürs Reinschauen (${KL.daily}) und für Siege. Ausgeben kannst du sie im Shop und als Einsatz im Wettkampf und in der Einzelmeisterschaft. ${tutTap(1)} darauf, um dein Konto zu öffnen.`
+    text: me ? `Oben siehst du deinen Werfer und deine <b>Kluntje</b>. Kluntje gibt’s jeden Tag fürs Reinschauen (${KL.daily}), fürs erste Spiel am Tag (${KL.first}) und für Siege. Ausgeben kannst du sie im Shop und als Einsatz im Wettkampf und in der Einzelmeisterschaft. ${tutTap(1)} darauf, um dein Konto zu öffnen.`
       : `Hier meldest du dich an. Mit Konto bekommst du deinen <b>eigenen Werfer</b>, ${KL.start} Kluntje Startguthaben und kannst im Wettkampf und in der Einzelmeisterschaft antreten.` });
-  S.push({ el: () => $('modeTiles'), title: 'Spielen', text: `Hier startest du direkt: <b>gegen den Computer</b> (gut zum Üben, Siege bringen Kluntje), <b>zu zweit</b> an einem Gerät, online <b>gegen Freunde</b> mit Code oder Link, der <b>Wettkampf</b> gegen andere (Einsatz ${KL.entry} Kluntje, der Sieger bekommt ${KL.pot}) und die <b>Einzelmeisterschaft</b> – jede Woche eine neue Strecke über 2 km, ein Versuch pro Tag ist gratis.` });
+  S.push({ el: () => $('modeTiles'), title: 'Spielen', text: `Hier startest du direkt: <b>gegen den Computer</b> (gut zum Üben, Siege bringen Kluntje), <b>zu zweit</b> an einem Gerät, online <b>gegen Freunde</b> mit Code oder Link, der <b>Wettkampf</b> gegen andere (Einsatz ${KL.entry} Kluntje, der Sieger bekommt ${KL.pot} und noch ${KL.lohnW} fürs Spielen) und die <b>Einzelmeisterschaft</b> – jede Woche eine neue Strecke über 2 km, ein Versuch pro Tag ist gratis.` });
   S.push({ el: () => $('bClubs'), title: 'Mein Verein & eigene Werfer', text: 'Hier legst du deinen Verein mit Wappen an und baust weitere eigene Werfer und Bahnweiser für deinen Kader.' });
   S.push({ el: () => $('bShop'), title: 'Shop', text: 'Im <b>Shop</b> gibt es nur Optik: Kugel-Muster, Wurfspuren, Titel und mehr, jeden Tag neue Angebote.' });
   S.push({ el: () => $('bBest'), title: 'Bestenliste', text: 'Die <b>Bestenliste</b> zeigt die Besten im Wettkampf und in der Einzelmeisterschaft.' });
