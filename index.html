@@ -1306,6 +1306,8 @@ svg.photo { transform: none !important; }
 <p><b>Anmelden mit Google oder Apple:</b> Statt mit E-Mail und Passwort kannst du dich mit deinem Google-Konto oder – in der iPhone-App – mit deiner Apple-ID anmelden. Die Anmeldung läuft über ein Fenster von Google (Google Ireland Limited, Irland) bzw. Apple (Apple Distribution International Ltd., Irland); dein Passwort dort erfahren wir nicht. Google übermittelt uns eine Konto-Kennung, deine E-Mail-Adresse sowie Name und Profilbild-Adresse deines Google-Kontos. Apple übermittelt eine Kennung und deine E-Mail-Adresse – auf Wunsch eine von Apple erzeugte Weiterleitungsadresse; deinen Namen fragen wir bei Apple nicht ab. Diese Angaben speichert Supabase mit deinem Konto (siehe oben); im Spiel zeigen wir höchstens die E-Mail-Adresse an. Löschst du ein mit Apple angelegtes Konto in der App, bestätigst du das kurz bei Apple, und wir widerrufen die Verbindung der App zu deiner Apple-ID. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Für die Anmeldung selbst gelten zusätzlich die Datenschutzbestimmungen von Google bzw. Apple.</p>
 <h4>3b. Käufe (Kluntje-Pakete, Fleu-Pass)</h4>
 <p>Kaufst du in der App Kluntje oder den Fleu-Pass, läuft die Bezahlung vollständig über Apple (App Store; Apple Distribution International Ltd., Irland) bzw. Google Play (Google Ireland Limited und Google Commerce Limited, Irland). Zahlungsdaten wie Kartennummer, deine Apple-ID oder dein Google-Konto erhalten wir nicht. Damit der Kauf deinem Spiel-Konto zugeordnet werden kann, gibt die App beim Kauf die zufällige Kennung deines Spiel-Kontos an Apple bzw. Google weiter (keine E-Mail-Adresse). Unser Server fragt den Kauf anschließend mit seiner Kauf-Nummer direkt bei Apple (App Store Server API) bzw. Google (Google Play Developer API) ab und schreibt ihn gut; Verlängerungen, Kündigungen und Erstattungen deines Abos teilt Apple unserem Server mit, bei Google gleicht unser Server sie regelmäßig selbst ab. Wir speichern dazu: Kauf-Nummer, Produkt, Zeitpunkt, ob es ein Test- oder echter Kauf war, beim Abo Stufe, Laufzeit und ob es sich verlängert, sowie eine eventuelle Erstattung. Rechtsgrundlage ist die Erfüllung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO). Beim Löschen deines Kontos wird dein Pass gelöscht; die Kaufeinträge bleiben ohne Bezug zu deinem Konto erhalten, soweit wir sie für Abrechnung und Erstattungen brauchen.</p>
+<h4>3c. Gerät und App-Version</h4>
+<p>Meldest du dich mit deinem Online-Konto an, speichert unser Server (Supabase, Frankfurt, siehe 3a) zu dieser Anmeldung die IP-Adresse und die Angaben, die App oder Browser dabei mitschicken: Gerätetyp, Betriebssystem, Browser und bei manchen Android-Handys das Modell. Ab Version 18.40 meldet das Spiel beim Start mit Konto außerdem App-Version, Betriebssystem und Handymodell; gespeichert wird je Konto nur der letzte Stand für Android-App, iPhone-App und Browser. Wir sehen Gerät und Version in unserer Verwaltung bei deinem Spielernamen und nutzen das nur, um Fehler zu finden, bei Fragen zu helfen und Updates zu planen (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Die Angaben zur Anmeldung werden gelöscht, wenn du dich abmeldest, alles zusammen spätestens, wenn du dein Konto löschst.</p>
 <h4>4. Bereitstellung der App</h4>
 <p>Die Web-Version wird über GitHub Pages (GitHub, Inc., USA) ausgeliefert. Dabei verarbeitet GitHub technisch notwendige Zugriffsdaten wie deine IP-Adresse, Datum und Uhrzeit. Rechtsgrundlage ist unser berechtigtes Interesse an einer sicheren Auslieferung (Art. 6 Abs. 1 lit. f DSGVO). Für Übermittlungen in die USA nutzt GitHub Standardvertragsklauseln der EU-Kommission. Lädst du die App aus dem App Store oder von Google Play, gelten zusätzlich die Datenschutzbestimmungen von Apple bzw. Google.</p>
 <h4>5. Online-Spiele, Wettkampf und Chat</h4>
@@ -6327,6 +6329,33 @@ async function cloudRefresh(why) {
   renderAcctBar(); if ($('scrAcct').classList.contains('on')) renderAcct();
   return p;
 }
+// ---- Gerät und Version (v18.40) ----
+// Einmal je Start und Konto: App-Version, System und Handymodell an den Server, fürs Admin-Menü (Datenschutz 3c, supabase/admin-geraete.sql).
+// Der Browser-Kennung ist nicht zu trauen: iPhones nennen in der App immer iOS 18.7, viele Androids immer „Android 10; K“.
+// Darum iPhone-App über das eigene Plugin FleuGeraet, Chrome und Android-App über userAgentData. Fehlt etwas, bleibt das Feld leer.
+let gerUid = '';
+async function geraetInfo() {
+  const ua = navigator.userAgent || '', C = window.Capacitor; let os = '', modell = '';
+  if (iosApp()) {
+    const P = capP().FleuGeraet || (C.isPluginAvailable && C.isPluginAvailable('FleuGeraet') && C.registerPlugin ? C.registerPlugin('FleuGeraet') : null);
+    try { const i = P && await P.info(); if (i) { os = i.os ? 'iOS ' + i.os : ''; modell = i.modell || ''; } } catch (e) { /* ohne Plugin: leer */ }
+    return { art: 'ios', os, modell };
+  }
+  if (/Android/.test(ua)) {
+    const v = /Android ([\d.]+)(; K[;)])?/.exec(ua), m = /Android[^;)]*;\s*([^;)]+?)(?:\sBuild|[;)])/.exec(ua);
+    os = v && !v[2] ? 'Android ' + v[1] : 'Android'; modell = m && !/^(K|Mobile|Tablet)$/.test(m[1]) ? m[1] : '';
+    try { const u = navigator.userAgentData, h = u && u.getHighEntropyValues && await u.getHighEntropyValues(['model', 'platformVersion']); if (h && h.model) modell = h.model; if (h && parseInt(h.platformVersion, 10)) os = 'Android ' + String(h.platformVersion).replace(/(\.0)+$/, ''); } catch (e) { /* bleibt bei der Kennung */ }
+    return { art: androidApp() ? 'android' : 'browser', os, modell };
+  }
+  const v = /Version\/([\d.]+)/.exec(ua);
+  os = /iPhone/.test(ua) ? 'iPhone' + (v ? ' iOS ' + v[1] : '') : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' + (v ? ' iPadOS ' + v[1] : '') : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+  return { art: 'browser', os, modell };
+}
+async function geraetMelden() {
+  const uid = Cloud.sess && Cloud.sess.uid; if (!uid || gerUid === uid) return;
+  gerUid = uid;
+  try { const g = await geraetInfo(); if (Cloud.sess && Cloud.sess.uid === uid) await Cloud.rpc('geraet_melden', { p_art: g.art, p_version: String(window.FLEU_VER || ''), p_os: g.os, p_modell: g.modell }); } catch (e) { /* Zusatz fehlt oder offline: beim nächsten Start */ }
+}
 // Nach der Anmeldung: Profil holen – oder das Gerätekonto einmalig hochladen
 let cloudSyncing = null;
 function cloudSync(opts) {
@@ -6342,7 +6371,7 @@ function cloudSync(opts) {
       }
       Cloud.needProfile = !p; Cloud.failT = 0;
       if (p) {
-        applyProfile(p); await cloudLog();
+        applyProfile(p); await cloudLog(); geraetMelden();
         Cloud.rpc('claim_daily').then(kl => cloudKl(kl, 'Tagesbonus')).catch(() => {}).then(() => iapPassLoad()).then(() => { if (passOn()) iapBonus(); if (iapOn()) iapRefresh(true); });
         Cloud.rpc('rk_settle_stale').then(n => { if (n) setTimeout(() => cloudRefresh('Wettkampf abgerechnet').catch(() => {}), 800); }).catch(() => {});
         emPayout();
