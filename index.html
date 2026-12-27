@@ -11253,7 +11253,9 @@ function landPrefetch(c, cam, budget) {
   if (LAND.tiles.size + 4 > LAND.MAXT) return;
   const list = [];
   for (const [kk, rad] of [[Math.max(W, H) / 1000, 540], [Math.max(W, H) / 600, 260]]) {
-    const b = landBucket(kk), TS = b.TS;
+    let b = landBucket(kk);
+    while (Math.PI * (rad / b.TS) ** 2 > 40 && LAND.BK.indexOf(b) > 0) b = LAND.BK[LAND.BK.indexOf(b) - 1];   // iPad: sonst über 150 Kacheln im Hintergrund, mehr als der Vorrat fasst. So sind es wie auf dem Handy etwa 60
+    const TS = b.TS;
     for (let tx = Math.floor((cam.x - rad) / TS); tx <= Math.floor((cam.x + rad) / TS); tx++) for (let ty = Math.floor((cam.y - rad) / TS); ty <= Math.floor((cam.y + rad) / TS); ty++) {
       const d = Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y);
       if (d < rad + TS * 0.5 && !LAND.tiles.has(landKey(b, tx, ty, true))) list.push([b, tx, ty, d + (b.ppm > 1 ? 150 : 0), true]);
