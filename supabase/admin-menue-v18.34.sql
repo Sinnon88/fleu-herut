@@ -285,11 +285,11 @@ declare q text := lower(trim(coalesce(p_suche, '')));
 begin
   perform _admin_pflicht();
   return (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (
-    select p.id, p.name, left(coalesce(p.club->>'name', ''), 40) as verein, left(coalesce(p.werfer->>'name', ''), 40) as werfer, p.kl, p.banned, p.created_at as seit,
+    select p.id, p.name, left(coalesce(p.club->>'n', ''), 40) as verein, left(coalesce(p.werfer->>'name', ''), 40) as werfer, p.kl, p.banned, p.created_at as seit,
            greatest(p.updated_at, (select max(l.at) from kl_log l where l.user_id = p.id)) as zuletzt,
            (select f.stufe from fleu_pass f where f.user_id = p.id and f.bis > now()) as pass
       from profiles p
-     where q = '' or position(q in lower(p.name)) > 0 or position(q in lower(coalesce(p.club->>'name', ''))) > 0 or p.id::text = q
+     where q = '' or position(q in lower(p.name)) > 0 or position(q in lower(coalesce(p.club->>'n', ''))) > 0 or p.id::text = q
         or p.id in (select u.id from auth.users u where lower(u.email) = q)
      order by 8 desc nulls last, p.id limit 50 offset greatest(coalesce(p_seite, 0), 0) * 50) x);
 end $$;
