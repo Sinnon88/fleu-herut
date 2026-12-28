@@ -11323,7 +11323,7 @@ function wegeOrdnen(c) {
   const abzweig = (m, O) => {   // führt schon ein Windradweg dicht vorbei, zweigt der neue dort ab
     const z = mitte.get(m); let best = null, bw = 60; for (const o of O) if (o.side === m.side) for (let k = 4; k < o.bahn.length - 2; k++) { const [x, y] = o.bahn[k], l = Math.hypot(x - z.x, y - z.y); if (l < bw && l > 11) { bw = l; best = o.bahn[k]; } } if (!best) return null;
     const n = Math.round(bw / 2), L = kurzum(Array.from({ length: n + 1 }, (_, k) => [lerp(best[0], z.x, k / n), lerp(best[1], z.y, k / n)]), m);
-    return L.every(([x, y]) => { const o = PH.project(c, x, y, Math.round(m.s)); return Math.abs(o.d) > edgeOf(c, clamp(o.i, 0, c.n - 1)) + 6 && !imGrund(o.s, Math.abs(o.d), m.side) && frei(x, y, 3); }) ? L : null;
+    return L.every(([x, y]) => { if (Math.hypot(x - best[0], y - best[1]) < 6 || Math.hypot(x - z.x, y - z.y) < 9) return true; const o = PH.project(c, x, y, Math.round(m.s)); return Math.abs(o.d) > edgeOf(c, clamp(o.i, 0, c.n - 1)) + 6 && !imGrund(o.s, Math.abs(o.d), m.side) && frei(x, y, 3); }) ? L : null;
   };
   for (let rest = M.length + 1; rest--;) for (const m of M) {
     if (hat.has(m)) continue; const mp = platz(m), md = Math.abs(mp.d); let spaeter = false;
