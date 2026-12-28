@@ -1,25 +1,24 @@
 #!/bin/bash
 # Test der iPhone-App im Simulator – ein Gerät pro Lauf (GERAET = gross | klein | ipad).
 # UMFANG = kurz (Normalfall) | lang (einmal direkt vor dem Einreichen); die Schritte stehen in simtest-kurz.txt und simtest-lang.txt.
-# „simtest.sh vorab“ startet nur schon den Simulator, das geht nebenher, während die App noch gebaut wird.
 # Der Mac schreibt den nächsten Schritt in simstep.txt im App-Paket, wartet und macht dann das Foto.
 # Ergebnis: Fotos + Protokoll in $OUT. Läuft im Ordner app-shell auf dem Mac-Runner.
 set -uo pipefail
 GERAET="${GERAET:-gross}"; UMFANG="${UMFANG:-kurz}"
-SIM="$RUNNER_TEMP/sim-$GERAET"
 OUT="${OUT:-$GITHUB_WORKSPACE/out/simtest}"; mkdir -p "$OUT"
 BUNDLE=shop.bosselstuuv.fleuherut
 to() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }   # Befehl mit Zeitgrenze
 
-vorab() {
+APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name 'App.app' -path '*iphonesimulator*' | head -1)
+[ -n "$APP" ] || { echo "::error::App.app für den Simulator fehlt"; exit 1; }
 # Gerät + passende Laufzeit wählen: neueste iOS-Laufzeit, die das Gerät auch unterstützt
 # (Xcode 27 bringt zusätzlich gerätespezifische Laufzeiten mit, die nur für einzelne neue Modelle gehen)
-  case "$GERAET" in
-    gross) WANT='iPhone 18 Pro Max|iPhone 17 Pro Max|iPhone 16 Pro Max|iPhone 15 Pro Max';;
-    klein) WANT='iPhone SE (3rd generation)|iPhone 16e|iPhone 17e|iPhone 13 mini';;
-    ipad)  WANT='iPad Pro 13-inch (M6)|iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)|iPad Air 13-inch (M4)|iPad Air 13-inch (M3)';;
-  esac
-  CANDS=$(xcrun simctl list runtimes -j | WANT="$WANT" python3 -c "
+case "$GERAET" in
+  gross) WANT='iPhone 18 Pro Max|iPhone 17 Pro Max|iPhone 16 Pro Max|iPhone 15 Pro Max';;
+  klein) WANT='iPhone SE (3rd generation)|iPhone 16e|iPhone 17e|iPhone 13 mini';;
+  ipad)  WANT='iPad Pro 13-inch (M6)|iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)|iPad Air 13-inch (M4)|iPad Air 13-inch (M3)';;
+esac
+CANDS=$(xcrun simctl list runtimes -j | WANT="$WANT" python3 -c "
 import json, os, re, sys
 rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
 # normale Laufzeiten (…SimRuntime.iOS-27-2) vor gerätespezifischen, jeweils neueste zuerst
@@ -29,29 +28,14 @@ for name in os.environ['WANT'].split('|'):
         if any(d.get('name') == name for d in r.get('supportedDeviceTypes', [])):
             print(name + '|' + r['identifier'])
 ")
-  UDID=""
-  while IFS= read -r c; do
-    [ -n "$c" ] || continue
-    DT="${c%%|*}"; RUNTIME="${c#*|}"
-    UDID=$(xcrun simctl create "fh-$GERAET" "$DT" "$RUNTIME" 2>/dev/null) && break
-    echo "geht nicht: $DT mit $RUNTIME"; UDID=""
-  done <<< "$CANDS"
-  [ -n "$UDID" ] || { echo "::error::kein Simulator für $GERAET anlegbar"; xcrun simctl list runtimes; exit 1; }
-  printf 'UDID=%q\nDT=%q\nRUNTIME=%q\n' "$UDID" "$DT" "$RUNTIME" > "$SIM.env"
-  to 900 xcrun simctl boot "$UDID"; to 900 xcrun simctl bootstatus "$UDID" -b >/dev/null
-  echo "$(date +%T) Simulator bereit"
-}
-if [ "${1:-}" = vorab ]; then vorab; exit; fi
-APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name 'App.app' -path '*iphonesimulator*' | head -1)
-[ -n "$APP" ] || { echo "::error::App.app für den Simulator fehlt"; exit 1; }
-# Läuft der Simulator schon (vorab)? Dann nur noch warten, sonst jetzt starten
-if [ -f "$SIM.pid" ]; then
-  P=$(cat "$SIM.pid"); t0=$SECONDS; while kill -0 "$P" 2>/dev/null && (( SECONDS - t0 < 900 )); do sleep 1; done
-  cat "$SIM.log"
-fi
-[ -f "$SIM.env" ] || vorab
-. "$SIM.env"
-xcrun simctl list devices booted | grep -q "$UDID" || { xcrun simctl boot "$UDID"; to 900 xcrun simctl bootstatus "$UDID" -b >/dev/null; }
+UDID=""
+while IFS= read -r c; do
+  [ -n "$c" ] || continue
+  DT="${c%%|*}"; RUNTIME="${c#*|}"
+  UDID=$(xcrun simctl create "fh-$GERAET" "$DT" "$RUNTIME" 2>/dev/null) && break
+  echo "geht nicht: $DT mit $RUNTIME"; UDID=""
+done <<< "$CANDS"
+[ -n "$UDID" ] || { echo "::error::kein Simulator für $GERAET anlegbar"; xcrun simctl list runtimes; exit 1; }
 TAG="$GERAET-$(tr ' ()' '-' <<< "$DT" | tr -s '-' | sed 's/-$//')"
 echo "$(date +%T) Gerät: $DT · Laufzeit: $RUNTIME · Xcode: $(xcodebuild -version | head -1)"
 
@@ -61,6 +45,8 @@ SCHRITTE="native/ios/simtest-$UMFANG.txt"; [ -f "$SCHRITTE" ] || { echo "::error
 warte() { local muster=$1 max=$2 t0=$SECONDS; while (( SECONDS - t0 < max )); do grep -a -E -q "$muster" "$LOG" && return 0; sleep 0.3; done; return 1; }
 
 echo "::group::Simulator starten"
+# Erst hier starten: nebenher zum Bauen bremst es den Mac so aus, dass beides zusammen länger dauert (gemessen am 28.12.2026)
+to 900 xcrun simctl boot "$UDID"; to 900 xcrun simctl bootstatus "$UDID" -b >/dev/null
 echo "$(date +%T) bereit"
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 >/dev/null 2>&1 || true
 to 300 xcrun simctl install "$UDID" "$APP"

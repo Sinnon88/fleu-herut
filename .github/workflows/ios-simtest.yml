@@ -74,14 +74,6 @@ jobs:
           if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
           xcodebuild -version
 
-      - name: Simulator schon nebenher starten
-        working-directory: app-shell
-        env:
-          GERAET: ${{ matrix.geraet }}
-        run: |
-          nohup bash native/ios/simtest.sh vorab > "$RUNNER_TEMP/sim-$GERAET.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/sim-$GERAET.pid"
-
       - name: Spiel-Dateien + Test-Rundgang in die App packen
         run: bash app-shell/native/ios/simtest-packen.sh
 
