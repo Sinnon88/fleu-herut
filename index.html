@@ -711,7 +711,8 @@ svg.photo { transform: none !important; }
 .emrow { display: flex; gap: 14px; align-items: center; }
 .emrow .emw { display: block; font: 400 22px/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; } .emrow small { opacity: .75; }
 .emfacts { margin-top: 6px; font: 700 13px 'DM Sans'; color: #ffd84a; }
-.gwp { border-color: #ffd84a; } .gwp[hidden], #gwGo[hidden] { display: none; }
+.gwp { border-color: #ffd84a; } .gwp[hidden], #gwGo[hidden], #scrEM [hidden] { display: none; } #scrEM .selbar:has(#emGo[hidden]) { background: none; }
+.emw2 { display: block; width: 100%; text-align: left; color: inherit; font: 500 14px/1.45 'DM Sans'; cursor: pointer; margin: 0 0 12px; } .emw2 b { display: block; font: 400 24px/1.15 'Anton', Impact, sans-serif; text-transform: uppercase; margin-bottom: 6px; } .emw2 em { display: block; font-style: normal; font-weight: 700; margin-top: 8px; color: #9fd0ff; } .emw2.gwp em { color: #ffd84a; }
 .gwpr { display: flex; gap: 8px; margin: 10px 0; } .gwpr span { flex: 1 1 0; text-align: center; background: #141414; border-radius: 12px; padding: 8px 4px; font: 600 12px/1.3 'DM Sans'; } .gwpr b { display: block; font: 400 24px/1.1 'Anton', Impact, sans-serif; color: #ffd84a; }
 .gwbt { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; } .gwbt .mini { flex: 1 1 auto; min-height: 44px; } .gwbt .mini.go { background: #ffd84a; border-color: #ffd84a; color: #141414; }
 .gwq { width: 100%; min-height: 46px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3); background: #141414; color: #fff; font: 600 16px 'DM Sans'; padding: 6px 12px; }
@@ -1403,12 +1404,13 @@ svg.photo { transform: none !important; }
   <!-- Einzelmeisterschaft -->
   <section class="screen glass" id="scrEM">
     <div class="wrap" style="max-width:560px">
-      <h2 class="sech">Einzelmeisterschaft</h2>
+      <h2 class="sech" id="emTitle">Einzelmeisterschaft</h2>
       <p class="osub" id="emSub"></p>
+      <div id="emWahl" hidden></div>
       <div class="panel gwp" id="emGw" hidden></div>
       <div class="panel" id="emInfo"></div>
-      <div class="panel"><div class="lbl">Preise nach Wochenende (Sonntag 24 Uhr)</div><ul class="acearn" id="emPrizes"></ul></div>
-      <div class="panel"><div class="lbl">Bestenliste · <span id="emMon"></span></div><div class="lblist" id="emList"></div></div>
+      <div class="panel" id="emPreisP"><div class="lbl">Preise nach Wochenende (Sonntag 24 Uhr)</div><ul class="acearn" id="emPrizes"></ul></div>
+      <div class="panel" id="emListeP"><div class="lbl">Bestenliste · <span id="emMon"></span></div><div class="lblist" id="emList"></div></div>
       <div class="selbar"><button class="big dark back" id="emBack" aria-label="Zurück">‹</button><button class="big" id="emGo">Los geiht’s</button></div>
     </div>
   </section>
@@ -9245,6 +9247,7 @@ function openEM() {
   if (!cloudMe()) { openAcct('em'); toast(Acct.me ? 'Erst online anmelden' : 'Erst ein Konto', 'Die Einzelmeisterschaft läuft über den Server – dafür brauchst du ein Online-Konto', 3400); return; }
   showScreen('scrEM'); $('scrEM').scrollTop = 0; G.phase = 'title';
   renderEM(); emLoad(); gwLoad();
+  if (!GW.da) setTimeout(() => { if (!GW.da) { GW.da = true; if ($('scrEM').classList.contains('on')) renderEM(); } }, 3000);   // ohne Antwort normal weiter
   if (emOffenIch() && !emLauf) emSenden();   // Ergebnis von vorhin, zum Beispiel nach dem Verlassen direkt nach dem Ziel
   emSyncMine().then(() => { if ($('scrEM').classList.contains('on')) renderEM(); }).catch(() => {});
   emPayout();
@@ -9267,7 +9270,25 @@ function renderEM() {
   $('emGo').disabled = !w || (!free && Acct.kl < EM.entry) || emBusy;
   if (gwSchluss()) { $('emGo').disabled = true; $('emGo').textContent = 'Morgen geht es weiter'; }
   else if (!free && Acct.kl < EM.entry) $('emGo').textContent = `Morgen wieder gratis – oder ${EM.entry} Kluntje`;
+  emAnsicht(gf);
   renderEMList();
+}
+// Gewinnspiel-Woche: erst wählen, ob man das Vereins-Gewinnspiel oder die normale Einzelmeisterschaft sehen will. Strecke und Versuche sind dieselben
+function emAnsicht(gf) {
+  const an = gwLaeuft(), mo = an ? GW.modus : null, wahl = an && !mo, lade = !GW.da, B = $('emWahl');
+  $('emTitle').textContent = mo === 'gw' ? GW.d.titel : 'Einzelmeisterschaft';
+  B.hidden = !wahl; $('emInfo').hidden = wahl || lade; $('emGo').hidden = wahl || lade;
+  if (an) $('emGw').hidden = mo !== 'gw';
+  $('emPreisP').hidden = $('emListeP').hidden = wahl || lade || mo === 'gw';
+  if (!an) return;
+  const v = GW.d.ich && gwVerein(GW.d.ich.verein), rest = gf ? `Heute noch ${gf} ${gf === 1 ? 'Versuch' : 'Versuche'} gratis` : GW.d.ich ? 'Für heute sind deine Versuche weg' : '';
+  if (wahl) {
+    $('emSub').textContent = 'Was möchtest du werfen?';
+    B.innerHTML = `<button class="panel gwp emw2" data-em="gw"><b>${escH(GW.d.titel)}</b>Wirf für die Jugend in deinem Verein: ${GW.d.preise.map(p => `${+p}\u00a0€`).join(', ').replace(/, ([^,]*)$/, ' und $1')} für die drei besten Vereine.<em>${v ? `Du wirfst für ${gwVName(v)}` : 'Verein wählen und mitmachen'} ›</em></button>
+      <button class="panel emw2" data-em="em"><b>Einzelmeisterschaft</b>Jeder für sich, auch ohne Verein. Es gibt Kluntje für die Besten der Woche und für jeden im Ziel.<em>Zur Wochenliste ›</em></button>
+      <small class="acnote">Beides läuft auf derselben Strecke und teilt sich deine ${GW.d.gratis} Gratisversuche am Tag.${v ? ' Jeder Versuch zählt für dich und für deinen Verein.' : ' Hast du einen Verein gewählt, zählt jeder Versuch für beides.'}${rest ? ` ${rest}.` : ''}</small>`;
+    B.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { GW.modus = b.dataset.em; $('scrEM').scrollTop = 0; renderEM(); });
+  } else if (mo === 'gw' && !v && !gwSchluss()) { $('emGo').textContent = 'Erst Verein wählen'; $('emGo').disabled = false; }
 }
 function renderEMList() {
   const m = emMonth(), box = $('emList');
@@ -9417,7 +9438,7 @@ async function emSubmit(o) {
   toast('Ergebnis nicht gespeichert', 'Keine Verbindung zum Server. Es wird beim nächsten Start noch einmal gesendet.', 4200);
 }
 // ---- Vereins-Gewinnspiel (v18.40): läuft in der Einzelmeisterschaft mit. Zeitraum, Preise, Vereine und Wertung kommen vom Server.
-const GW = { d: null, at: 0, sel: null, q: '', ok: false, alt: false, wahl: false };
+const GW = { d: null, at: 0, sel: null, q: '', ok: false, alt: false, wahl: false, modus: null, da: false };   // modus: in der Gewinnspiel-Woche gewählte Ansicht ('gw' oder 'em'), da: Server hat einmal geantwortet
 const gwLaeuft = () => !!GW.d && GW.d.phase === 'laeuft' && GW.d.month === emMonth();
 const gwSchluss = () => gwLaeuft() && !GW.d.extra && !!GW.d.ich && !gwFrei();   // Gewinnspiel-Woche: nach den Gratisversuchen ist für den Tag Schluss
 const gwFrei = () => gwLaeuft() && GW.d.ich ? Math.max(0, +GW.d.ich.frei || 0) : 0;
@@ -9428,7 +9449,8 @@ async function gwLoad() {
   try {
     const d = await Cloud.rpc('gw_stand');
     GW.d = d && Array.isArray(d.vereine) && Array.isArray(d.rang) && Array.isArray(d.preise) ? d : null;
-  } catch (e) { GW.d = null; }   // Server kennt noch kein Gewinnspiel oder keine Verbindung: Einzelmeisterschaft läuft normal
+  } catch (e) { GW.d = null; }
+  GW.da = true;   // Server kennt noch kein Gewinnspiel oder keine Verbindung: Einzelmeisterschaft läuft normal
   if ($('scrEM').classList.contains('on')) renderEM();
   if ($('scrGw').classList.contains('on')) renderGw();
 }
@@ -9501,12 +9523,12 @@ async function emListe(o, fertig) {
 function gwGewertet() {
   const v = GW.d && GW.d.ich && gwVerein(GW.d.ich.verein);
   if (GW.d && GW.d.ich && GW.d.ich.aussen) return;
-  if (v) toast('Zählt fürs Gewinnspiel', `Dein Versuch ist für ${v.ort} gewertet`, 3200); else toast('Zählt fürs Gewinnspiel', 'Wähl in der Einzelmeisterschaft noch deinen Verein aus', 3800);
+  if (v) toast('Zählt fürs Gewinnspiel', `Dein Versuch ist für ${v.ort} gewertet`, 3200); else if (GW.modus !== 'em') toast('Zählt fürs Gewinnspiel', 'Wähl in der Einzelmeisterschaft noch deinen Verein aus', 3800);
 }
 window.__gw = GW;
-$('bEM').onclick = () => openEM();
-$('emGo').onclick = () => startEM();
-$('emBack').onclick = () => { if (emStart && Date.now() - emStart < 15000) { toast('Moment noch', 'Dein Versuch wird gerade gestartet', 1800); return; } showPlay(); };
+$('bEM').onclick = () => { GW.modus = null; openEM(); };
+$('emGo').onclick = () => { if (gwLaeuft() && GW.modus === 'gw' && GW.d.ich && !gwVerein(GW.d.ich.verein)) { openGw(true); return; } startEM(); };
+$('emBack').onclick = () => { if (emStart && Date.now() - emStart < 15000) { toast('Moment noch', 'Dein Versuch wird gerade gestartet', 1800); return; } if (gwLaeuft() && GW.modus && !emBusy) { GW.modus = null; $('scrEM').scrollTop = 0; renderEM(); return; } showPlay(); };
 window.__em = { emSetup, emMonth, emPrev, emName, emPrize, rankOf, emSort, emPayout, blockPlayer, isBlocked, LB_ID, openLegal: (t) => openLegal(t) };
 
 // ---------------- Shop: Kugel-Muster, Wurfspuren, Jubel, Titel, Vereinsflaggen ----------------
