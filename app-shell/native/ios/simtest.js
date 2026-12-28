@@ -146,23 +146,7 @@
         log('SPIEL ende', JSON.stringify({ phase: G.phase, wuerfe: n, sek: Math.round((Date.now() - t0) / 1000), seite: on(), stand: G.teams.map(t => t.throws) }));
       })();
     },
-    async bens() { bg = null; window.__speed = 1; await startLobby('bCpu', 'bens'); await sleep(2500); log('LEISTUNG Bensersiel', await fps(5000), 'Bilder/s'); },
-    async mess() {   // alte, neue und kommende Fassung im Wechsel auf demselben Mac
-      const plan = ['alt', 'neu', 'dritte', 'alt', 'neu', 'dritte'], i = +(sessionStorage.messI || 0), name = plan[i];
-      if (!name) { log('MESSENDE'); return; }
-      if (!location.pathname.includes(name)) { location.href = '/' + name + '.html'; await sleep(20000); return; }
-      sessionStorage.messI = i + 1;
-      const titel = await fps(2000); await startLobby('bCpu', 'bens');
-      const sek = []; for (let k = 0; k < 12; k++) sek.push(await fps(1000));
-      let js = 0, n = 0; window.__m = f => { const t = performance.now(); f(); js += performance.now() - t; n++; }; window.__ev('window.__d0 = draw; draw = () => __m(__d0)'); await fps(2000); window.__ev('draw = __d0');
-      const cv = $('world');
-      log('MESS', name, JSON.stringify({ titel, sek, jsJeBild: +(js / Math.max(1, n)).toFixed(1), gezeichnet: n / 2, phase: F().G.phase, k: +F().G.cam.k.toFixed(1), leinwand: cv.width + 'x' + cv.height }));
-      if (i === 1 || i === 2) for (const t of ['draw', 'drawNear', 'saum', 'streifZeichnen', 'bauHaus', 'platzZeichnen', 'plotDraw', 'wegZeichnen', 'grenzZeichnen', 'landDraw', 'landPrefetch', 'ackerBoden', 'ackerFahrt', 'drawGame', 'drawWeatherFx', 'gfxPruefen']) {
-        if (window.__ev('typeof ' + t) !== 'function') { log('MESS', name, 'ohne', t, 'gibt es nicht'); continue; }
-        window.__ev('window.__o = ' + t + '; ' + t + ' = () => 0'); try { await sleep(300); log('MESS', name, 'ohne', t, await fps(2000)); } finally { window.__ev(t + ' = __o'); }
-      }
-      location.href = '/' + (plan[i + 1] || plan[0]) + '.html'; await sleep(20000);
-    },
+    async bens() { bg = null; window.__speed = 1; await startLobby('bCpu', 'bens'); await sleep(2500); log('LEISTUNG Bensersiel', await fps(5000), await fps(5000), await fps(5000), 'Bilder/s'); },
     async two() {
       bg = null; window.__speed = 1; await startLobby('bTwo', '500');
       if (on().includes('scrSelect')) { await tap($('bRand'), 300); await tap($('bGo'), 2500); }

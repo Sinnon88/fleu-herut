@@ -47,13 +47,6 @@ jobs:
           cp app-shell/native/ios/simtest.js app-shell/www/
           python3 -c "p='app-shell/www/index.html';s=open(p,encoding='utf-8').read();i=s.rindex('</body>');open(p,'w',encoding='utf-8').write(s[:i]+'<script src=\"simtest.js\"></script>\n'+s[i:])"
           grep -c 'simtest.js' app-shell/www/index.html
-          # Messung: alte, neue und kommende Fassung nebeneinander im selben Paket
-          git fetch -q --depth=1 origin 2461bc0e2f865b02860335b981f5d288d902a903 a374c41add471c0f4c96a8902462b1d7e2ebcb2a 11dba4bb4b4bd7b628545c4699d3bb7d6ce5ccca
-          git show 2461bc0e2f865b02860335b981f5d288d902a903:index.html > /tmp/alt.html; git show a374c41add471c0f4c96a8902462b1d7e2ebcb2a:index.html > /tmp/dritte.html; git show 11dba4bb4b4bd7b628545c4699d3bb7d6ce5ccca:index.html > /tmp/neu.html
-          git archive a374c41add471c0f4c96a8902462b1d7e2ebcb2a nv | tar x -C /tmp && cp -n /tmp/nv/*.webp app-shell/www/nv/ || true
-          python3 -c "
-          for n in ('alt','neu','dritte'):
-              s=open('/tmp/'+n+'.html',encoding='utf-8').read().replace('window.__fleu = {','window.__ev = s => eval(s); window.__fleu = {',1);i=s.rindex('</body>');open('app-shell/www/'+n+'.html','w',encoding='utf-8').write(s[:i]+'<script src=\"simtest.js\"></script>\n'+s[i:])"
 
       - name: Capacitor einrichten (iOS)
         working-directory: app-shell
