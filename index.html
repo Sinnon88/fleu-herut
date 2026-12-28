@@ -5449,8 +5449,8 @@ function drawAim(team) {
 // ---------------- Schleife ----------------
 let lastT = performance.now(), lastDraw = 0;
 let frameErr = 0;
-// Sparsam zeichnen (v18.18): höchstens 60 Bilder pro Sekunde (auch auf 90/120-Hz-Handys), in ruhigen Momenten 30,
-// hinter Menüs 12–24. Sobald etwas passiert (Wurf, Finger auf dem Bildschirm, Kamera fährt), sofort wieder flüssig.
+// Sparsam zeichnen (v18.18): auf Handys und Tablets höchstens 60 Bilder pro Sekunde (auch bei 90/120 Hz), in ruhigen Momenten 30,
+// hinter Menüs 12–24. Am PC laufen auch ruhige Momente und das Hauptmenü mit 60, sonst ruckeln Trecker, Fahnen und Figuren neben dem Wurf. Sobald etwas passiert (Wurf, Finger auf dem Bildschirm, Kamera fährt), sofort wieder flüssig.
 G.lastInput = 0;
 for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(ev, e => { if (ev !== 'pointermove' || e.buttons || e.pressure > 0) G.lastInput = performance.now(); }, { capture: true, passive: true });
 function camBusy() {
@@ -5458,17 +5458,25 @@ function camBusy() {
   const k = c.k || 1;
   return (Math.abs(c.x - T.x) + Math.abs(c.y - T.y)) * k > 0.6 || Math.abs(angDiff(T.a, c.a)) > 0.002 || Math.abs((T.k || G.baseK) - c.k) / k > 0.003;
 }
+// Takt des Bildschirms messen: Nur jedes, jedes zweite, dritte … Bild zeichnen läuft gleichmäßig. Am PC nie unter 60 (75 Hz: 75, 144 Hz: 72)
+const TAKT = { last: 0, g: [], ms: 1000 / 60 };
+function taktStep(now) {
+  const d = now - TAKT.last; TAKT.last = now; if (d < 3 || d > 60) return;
+  TAKT.g.push(d); if (TAKT.g.length >= 60) { TAKT.ms = Math.min(1000 / 60, TAKT.g.sort((a, b) => a - b)[20]); TAKT.g = []; }   // eher die kurzen Abstände: ausgefallene Bilder zählen nicht
+}
+const fluessig = () => { const n = 1000 / 60 / TAKT.ms; return TAKT.ms * Math.max(1, isTouch() ? Math.round(n) : Math.floor(n + 0.12)); };
+const pcRuhig = () => !isTouch() && G.set.qual !== 'spar' && !((G.drawMs || 0) > 13);   // schafft der PC es nicht locker, sind gleichmäßige 30 besser
 function frameGap(now) {
   if (window.__fps) return 1000 / window.__fps;
   const scr = document.querySelector('.screen.on');
-  if (G.phase === 'title') return scr && scr.id !== 'scrTitle' ? 1000 / 4 : 1000 / 24;
+  if (G.phase === 'title') return scr && scr.id !== 'scrTitle' ? 1000 / 4 : pcRuhig() ? fluessig() : 1000 / 24;
   if (scr || G.paused) return 1000 / 12;
-  if (G.throwAnim || G.particles.length || G.shake > 0 || now - G.lastInput < 1500 || !['aim', 'cpu', 'remote', 'end'].includes(G.phase) || camBusy()) return 1000 / 60;
+  if (G.throwAnim || G.particles.length || G.shake > 0 || now - G.lastInput < 1500 || !['aim', 'cpu', 'remote', 'end'].includes(G.phase) || camBusy() || pcRuhig()) return fluessig();
   return 1000 / 30;
 }
 function frame(now) {
   requestAnimationFrame(frame);           // Schleife läuft weiter, auch wenn mal etwas schiefgeht
-  autoQStep(now);
+  autoQStep(now); taktStep(now);
   titleStep(now);
   if (now - lastDraw < frameGap(now) - 2) return;
   lastDraw = now; G.fpsN = (G.fpsN || 0) + 1;
@@ -5501,8 +5509,9 @@ function update(dt) {
     const spd = (A.i <= A.res.landIdx ? 1 : A.rate) * G.tempo;
     A.i += dt * 60 * spd;
     const i = Math.min(n - 1, Math.floor(A.i));
-    const x = P[i * 3], y = P[i * 3 + 1];
-    let z = P[i * 3 + 2];
+    const j = Math.min(n - 1, i + 1), u = clamp(A.i - i, 0, 1);   // zwischen zwei Rechenschritten weiterziehen, sonst zuckt die Kugel bei anderem Takt als 60 Hz
+    const x = lerp(P[i * 3], P[j * 3], u), y = lerp(P[i * 3 + 1], P[j * 3 + 1], u);
+    let z = lerp(P[i * 3 + 2], P[j * 3 + 2], u);
     // Gummi hüpft nach dem Aufsetzen noch ein paar Mal
     const prev = A.ball;
     A.ball = { x, y, z, rot: (prev ? prev.rot : 0) + (prev ? Math.hypot(x - prev.x, y - prev.y) * 2.6 : 0) };
@@ -5522,7 +5531,7 @@ function update(dt) {
     if (i > A.res.landIdx && prev) {
       const pp = PH.project(G.course, x, y, A.hint || 0); A.hint = pp.i; const ii = clamp(pp.i, 0, G.course.n - 1);
       const surf = Math.abs(pp.d) > G.course.rw[ii] ? 'gras' : (A.schT != null && G.t - A.schT < 0.8) ? 'schotter' : G.course.type[ii] ? 'weg' : 'teer';
-      Snd.rollLevel(Math.hypot(x - prev.x, y - prev.y) * 60 / 12, surf);
+      Snd.rollLevel(Math.hypot(x - prev.x, y - prev.y) / Math.max(dt, 0.004) / 12, surf);
     }
     T.x = x; T.y = y; T.k = G.baseK;
     T.a = A.camA != null ? A.camA : (A.camA = cam.a);
@@ -5541,7 +5550,8 @@ function update(dt) {
   cam.a = cam.a + angDiff(T.a, cam.a) * (1 - Math.pow(0.02, dt));
   if (Math.abs(angDiff(T.a, cam.a)) < 0.0006) cam.a = T.a; { const k = T.k || G.baseK; if (Math.abs(k - cam.k) < k * 0.0008) cam.k = k; }   // ganz ankommen: ab dann reicht das vorgezeichnete Bild vom Boden
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
-  for (const p of G.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt * 1.4; }
+  const br = Math.pow(0.92, dt * 60);
+  for (const p of G.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= br; p.vy *= br; p.life -= dt * 1.4; }
   G.particles = G.particles.filter(p => p.life > 0);
   if (G.windNow) $('windArrow').setAttribute('transform', `rotate(${((G.windNow.a + cam.a) * 180 / Math.PI + 90).toFixed(1)})`);
 }
