@@ -4430,7 +4430,7 @@ function gfxLeer() {
 }
 function gfxPruefen() { try { if (!(ctx.isContextLost && ctx.isContextLost()) && gfxLeer()) gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } }
 cv.addEventListener('contextrestored', () => { try { gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(gfxPruefen, 300); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; setTimeout(gfxPruefen, 300); } });
 // Textur: Kachel deckt `m` Meter ab
 let TEXPPM = 0;   // Bildpunkte je Meter der Fläche, auf die gerade gezeichnet wird (0 = volle Auflösung)
 const PATK = new Map();
@@ -4800,6 +4800,7 @@ function draw() {
   if (!bod || !bodenZeigen(c, cam, bod)) {
     if (!lowZ) bodenStill(c, cam);
     if (weit) landDraw(c, cam, true, weit);
+    if (lowZ && (BOD.T.size || BOD.frei.length)) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; }   // weite Sicht braucht den nahen Boden nicht: Speicher frei
   }
   ackerBoden(c, i0, i1);
   if (c.bsLogos && BS_IMG.complete && BS_IMG.naturalWidth) {
@@ -4883,8 +4884,9 @@ function bodenStill(c, cam) {
 }
 // ---- Boden als Bild: Solange Drehung und Zoom gleich bleiben (Zielen, Wurf), wird der Boden in Kacheln von BOD.S Bildpunkten
 // nur einmal gezeichnet und dann verschoben. Beim Drehen und Zoomen wird live gezeichnet, bis alle Kacheln da sind.
-const BOD = { S: 512, k: 0, a: 0, key: '', T: new Map(), frei: [] };
+const BOD = { S: 512, max: 60, k: 0, a: 0, key: '', T: new Map(), frei: [] };
 function bodenLeer() { for (const t of BOD.T.values()) if (BOD.frei.length < 6) BOD.frei.push(t.cv); BOD.T.clear(); }
+function bodenKappen(max) { for (const [k, t] of BOD.T) { if (BOD.T.size <= max) break; BOD.T.delete(k); if (BOD.frei.length < 6) BOD.frei.push(t.cv); } }
 function bodenSicht(cam) {   // Lage des Bildes im gedrehten Kachelraster, auf ganze Bildpunkte gerundet
   const m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (cam.x * ca - cam.y * sa) * m - W * DPR / 2, v = (cam.x * sa + cam.y * ca) * m - H * DPR / 2, ru = Math.round(u), rv = Math.round(v);
   return { u: ru, v: rv, dx: (u - ru) / DPR, dy: (v - rv) / DPR };
@@ -4907,8 +4909,10 @@ function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild d
     const ruhig = B.pk === cam.k && B.pa === cam.a; B.pk = cam.k; B.pa = cam.a; if (!ruhig) return false;   // Kamera dreht oder zoomt noch
     bodenLeer(); B.key = key; B.k = cam.k; B.a = cam.a;
   }
+  bodenKappen(B.max);   // auch wenn unten vorzeitig Schluss ist: beim schnellen Schwenken darf der Vorrat nicht wachsen
   const x0 = Math.floor(sicht.u / S), x1 = Math.floor((sicht.u + cv.width - 1) / S), y0 = Math.floor(sicht.v / S), y1 = Math.floor((sicht.v + cv.height - 1) / S), t0 = performance.now(), da = [], fehlt = [];
   for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) { const k = tx + '|' + ty, t = B.T.get(k); if (t) { da.push([tx, ty, t]); B.T.delete(k); B.T.set(k, t); } else fehlt.push([tx, ty]); }
+  B.max = (x1 - x0 + 1) * (y1 - y0 + 1) + 2 * (x1 - x0 + y1 - y0) + 6;
   const mal = (tx, ty) => { const t = bodenKachel(c, cam, tx, ty); B.T.set(tx + '|' + ty, t); da.push([tx, ty, t]); };
   if (fehlt.length) {   // am Rand kommt eine Reihe dazu: sofort. Nach dem Drehen fehlt alles: je Bild ein paar, so lange live
     const viel = fehlt.length > Math.max(x1 - x0, y1 - y0) + 2; let n = 0;
@@ -4931,7 +4935,7 @@ function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild d
     if (f < 1) { ctx.drawImage(t.vor, x, y); ctx.globalAlpha = Math.max(0, f); ctx.drawImage(t.cv, x, y); ctx.globalAlpha = 1; } else { t.vor = null; ctx.drawImage(t.cv, x, y); }
   }
   ctx.restore();
-  const max = (x1 - x0 + 1) * (y1 - y0 + 1) + 2 * (x1 - x0 + y1 - y0) + 6; for (const [k, t] of B.T) { if (B.T.size <= max) break; B.T.delete(k); if (B.frei.length < 6) B.frei.push(t.cv); }
+  bodenKappen(B.max);
   return true;
 }
 const GLANZ = [[0, 0.25], [0.08, 0.25], [0.18, 0.25], [0.3, 0.25]];
@@ -11549,10 +11553,12 @@ function ackerBoden(c, i0, i1) {   // bearbeiteter Boden: alle fertigen Streifen
     }
     for (const [b, st, al] of L) { ctx.globalAlpha = al; if (k === B.length && b > 1) { if (b < 1.1) { ctx.fillStyle = st; ctx.fill(a.kasten); } } else { ctx.strokeStyle = st; ctx.lineWidth = a.b * b; ctx.stroke(b < 1 ? S : F); } }
     ctx.restore(); if (a.vorn) { ctx.fillStyle = tex('wiese', 32, c.hs[P.s0], ref.x, ref.y); ctx.fill(a.vorn); }
+    if (!a.frei) { const sd = P.side; a.frei = new Path2D(); ribPts(c, Math.max(0, P.s0 - 9), Math.min(c.n - 1, P.s1 + 9), i => sd * (edgeOf(c, i) - 0.4), i => sd * (nearAt(c, i, sd) + 6), 2).forEach(([x, y], k) => k ? a.frei.lineTo(x, y) : a.frei.moveTo(x, y)); a.frei.closePath(); }
+    ctx.save(); ctx.clip(a.frei);   // nicht über Graben und Straße
     { grenzBoden(ctx, c, P, ppm, da, true); const q = pNach(c, P); if (q) grenzBoden(ctx, c, q, ppm, da, true); }   // der Boden darunter ist fertig gezeichnet: Grenzen und Wege am Feld noch einmal darüber
     for (const Q of a.kanten) streifZeichnen(ctx, 'rain', Q, a.s % 31, ppm, da);
     for (const o of c.deco) if (o.kind === 'drive' && o.side === P.side && o.s > P.s0 - 8 && o.s < P.s1 + 8) wegZeichnen(ctx, c, o, false, da);
-    if (LAND.weit) { ctx.globalAlpha = LAND.weit; for (const h of c.hecken) if (h.e > P.s0 - 14 && h.s < P.s1 + 14) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, da); for (const o of c.deco) if (TREEH[o.kind] && o.s > P.s0 - 14 && o.s < P.s1 + 14 && da(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); ctx.globalAlpha = 1; }   // rausgezoomt liegen Hecken und Bäume in den Kacheln: am Feldrand noch einmal darüber
+    ctx.restore(); if (LAND.weit) { ctx.globalAlpha = LAND.weit; for (const h of c.hecken) if (h.e > P.s0 - 14 && h.s < P.s1 + 14) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, da); for (const o of c.deco) if (TREEH[o.kind] && o.s > P.s0 - 14 && o.s < P.s1 + 14 && da(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); ctx.globalAlpha = 1; }   // rausgezoomt liegen Hecken und Bäume in den Kacheln: am Feldrand noch einmal darüber
   }
 }
 function ackerFahrt(c, i0, i1) {
@@ -11764,7 +11770,7 @@ window.__sp = { spSet, SP, spArt, HAUPT, hsList, mktPlatz, ltmPlatz };
 // Normales Spiel: Nahbereich (bis ~96 m neben der Straße) zeichnet draw() live wie in v17; Kacheln nur,
 // wenn eine Bildecke darüber hinaus schaut (enge Kurven). Rausgezoomt (lowZ) kommt alles Stillstehende
 // aus Kacheln (auch der Nahbereich). Kacheln entstehen schrittweise mit Zeitbudget, beim Zielen vorgeladen.
-const LAND = { tiles: new Map(), jobs: new Map(), key: '', MAXT: 90, BLENDE: 260, weit: 0, basis: null, BK: [{ ppm: 0.6, TS: 420 }, { ppm: 1.2, TS: 210 }, { ppm: 2.4, TS: 105 }, { ppm: 4, TS: 64 }] };
+const LAND = { sperre: new Map(), stufe: null, vorher: null, stufeT: 0, tiles: new Map(), jobs: new Map(), key: '', MAXT: 90, BLENDE: 260, weit: 0, basis: null, BK: [{ ppm: 0.6, TS: 420 }, { ppm: 1.2, TS: 210 }, { ppm: 2.4, TS: 105 }, { ppm: 4, TS: 64 }] };
 const LANDNEAR = 96;
 const sdI = sd => sd > 0 ? 1 : 0;
 const nearAt = (c, i, sd) => c.nearMax ? c.nearMax[sdI(sd)][clamp(Math.round(i), 0, c.n - 1)] : LANDNEAR;
@@ -12253,21 +12259,26 @@ function landVisible(cam, bb, TS) {
 }
 function landNeedFar(c, C) { for (const [x, y] of C) { const p = PH.project(c, x, y, G.camHint || 0), i = clamp(p.i, 0, c.n - 1); if (p.s < 1 || p.s > c.n - 2 || Math.abs(p.d) > nearAt(c, i, Math.sign(p.d) || 1) - 6) return true; } return false; }
 function landKey(b, tx, ty, full) { return (full ? 'F' : 'f') + b.ppm + '|' + tx + '|' + ty; }
+// Ein Schritt am Kachel-Auftrag. Geht etwas schief, wird der Auftrag verworfen und nach 5 Sekunden neu versucht, bis dahin liegt die grobe Karte dort
+function landSchritt(it, ppm, k) {
+  const tp = TEXPPM; TEXPPM = ppm;
+  try { return it.next().done ? 'fertig' : 'weiter'; } catch (e) { if (!LAND.sperre.size) console.error('Fleu herut! Kachel', e); LAND.sperre.set(k, performance.now() + 5000); return 'fehler'; } finally { TEXPPM = tp; }
+}
 function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Zeitbudget verbraucht ist
-  const t0 = performance.now(), tp = TEXPPM, want = new Set(list.map(([b, tx, ty, , full]) => landKey(b, tx, ty, full)));
+  const t0 = performance.now(), want = new Set(list.map(([b, tx, ty, , full]) => landKey(b, tx, ty, full)));
   for (const [b, tx, ty, , full] of list) {
-    const k = landKey(b, tx, ty, full), da = LAND.tiles.get(k); if (da && !da.alt) continue;
+    const k = landKey(b, tx, ty, full), da = LAND.tiles.get(k); if (da && !da.alt || LAND.sperre.get(k) > t0) continue;
     let job = LAND.jobs.get(k);
     if (!job) {
       if (LAND.jobs.size >= 4) { const old = [...LAND.jobs.keys()].find(q => !want.has(q)); if (!old) continue; LAND.jobs.delete(old); }   // halbfertige Kachel, die keiner mehr braucht
       job = { T: {} }; job.it = landTileGen(c, b, tx, ty, job.T, full); LAND.jobs.set(k, job);
     }
     while (performance.now() - t0 < budget) {
-      TEXPPM = b.ppm; const r = job.it.next(); TEXPPM = tp;
-      if (r.done) {
+      const st = landSchritt(job.it, b.ppm, k); if (st === 'fehler') { LAND.jobs.delete(k); break; }
+      if (st === 'fertig') {
         LAND.jobs.delete(k); const T = job.T; T.full = full; if (da) { T.vor = da.cv; T.fest = da.fest; }
         const pc = PH.project(c, T.x0 + b.TS / 2, T.y0 + b.TS / 2, 0), ii = clamp(pc.i, 0, c.n - 1);
-        T.covered = !full && pc.s > 2 && pc.s < c.n - 3 && Math.abs(pc.d) + b.TS * 0.75 < Math.min(nearAt(c, ii, -1), nearAt(c, ii, 1)) - 4;
+        T.covered = pc.s > 2 && pc.s < c.n - 3 && Math.abs(pc.d) + b.TS * 0.75 < Math.min(nearAt(c, ii, -1), nearAt(c, ii, 1)) - 4;
         T.neu = performance.now(); LAND.tiles.set(k, T); break;
       }
     }
@@ -12276,7 +12287,7 @@ function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Z
   const lim = (LAND.lim || LAND.MAXT) + (LAND.basis ? LAND.basis.length : 0);
   if (LAND.tiles.size > lim) { const arr = [...LAND.tiles.entries()].filter(q => !q[1].fest).sort((p, q) => p[1].used - q[1].used), zuviel = LAND.tiles.size - lim; for (let i = 0; i < Math.min(arr.length, zuviel); i++) LAND.tiles.delete(arr[i][0]); }
 }
-function landReset(c) { const key = c.seed + '|' + c.n + '|' + c.start + '|' + artKey + '|' + G.set.qual + '|' + (c.spKey || ''); if (LAND.key !== key) { LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = null; LAND.key = key; bodenLeer(); } }
+function landReset(c) { const key = c.seed + '|' + c.n + '|' + c.start + '|' + artKey + '|' + G.set.qual; if (LAND.key !== key || LAND.kurs !== c) { LAND.kurs = c; LAND.sperre.clear(); LAND.stufe = null; LAND.stufeT = 0; LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = null; LAND.key = key; bodenLeer(); } }
 // Grobe Karte der ganzen Strecke (0,6 Bildpunkte je Meter, etwa 50 Kacheln): wird zu Beginn komplett gezeichnet und bleibt immer da.
 // So gibt es beim Rauszoomen und Schwenken nie eine leere Stelle, scharfe Kacheln werden darüber weich eingeblendet.
 function landBasis(c) {
@@ -12287,9 +12298,11 @@ function landBasis(c) {
     LAND.basis = [...S.values()]; LAND.basis.offen = LAND.basis.slice();
   }
   const O = LAND.basis.offen, cam = G.cam, t0 = performance.now(), d = q => Math.hypot((q[1] + 0.5) * TS - cam.x, (q[2] + 0.5) * TS - cam.y); O.sort((p, q) => d(q) - d(p));
-  const eilig = cam.k < LOWK;   // weite Sicht braucht sie sofort. Sonst nur ein paar je Bild: Safari zeichnet verzögert, die gemessene Zeit sagt dort wenig
-  for (let n = 0; O.length && (eilig ? performance.now() - t0 < 40 : n < 3 && performance.now() - t0 < 6); n++) {
-    const [k, tx, ty] = O.pop(); let T = LAND.tiles.get(k); if (!T || T.alt) { T = {}; const it = landTileGen(c, b, tx, ty, T, true), tp = TEXPPM; TEXPPM = b.ppm; while (!it.next().done); TEXPPM = tp; T.full = true; T.neu = 0; LAND.tiles.set(k, T); } T.fest = true;
+  const sicht = cam.k < LOWK ? Math.hypot(W, H) / 2 / cam.k + TS * 0.75 : 0;   // weite Sicht: alles Sichtbare sofort, sonst fehlt kurz die Straße. Sonst nur ein paar je Bild: Safari zeichnet verzögert, die gemessene Zeit sagt dort wenig
+  for (let n = 0; O.length && (d(O[O.length - 1]) < sicht ? performance.now() - t0 < 400 : n < 3 && performance.now() - t0 < 6); n++) {
+    const [k, tx, ty] = O.pop(), da = LAND.tiles.get(k); if (da && !da.alt) { da.fest = true; continue; }
+    const T = {}, it = landTileGen(c, b, tx, ty, T, true); let st; do st = landSchritt(it, b.ppm, k); while (st === 'weiter'); if (st === 'fehler') continue;
+    T.full = T.fest = true; T.neu = 0; if (da) { T.vor = da.cv; T.neu = performance.now(); } LAND.tiles.set(k, T);
   }
   if (!O.length) LAND.basis.offen = null;
 }
@@ -12302,15 +12315,22 @@ function landDraw(c, cam, low, al) {
   const bb = bbOf(C), b = landBucket(cam.k), TS = b.TS, now = performance.now(), full = !!low;
   const need = [], have = [], vis = landVisible(cam, bb, TS), haupt = ctx === cv.getContext('2d');
   LAND.lim = Math.max(LAND.MAXT, vis.length + 40);   // immer mehr Platz als sichtbare Kacheln: sonst werfen sie sich gegenseitig raus und werden in jedem Bild neu gezeichnet (iPad, weite Ansicht)
-  for (const [tx, ty] of vis) { const t = LAND.tiles.get(landKey(b, tx, ty, full)); if (t) have.push(t); if (!t || t.alt) need.push([b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), full]); }
-  const a0 = al == null ? 1 : al, put = t => {
-    t.used = now; if (t.covered) return; const f = haupt && !t.fest ? clamp((now - t.neu) / LAND.BLENDE, 0, 1) : 1; const z = t.b.TS + 2 * t.pad;
-    if (t.vor) { if (f < 1) { ctx.globalAlpha = a0; ctx.drawImage(t.vor, t.x0 - t.pad, t.y0 - t.pad, z, z); } else t.vor = null; }
-    if (f > 0) { ctx.globalAlpha = a0 * f; ctx.drawImage(t.cv, t.x0 - t.pad, t.y0 - t.pad, z, z); }
+  for (const [tx, ty] of vis) { const t = LAND.tiles.get(landKey(b, tx, ty, full)) || !full && LAND.tiles.get(landKey(b, tx, ty, true)); if (t) have.push(t); if (!t || t.alt) need.push([b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), full]); }
+  const B = LAND.BLENDE, a0 = al == null ? 1 : al, alt = v => clamp((now - v) / B, 0, 1);
+  if (haupt && LAND.stufe !== b) {   // andere Auflösung: die ganze Stufe weich einblenden, auch wenn ihre Kacheln schon länger bereitliegen. Geht es mitten in der Blende zurück, läuft sie rückwärts
+    const f = alt(LAND.stufeT); LAND.stufeT = !LAND.stufe ? 0 : LAND.vorher === b && f < 1 ? now - B * (1 - f) : now; LAND.vorher = LAND.stufe; LAND.stufe = b;
+  } else if (!haupt && now - LAND.stufeT > B) { LAND.stufe = b; LAND.stufeT = 0; }
+  const put = (t, unten) => {
+    t.used = now; if (t.covered && !full) return; const f = !haupt || unten ? 1 : Math.min(alt(t.neu), alt(LAND.stufeT)), v = t.vor && haupt ? alt(t.neu) : 1;
+    const mal = (cv, al) => {   // halb durchsichtig ohne den überlappenden Rand, sonst zeichnen sich die Kachelgrenzen als Raster ab
+      const p = al < 1 ? 0 : t.pad, r = (t.pad - p) * t.b.ppm, z = t.b.TS + 2 * p; ctx.globalAlpha = al; ctx.drawImage(cv, r, r, z * t.b.ppm, z * t.b.ppm, t.x0 - p, t.y0 - p, z, z);
+    };
+    if (t.vor && v < 1) mal(t.vor, a0 * (unten ? 1 : alt(LAND.stufeT))); else if (haupt) t.vor = null;
+    const g = a0 * Math.min(f, v); if (g > 0) mal(t.cv, g);
   };
-  if (need.length || haupt && have.some(t => !t.fest && now - t.neu < LAND.BLENDE)) {   // solange etwas fehlt oder einblendet: grobe Karte und vorhandene Kacheln anderer Auflösung darunter (grob zuerst)
-    const under = []; for (const t of LAND.tiles.values()) if ((t.full || !full) && (t.b !== b || t.full !== full) && t.x0 + t.b.TS > bb[0] && t.x0 < bb[2] && t.y0 + t.b.TS > bb[1] && t.y0 < bb[3]) under.push(t);
-    under.sort((p, q) => p.b.ppm - q.b.ppm); for (const t of under) put(t);
+  if (need.length || haupt && (now - LAND.stufeT < B || have.some(t => now - t.neu < B))) {   // solange etwas fehlt oder einblendet: grobe Karte und vorhandene Kacheln anderer Auflösung darunter, grob zuerst, die eben noch gezeigte Stufe zuoberst
+    const under = [], rang = t => t.b === LAND.vorher ? 1e3 : t.b.ppm; for (const t of LAND.tiles.values()) if ((t.full || !full) && t.b !== b && t.x0 + t.b.TS > bb[0] && t.x0 < bb[2] && t.y0 + t.b.TS > bb[1] && t.y0 < bb[3]) under.push(t);
+    under.sort((p, q) => rang(p) - rang(q)); for (const t of under) put(t, true);
   }
   for (const t of have) put(t);
   ctx.globalAlpha = 1;
@@ -12323,10 +12343,10 @@ function landMisch(c, cam) {
   const now = performance.now(), dt = Math.min(60, now - (LAND.mT || now)); LAND.mT = now;
   if (LAND.mC !== c) { LAND.mC = c; LAND.weit = cam.k < LOWK ? 1 : 0; return LAND.weit; }
   let ziel = cam.k < LOWK ? 1 : 0;
-  if (ziel && !LAND.weit && cam.k > LOWK * 0.6 && !landFullReady(c, cam)) {   // noch kurz live weiter, die Kacheln entstehen nebenbei
+  if (ziel && !LAND.weit && cam.k > LOWK * 0.7 && !landFullReady(c, cam)) {   // noch kurz live weiter, die Kacheln entstehen nebenbei
     const b = landBucket(cam.k), TS = b.TS; landStep(c, landVisible(cam, bbOf(landCorners(cam)), TS).map(([tx, ty]) => [b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), true]).sort((p, q) => p[3] - q[3]), 6); ziel = 0;
   }
-  return LAND.weit = clamp(LAND.weit + (ziel ? 1 : -1) * dt / LAND.BLENDE, 0, 1);
+  return LAND.weit = clamp(LAND.weit + (ziel ? 1 : -1) * dt / 130, 0, 1);
 }
 function landFullReady(c, cam) {   // liegen für diese Ansicht alle Kacheln mit Nahbereich schon bereit?
   const bb = bbOf(landCorners(cam)), b = landBucket(cam.k), TS = b.TS;
