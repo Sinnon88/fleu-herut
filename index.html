@@ -5136,18 +5136,17 @@ function drawMapMarkers(c, cam, t) {
   ctx.restore();
 }
 // Leitpfosten (Teer) & Weidezäune
-function drawPosts(i0, i1, sv) {
-  const c = G.course, snow = c.weather === 'schnee';
+function drawPosts(i0, i1, sv) {   // gleiche Farben gesammelt: ein Befehl statt einer je Pfosten
+  const c = G.course, snow = c.weather === 'schnee', da = imBlick(4), S = [];
+  const eck = (Q, x, y, w, h) => { ctx.beginPath(); for (const p of Q) { const a = Math.cos(p.h), b = Math.sin(p.h); [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].forEach(([u, v], k) => { const X = p.x + a * u - b * v, Y = p.y + b * u + a * v; k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); } ctx.fill(); };
   for (let m = Math.ceil(i0 / 50) * 50; m <= i1; m += 50) {
     if (c.type[m] !== 0) continue;
-    for (const sd of [-1, 1]) {
-      const p = PH.pointAt(c, m + (sd > 0 ? 25 : 0), sd * (c.rw[m] + 0.55));
-      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + sv.x * 1.1, p.y + sv.y * 1.1); ctx.stroke();
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.h);
-      ctx.fillStyle = '#f4f4f0'; ctx.fillRect(-0.09, -0.07, 0.18, 0.14); ctx.fillStyle = '#141414'; ctx.fillRect(-0.09, -0.07, 0.09, 0.14);
-      ctx.fillStyle = sd > 0 ? '#e8a020' : '#e8e8e8'; ctx.fillRect(0.06, sd > 0 ? 0.03 : -0.07, 0.03, 0.04);
-      ctx.restore();
-    }
+    for (const sd of [-1, 1]) { const p = PH.pointAt(c, m + (sd > 0 ? 25 : 0), sd * (c.rw[m] + 0.55)); if (da(p.x, p.y)) S.push([p, sd]); }
+  }
+  if (S.length) {
+    const alle = S.map(q => q[0]); ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 0.12; ctx.beginPath(); for (const p of alle) { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + sv.x * 1.1, p.y + sv.y * 1.1); } ctx.stroke();
+    ctx.fillStyle = '#f4f4f0'; eck(alle, -0.09, -0.07, 0.18, 0.14); ctx.fillStyle = '#141414'; eck(alle, -0.09, -0.07, 0.09, 0.14);
+    for (const sd of [-1, 1]) { ctx.fillStyle = sd > 0 ? '#e8a020' : '#e8e8e8'; eck(S.filter(q => q[1] === sd).map(q => q[0]), 0.06, sd > 0 ? 0.03 : -0.07, 0.03, 0.04); }
   }
   // Zäune entlang Weiden und als Parzellengrenze
   ctx.lineWidth = 0.035;
@@ -5157,11 +5156,12 @@ function drawPosts(i0, i1, sv) {
       const a = Math.max(p.s0 + 1, i0), b = Math.min(p.s1 - 1, i1); if (b <= a) continue;
       const off = i => p.side * (edgeOf(c, i) + 0.9);
       for (const dz of [-0.06, 0.06]) { polyline(a, b, i => off(i) + dz); ctx.strokeStyle = snow ? 'rgba(90,90,90,.6)' : 'rgba(200,200,200,.55)'; ctx.stroke(); }
-      for (let s = Math.ceil(a / 3) * 3; s <= b; s += 3) { const q = PH.pointAt(c, s, off(s)); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(q.x + sv.x * 0.6 - 0.07, q.y + sv.y * 0.6 - 0.07, 0.14, 0.14); ctx.fillStyle = '#6a5440'; ctx.fillRect(q.x - 0.08, q.y - 0.08, 0.16, 0.16); }
+      const Q = []; for (let s = Math.ceil(a / 3) * 3; s <= b; s += 3) { const q = PH.pointAt(c, s, off(s)); if (da(q.x, q.y)) Q.push(q); }
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); for (const q of Q) ctx.rect(q.x + sv.x * 0.6 - 0.07, q.y + sv.y * 0.6 - 0.07, 0.14, 0.14); ctx.fill(); ctx.fillStyle = '#6a5440'; ctx.beginPath(); for (const q of Q) ctx.rect(q.x - 0.08, q.y - 0.08, 0.16, 0.16); ctx.fill();
     }
     if (p.bound === 'zaun' && p.s0 >= i0 - 2 && p.s0 > 0) {
       const e = edgeOf(c, p.s0), L = grenzLinie(c, p, e + 0.8, nearAt(c, p.s0, p.side));
-      ctx.fillStyle = '#6a5440'; for (const [x, y] of L) ctx.fillRect(x - 0.08, y - 0.08, 0.16, 0.16);
+      ctx.fillStyle = '#6a5440'; ctx.beginPath(); for (const [x, y] of L) ctx.rect(x - 0.08, y - 0.08, 0.16, 0.16); ctx.fill();
       ctx.strokeStyle = 'rgba(200,200,200,.5)'; gPath(ctx, L); ctx.stroke();
     }
   }
@@ -5328,16 +5328,17 @@ function labelUpright(x, y, txt, size) {
 }
 function lineAcross(s, kind) {
   const c = G.course, p = PH.pointAt(c, s, 0), w = c.rw[Math.round(s)], bw = w + BANKW;
+  if (!imBlick(bw + 4 + 80 / G.cam.k)(p.x, p.y)) return;   // Linie und Schrift sicher außerhalb
   ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.h);
   if (kind === 'start') {
     const n = 12, ww = (w * 2) / n;
-    for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { ctx.fillStyle = (i + r) % 2 ? '#141414' : '#fff'; ctx.fillRect(-0.7 + r * 0.7, -w + i * ww, 0.7, ww); }
+    ctx.fillStyle = '#fff'; ctx.fillRect(-0.7, -w, 1.4, 2 * w); ctx.fillStyle = '#141414'; ctx.beginPath(); for (let r = 0; r < 2; r++) for (let i = 1 - r; i < n; i += 2) ctx.rect(-0.7 + r * 0.7, -w + i * ww, 0.7, ww); ctx.fill();   // je Farbe ein Befehl
     ctx.fillStyle = '#d4202c'; ctx.fillRect(-0.5, -(bw + 0.4), 1, (bw + 0.4) * 2);
     ctx.rotate(Math.PI / 2); ctx.fillStyle = '#fff'; ctx.font = '400 0.85px Anton, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('START · ZIEL · BOSSELSTUUV', 0, 0.05);
   } else {
     ctx.fillStyle = 'rgba(255,255,255,.9)';
-    for (let i = -w; i < w; i += 0.8) ctx.fillRect(-0.15, i, 0.3, 0.45);
+    ctx.beginPath(); for (let i = -w; i < w; i += 0.8) ctx.rect(-0.15, i, 0.3, 0.45); ctx.fill();
     for (const sd of [-1, 1]) { ctx.fillStyle = '#d4202c'; ctx.beginPath(); ctx.arc(0, sd * (w + 0.8), 0.6, 0, TAU); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.arc(0, sd * (w + 0.8), 0.35, 0, TAU); ctx.stroke(); }
     ctx.rotate(Math.PI / 2); ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#141414'; ctx.lineWidth = 0.3; ctx.font = `400 ${Math.max(1.8, 22 / G.cam.k)}px Anton, Impact, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = Math.max(0.3, 4 / G.cam.k);
     const wl = G.mode === 'solo' && !G.tut ? 'ZIEL' : 'WENDE'; ctx.strokeText(wl, 0, -0.8); ctx.fillText(wl, 0, -0.8);
