@@ -157,7 +157,10 @@
       const sek = []; for (let k = 0; k < 12; k++) sek.push(await fps(1000));
       let js = 0, n = 0; window.__m = f => { const t = performance.now(); f(); js += performance.now() - t; n++; }; window.__ev('window.__d0 = draw; draw = () => __m(__d0)'); await fps(2000); window.__ev('draw = __d0');
       const cv = $('world');
-      an = 0; log('MESS', name, JSON.stringify({ titel, sek, luecken, jsJeBild: +(js / Math.max(1, n)).toFixed(1), gezeichnet: n / 2, phase: F().G.phase, k: +F().G.cam.k.toFixed(1), leinwand: cv.width + 'x' + cv.height }));
+      // Zoomen: 3 Sekunden raus und wieder rein, gezählt werden die gezeichneten Bilder
+      const zoom = async d => { const n0 = F().G.fpsN; for (let k = 0; k < 30; k++) { cv.dispatchEvent(new WheelEvent('wheel', { deltaY: d, clientX: innerWidth / 2, clientY: innerHeight / 3, bubbles: true, cancelable: true })); await sleep(50); } return Math.round((F().G.fpsN - n0) / 1.5); };
+      const raus = await zoom(110), kMin = +F().G.cam.k.toFixed(1), rein = await zoom(-110);
+      an = 0; log('MESS', name, JSON.stringify({ titel, sek, luecken, jsJeBild: +(js / Math.max(1, n)).toFixed(1), gezeichnet: n / 2, zoomRaus: raus, kMin, zoomRein: rein, phase: F().G.phase, k: +F().G.cam.k.toFixed(1), leinwand: cv.width + 'x' + cv.height }));
       if (i === 1 || i === 2) for (const t of ['draw', 'drawNear', 'saum', 'streifZeichnen', 'bauHaus', 'platzZeichnen', 'plotDraw', 'wegZeichnen', 'landDraw', 'landPrefetch', 'ackerBoden', 'ackerFahrt', 'drawGame', 'drawWeatherFx', 'gfxPruefen']) {
         if (window.__ev('typeof ' + t) !== 'function') { log('MESS', name, 'ohne', t, 'gibt es nicht'); continue; }
         window.__ev('window.__o = ' + t + '; ' + t + ' = () => 0'); try { await sleep(300); log('MESS', name, 'ohne', t, await fps(2000)); } finally { window.__ev(t + ' = __o'); }
