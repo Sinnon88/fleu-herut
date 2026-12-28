@@ -24,6 +24,9 @@ Online-Spiele laufen direkt von Handy zu Handy über einen kostenlosen,
  Update später: neue Dateien genauso hochladen (gleiche Namen überschreiben).
  Die Handys holen sich die neue Version automatisch beim nächsten Start mit Internet.
 
+ Welche Fassung im Browser läuft, schaltest du im Admin-Menü um (Seite „App-Version“).
+ Zur Wahl stehen die Ordner in versionen/. Neue Fassung ablegen: ./versionen.sh COMMIT
+
  Alternativen (auch kostenlos): Netlify (app.netlify.com/drop – Ordner reinziehen,
  kostenloses Konto) oder Cloudflare Pages. Eigene Adresse wie spiel.bosselstuuv.de
  lässt sich bei allen drei später kostenlos verbinden (nur die Domain kostet).
