@@ -9,7 +9,10 @@ self.addEventListener('fetch', e => {
   const game = url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname);
   if (game) {
     // Spiel selbst: erst Netz (neueste Version), sonst Kopie vom Handy – nur eine echte, vollständige Antwort ersetzt die Kopie. Abgelegte Fassungen (versionen/…) haben eine eigene Kopie
-    const kopie = /\/versionen\//.test(url.pathname) ? url.pathname.replace(/index\.html$/, '') : './index.html', offline = () => caches.match(kopie).then(hit => hit || caches.match('./index.html'));
+    const kopie = /\/versionen\//.test(url.pathname) ? url.pathname.replace(/index\.html$/, '') : './index.html', offline = async () => {
+      const hit = await caches.match(kopie); if (hit || kopie === './index.html') return hit;
+      const u = new URL(url.pathname.replace(/versionen\/.*$/, '') + url.search, url); u.searchParams.set('ersatz', '1'); return Response.redirect(u.href);   // noch keine Kopie: einmal die normale Fassung von der Hauptadresse (version.js)
+    };
     e.respondWith(fetch(req).then(r => { if (r.ok && r.type === 'basic') { const cp = r.clone(); caches.open(CACHE).then(c => c.put(kopie, cp)); } return r.status >= 500 ? offline().then(hit => hit || r) : r; }).catch(offline));
     return;
   }

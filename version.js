@@ -12,11 +12,13 @@
   // Test-Link auswerten und aus der Adresse nehmen
   const t = Q.get('test');
   if (t != null) { if (t === 'neu') merk('test', ''); else if (t === 'aus') merk('test', null); else if (gut(t) && t) merk('test', t); Q.delete('test'); }
-  const rest = (t == null ? location.search : Q.toString() && '?' + Q) + location.hash;   // Einladung (#join=…) und Anmeldung (#access_token=…) wandern mit
+  const ersatz = Q.has('ersatz'); Q.delete('ersatz');
+  const rest = (t == null && !ersatz ? location.search : Q.toString() && '?' + Q) + location.hash;   // Einladung (#join=…) und Anmeldung (#access_token=…) wandern mit
   // Auch eine ältere Fassung zeigt oben die normale Adresse. Damit stimmen Links zum Teilen, Anmeldung, Datenschutz und „Neu laden“.
-  if (M || t != null) { try { history.replaceState(history.state, '', ORT + rest); } catch (e) { /* egal */ } }
+  if (M || t != null || ersatz) { try { history.replaceState(history.state, '', ORT + rest); } catch (e) { /* egal */ } }
   const geh = v => { if (v) location.replace(ORT + 'versionen/' + v + '/' + rest); else { try { history.replaceState(null, '', ORT + rest); } catch (e) { /* egal */ } location.reload(); } };
 
+  if (ersatz) return;   // sw.js: gewählte Fassung gerade nicht erreichbar, diesmal ohne Umschalten starten
   const test = lies('test');
   if (gut(test)) { if (test !== hier) return geh(test); return testHinweis(); }
   const bekannt = lies('fassung');
