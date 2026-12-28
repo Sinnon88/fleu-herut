@@ -12322,12 +12322,13 @@ function landBasis(c) {
   }
   const O = LAND.basis.offen, cam = G.cam, t0 = performance.now(), d = q => Math.hypot((q[1] + 0.5) * TS - cam.x, (q[2] + 0.5) * TS - cam.y); O.sort((p, q) => d(q) - d(p));
   const sicht = cam.k < LOWK ? Math.hypot(W, H) / 2 / cam.k + TS * 0.75 : 0;   // weite Sicht: alles Sichtbare sofort, sonst fehlt kurz die Straße. Sonst nur ein paar je Bild: Safari zeichnet verzögert, die gemessene Zeit sagt dort wenig
-  for (let n = 0; O.length && (d(O[O.length - 1]) < sicht ? performance.now() - t0 < 400 : n < 3 && performance.now() - t0 < 6); n++) {
-    const [k, tx, ty] = O.pop(), da = LAND.tiles.get(k); if (da && !da.alt) { da.fest = true; continue; }
-    const T = {}, it = landTileGen(c, b, tx, ty, T, true); let st; do st = landSchritt(it, b.ppm, k); while (st === 'weiter'); if (st === 'fehler') continue;
+  const rest = []; for (let n = 0; O.length && (d(O[O.length - 1]) < sicht ? performance.now() - t0 < 400 : n < 3 && performance.now() - t0 < 6); n++) {
+    const q = O.pop(), [k, tx, ty] = q, da = LAND.tiles.get(k); if (da && !da.alt) { da.fest = true; continue; }
+    if (LAND.sperre.get(k) > t0) { rest.push(q); continue; }   // ging gerade schief: später noch einmal
+    const T = {}, it = landTileGen(c, b, tx, ty, T, true); let st; do st = landSchritt(it, b.ppm, k); while (st === 'weiter'); if (st === 'fehler') { rest.push(q); continue; }
     T.full = T.fest = true; T.neu = 0; if (da) { T.vor = da.cv; T.neu = performance.now(); } LAND.tiles.set(k, T);
   }
-  if (!O.length) LAND.basis.offen = null;
+  O.push(...rest); if (!O.length) LAND.basis.offen = null;
 }
 // Kacheln in die Ansicht zeichnen. low = alles Stillstehende (weite Sicht), sonst nur das Land hinter dem Nahbereich.
 // al = Deckkraft beim Überblenden. Rückgabe true: alle scharfen Kacheln sind da.
