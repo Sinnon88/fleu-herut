@@ -11263,12 +11263,12 @@ function ackerFahrt(c, i0, i1) {
 }
 // ---- Trecker mit Werbebanner: kommt etwa alle zwei Minuten aus dem Feld, fährt vorne an der Straße einmal hin und her und verschwindet wieder
 const BANNERPAUSE = 120;
-function klein(cv, px) {   // passend verkleinertes Bild, sonst flimmert die Schrift beim Fahren
+function bannerKlein(cv, px) {   // passend verkleinertes Bild, sonst flimmert die Schrift beim Fahren
   let k = cv; while (k.width > px * 2 && k.width > 60) { if (!k.halb) { const h = k.halb = document.createElement('canvas'); h.width = Math.ceil(k.width / 2); h.height = Math.ceil(k.height / 2); const g = h.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(k, 0, 0, h.width, h.height); } k = k.halb; } return k;
 }
 function bannerZug(x, y, h, cv, o) {   // Anhänger mit Banner, Ort = Mitte der Ladefläche. o merkt sich die Leserichtung: Fährt er genau vom Werfer weg, würde die Schrift sonst dauernd umspringen
   if (!gefaehrt('an', x, y, h, 5.2, 0, o.wer)) return false; const w = h + G.cam.a, q = Math.cos(w), f = o.kopf = o.kopf == null || Math.abs(q) > 0.35 ? q < 0 : o.kopf;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(-G.cam.a); ctx.translate(0, -1.12); ctx.rotate(w + (f ? Math.PI : 0)); ctx.drawImage(klein(cv, 7.56 * G.cam.k * DPR), -3.78, -1.2, 7.56, 2.4);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-G.cam.a); ctx.translate(0, -1.12); ctx.rotate(w + (f ? Math.PI : 0)); ctx.drawImage(bannerKlein(cv, 7.56 * G.cam.k * DPR), -3.78, -1.2, 7.56, 2.4);
   ctx.fillStyle = 'rgba(0,0,0,.07)'; for (let q = -2.6; q < 3.6; q += 1.27) ctx.fillRect(q, -1.2, 0.09, 2.4); ctx.strokeStyle = 'rgba(20,20,20,.45)'; ctx.lineWidth = 0.05; ctx.strokeRect(-3.78, -1.2, 7.56, 2.4); ctx.restore(); return true;
 }
 function btStart(c, sofort) {   // freies Stück am Feldrand suchen, möglichst da, wo gerade geworfen wird
