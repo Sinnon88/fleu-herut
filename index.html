@@ -4875,8 +4875,10 @@ function draw() {
   for (let k = lowerBound(c.deco, i0 - 200); k < c.deco.length && c.deco[k].s <= i1 + 200; k++) if (c.deco[k].kind === 'mill' && !millNeu(c.deco[k])) drawMill(c.deco[k]);
   drawGusts(R);
   if (cam.k < 2.6) drawMapMarkers(c, cam, clamp((2.6 - cam.k) / 1.1, 0, 1));
+  const welt = weiserVorn() ? ctx.getTransform() : null;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); TEXPPM = 0;
   drawWeatherFx();
+  if (welt) { ctx.save(); ctx.setTransform(welt); ctx.globalAlpha = 0.85; drawWeiser(); ctx.restore(); }
 }
 // ---- Stillstehender Boden im Nahbereich: Wiese, Felder, Grenzen, Grundstücke, Gräben, Wege und Straße. Zeichnet in ctx rund um cam.
 // Hier darf nichts von G.t oder dem Zufall abhängen: Das Ergebnis wird als Bild aufgehoben (BOD).
@@ -5076,7 +5078,7 @@ function markLabels(c, cam, i0, i1) {
 // Spielgeschehen: Fahnen, Weiser, Werfer, Zielhilfe, Kugeln
 function drawGame(c, cam) {
   G.teams.forEach(t => { if (!(G.throwAnim && G.throwAnim.team === t)) flag(t); });
-  drawWeiser();
+  if (!weiserVorn()) drawWeiser();
   const team = G.teams[G.turn];
   if ((G.phase === 'aim' || G.phase === 'cpu' || G.phase === 'remote' || G.phase === 'intro') && team) {
     drawAbwurfLine(team);
@@ -8820,12 +8822,14 @@ $('bwX').onclick = e => { e.stopPropagation(); if (G.bw) G.bwTipOff = G.bw.key +
 // ganze Blase antippen = weg (für diesen Wurf) – wichtig auf dem Handy
 $('bwBub').addEventListener('click', e => { e.stopPropagation(); if (e.target.closest && e.target.closest('.bwmore')) { rsOpen(); return; } if (G.bw) G.bwTipOff = G.bw.key + '|' + G.bw.team; bwHide(); });
 // Figur auf der Straße: Signaljacke, Fahne mit Vereinswappen, Kescher
+// Im Nebel steht der Bahnweiser samt Zielring vor den Schwaden, sonst sieht man beim Zielen nicht, wohin er zeigt
+const weiserVorn = () => G.course.weather === 'nebel' && !!G.set.weatherFx;
 function drawWeiser() {
   const bw = G.bw;
   if (G.bwThinking && G.phase === 'aim' && G.bwThinking.key === bwKey() && G.set.showWeiser) {
     const t = G.teams[G.turn], c = G.course, h = PH.forward(c, t.ball.s, t.leg), d = 60;
     const p = { x: t.ball.x + Math.cos(h) * d, y: t.ball.y + Math.sin(h) * d };
-    ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * Math.sin(G.t * 6); weiserFig(p.x, p.y, h, G.bwThinking.wz.look, t); ctx.restore();
+    ctx.save(); ctx.globalAlpha *= 0.35 + 0.25 * Math.sin(G.t * 6); weiserFig(p.x, p.y, h, G.bwThinking.wz.look, t); ctx.restore();
     return;
   }
   if (!bw || !['aim', 'cpu', 'remote'].includes(G.phase) || G.turn !== bw.team || bw.key !== bwKey() || !G.set.showWeiser) return;
