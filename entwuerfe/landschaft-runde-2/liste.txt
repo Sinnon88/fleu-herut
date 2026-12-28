@@ -1,0 +1,4 @@
+Runde 2: Stand NACH den Korrekturen (Commit 72234cc, Zweig claude/project-thread-t2g8w7)
+Datum im Spiel 28.12., Sonne, 11 Uhr. seedN-weit und -weit2 = 1,5 Bildpunkte je Meter (45 % und 80 % der Strecke), seedN-spiel und -spiel2 = Spielzoom, 7 je Meter (30 % und 62 %).
+Dieselben 12 Strecken wie in Runde 1: 3 12 27 58 99 141 233 377 512 1234 2024 4242. Sechs neue, zufällig gewählte: 777123 31337 88001 965589 5150 7.
+Noch nicht drin: neue Haustypen, Häuser neben dem Markt.
