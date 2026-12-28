@@ -9294,7 +9294,7 @@ function renderEM() {
 }
 // Gewinnspiel-Woche: erst wählen, ob man das Vereins-Gewinnspiel oder die normale Einzelmeisterschaft sehen will. Strecke und Versuche sind dieselben
 function emAnsicht(gf) {
-  const an = gwLaeuft(), mo = an ? GW.modus : null, wahl = an && !mo, lade = !GW.da, B = $('emWahl');
+  const an = gwLaeuft(), mo = an ? GW.modus : null, wahl = an && !mo && !emBusy, lade = !GW.da, B = $('emWahl');
   $('emTitle').textContent = mo === 'gw' ? GW.d.titel : 'Einzelmeisterschaft';
   B.hidden = !wahl; $('emInfo').hidden = wahl || lade; $('emGo').hidden = wahl || lade;
   if (an) $('emGw').hidden = mo !== 'gw';
@@ -9307,7 +9307,7 @@ function emAnsicht(gf) {
       <button class="panel emw2" data-em="em"><b>Einzelmeisterschaft</b>Jeder für sich, auch ohne Verein. Es gibt Kluntje für die Besten der Woche und für jeden im Ziel.<em>Zur Wochenliste ›</em></button>
       <small class="acnote">Beides läuft auf derselben Strecke und teilt sich deine ${GW.d.gratis} Gratisversuche am Tag.${v ? ' Jeder Versuch zählt für dich und für deinen Verein.' : ' Hast du einen Verein gewählt, zählt jeder Versuch für beides.'}${rest ? ` ${rest}.` : ''}</small>`;
     B.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { GW.modus = b.dataset.em; $('scrEM').scrollTop = 0; renderEM(); });
-  } else if (mo === 'gw' && !v && !gwSchluss()) { $('emGo').textContent = 'Erst Verein wählen'; $('emGo').disabled = false; }
+  } else if (mo === 'gw' && !v && !gwSchluss() && !emBusy) { $('emGo').textContent = 'Erst Verein wählen'; $('emGo').disabled = false; }
 }
 function renderEMList() {
   const m = emMonth(), box = $('emList');
@@ -9524,7 +9524,7 @@ function gwListe() {
 function gwKnopf() { const ok = GW.ok && GW.alt; $('gwGo').disabled = !GW.sel || !ok; $('gwGo').textContent = GW.sel && !ok ? 'Beides ankreuzen' : 'Verein nehmen'; }
 $('gwGo').onclick = async () => {
   $('gwGo').disabled = true;
-  try { await Cloud.rpc('gw_waehlen', { p_month: GW.d.month, p_verein: GW.sel, p_regeln: GW.ok, p_alter: GW.alt }); const v = gwVerein(GW.sel); toast('Du bist dabei', `Du wirfst für ${v.ort}${v.name ? ` „${v.name}“` : ''}`, 3000); openEM(); }
+  try { await Cloud.rpc('gw_waehlen', { p_month: GW.d.month, p_verein: GW.sel, p_regeln: GW.ok, p_alter: GW.alt }); if (GW.d && GW.d.ich) GW.d.ich.verein = GW.sel; const v = gwVerein(GW.sel); toast('Du bist dabei', `Du wirfst für ${v.ort}${v.name ? ` „${v.name}“` : ''}`, 3000); openEM(); }
   catch (e) { toast('Geht gerade nicht', cloudMsg(e), 3500); gwKnopf(); gwLoad(); }
 };
 $('gwBack').onclick = () => openEM();
@@ -9546,7 +9546,7 @@ function gwGewertet() {
 }
 window.__gw = GW;
 $('bEM').onclick = () => { GW.modus = null; openEM(); };
-$('emGo').onclick = () => { if (gwLaeuft() && GW.modus === 'gw' && GW.d.ich && !gwVerein(GW.d.ich.verein)) { openGw(true); return; } startEM(); };
+$('emGo').onclick = () => { if (emBusy) return; if (gwLaeuft() && GW.modus === 'gw' && GW.d.ich && !gwVerein(GW.d.ich.verein)) { openGw(true); return; } startEM(); };
 $('emBack').onclick = () => { if (emStart && Date.now() - emStart < 15000) { toast('Moment noch', 'Dein Versuch wird gerade gestartet', 1800); return; } if (gwLaeuft() && GW.modus && !emBusy) { GW.modus = null; $('scrEM').scrollTop = 0; renderEM(); return; } showPlay(); };
 window.__em = { emSetup, emMonth, emPrev, emName, emPrize, rankOf, emSort, emPayout, blockPlayer, isBlocked, LB_ID, openLegal: (t) => openLegal(t) };
 
