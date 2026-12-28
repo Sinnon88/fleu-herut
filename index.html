@@ -4759,7 +4759,7 @@ function buildDecoIndex() {
   { const dS = c.wende >= c.start ? 1 : -1; c.spSlots.slice().sort((a, b) => (a.s - b.s) * dS).forEach((L, k) => { L.r = k; }); }   // Rang ab dem Start: so ist jeder Partner sicher dabei
   for (const M of [c.mk, c.lt]) if (M) M.trees = M.trees.filter(o => deco.includes(o));
   deco.sort((a, b) => a.s - b.s);
-  c.deco = deco; c.blocks = blocks; if (c.mk) c.mkSpr = mktSprite(c);   // gleich beim Aufbau, damit später nichts ruckelt
+  c.deco = deco; c.blocks = blocks; if (c.mk) { c.mkAb = performance.now(); if (bauBild('platz')) c.mkSpr = mktSprite(c); }   // liegt das Bild vom Parkplatz noch nicht bereit, wartet mktDraw darauf. Sonst wird der Markt zweimal hintereinander gezeichnet
   if (c.lt) ltmWarm();
   wegeOrdnen(c); landBuild(c); wegeFrei(c); heckenBau(c); ordnung(c);
   for (const M of [c.mk, c.lt]) if (M) M.trees = M.trees.filter(o => c.deco.includes(o));
@@ -10988,7 +10988,7 @@ function mktSprite(c) {
 function hsLogo(g, h, teil, cx, cy, w, hh) { const im = h.img; if (!im) return; const q = teil && h[teil] ? h[teil] : [0, 0, im.naturalWidth, im.naturalHeight], k = Math.min(w / q[2], hh / q[3]); g.drawImage(im, q[0], q[1], q[2], q[3], cx - q[2] * k / 2, cy - q[3] * k / 2, q[2] * k, q[3] * k); }
 function mktDraw(c, i0, i1) {
   const M = c.mk, h = M && hsBau(); if (!h || M.s < i0 - 150 || M.s > i1 + 150) return;
-  if (!c.mkSpr) c.mkSpr = mktSprite(c);
+  if (!c.mkSpr) { if (!bauBild('platz') && performance.now() - (c.mkAb || 0) < 4000) return; c.mkSpr = mktSprite(c); }
   const S = c.mkSpr, e = M.e, t = G.teams[G.turn], flip = t && t.leg === 2 ? Math.PI : 0, R = (u, v) => [M.sd * v, -u];
   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(M.h + Math.PI / 2);
   ctx.drawImage(G.cam.k * DPR < 3.2 ? S.lo : S.cv, S.xmin, S.ymin, S.w, S.h);
@@ -11065,12 +11065,11 @@ function bauBild(name) {   // fertiges Bild mit Wetter und Tageszeit: { cv, lo }
   const w = G.course.weather, q = G.set.qual, key = w + '|' + (G.time === 9) + '|' + q; if (BAU.key !== key) { BAU.key = key; BAU.cv.clear(); }
   const hit = BAU.cv.get(name); if (hit) return hit;
   const kalt = bauKalt() && (!!BAU.lage[name]), im = bauLade(name), sn = kalt ? bauLade(name + 's') : null; if (!im || (kalt && !sn)) return null;
-  const f = q === 'hoch' ? 1 : q === 'mittel' ? 0.75 : 0.5, cv = document.createElement('canvas'), W0 = cv.width = Math.round(im.naturalWidth * f), H0 = cv.height = Math.round(im.naturalHeight * f), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W0, H0);
+  const f = q === 'hoch' ? 1 : q === 'mittel' ? 0.75 : 0.5, cv = document.createElement('canvas'), W0 = cv.width = Math.round(im.naturalWidth * f), H0 = cv.height = Math.round(im.naturalHeight * f), g = cv.getContext('2d'); g.drawImage(im, 0, 0, W0, H0);
   if (sn) { g.globalAlpha = w === 'schnee' ? 1 : 0.35; g.drawImage(sn, 0, 0, W0, H0); }
   const ton = (st, a) => { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = st; g.fillRect(0, 0, W0, H0); };
   if (w === 'regen') ton('#000', 0.14); if (w === 'wolken') ton('#70756c', 0.08); if (w === 'nebel') ton('#9aa19c', 0.2); if (w === 'frost') ton('#aab4b6', 0.12); if (G.time === 9 && w !== 'nebel') ton('#d08a30', 0.045);
-  const lo = document.createElement('canvas'); lo.width = Math.round(W0 / 4); lo.height = Math.round(H0 / 4); const lg = lo.getContext('2d'); lg.imageSmoothingQuality = 'high'; lg.drawImage(cv, 0, 0, lo.width, lo.height);
-  const e = { cv, lo }; BAU.cv.set(name, e); return e;
+  const e = { cv, lo: klein(cv, 4) }; BAU.cv.set(name, e); return e;   // zweimal halbiert: in Safari viel billiger als die beste Glättung in einem Schritt
 }
 // Fünf Haustypen: 0 Klinker mit Friesengiebel, 1 Walmdach, 2 Gauben, 3 Reetdach, 4 Winkelbungalow. Jede Strecke bekommt am Straßenrand drei davon: mindestens einen neuen und einen mit rotem Dach.
 // So unterscheiden sich die Strecken, und es sind nie mehr Bilder im Speicher als vorher. Aus der Kennung der Strecke, ohne deren Zufallsreihe.
