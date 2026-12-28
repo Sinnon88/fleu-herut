@@ -148,7 +148,7 @@
     },
     async bens() { bg = null; window.__speed = 1; await startLobby('bCpu', 'bens'); await sleep(2500); log('LEISTUNG Bensersiel', await fps(5000), 'Bilder/s'); },
     async mess() {   // alte, neue und kommende Fassung im Wechsel auf demselben Mac
-      const plan = ['alt', 'neu', 'dritte', 'alt', 'neu', 'dritte'], i = +(sessionStorage.messI || 0), name = plan[i];
+      const plan = ['alt', 'live', 'leicht', 'alt', 'live', 'leicht'], i = +(sessionStorage.messI || 0), name = plan[i];
       if (!name) { log('MESSENDE'); return; }
       if (!location.pathname.includes(name)) { location.href = '/' + name + '.html'; await sleep(20000); return; }
       sessionStorage.messI = i + 1;
