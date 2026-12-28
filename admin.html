@@ -461,7 +461,7 @@ const SEITEN = {
   post: ['Nachrichten', () => `${kopf('post', 'Nachrichten', 'Schreib einem Spieler. Die Nachricht ploppt bei ihm im Spiel auf und er kann antworten.')}<div class="post"><div><form id="poForm" class="zeile" style="flex-wrap:nowrap"><input id="poQ" type="search" placeholder="Spieler oder Verein" aria-label="Spieler suchen"><button>Suchen</button></form><div id="poTreffer"></div><h2 style="margin-top:20px">Unterhaltungen</h2><div class="postliste" id="poListe"></div></div><div class="karte" id="poRaum"></div></div>`, postSeite],
   zahlen: ['Zahlen', () => `${kopf('zahlen', 'Zahlen', 'Wie viele spielen, was gekauft wird und was beliebt ist.')}<div class="wahl" style="margin-top:18px">${[7, 30, 90].map(t => `<button class="klein ${zTage === t ? 'an' : ''}" data-tage="${t}">${t} Tage</button>`).join('')}</div><div id="zListe"></div>`, zahlenSeite],
   gewinnspiel: ['Gewinnspiel', () => `${kopf('gewinnspiel', 'Gewinnspiel', 'Vereine nachtragen, die Rangliste prüfen und den Endstand bestätigen.')}<div id="gwInhalt"><p class="leise" style="margin-top:18px">Wird geladen …</p></div>`, gwSeite],
-  version: ['App-Version', () => `${kopf('version', 'App-Version', 'Spieler auf ein Update hinweisen oder es verlangen. Gilt für die Apps ab Version 18.40, der Browser ist immer aktuell.')}<div id="vsInhalt" style="margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:18px;align-items:start"><p class="leise">Wird geladen …</p></div>`, versionSeite],
+  version: ['App-Version', () => `${kopf('version', 'App-Version', 'Wähle, welche Fassung im Browser läuft, und weise Spieler der Apps auf ein Update hin.')}<div id="webInhalt"></div><h2>Apps: auf ein Update hinweisen</h2><p class="leise">Gilt für die Apps ab Version 18.40. Welche Fassung dort läuft, bestimmen Google und Apple mit ihrer Freigabe.</p><div id="vsInhalt" style="margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:18px;align-items:start"><p class="leise">Wird geladen …</p></div>`, versionSeite],
   verlauf: ['Verlauf', () => `${kopf('verlauf', 'Verlauf', 'Es gilt immer die zuletzt begonnene Änderung. Nimmst du sie zurück, gilt wieder die davor.')}<div style="margin-top:22px">${planTabelle(D.plan)}</div>`],
 };
 const GRUPPEN = [['', ['start']], ['Im Spiel', ['shop', 'kluntje', 'sponsoren', 'gewinnspiel', 'version']], ['Spieler', ['spieler', 'post', 'meldungen']], ['Auswertung', ['zahlen', 'verlauf']]];
@@ -641,7 +641,26 @@ const VS = { d: null }, VSTORES = [['android', 'Google Play'], ['ios', 'App Stor
 const versionHolen = async () => { try { VS.d = await rpc('admin_versionen'); } catch (e) { if (e.status === 404) VS.d = null; } };
 const vsZahl = v => { const m = /^v?(\d{1,3})\.(\d{1,3})$/i.exec(String(v || '').trim()); return m ? m[1] * 1000 + +m[2] : 0; };
 const vsUnter = (x, min) => Object.entries(x.konten).reduce((n, [v, k]) => n + (vsZahl(v) && vsZahl(v) < vsZahl(min) ? k : 0), 0);
+// ---------- Browser: welche Fassung ist live ----------
+// Neueste = index.html, ältere liegen in versionen/ (liste.json, abgelegt mit versionen.sh). Umgeschaltet wird in version.js. Kennt der Server das noch nicht, fehlt der Abschnitt.
+const TESTLINK = 'https://spiel.bosselstuuv.de/?test=neu';
+async function webTeil() {
+  const holen = async (u, art) => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error('Die Liste der Fassungen lädt gerade nicht.'); return r[art](); };
+  let w; try { w = await rpc('admin_web'); } catch (e) { if (e.status === 404) return; throw e; }
+  const [liste, html] = await Promise.all([holen('versionen/liste.json', 'json'), Spiel.html || holen('index.html', 'text')]), I = $('webInhalt'); if (!I) return;
+  const neu = (/FLEU_VER = "v([\d.]+)"/.exec(html) || [])[1] || '';
+  const alle = [{ v: '', name: `Immer die neueste, gerade ${neu}`, hinweis: 'Jede neue Fassung ist sofort für alle da, sobald sie auf die Website kommt.' }, ...liste.map(x => ({ v: x.v, name: 'Version ' + x.v, hinweis: x.hinweis || (x.v === neu ? 'Zurzeit die neueste. Bleibt auch dann live, wenn eine neuere auf die Website kommt.' : `Fassung vom ${tag(x.tag + 'T12:00')}.`) }))];
+  if (!alle.some(x => x.v === w.live)) alle.push({ v: w.live, name: 'Version ' + w.live, hinweis: 'Diese Fassung ist nicht mehr abgelegt, darum läuft gerade die neueste.' });
+  I.innerHTML = `<h2>Im Browser live</h2><p class="leise">Gilt für alle, die auf spiel.bosselstuuv.de spielen.${w.geaendert ? ` Zuletzt umgeschaltet: ${zeit(w.geaendert)}.` : ''}</p>
+    <div class="karte liste">${alle.map(x => `<div class="reihe"><div class="mini k f-${x.v === w.live ? 'sponsoren' : 'zahlen'}">${ic('version')}</div><div><h3>${esc(x.name)}</h3><small>${esc(x.hinweis)}</small></div><div class="zeile">${x.v === w.live ? '<span class="zustand live">Live</span>' : `<button class="klein" data-web="${esc(x.v)}">${ic('live')}Live schalten</button>`}</div></div>`).join('')}</div>
+    <div class="karte" style="margin-top:14px"><h3>Neue Fassung nur bei dir testen</h3><p>Öffne am Handy diesen Link. Dann läuft auf diesem Gerät die neueste Fassung, alle anderen sehen weiter die, die oben live ist. Beenden: im Hinweis beim Start oder mit <b>?test=aus</b> am Ende der Adresse.</p><div class="zeile"><a class="knopf" href="${TESTLINK}" target="_blank" rel="noopener">${ic('raus')}Neueste hier testen</a><button id="webLink">Link kopieren</button></div><small>${TESTLINK}</small></div>`;
+  $('webLink').onclick = () => navigator.clipboard.writeText(TESTLINK).then(() => toast('Link kopiert.'), () => toast('Kopieren geht hier nicht. Markiere den Link darunter.', true));
+  I.querySelectorAll('[data-web]').forEach(b => { b.onclick = () => { const v = b.dataset.web;
+    if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.textContent = `Wirklich ${v || 'die neueste'} für alle?`; return; }
+    tu(async () => { await rpc('admin_web_setzen', { p_live: v }); await webTeil(); toast(`Ist live. Im Browser kommt ${v ? 'Version ' + v : 'die neueste Fassung'} beim nächsten Start.`); }); }; });
+}
 async function versionSeite() {
+  await webTeil();
   VS.d = await rpc('admin_versionen'); const I = $('vsInhalt'); if (!I) return;
   I.innerHTML = VSTORES.map(([k, t]) => { const x = VS.d[k], n = Object.entries(x.konten).sort((a, b) => vsZahl(b[0]) - vsZahl(a[0]));
     return `<form class="karte" style="margin:0" data-vs="${k}"><h3>${t}</h3><span class="zustand ${x.pflicht ? 'test' : x.neu ? 'live' : 'aus'}">${x.pflicht ? `Pflicht ab ${esc(x.pflicht)}` : x.neu ? `Hinweis auf ${esc(x.neu)}` : 'Aus'}</span>
