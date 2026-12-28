@@ -11232,10 +11232,17 @@ function streifPlan(L, ph, B) {
   return S;
 }
 const lege = (g, M, x, y, c, s) => g.setTransform(M.a * c + M.c * s, M.b * c + M.d * s, M.c * c - M.a * s, M.d * c - M.b * s, M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f);   // wie translate und rotate, aber ein einziger Befehl
-function streifZeichnen(g, art, L, ph, ppm, da, schatten) {   // L = Punkte, ph = Anfang im Bild, da(x, y) = im Blick?
+function streifZeichnen(g, art, L, ph, ppm, da, schatten, nur) {   // L = Punkte, ph = Anfang im Bild, da(x, y) = im Blick?, nur = { U, P, M }: nicht über diesen Umriss hinaus
   const S = streifBild(art), im = klein(schatten ? S.sh : S.cv, (schatten ? S.sh.width : S.cv.width) / (S.B + 8) / ppm), q = im.width / (S.B + 8), H = S.H, T = L.plan || (L.plan = streifPlan(L, ph, S.B)); let M = null;
-  for (const [x, y, c, s, m, o] of T) { if (da && !da(x, y) && !da(x + c * m, y + s * m) && !(m > 12 && da(x + c * m / 2, y + s * m / 2))) continue; lege(g, M || (M = g.getTransform()), x, y, c, s); g.drawImage(im, o * q, 0, (m + 0.1) * q, im.height, -0.05, -H / 2, m + 0.1, H); }
+  for (const [x, y, c, s, m, o] of T) { if (da && !da(x, y) && !da(x + c * m, y + s * m) && !(m > 12 && da(x + c * m / 2, y + s * m / 2))) continue; if (!M) M = g.getTransform();
+    const ab = nur && !stueckIn(nur, T, [x, y, c, s, m], H); if (ab) { g.setTransform(M); g.save(); g.clip(nur.P); }   // nur was über den Rand ragt, wird zugeschnitten: jeder Befehl im schrägen Zuschnitt kostet in Safari rund 1 ms
+    lege(g, M, x, y, c, s); g.drawImage(im, o * q, 0, (m + 0.1) * q, im.height, -0.05, -H / 2, m + 0.1, H); if (ab) g.restore(); }
   if (M) g.setTransform(M);
+}
+function stueckIn(nur, T, [x, y, c, s, m], H) {   // liegt dieses Stück ganz im Umriss? Einmal gerechnet, dann gemerkt
+  let K = nur.M.get(T); if (!K) nur.M.set(T, K = new Map()); const id = x + ',' + y; let e = K.get(id); if (e !== undefined) return e;
+  const n = Math.max(1, Math.ceil(m)), h = H / 2 + 0.3; e = true; for (let k = 0; k <= n && e; k++) for (const v of [-h, 0, h]) { const u = -0.35 + (m + 0.7) * k / n; if (!ptIn(x + c * u - s * v, y + s * u + c * v, nur.U)) { e = false; break; } }
+  K.set(id, e); return e;
 }
 const imBlick = r => { const R = Math.hypot(W, H) / 2 / G.cam.k + r; return (x, y) => Math.hypot(x - G.cam.x, y - G.cam.y) < R; };
 const grenzArt = p => p.bound === 'hecke' ? 'rain' : p.bound;
@@ -11250,12 +11257,12 @@ function feldFuellen(g, c, p, weg, eckig) {   // eine Feldfläche mit ihrem Bild
 function mittelton(name) {   // mittlere Farbe eines Bodenbilds
   if (!PAT[name]) name = 'acker'; const M = PAT.mittel || (PAT.mittel = {}); if (!M[name]) { const k = document.createElement('canvas'); k.width = k.height = 8; const g = k.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; let q = G.art.tex[name]; while (q.width > 64) { const h = document.createElement('canvas'); h.width = q.width >> 1; h.height = q.height >> 1; h.getContext('2d').drawImage(q, 0, 0, h.width, h.height); q = h; } g.drawImage(q, 0, 0, 8, 8); const D = g.getImageData(0, 0, 8, 8).data, S = [0, 0, 0]; for (let i = 0; i < 256; i++) if (i % 4 < 3) S[i % 4] += D[i] / 64; M[name] = `rgb(${S.map(Math.round).join(',')})`; } return M[name];
 }
-function grenzBoden(g, c, p, ppm, da, nurRand) {   // Boden der Grenzen einer Parzelle: vorne quer und, wenn da, die Hecke in der Mitte. nurRand: ohne die Felder dahinter, die liegen dann schon fertig getönt im Boden
+function grenzBoden(g, c, p, ppm, da, nurRand, nur) {   // Boden der Grenzen einer Parzelle: vorne quer und, wenn da, die Hecke in der Mitte. nurRand: ohne die Felder dahinter, die liegen dann schon fertig getönt im Boden
   if (p.raster && !nurRand) rasterNah(g, c, p, ppm, da);
   if (p.hinten && !nurRand) feldFuellen(g, c, p.hinten, p.wH || (p.wH = pfad(parzUmriss(c, p, backTief(c, p), i => nearAt(c, i, p.side)), true)));
-  if (p.s0 > 0) streifZeichnen(g, grenzArt(p), p.gNah || (p.gNah = grenzLinie(c, p, edgeOf(c, p.s0) - 0.4, nearAt(c, p.s0, p.side) + 0.5)), p.s0 % 31, ppm, da);
-  if (p.s0 <= 0 || !pNach(c, p)) { const e = p.gEn || (p.gEn = [p.s0 <= 0 ? 0 : -1, pNach(c, p) ? -1 : p.s1 - 1].filter(s => s >= 0).map(s => grenzLinie(c, { s0: s, side: p.side, gerade: true }, edgeOf(c, s) - 0.4, nearAt(c, s, p.side) + 0.5))); for (const l of e) streifZeichnen(g, 'graben', l, 3, ppm, da); }   // am Anfang und Ende der Karte ein Graben
-  if (p.back) streifZeichnen(g, 'rain', p.gBk || (p.gBk = laengs(c, p, backTief(c, p), 4)), p.s0 % 17, ppm, da);
+  if (p.s0 > 0) streifZeichnen(g, grenzArt(p), p.gNah || (p.gNah = grenzLinie(c, p, edgeOf(c, p.s0) - 0.4, nearAt(c, p.s0, p.side) + 0.5)), p.s0 % 31, ppm, da, false, nur);
+  if (p.s0 <= 0 || !pNach(c, p)) { const e = p.gEn || (p.gEn = [p.s0 <= 0 ? 0 : -1, pNach(c, p) ? -1 : p.s1 - 1].filter(s => s >= 0).map(s => grenzLinie(c, { s0: s, side: p.side, gerade: true }, edgeOf(c, s) - 0.4, nearAt(c, s, p.side) + 0.5))); for (const l of e) streifZeichnen(g, 'graben', l, 3, ppm, da, false, nur); }   // am Anfang und Ende der Karte ein Graben
+  if (p.back) streifZeichnen(g, 'rain', p.gBk || (p.gBk = laengs(c, p, backTief(c, p), 4)), p.s0 % 17, ppm, da, false, nur);
 }
 // ---- Aufteilung der Felder: Kurven, Seitenstraßen, zweite Reihe
 function kurvenFelder(c) {   // Innen in engen Kurven ist kein Platz für eine eigene erste Reihe. Dort laufen die Felder und Gräben dahinter einfach bis an die Straße durch
@@ -11299,7 +11306,7 @@ function rasterFertig(c, L) {   // nachdem die Seitenwege ihre Spalten gerückt 
 function rasterNah(g, c, p, ppm, da) {   // Felder und Gräben des Rasters bis an die Straße, nur innerhalb dieser Parzelle
   const L = c.land; if (!L) return; let T = p.rT;
   if (!T) {
-    const U = parzUmriss(c, p, i => edgeOf(c, i) + 0.4, i => nearAt(c, i, p.side)), bb = bbOf(U), M = 14, um = q => q[2] > bb[0] - M && q[0] < bb[2] + M && q[3] > bb[1] - M && q[1] < bb[3] + M; T = p.rT = { F: L.grid.parcels.filter(q => um(q.bb)).map(q => [q, pfad(q.nat || (q.nat = gWarpLinie(q.pts, true)), true)]), Z: [] };
+    const U = parzUmriss(c, p, i => edgeOf(c, i) + 0.4, i => nearAt(c, i, p.side)), bb = bbOf(U), M = 14, um = q => q[2] > bb[0] - M && q[0] < bb[2] + M && q[3] > bb[1] - M && q[1] < bb[3] + M; T = p.rT = { F: L.grid.parcels.filter(q => um(q.bb)).map(q => [q, pfad(q.nat || (q.nat = gWarpLinie(q.pts, true)), true)]), Z: [], bb };
     for (const q of L.lines) if (um(q.bb)) {   // Gräben: nur das Stück im Nahbereich, an der Straße bis in den Straßengraben
       const N = q.nat || (q.nat = gWarpLinie([q.a, q.b])); let z = []; const zu = () => { if (z.length > 2) T.Z.push(z); z = []; };
       for (let k = 1; k < N.length; k++) { const [a, b] = [N[k - 1], N[k]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l / 1.5)); if (Math.max(a[0], b[0]) < bb[0] - 9 || Math.min(a[0], b[0]) > bb[2] + 9 || Math.max(a[1], b[1]) < bb[1] - 9 || Math.min(a[1], b[1]) > bb[3] + 9) { zu(); continue; } for (let j = 0; j < m; j++) { const x = a[0] + (b[0] - a[0]) * j / m, y = a[1] + (b[1] - a[1]) * j / m, o = PH.project(c, x, y, Math.round((p.s0 + p.s1) / 2)), d = o.d * p.side, i = clamp(o.i, 0, c.n - 1); if (ptIn(x, y, U) || (o.s >= p.s0 && o.s <= p.s1 && d > edgeOf(c, i) - 0.4 && d < edgeOf(c, i) + 0.5)) { if (d < edgeOf(c, i) + 9 && Math.abs((b[0] - a[0]) * Math.cos(c.hs[i]) + (b[1] - a[1]) * Math.sin(c.hs[i])) > 0.8 * l) { const r1 = (z.length ? 1 : 0), Q = []; for (let e = d; e > edgeOf(c, i) - 0.4; e -= 1.5) { const u = PH.pointAt(c, o.s, p.side * e); Q.push([u.x, u.y]); } if (r1) { z.push(...Q); zu(); } T.quer = Q.reverse(); continue; } if (!z.length && T.quer && Math.hypot(T.quer[T.quer.length - 1][0] - x, T.quer[T.quer.length - 1][1] - y) < 3) z.push(...T.quer); T.quer = null; z.push([x, y]); } else { zu(); T.quer = null; } } } zu();
@@ -11312,7 +11319,8 @@ function rasterNah(g, c, p, ppm, da) {   // Felder und Gräben des Rasters bis a
       const Q = []; for (let k = 1; k < 20; k++) { const x = e[0] + (e[0] - v[0]) / l * 1.5 * k, y = e[1] + (e[1] - v[1]) / l * 1.5 * k, w = zurStr(x, y); Q.push([x, y]); if (w < 0.6) { if (vorn) z.unshift(...Q.reverse()); else z.push(...Q); break; } if (w > w0 + 1) break; }
     }
   }
-  g.save(); g.clip(parzNah(c, p)); for (const [q, w] of T.F) feldFuellen(g, c, q, w); g.restore();
+  const I = g.getTransform().inverse(), kw = g.canvas.width, kh = g.canvas.height, bild = bbOf([[0, 0], [kw, 0], [kw, kh], [0, kh]].map(([x, y]) => [I.a * x + I.c * y + I.e, I.b * x + I.d * y + I.f]));
+  g.save(); g.clip(parzNah(c, p)); for (const [q, w] of T.F) { const b = q.natB || (q.natB = bbOf(q.nat)); if ([bild, T.bb].every(v => b[2] > v[0] && b[0] < v[2] && b[3] > v[1] && b[1] < v[3])) feldFuellen(g, c, q, w); } g.restore();   // nur Felder, die in Bild und Parzelle liegen
   for (const z of T.Z) streifZeichnen(g, 'graben', z, Math.abs(z[0][0]) % 32, ppm, da);
 }
 // Wege zu den Windrädern führen um Höfe herum, und auf keinem Weg steht ein Baum oder Strauch
@@ -11443,15 +11451,15 @@ function wegForm(c, o) {
   return o.wp = { gras: o.mat === 'teer' ? band(1.25) : null, rand: band(kies ? 0.55 : 0.35), belag: band(0), spur: [spur(-0.92), spur(0.92)], mitte: spur(0), ueber: fern ? null : pfad([[p0.x, p0.y], [q0.x, q0.y]]), bw, rohr: fern ? null : pfad([[ab.x, ab.y], [bb.x, bb.y]]), kies, aus, lang: LG, M, breit, kante: kies ? [seite(1).reverse(), seite(-1)] : [] };
 }
 const zeichenPpm = g => { const m = g.getTransform(); return Math.hypot(m.a, m.b); };
-function wegZeichnen(g, c, o, snow, da) {
+function wegZeichnen(g, c, o, snow, da, nur) {   // nur: nicht über diesen Umriss hinaus (siehe streifZeichnen)
   const F = wegForm(c, o); if (da && !F.M.some(q => da(q[0], q[1]))) return; const mat = o.mat === 'pflaster' ? (snow ? '#d9e0e6' : '#9a9590') : o.mat === 'teer' ? tex('teer', 4) : tex('kies', 4);
-  g.save(); g.lineCap = 'butt'; g.lineJoin = 'round'; if (F.ueber) { g.lineWidth = F.bw + 1.6; g.strokeStyle = PAL.bank; g.stroke(F.ueber); } if (F.gras) { g.fillStyle = tex('gruen', 4); g.fill(F.gras); }
+  g.save(); if (nur) g.clip(nur.P); g.lineCap = 'butt'; g.lineJoin = 'round'; if (F.ueber) { g.lineWidth = F.bw + 1.6; g.strokeStyle = PAL.bank; g.stroke(F.ueber); } if (F.gras) { g.fillStyle = tex('gruen', 4); g.fill(F.gras); }
   if (F.aus) { g.strokeStyle = snow ? 'rgba(120,125,130,.35)' : 'rgba(58,42,24,.34)'; g.lineWidth = 0.55; for (const q of F.aus) g.stroke(q); g.strokeStyle = snow ? 'rgba(120,125,130,.2)' : 'rgba(58,42,24,.2)'; g.lineWidth = 1; for (const q of F.aus) g.stroke(q); }
   g.fillStyle = snow ? 'rgba(170,178,186,.7)' : F.kies ? 'rgba(92,84,58,.6)' : 'rgba(60,62,48,.55)'; g.fill(F.rand); g.fillStyle = mat; g.fill(F.belag);
   if (F.kies) {
     g.strokeStyle = snow ? 'rgba(110,116,124,.28)' : 'rgba(74,60,40,.26)'; g.lineWidth = 0.75; for (const q of F.spur) g.stroke(q);
     if (!snow && F.lang > 14 && zeichenPpm(g) > 1.5) { g.lineCap = 'round'; g.strokeStyle = 'rgba(96,118,60,.3)'; g.lineWidth = 0.85; g.setLineDash([7, 1.6, 4.3, 1.2]); g.stroke(F.mitte); g.strokeStyle = 'rgba(84,110,50,.45)'; g.lineWidth = 0.42; g.setLineDash([1.8, 0.9, 3.4, 1.3, 0.5, 0.8]); g.stroke(F.mitte); g.lineCap = 'butt'; }
-    g.setLineDash([]); const ppm = zeichenPpm(g); if (ppm > 3.5) for (const L of F.kante) if (L.length > 1) streifZeichnen(g, 'kante', L, o.s0 % 16, ppm, da);
+    g.setLineDash([]); const ppm = zeichenPpm(g); if (ppm > 3.5) { if (nur) { g.restore(); g.save(); } for (const L of F.kante) if (L.length > 1) streifZeichnen(g, 'kante', L, o.s0 % 16, ppm, da, false, nur); if (nur && F.rohr) g.clip(nur.P); }
   } else { g.strokeStyle = 'rgba(40,40,40,.28)'; g.lineWidth = 0.09; g.stroke(F.belag); }
   if (F.rohr) { g.strokeStyle = 'rgba(40,40,40,.35)'; g.lineWidth = 0.18; g.stroke(F.rohr); } g.restore();
 }
@@ -11619,12 +11627,11 @@ function ackerBoden(c, i0, i1) {   // bearbeiteter Boden: alle fertigen Streifen
     }
     for (const [b, st, al] of L) { ctx.globalAlpha = al; if (k === B.length && b > 1) { if (b < 1.1) { ctx.fillStyle = st; ctx.fill(a.kasten); } } else { ctx.strokeStyle = st; ctx.lineWidth = a.b * b; ctx.stroke(b < 1 ? S : F); } }
     ctx.restore(); if (a.vorn) { ctx.fillStyle = tex('wiese', 32, c.hs[P.s0], ref.x, ref.y); ctx.fill(a.vorn); }
-    if (!a.frei) { const sd = P.side; a.frei = new Path2D(); ribPts(c, Math.max(0, P.s0 - 9), Math.min(c.n - 1, P.s1 + 9), i => sd * (edgeOf(c, i) - 0.4), i => sd * (nearAt(c, i, sd) + 6), 2).forEach(([x, y], k) => k ? a.frei.lineTo(x, y) : a.frei.moveTo(x, y)); a.frei.closePath(); }
-    ctx.save(); ctx.clip(a.frei);   // nicht über Graben und Straße
-    { grenzBoden(ctx, c, P, ppm, da, true); const q = pNach(c, P); if (q) grenzBoden(ctx, c, q, ppm, da, true); }   // der Boden darunter ist fertig gezeichnet: Grenzen und Wege am Feld noch einmal darüber
-    for (const Q of a.kanten) streifZeichnen(ctx, 'rain', Q, a.s % 31, ppm, da);
-    for (const o of c.deco) if (o.kind === 'drive' && o.side === P.side && o.s > P.s0 - 8 && o.s < P.s1 + 8) wegZeichnen(ctx, c, o, false, da);
-    ctx.restore(); if (LAND.weit) { ctx.globalAlpha = LAND.weit; for (const h of c.hecken) if (h.e > P.s0 - 14 && h.s < P.s1 + 14) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, da); for (const o of c.deco) if (TREEH[o.kind] && o.s > P.s0 - 14 && o.s < P.s1 + 14 && da(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); ctx.globalAlpha = 1; }   // rausgezoomt liegen Hecken und Bäume in den Kacheln: am Feldrand noch einmal darüber
+    if (!a.frei) { const sd = P.side; const U = ribPts(c, Math.max(0, P.s0 - 9), Math.min(c.n - 1, P.s1 + 9), i => sd * (edgeOf(c, i) - 0.4), i => sd * (nearAt(c, i, sd) + 6), 2); a.frei = { U, P: pfad(U, true), M: new Map() }; }   // nicht über Graben und Straße
+    { grenzBoden(ctx, c, P, ppm, da, true, a.frei); const q = pNach(c, P); if (q) grenzBoden(ctx, c, q, ppm, da, true, a.frei); }   // der Boden darunter ist fertig gezeichnet: Grenzen und Wege am Feld noch einmal darüber
+    for (const Q of a.kanten) streifZeichnen(ctx, 'rain', Q, a.s % 31, ppm, da, false, a.frei);
+    for (const o of c.deco) if (o.kind === 'drive' && o.side === P.side && o.s > P.s0 - 8 && o.s < P.s1 + 8) wegZeichnen(ctx, c, o, false, da, a.frei);
+    if (LAND.weit) { ctx.globalAlpha = LAND.weit; for (const h of c.hecken) if (h.e > P.s0 - 14 && h.s < P.s1 + 14) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, da); for (const o of c.deco) if (TREEH[o.kind] && o.s > P.s0 - 14 && o.s < P.s1 + 14 && da(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); ctx.globalAlpha = 1; }   // rausgezoomt liegen Hecken und Bäume in den Kacheln: am Feldrand noch einmal darüber
   }
 }
 function ackerFahrt(c, i0, i1) {
