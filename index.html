@@ -3757,7 +3757,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------------- Zustand ----------------
-const cv = $('world'), ctx = cv.getContext('2d');
+const cv = $('world'); let ctx = cv.getContext('2d');   // ctx zeigt nur beim Vorzeichnen des Bodens (bodenKachel) kurz auf ein anderes Bild
 let W = 0, H = 0, DPR = 1;
 const G = {
   mode: 'cpu', leg: LEGS.includes(store.get('leg', 3000)) ? store.get('leg', 3000) : 3000, diff: store.get('diff', 1), help: store.get('help', 2), tempo: store.get('tempo', 1),
@@ -4403,7 +4403,7 @@ let artKey = '';
 function makePatterns() {
   if (!G.course) return;
   const J = feldJetzt(), key = G.course.weather + '|' + G.time + '|' + J.key;
-  if (key !== artKey) { G.art = ART.build(G.course.weather, G.time, J); artKey = key; for (const k in G.art.tex) PAT[k] = ctx.createPattern(G.art.tex[k], 'repeat'); }
+  if (key !== artKey) { G.art = ART.build(G.course.weather, G.time, J); artKey = key; PATK.clear(); for (const k in G.art.tex) PAT[k] = ctx.createPattern(G.art.tex[k], 'repeat'); }
   PAL = palette(); G.shCache = new Map();
 }
 // Handys werfen den Grafikspeicher manchmal weg (App-Wechsel, wenig Speicher). Die große Zeichenfläche malt sich danach selbst neu,
@@ -4412,7 +4412,7 @@ function makePatterns() {
 function gfxNeu() {
   if (!G.course || !G.art) return;
   artKey = ''; makePatterns();
-  LAND.tiles.clear(); LAND.jobs.clear(); SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
+  LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = null; BOD.T.clear(); BOD.frei = []; BOD.key = ''; WETTER.key = ''; WETTER.wolke = null; SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
   for (const k in SPFLAG) delete SPFLAG[k];
   const c = G.course; c.mkSpr = c.mkSchild = c.mkFahne = null; if (c.lt) c.lt.sch = null;
   if (c.lt) ltmWarm();
@@ -4432,8 +4432,17 @@ function gfxPruefen() { try { if (!(ctx.isContextLost && ctx.isContextLost()) &&
 cv.addEventListener('contextrestored', () => { try { gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(gfxPruefen, 300); });
 // Textur: Kachel deckt `m` Meter ab
+let TEXPPM = 0;   // Bildpunkte je Meter der Fläche, auf die gerade gezeichnet wird (0 = volle Auflösung)
+const PATK = new Map();
+function texKlein(name, q) {   // Textur q-mal sauber halbiert
+  const k = name + '|' + q, hit = PATK.get(k); if (hit) return hit.p;
+  const v = q > 1 ? (texKlein(name, q - 1), PATK.get(name + '|' + (q - 1)).cv) : G.art.tex[name], w = v.width >> 1, h = v.height >> 1;
+  const z = document.createElement('canvas'); z.width = w; z.height = h; const g = z.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(v, 0, 0, w, h);
+  const e = { cv: z, p: g.createPattern(z, 'repeat') }; PATK.set(k, e); return e.p;
+}
 function tex(name, m, rot, ox, oy) {
-  if (!PAT[name]) name = 'acker'; const p = PAT[name], px = G.art.tex[name].width;
+  if (!PAT[name]) name = 'acker'; let p = PAT[name], px = G.art.tex[name].width;
+  if (TEXPPM) { let q = 0; while (px / m > TEXPPM * 1.4 && px > 16) { px >>= 1; q++; } if (q) p = texKlein(name, q); }   // kaum feiner als das Ziel, sonst flimmern Furchen und Asphalt bei jeder Zoomstufe anders
   if (p.setTransform) p.setTransform(new DOMMatrix().translate(ox || 0, oy || 0).rotate((rot || 0) * 180 / Math.PI).scale(m / px));
   return p;
 }
@@ -4728,10 +4737,19 @@ function buildDecoIndex() {
 }
 const lowerBound = (arr, s) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].s < s) lo = m + 1; else hi = m; } return lo; };
 function shadowVec() { return G.art ? G.art.svS : { x: -0.5, y: -0.5 }; }
+// Bild für die Zeichengröße halbieren, bis es passt: stark verkleinerte Bilder flimmern sonst und kosten mehr
+const KLEIN = new WeakMap();
+function klein(b, q) {   // q = Bildpunkte im Bild je Bildpunkt auf dem Ziel
+  while (q > 1.6 && b.width > 16 && b.height > 16) {
+    let k = KLEIN.get(b); if (!k) { k = document.createElement('canvas'); k.width = b.width >> 1; k.height = b.height >> 1; const g = k.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(b, 0, 0, k.width, k.height); KLEIN.set(b, k); }
+    b = k; q /= 2;
+  }
+  return b;
+}
 function sprite(s, x, y, rot, scale) {
   const sc = scale || 1, w = s.w * sc, h = s.h * sc;
   if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(s.c, -w / 2, -h / 2, w, h); ctx.restore(); }
-  else ctx.drawImage(s.c, x - w / 2, y - h / 2, w, h);
+  else ctx.drawImage(TEXPPM ? klein(s.c, s.c.width / w / TEXPPM) : s.c, x - w / 2, y - h / 2, w, h);
 }
 function shadowImg(sh, x, y, sc) { const k = sc || 1; ctx.drawImage(sh.c, x + (sh.ox - sh.w / 2) * k, y + (sh.oy - sh.h / 2) * k, sh.w * k, sh.h * k); }
 function buildingShadow(o, spr, H) {
@@ -4754,29 +4772,20 @@ function draw() {
   const cam = G.cam, A = G.art;
   let sx = 0, sy = 0;
   if (G.shake > 0) { sx = (Math.random() - 0.5) * 8 * G.shake; sy = (Math.random() - 0.5) * 8 * G.shake; }
+  TEXPPM = cam.k * DPR; landReset(c); landBasis(c);
+  const weit = landMisch(c, cam), lowZ = weit >= 1;   // 0 = alles live, 1 = Stillstehendes aus Kacheln, dazwischen wird übergeblendet
+  let bod = null; if (!weit && !(G.shake > 0)) { bod = bodenSicht(cam); sx += bod.dx; sy += bod.dy; }   // der Boden liegt auf ganzen Bildpunkten, alles andere rückt um denselben Bruchteil mit
   ctx.translate(W / 2 + sx, H / 2 + sy); ctx.rotate(cam.a); ctx.scale(cam.k, cam.k); ctx.translate(-cam.x, -cam.y);
   ctx.imageSmoothingEnabled = true;
   const [i0, i1, R] = visRange();
-  const coarse = cam.k < 3 ? 3 : 1, snow = c.weather === 'schnee';
+  const snow = c.weather === 'schnee';
   const kd0 = lowerBound(c.deco, i0 - 160), inView = o => o.s <= i1 + 160;
-  ctx.fillStyle = tex('wiese', 32); ctx.fillRect(cam.x - R, cam.y - R, 2 * R, 2 * R);
-  // ---- Landschaft aus vorgezeichneten Kacheln: rausgezoomt alles Stillstehende, sonst nur hinter dem Nahbereich
-  const lowZ = !!c.land && cam.k < LOWK;
-  if (!landDraw(c, cam, lowZ) && lowZ) {   // Kacheln noch unterwegs: wenigstens Straße & Grünstreifen zeigen
-    ribbon(i0, i1, i => -(c.rw[i] + BANKW), i => c.rw[i] + BANKW, tex('gruen', 4), 6);
-    ribbon(i0, i1, i => -roadEdge(c, i), i => roadEdge(c, i), tex('teer', 4), 6);
-  }
-  // ---- Felder & Parzellengrenzen
-  if (!lowZ) for (const p of c.parcels) {
-    if (p.s1 < i0 - 6 || p.s0 > i1 + 6) continue;
-    const a = clamp(i0, p.s0, p.s1), b = clamp(i1, p.s0, p.s1), name = feldTex(p);
-    const ref = PH.pointAt(c, p.s0, p.side * 10);
-    ctx.fillStyle = tex(name, FIELDM[name], c.hs[p.s0] + p.rot, ref.x, ref.y); ctx.fill(parzNah(c, p));
-    if (p.tint && !snow) { ctx.fillStyle = p.tint; ctx.fill(parzNah(c, p)); }
+  const ppm = cam.k * DPR, nah = (x, y) => Math.hypot(x - cam.x, y - cam.y) < R + 8;
+  if (!bod || !bodenZeigen(c, cam, bod)) {
+    if (!lowZ) bodenStill(c, cam);
+    if (weit) landDraw(c, cam, true, weit);
   }
   ackerBoden(c, i0, i1);
-  const ppm = cam.k * DPR, nah = (x, y) => Math.hypot(x - cam.x, y - cam.y) < R + 8;
-  if (!lowZ) for (const p of c.parcels) if (p.s1 >= i0 - 12 && p.s0 <= i1 + 12) grenzBoden(ctx, c, p, ppm, nah);
   if (c.bsLogos && BS_IMG.complete && BS_IMG.naturalWidth) {
     const t = G.teams[G.turn], flip = t && t.leg === 2 ? Math.PI : 0, lw = 30, lh = lw * BS_IMG.naturalHeight / BS_IMG.naturalWidth;
     for (const L of c.bsLogos) {
@@ -4786,13 +4795,12 @@ function draw() {
     }
   }
   if (c.spSlots && c.spSlots.length && typeof spDraw === 'function') { const t = G.teams[G.turn]; spDraw(c, i0, i1, t && t.leg === 2 ? Math.PI : 0, snow); }
-  if (!lowZ) drawNear(c, cam, A, i0, i1, R, coarse, snow, kd0, inView);
   spDrawGround(c, i0, i1);
   markLabels(c, cam, i0, i1);
   lineAcross(c.start, 'start'); lineAcross(c.wende, 'wende');
   // ---- Schatten
   const sv = shadowVec(), shA = A.sunny ? 0.3 : 0.16, lowQ = G.set.qual === 'spar', small = cam.k > 0.95, naheBei = imBlick(16), umkreis = imBlick(45);   // was sicher außerhalb liegt, wird gar nicht erst gezeichnet
-  ctx.globalAlpha = lowQ ? 0 : shA;
+  ctx.globalAlpha = lowQ ? 0 : shA * (1 - weit);
   if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
     const o = c.deco[k];
     if (TREEH[o.kind]) { if (o.hof || !naheBei(o.x, o.y)) continue; const s = decoSprite(o); shadowImg(s.sh, o.x, o.y, o.sz); }
@@ -4800,6 +4808,7 @@ function draw() {
   if (!lowZ && !lowQ) { ctx.save(); ctx.translate(sv.x * 2, sv.y * 2); for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah, true); ctx.restore(); }
   ctx.fillStyle = '#000';
   if (!lowZ && !lowQ) { ctx.beginPath(); for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (o.kind === 'farm') landFarmShadow(ctx, o, true); else if (o.kind === 'house') landHouseShadow(ctx, o, true); } ctx.fill(); }   // alle Gebäudeschatten in einem Zug
+  ctx.globalAlpha = lowQ ? 0 : shA;
   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
     const o = c.deco[k];
     if (o.kind === 'mill') millShadow(o, sv);
@@ -4816,14 +4825,17 @@ function draw() {
   }
   spDrawObjects(c, i0, i1, sv);
   ackerFahrt(c, i0, i1);
-  // ---- Gebäude & Gehölze (Gebäude auch rausgezoomt live, damit sie immer nach oben ragen)
+  // ---- Gehölze, darüber die Gebäude: dieselbe Reihenfolge wie in der weiten Sicht, sonst springt es beim Zoomen
+  ctx.globalAlpha = 1 - weit;
+  if (!lowZ) for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah);
+  if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (TREEH[o.kind] && naheBei(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); }
+  ctx.globalAlpha = 1;
+  // Gebäude ( auch rausgezoomt live, damit sie immer nach oben ragen)
   if (c.land) for (const f of c.land.farms) if (f.s > i0 - 160 && f.s < i1 + 160 && umkreis(f.x, f.y)) bauHaus(f, true);
   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
     const o = c.deco[k];
     if ((o.kind === 'farm' || o.kind === 'house') && umkreis(o.x, o.y)) bauHaus(o, o.kind === 'farm');
   }
-  if (!lowZ) for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah);
-  if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (TREEH[o.kind] && naheBei(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); }
   mktPylon(c, i0, i1);
   ltmBauten(c, i0, i1);
   drawGame(c, cam);
@@ -4832,8 +4844,79 @@ function draw() {
   for (let k = lowerBound(c.deco, i0 - 200); k < c.deco.length && c.deco[k].s <= i1 + 200; k++) if (c.deco[k].kind === 'mill' && !millNeu(c.deco[k])) drawMill(c.deco[k]);
   drawGusts(R);
   if (cam.k < 2.6) drawMapMarkers(c, cam, clamp((2.6 - cam.k) / 1.1, 0, 1));
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); TEXPPM = 0;
   drawWeatherFx();
+}
+// ---- Stillstehender Boden im Nahbereich: Wiese, Felder, Grenzen, Grundstücke, Gräben, Wege und Straße. Zeichnet in ctx rund um cam.
+// Hier darf nichts von G.t oder dem Zufall abhängen: Das Ergebnis wird als Bild aufgehoben (BOD).
+// Rückgabe false: hinter dem Nahbereich fehlen noch scharfe Kacheln, dort liegt so lange die grobe Karte.
+function bodenStill(c, cam) {
+  let [i0, i1, R] = visRange(); i0 = Math.max(0, i0 - 12 - i0 % 12); i1 = Math.min(c.n - 1, i1 + 12 - i1 % 12); R += 12;   // feste Schritte, damit benachbarte Kacheln genau zusammenpassen
+  const coarse = cam.k < 3 ? 3 : 1, snow = c.weather === 'schnee', ppm = cam.k * DPR, nah = (x, y) => Math.hypot(x - cam.x, y - cam.y) < R + 8;
+  ctx.fillStyle = tex('wiese', 32); ctx.fillRect(cam.x - R, cam.y - R, 2 * R, 2 * R);
+  const fertig = landDraw(c, cam, false, 1);
+  for (const p of c.parcels) {
+    if (p.s1 < i0 - 6 || p.s0 > i1 + 6) continue;
+    const name = feldTex(p), ref = PH.pointAt(c, p.s0, p.side * 10);
+    ctx.fillStyle = tex(name, FIELDM[name], c.hs[p.s0] + p.rot, ref.x, ref.y); ctx.fill(parzNah(c, p));
+    if (p.tint && !snow) { ctx.fillStyle = p.tint; ctx.fill(parzNah(c, p)); }
+  }
+  for (const p of c.parcels) if (p.s1 >= i0 - 12 && p.s0 <= i1 + 12) grenzBoden(ctx, c, p, ppm, nah);
+  drawNear(c, cam, G.art, i0, i1, R, coarse, snow, lowerBound(c.deco, i0 - 160), o => o.s <= i1 + 160);
+  return fertig;
+}
+// ---- Boden als Bild: Solange Drehung und Zoom gleich bleiben (Zielen, Wurf), wird der Boden in Kacheln von BOD.S Bildpunkten
+// nur einmal gezeichnet und dann verschoben. Beim Drehen und Zoomen wird live gezeichnet, bis alle Kacheln da sind.
+const BOD = { S: 512, k: 0, a: 0, key: '', T: new Map(), frei: [] };
+function bodenLeer() { for (const t of BOD.T.values()) if (BOD.frei.length < 6) BOD.frei.push(t.cv); BOD.T.clear(); }
+function bodenSicht(cam) {   // Lage des Bildes im gedrehten Kachelraster, auf ganze Bildpunkte gerundet
+  const m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (cam.x * ca - cam.y * sa) * m - W * DPR / 2, v = (cam.x * sa + cam.y * ca) * m - H * DPR / 2, ru = Math.round(u), rv = Math.round(v);
+  return { u: ru, v: rv, dx: (u - ru) / DPR, dy: (v - rv) / DPR };
+}
+function bodenKachel(c, cam, tx, ty) {
+  const S = BOD.S, m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (tx + 0.5) * S / m, v = (ty + 0.5) * S / m;
+  const q = BOD.frei.pop() || document.createElement('canvas'); if (q.width !== S || q.height !== S) q.width = q.height = S;
+  const ctx0 = ctx, cam0 = G.cam, W0 = W, H0 = H, hint = G.camHint, g = q.getContext('2d', { alpha: false }), z = { x: u * ca + v * sa, y: -u * sa + v * ca, a: cam.a, k: cam.k }; let fertig = true;
+  try {
+    ctx = g; G.cam = z; W = H = S / DPR; G.camHint = PH.project(c, z.x, z.y, hint || 0).i;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = PAL.meadow; g.fillRect(0, 0, S, S);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0); g.translate(W / 2, H / 2); g.rotate(z.a); g.scale(z.k, z.k); g.translate(-z.x, -z.y); g.imageSmoothingEnabled = true;
+    fertig = bodenStill(c, z);
+  } finally { ctx = ctx0; G.cam = cam0; W = W0; H = H0; G.camHint = hint; }
+  return { cv: q, fertig, neu: performance.now() };
+}
+function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild da und ist gezeichnet
+  const S = BOD.S, B = BOD, key = LAND.key + '|' + DPR + '|' + (G.set.showMarks ? 1 : 0);
+  if (B.key !== key || B.k !== cam.k || B.a !== cam.a) {
+    const ruhig = B.pk === cam.k && B.pa === cam.a; B.pk = cam.k; B.pa = cam.a; if (!ruhig) return false;   // Kamera dreht oder zoomt noch
+    bodenLeer(); B.key = key; B.k = cam.k; B.a = cam.a;
+  }
+  const x0 = Math.floor(sicht.u / S), x1 = Math.floor((sicht.u + cv.width - 1) / S), y0 = Math.floor(sicht.v / S), y1 = Math.floor((sicht.v + cv.height - 1) / S), t0 = performance.now(), da = [], fehlt = [];
+  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) { const k = tx + '|' + ty, t = B.T.get(k); if (t) { da.push([tx, ty, t]); B.T.delete(k); B.T.set(k, t); } else fehlt.push([tx, ty]); }
+  const mal = (tx, ty) => { const t = bodenKachel(c, cam, tx, ty); B.T.set(tx + '|' + ty, t); da.push([tx, ty, t]); };
+  if (fehlt.length) {   // am Rand kommt eine Reihe dazu: sofort. Nach dem Drehen fehlt alles: je Bild ein paar, so lange live
+    const viel = fehlt.length > Math.max(x1 - x0, y1 - y0) + 2; let n = 0;
+    while (fehlt.length && (!viel || n < 1 || n < 4 && performance.now() - t0 < 5)) { mal(...fehlt.pop()); n++; }
+    if (fehlt.length) return false;
+  } else {   // Ruhe: Kacheln mit grober Karte am Rand scharf nachzeichnen, sonst die nächste Reihe vorbereiten
+    const alt = da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
+    if (alt) { const t = alt[2], n = bodenKachel(c, cam, alt[0], alt[1]); if (n.fertig) { n.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], n); alt[2] = n; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
+    else if (B.pu != null) {
+      const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [];
+      if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
+      if (Math.abs(dv) > 0.5) for (let tx = x0; tx <= x1; tx++) W2.push([tx, dv > 0 ? y1 + 1 : y0 - 1]);
+      const n = W2.find(([tx, ty]) => !B.T.has(tx + '|' + ty)); if (n) B.T.set(n[0] + '|' + n[1], bodenKachel(c, cam, n[0], n[1]));
+    }
+  }
+  B.pu = sicht.u; B.pv = sicht.v;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const [tx, ty, t] of da) {
+    const x = tx * S - sicht.u, y = ty * S - sicht.v, f = t.vor ? (t0 - t.neu) / LAND.BLENDE : 1;
+    if (f < 1) { ctx.drawImage(t.vor, x, y); ctx.globalAlpha = Math.max(0, f); ctx.drawImage(t.cv, x, y); ctx.globalAlpha = 1; } else { t.vor = null; ctx.drawImage(t.cv, x, y); }
+  }
+  ctx.restore();
+  const max = (x1 - x0 + 1) * (y1 - y0 + 1) + 2 * (x1 - x0 + y1 - y0) + 6; for (const [k, t] of B.T) { if (B.T.size <= max) break; B.T.delete(k); if (B.frei.length < 6) B.frei.push(t.cv); }
+  return true;
 }
 const GLANZ = [[0, 0.25], [0.08, 0.25], [0.18, 0.25], [0.3, 0.25]];
 function strassenGlanz(c) { return [-1, 1].map(sg => { const n = c.n, R = new Float32Array(n), Q = new Int8Array(n); for (let i = 0; i < n; i++) R[i] = clamp(-(c.crown[i] * sg + c.tilt[i]) * 18, -0.5, 0.5); for (let i = 0; i < n; i++) { let v = 0, m = 0; for (let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) { v += R[j]; m++; } Q[i] = Math.round(v / m * 16); } return Q; }); }
@@ -4890,7 +4973,7 @@ function drawNear(c, cam, A, i0, i1, R, coarse, snow, kd0, inView) {
   for (const sg of [-1, 1]) { const Q = c.glanz[sg < 0 ? 0 : 1]; for (let i = i0; i < i1;) { let j = i + 1; while (j < i1 && Q[j] === Q[i]) j++; const v = Q[i] / 16; if (v) for (const [von, m] of GLANZ) ribbon(i, j, q => sg * c.rw[q] * von, q => sg * c.rw[q], v > 0 ? `rgba(255,255,250,${(v * 0.4 * m).toFixed(4)})` : `rgba(0,0,10,${(-v * 0.5 * m).toFixed(4)})`, coarse); i = j; } }
   runs(i => c.rough[i] > 0.5, (a, b) => ribbon(a, b, q => -c.rw[q], q => c.rw[q], 'rgba(60,50,30,.06)', coarse));
   // Moos/Gras am Rand der Wirtschaftswege
-  if (!snow) runs(i => c.type[i] === 1, (a, b) => { for (const sd of [-1, 1]) { polyline(a, b, i => sd * (roadEdge(c, i) - 0.12)); ctx.strokeStyle = 'rgba(80,100,40,.35)'; ctx.lineWidth = 0.22; ctx.setLineDash([0.6, 0.9, 0.3, 1.4]); ctx.stroke(); ctx.setLineDash([]); } });
+  if (!snow) runs(i => c.type[i] === 1, (a, b) => { for (const sd of [-1, 1]) { polyline(a, b, i => sd * (roadEdge(c, i) - 0.12)); ctx.strokeStyle = 'rgba(80,100,40,.35)'; ctx.lineWidth = 0.22; ctx.lineDashOffset = a % 3.2; ctx.setLineDash([0.6, 0.9, 0.3, 1.4]); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; } });
   // Risse & Flicken
   if (cam.k > 2.5) {
     ctx.strokeStyle = snow ? 'rgba(120,125,130,.4)' : 'rgba(18,18,20,.6)'; ctx.lineWidth = 0.045;
@@ -5138,41 +5221,41 @@ function drawMill(o) {
   const hub = ctx.createRadialGradient(hcx - 0.4, hcy - 0.4, 0.1, hcx, hcy, 1.6 * m.sc); hub.addColorStop(0, '#ffffff'); hub.addColorStop(1, '#b9c0c6');
   ctx.fillStyle = hub; ctx.beginPath(); ctx.arc(hcx, hcy, 1.5 * m.sc, 0, TAU); ctx.fill();
 }
+// Tönung, Nebel und dunkler Rand ändern sich nicht: einmal klein vorzeichnen und als ein Bild darüberlegen, statt in jedem Bild mehrere bildschirmgroße Verläufe
+const WETTER = { key: '', cv: null, wolke: null };
+function wetterBild(w, fx) {
+  const key = [W, H, w, G.time === 9, fx].join('|'); if (WETTER.key === key) return WETTER.cv;
+  const q = document.createElement('canvas'), F = 1 / 3; q.width = Math.ceil(W * F); q.height = Math.ceil(H * F); const g = q.getContext('2d'); g.scale(q.width / W, q.height / H);
+  const voll = st => { g.fillStyle = st; g.fillRect(0, 0, W, H); };
+  if (G.time === 9) { const v = g.createLinearGradient(W, H, 0, 0); v.addColorStop(0, 'rgba(255,200,140,.10)'); v.addColorStop(1, 'rgba(120,150,200,.10)'); voll(v); } else voll('rgba(255,240,210,.05)');
+  if (w === 'wolken' || w === 'regen' || w === 'nebel') voll(w === 'wolken' ? 'rgba(70,80,90,.07)' : 'rgba(60,70,80,.13)');
+  if (fx && w === 'nebel') { const v = g.createRadialGradient(W / 2, H * 0.6, Math.min(W, H) * 0.12, W / 2, H * 0.55, Math.max(W, H) * 0.62); v.addColorStop(0, 'rgba(226,230,232,0)'); v.addColorStop(0.55, 'rgba(226,230,232,.7)'); v.addColorStop(1, 'rgba(226,230,232,.96)'); voll(v); }
+  if (fx && w === 'frost') voll('rgba(220,235,255,.08)');
+  const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.38, W / 2, H / 2, Math.hypot(W, H) * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,20,10,.2)'); voll(v);
+  WETTER.key = key; WETTER.cv = q; return q;
+}
 function drawWeatherFx() {
-  const w = G.course.weather, t = G.t;
-  if (G.time === 9) { const g = ctx.createLinearGradient(W, H, 0, 0); g.addColorStop(0, 'rgba(255,200,140,.10)'); g.addColorStop(1, 'rgba(120,150,200,.10)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-  else { ctx.fillStyle = 'rgba(255,240,210,.05)'; ctx.fillRect(0, 0, W, H); }
-  if (w === 'wolken' || w === 'regen' || w === 'nebel') { ctx.fillStyle = w === 'wolken' ? 'rgba(70,80,90,.07)' : 'rgba(60,70,80,.13)'; ctx.fillRect(0, 0, W, H); }
+  const w = G.course.weather, t = G.t, fx = !!G.set.weatherFx;
   if (w === 'wolken' || w === 'sonne') { // Wolkenschatten ziehen über die Landschaft
+    if (!WETTER.wolke) { const q = document.createElement('canvas'); q.width = q.height = 130; const g = q.getContext('2d'), v = g.createRadialGradient(65, 65, 2.5, 65, 65, 65); v.addColorStop(0, 'rgba(20,30,40,.12)'); v.addColorStop(1, 'rgba(20,30,40,0)'); g.fillStyle = v; g.fillRect(0, 0, 130, 130); WETTER.wolke = q; }
     const n = w === 'wolken' ? 5 : 2;
     for (let i = 0; i < n; i++) {
       const x = ((i * 397 + t * 14 * (G.windNow ? G.windNow.v / 4 + 0.3 : 1)) % (W + 600)) - 300, y = (i * 233) % H;
-      const g = ctx.createRadialGradient(x, y, 10, x, y, 260); g.addColorStop(0, 'rgba(20,30,40,.12)'); g.addColorStop(1, 'rgba(20,30,40,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - 260, y - 260, 520, 520);
+      ctx.drawImage(WETTER.wolke, x - 260, y - 260, 520, 520);
     }
   }
-  if (!G.set.weatherFx) { vignette(); return; }
+  ctx.drawImage(wetterBild(w, fx), 0, 0, W, H);
+  if (!fx) return;
   if (w === 'regen') {
     ctx.strokeStyle = 'rgba(200,215,230,.35)'; ctx.lineWidth = 1; ctx.beginPath();
     for (let i = 0; i < 150; i++) { const x = ((i * 97.3 + t * 60 * (i % 3 + 2)) % (W + 60)) - 30, y = ((i * 53.7 + t * 900) % (H + 40)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); }
     ctx.stroke();
   }
   if (w === 'schnee') {
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    for (let i = 0; i < 120; i++) { const x = ((i * 71.3 + Math.sin(t + i) * 20 + t * 15) % (W + 20)) - 10, y = ((i * 37.9 + t * (40 + i % 5 * 12)) % (H + 20)) - 10; ctx.beginPath(); ctx.arc(x, y, 1 + (i % 3) * 0.6, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath();
+    for (let i = 0; i < 120; i++) { const x = ((i * 71.3 + Math.sin(t + i) * 20 + t * 15) % (W + 20)) - 10, y = ((i * 37.9 + t * (40 + i % 5 * 12)) % (H + 20)) - 10, q = 1 + (i % 3) * 0.6; ctx.moveTo(x + q, y); ctx.arc(x, y, q, 0, TAU); }
+    ctx.fill();
   }
-  if (w === 'nebel') {
-    const g = ctx.createRadialGradient(W / 2, H * 0.6, Math.min(W, H) * 0.12, W / 2, H * 0.55, Math.max(W, H) * 0.62);
-    g.addColorStop(0, 'rgba(226,230,232,0)'); g.addColorStop(0.55, 'rgba(226,230,232,.7)'); g.addColorStop(1, 'rgba(226,230,232,.96)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  }
-  if (w === 'frost') { ctx.fillStyle = 'rgba(220,235,255,.08)'; ctx.fillRect(0, 0, W, H); }
-  vignette();
-}
-function vignette() {
-  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.38, W / 2, H / 2, Math.hypot(W, H) * 0.62);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,20,10,.2)');
-  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
 }
 const GUSTS = Array.from({ length: 60 }, (_, i) => ({ x: Math.random(), y: Math.random(), l: 0.5 + Math.random(), p: i * 0.37 }));
 function drawGusts(R) {
@@ -5407,6 +5490,7 @@ function update(dt) {
   const f = 1 - Math.pow(0.003, dt * Math.max(1, G.tempo * 0.8));
   cam.x = lerp(cam.x, T.x, f); cam.y = lerp(cam.y, T.y, f); cam.k = lerp(cam.k, T.k || G.baseK, 1 - Math.pow(0.01, dt));
   cam.a = cam.a + angDiff(T.a, cam.a) * (1 - Math.pow(0.02, dt));
+  if (Math.abs(angDiff(T.a, cam.a)) < 0.0006) cam.a = T.a; { const k = T.k || G.baseK; if (Math.abs(k - cam.k) < k * 0.0008) cam.k = k; }   // ganz ankommen: ab dann reicht das vorgezeichnete Bild vom Boden
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
   for (const p of G.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt * 1.4; }
   G.particles = G.particles.filter(p => p.life > 0);
@@ -10411,8 +10495,8 @@ function spDrawGround(c, i0, i1) {   // große Banner flach im Feld an Start und
 function spDrawObjects(c, i0, i1, sv) {   // Anhänger, Siloballen, Wende-Pavillons, Beachflags
   if (!c.sp) return;
   const A = G.art, shA = spShadowA(), S = c.sp, any = true;
-  mktDraw(c, i0, i1, !!c.land && G.cam.k < LOWK);
-  ltmBoden(c, i0, i1, !!c.land && G.cam.k < LOWK);
+  mktDraw(c, i0, i1);
+  ltmBoden(c, i0, i1);
   for (const t of S.trailers) {
     if (t.s < i0 - 20 || t.s > i1 + 20) continue;
     const sp = spNah(c, t.s, 'anhaenger', spRang('anhaenger', t.k, c.seed % 97)); if (!sp) continue;
@@ -10738,7 +10822,7 @@ function mktSprite(c) {
 }
 // Logo-Teile (Zeichen bzw. Schriftzug) oder das ganze Logo mittig in ein Feld zeichnen
 function hsLogo(g, h, teil, cx, cy, w, hh) { const im = h.img; if (!im) return; const q = teil && h[teil] ? h[teil] : [0, 0, im.naturalWidth, im.naturalHeight], k = Math.min(w / q[2], hh / q[3]); g.drawImage(im, q[0], q[1], q[2], q[3], cx - q[2] * k / 2, cy - q[3] * k / 2, q[2] * k, q[3] * k); }
-function mktDraw(c, i0, i1, lowZ) {
+function mktDraw(c, i0, i1) {
   const M = c.mk, h = M && hsBau(); if (!h || M.s < i0 - 150 || M.s > i1 + 150) return;
   if (!c.mkSpr) c.mkSpr = mktSprite(c);
   const S = c.mkSpr, e = M.e, t = G.teams[G.turn], flip = t && t.leg === 2 ? Math.PI : 0, R = (u, v) => [M.sd * v, -u];
@@ -10748,7 +10832,7 @@ function mktDraw(c, i0, i1, lowZ) {
   // Logo auf dem Dach: steht immer in Wurfrichtung richtig herum
   if (!c.mkNeu) { const [cx, cy] = R(0, e + 78); ctx.save(); ctx.translate(cx, cy); ctx.rotate(flip); mktZeichen(h); ctx.restore(); }
   ctx.restore();
-  if (lowZ) for (const o of M.trees) sprite(decoSprite(o), o.x, o.y, 0, o.sz);
+  if (LAND.weit) { ctx.save(); ctx.globalAlpha = LAND.weit; for (const o of M.trees) sprite(decoSprite(o), o.x, o.y, 0, o.sz); ctx.restore(); }
 }
 function mktZeichen(h) {
     const tafel = (x, y, w, hh) => { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.roundRect(x - w / 2 + 0.5, y - hh / 2 + 0.6, w, hh, 1.1); ctx.fill(); ctx.fillStyle = h.c1; ctx.beginPath(); ctx.roundRect(x - w / 2, y - hh / 2, w, hh, 1.1); ctx.fill(); ctx.strokeStyle = h.c2; ctx.lineWidth = 0.5; ctx.stroke(); };
@@ -10838,7 +10922,11 @@ function bauWarm() { const c = typeof G !== 'undefined' && G.course; if (c && c.
 function bauFertigGeladen(name) {
   const c = G.course; if (!c || !c.deco || !G.art) return; const n = name.replace(/s$/, ''); if (!bauListe(c).has(n)) return;
   bauBild(n); if (n === 'platz' && c.mk && !c.mkNeu) c.mkSpr = null;
-  if (n[0] === 'o' && LAND.tiles.size) { LAND.tiles.clear(); LAND.jobs.clear(); }   // Dorfhäuser liegen in den Kacheln
+  if (n[0] === 'o' && LAND.tiles.size) {   // Dorfhäuser liegen in den Kacheln: nur die am Dorf neu zeichnen, die alten bleiben bis dahin stehen
+    const amDorf = (x0, y0, TS) => c.land.villages.some(V => x0 < V.bb[2] + 30 && x0 + TS > V.bb[0] - 30 && y0 < V.bb[3] + 30 && y0 + TS > V.bb[1] - 30);
+    LAND.jobs.clear(); for (const [k, T] of LAND.tiles) if (amDorf(T.x0, T.y0, T.b.TS)) { T.alt = true; if (T.fest && LAND.basis) (LAND.basis.offen || (LAND.basis.offen = [])).push([k, Math.round(T.x0 / T.b.TS), Math.round(T.y0 / T.b.TS)]); }
+    for (const t of BOD.T.values()) t.fertig = false;
+  }
 }
 // Gartenhecke: ein gezeichnetes Stück Laub (8 m, nahtlos) wird um das Grundstück gelegt, nah und in den Kacheln gleich
 function heckeBild() {
@@ -10921,6 +11009,9 @@ const pBack = (p, i) => p.back + 2 * welle(i * 0.9, p.s0) * clamp(Math.min(i - p
 const STREIF = { graben: [32, 7, 26], rain: [32, 5, 26], zaun: [32, 5, 26], hecke: [40, 8, 24], kante: [16, 1.8, 26] };   // Länge, Breite in Metern, Bildpunkte je Meter
 function streifBild(art) {
   const w = G.course.weather, key = 'st' + art + w, hit = BAU.cv.get(key); if (hit) return hit;
+  const tp = TEXPPM; TEXPPM = 0; try { return streifNeu(art, w, key); } finally { TEXPPM = tp; }
+}
+function streifNeu(art, w, key) {
   const [B, H, P0] = STREIF[art], P = P0 * (G.set.qual === 'hoch' ? 1 : 0.7), r = rng(art.length * 131 + art.charCodeAt(0)), neu = (x, y) => { const c = document.createElement('canvas'); c.width = Math.round(x * P); c.height = Math.round(y * P); const g = c.getContext('2d'); g.scale(P, P); return [c, g]; };
   const [cv, g] = neu(B, H), [sh, h] = neu(B, H), m = H / 2, snow = w === 'schnee', kalt = snow || w === 'frost'; g.lineCap = g.lineJoin = 'round';
   const F = Array.from({ length: 6 }, () => r() * TAU), rausch = (x, n) => 0.5 * Math.sin(x * TAU / B * (5 + n) + F[n]) + 0.3 * Math.sin(x * TAU / B * (13 + n) + F[(n + 2) % 6]) + 0.2 * Math.sin(x * TAU / B * (31 + n * 2) + F[(n + 4) % 6]);
@@ -10944,7 +11035,7 @@ function streifBild(art) {
     band(g, snow ? '#aab4ba' : '#33401f', 0.3, 2.15, 0.35); band(g, snow ? '#cfd6da' : '#5a4a30', 0.75, 1.55, 0.3); halme(900, 1.6, 0.3, 0.45, 1, 0.05); for (let i = 0; i < 500; i++) { const x = r() * B, y = m + (r() - 0.5) * 3.6; g.fillStyle = snow ? '#e8edf0' : ['#7a4a22', '#93602c', '#5d4a2a', '#6d6a34'][i % 4]; g.globalAlpha = 0.7; um(x, 1, () => { g.beginPath(); g.ellipse(x, y, 0.09, 0.05, i, 0, TAU); g.fill(); }); } g.globalAlpha = 1;
     band(g, snow ? '#59665a' : '#26361a', 0.9, 0.85, 0.3); const V = A.bushes, U = A.trees; for (let i = 0; i < 26; i++) stau(V[i % V.length], 1.3 + r() * 0.5, (r() - 0.5) * 1.9); for (let i = 0; i < 40; i++) stau(V[Math.floor(r() * V.length)], 0.95 + r() * 0.6, (r() - 0.5) * 1.7); for (let i = 0; i < 9; i++) stau(U[Math.floor(r() * U.length)], 0.42 + r() * 0.24, (r() - 0.5) * 0.9); for (let i = 0; i < 16; i++) stau(V[Math.floor(r() * V.length)], 0.8 + r() * 0.5, (r() - 0.5) * 1.5);
   }
-  const fertig = (q, f) => { const c = document.createElement('canvas'); c.width = Math.round((B + 8) * P * f); c.height = Math.round(H * P * f); const o = c.getContext('2d'); o.imageSmoothingQuality = 'high'; const b = B * P * f; o.drawImage(q, 0, 0, b, c.height); o.drawImage(q, b, 0, b, c.height); return c; }, e = { cv: fertig(cv, 1), lo: fertig(cv, 0.25), sh: art === 'hecke' ? fertig(sh, 0.25) : null, B, H, P }; BAU.cv.set(key, e); return e;
+  const fertig = (q, f) => { const c = document.createElement('canvas'); c.width = Math.round((B + 8) * P * f); c.height = Math.round(H * P * f); const o = c.getContext('2d'); o.imageSmoothingQuality = 'high'; const b = B * P * f; o.drawImage(q, 0, 0, b, c.height); o.drawImage(q, b, 0, b, c.height); return c; }, e = { cv: fertig(cv, 1), sh: art === 'hecke' ? fertig(sh, 0.25) : null, B, H, P }; BAU.cv.set(key, e); return e;
 }
 // Lange gerade Stücke werden in einem Zug angelegt (höchstens 5 cm neben der Linie), der Plan wird je Linie nur einmal gerechnet: weniger Befehle je Bild
 function streifPlan(L, ph, B) {
@@ -10957,7 +11048,7 @@ function streifPlan(L, ph, B) {
 }
 const lege = (g, M, x, y, c, s) => g.setTransform(M.a * c + M.c * s, M.b * c + M.d * s, M.c * c - M.a * s, M.d * c - M.b * s, M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f);   // wie translate und rotate, aber ein einziger Befehl
 function streifZeichnen(g, art, L, ph, ppm, da, schatten) {   // L = Punkte, ph = Anfang im Bild, da(x, y) = im Blick?
-  const S = streifBild(art), im = schatten ? S.sh : ppm < S.P / 3.2 ? S.lo : S.cv, q = im.width / (S.B + 8), H = S.H, T = L.plan || (L.plan = streifPlan(L, ph, S.B)); let M = null;
+  const S = streifBild(art), im = klein(schatten ? S.sh : S.cv, (schatten ? S.sh.width : S.cv.width) / (S.B + 8) / ppm), q = im.width / (S.B + 8), H = S.H, T = L.plan || (L.plan = streifPlan(L, ph, S.B)); let M = null;
   for (const [x, y, c, s, m, o] of T) { if (da && !da(x, y) && !da(x + c * m, y + s * m) && !(m > 12 && da(x + c * m / 2, y + s * m / 2))) continue; lege(g, M || (M = g.getTransform()), x, y, c, s); g.drawImage(im, o * q, 0, (m + 0.1) * q, im.height, -0.05, -H / 2, m + 0.1, H); }
   if (M) g.setTransform(M);
 }
@@ -11174,7 +11265,7 @@ function schlepper(a, w, farbe, wer, seit) {   // Hinterachse auf dem Weg, Vorde
 }
 const ackerNah = (a, i0, i1) => a.s1 > i0 - 12 && a.s0 < i1 + 12;
 function ackerBoden(c, i0, i1) {   // bearbeiteter Boden: alle fertigen Streifen als eine Fläche, dazu das Stück bis zum Gerät
-  const ppm = G.cam.k * DPR, da = (x, y) => Math.hypot(x - G.cam.x, y - G.cam.y) < Math.hypot(W, H) / 2 / G.cam.k + 8, lowZ = !!c.land && G.cam.k < LOWK;
+  const ppm = G.cam.k * DPR, da = (x, y) => Math.hypot(x - G.cam.x, y - G.cam.y) < Math.hypot(W, H) / 2 / G.cam.k + 8;
   for (const a of c.acker || []) {
     if (!ackerNah(a, i0, i1)) continue; const P = a.P, wj = wegW(a, (G.t || 0) + a.t0) - ACK[a.art].nach, B = a.bahn, ref = PH.pointAt(c, P.s0, P.side * 10); let k = 0; while (k < B.length && B[k].w1 <= wj) k++;
     const M = (n, m) => tex(n, m || FIELDM[n], c.hs[P.s0], ref.x, ref.y), ernte = a.art === 'md' || a.art === 'hk', L = a.art === 'pf' ? [[1.05, M('pflug'), 1]] : a.art === 'gr' ? [[1.05, M('grubber', 7), 1]] : a.art === 'fa' ? [[1.03, 'rgb(46,34,20)', 0.42]] : a.art === 'mw' ? [[1.05, '#c9cd86', 0.3], [0.17, '#4d6a2c', 0.75]] : a.art === 'dr' ? [[1.05, M('saat'), 1]] : [[1.13, '#2a1c08', 0.5], [1.06, M(a.nachher), 1], ...(a.art === 'md' ? [[0.2, '#f0d995', 0.85]] : [])];
@@ -11187,9 +11278,10 @@ function ackerBoden(c, i0, i1) {   // bearbeiteter Boden: alle fertigen Streifen
     }
     for (const [b, st, al] of L) { ctx.globalAlpha = al; if (k === B.length && b > 1) { if (b < 1.1) { ctx.fillStyle = st; ctx.fill(a.kasten); } } else { ctx.strokeStyle = st; ctx.lineWidth = a.b * b; ctx.stroke(b < 1 ? S : F); } }
     ctx.restore(); if (a.vorn) { ctx.fillStyle = tex('wiese', 32, c.hs[P.s0], ref.x, ref.y); ctx.fill(a.vorn); }
-    if (lowZ) { grenzBoden(ctx, c, P, ppm, da); const q = pNach(c, P); if (q) grenzBoden(ctx, c, q, ppm, da); }
+    { grenzBoden(ctx, c, P, ppm, da); const q = pNach(c, P); if (q) grenzBoden(ctx, c, q, ppm, da); }   // der Boden darunter ist fertig gezeichnet: Grenzen und Wege am Feld noch einmal darüber
     for (const Q of a.kanten) streifZeichnen(ctx, 'rain', Q, a.s % 31, ppm, da);
-    if (lowZ) { for (const o of c.deco) if (o.kind === 'drive' && o.side === P.side && o.s > P.s0 - 8 && o.s < P.s1 + 8) wegZeichnen(ctx, c, o, false, da); for (const h of c.hecken) if (h.e > P.s0 - 14 && h.s < P.s1 + 14) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, da); for (const o of c.deco) if (TREEH[o.kind] && o.s > P.s0 - 14 && o.s < P.s1 + 14 && da(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); }   // rausgezoomt liegen Hecken und Bäume in den Kacheln: am Feldrand noch einmal darüber
+    for (const o of c.deco) if (o.kind === 'drive' && o.side === P.side && o.s > P.s0 - 8 && o.s < P.s1 + 8) wegZeichnen(ctx, c, o, false, da);
+    if (LAND.weit) { ctx.globalAlpha = LAND.weit; for (const h of c.hecken) if (h.e > P.s0 - 14 && h.s < P.s1 + 14) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, da); for (const o of c.deco) if (TREEH[o.kind] && o.s > P.s0 - 14 && o.s < P.s1 + 14 && da(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); ctx.globalAlpha = 1; }   // rausgezoomt liegen Hecken und Bäume in den Kacheln: am Feldrand noch einmal darüber
   }
 }
 function ackerFahrt(c, i0, i1) {
@@ -11326,7 +11418,7 @@ function ltmSchatten(M) {
   for (const y of LTM.TON) for (let z = 0.2; z <= 5.3; z += 0.3) kr(59, y, z, z < 1.4 ? 1.8 : Math.max(0.35, 1.8 - (z - 1.4) * 0.44));
   return M.sch = cv;
 }
-function ltmBoden(c, i0, i1, lowZ) {   // Gelände, Zufahrt und Schatten
+function ltmBoden(c, i0, i1) {   // Gelände, Zufahrt und Schatten
   const M = c.lt; if (!ltmNah(M, i0, i1)) return;
   const n = ltmSatz(M), bo = ltmBild('boden', n, G.cam.k * DPR < 3.5); if (!bo) return;
   const snow = c.weather === 'schnee', eis = snow || c.weather === 'frost', shA = spShadowA(), sv = shadowVec();
@@ -11350,7 +11442,7 @@ function ltmBoden(c, i0, i1, lowZ) {   // Gelände, Zufahrt und Schatten
   }
   ctx.restore();
   if (G.set.qual !== 'spar') { ctx.save(); ctx.globalAlpha = shA; for (const o of M.trees) { const q = decoSprite(o); if (q.sh) shadowImg(q.sh, o.x, o.y, o.sz); } ctx.restore(); }
-  if (lowZ) for (const o of M.trees) sprite(decoSprite(o), o.x, o.y, 0, o.sz);
+  if (LAND.weit) { ctx.save(); ctx.globalAlpha = LAND.weit; for (const o of M.trees) sprite(decoSprite(o), o.x, o.y, 0, o.sz); ctx.restore(); }
 }
 // Lichtkegel des Leuchtfeuers (einmal vorgezeichnet)
 function ltmStrahl() {
@@ -11399,7 +11491,7 @@ window.__sp = { spSet, SP, spArt, HAUPT, hsList, mktPlatz, ltmPlatz };
 // Normales Spiel: Nahbereich (bis ~96 m neben der Straße) zeichnet draw() live wie in v17; Kacheln nur,
 // wenn eine Bildecke darüber hinaus schaut (enge Kurven). Rausgezoomt (lowZ) kommt alles Stillstehende
 // aus Kacheln (auch der Nahbereich). Kacheln entstehen schrittweise mit Zeitbudget, beim Zielen vorgeladen.
-const LAND = { tiles: new Map(), jobs: new Map(), key: '', MAXT: 90, BK: [{ ppm: 0.6, TS: 420 }, { ppm: 1.2, TS: 210 }, { ppm: 2.4, TS: 105 }, { ppm: 4, TS: 64 }] };
+const LAND = { tiles: new Map(), jobs: new Map(), key: '', MAXT: 90, BLENDE: 260, weit: 0, basis: null, BK: [{ ppm: 0.6, TS: 420 }, { ppm: 1.2, TS: 210 }, { ppm: 2.4, TS: 105 }, { ppm: 4, TS: 64 }] };
 const LANDNEAR = 96;
 const sdI = sd => sd > 0 ? 1 : 0;
 const nearAt = (c, i, sd) => c.nearMax ? c.nearMax[sdI(sd)][clamp(Math.round(i), 0, c.n - 1)] : LANDNEAR;
@@ -11441,7 +11533,7 @@ function gRib(g, c, i0, i1, f0, f1, fill, st) {
 }
 function gPoly(g, pts) { g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
 function gPath(g, pts) { g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); }
-function gSprite(g, s, x, y, rot, sc) { const k = sc || 1, w = s.w * k, h = s.h * k; g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.drawImage(s.c, -w / 2, -h / 2, w, h); g.restore(); }
+function gSprite(g, s, x, y, rot, sc) { const k = sc || 1, w = s.w * k, h = s.h * k; g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.drawImage(TEXPPM ? klein(s.c, s.c.width / w / TEXPPM) : s.c, -w / 2, -h / 2, w, h); g.restore(); }
 function gShadow(g, sh, x, y, sc) { const k = sc || 1; g.drawImage(sh.c, x + (sh.ox - sh.w / 2) * k, y + (sh.oy - sh.h / 2) * k, sh.w * k, sh.h * k); }
 const bbOf = pts => { let a = 1e9, b = 1e9, cc = -1e9, d = -1e9; for (const [x, y] of pts) { if (x < a) a = x; if (y < b) b = y; if (x > cc) cc = x; if (y > d) d = y; } return [a, b, cc, d]; };
 const ptIn = (x, y, pts) => { let ins = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; };
@@ -11759,6 +11851,11 @@ function* landTileGen(c, b, tx, ty, T, full) {
     gRib(g, c, r0, r1, i => -roadEdge(c, i) - 0.35, i => roadEdge(c, i) + 0.35, tex('kies', 4), st);
     gRib(g, c, r0, r1, i => -roadEdge(c, i) - 0.08, i => roadEdge(c, i) + 0.08, PAL.edge, st);
     { let a = -1; for (let i = r0; i <= r1 + 1; i++) { const on = i <= r1, ty0 = on ? c.type[i] : -1; if (a >= 0 && (!on || c.type[i] !== c.type[a])) { gRib(g, c, Math.max(r0, a - 1), Math.min(r1, i), q => -roadEdge(c, q), q => roadEdge(c, q), c.type[a] ? tex('weg', 4) : tex('teer', 4), st); a = -1; } if (on && a < 0) a = i; } }
+    if (fine) {   // Straßenglanz und Flicken wie im Nahbereich, sonst wechselt die Straße an der Zoomgrenze ihr Aussehen
+      if (!c.glanz) c.glanz = strassenGlanz(c);
+      for (const sg of [-1, 1]) { const Q = c.glanz[sg < 0 ? 0 : 1]; for (let i = r0; i < r1;) { let j = i + 1; while (j < r1 && Q[j] === Q[i]) j++; const v = Q[i] / 16; if (v) for (const [von, m] of GLANZ) gRib(g, c, i, j, q => sg * c.rw[q] * von, q => sg * c.rw[q], v > 0 ? `rgba(255,255,250,${(v * 0.4 * m).toFixed(4)})` : `rgba(0,0,10,${(-v * 0.5 * m).toFixed(4)})`, st); i = j; } }
+      for (const f of c.F.flicken) if (f.s1 >= r0 && f.s0 <= r1) { const q = [[f.s0, f.d0], [f.s1, f.d0], [f.s1, f.d1], [f.s0, f.d1]].map(([s, d]) => { const p = PH.pointAt(c, s, d); return [p.x, p.y]; }); gPoly(g, q); g.fillStyle = snow ? 'rgba(160,166,172,.35)' : 'rgba(10,10,14,.22)'; g.fill(); }
+    }
     if (fine) for (const sd of [-1, 1]) { let a = -1; for (let i = r0; i <= r1 + 1; i++) { const on = i <= r1 && c.type[i] === 0; if (on && a < 0) a = i; if (!on && a >= 0) { gLine(g, c, a, i - 1, q => sd * (c.rw[q] - 0.3), st); g.lineWidth = 0.13; g.strokeStyle = snow ? 'rgba(255,255,255,.3)' : 'rgba(240,240,232,.9)'; g.stroke(); a = -1; } } }
     yield;
   }
@@ -11845,48 +11942,80 @@ function landVisible(cam, bb, TS) {
 }
 function landNeedFar(c, C) { for (const [x, y] of C) { const p = PH.project(c, x, y, G.camHint || 0), i = clamp(p.i, 0, c.n - 1); if (p.s < 1 || p.s > c.n - 2 || Math.abs(p.d) > nearAt(c, i, Math.sign(p.d) || 1) - 6) return true; } return false; }
 function landKey(b, tx, ty, full) { return (full ? 'F' : 'f') + b.ppm + '|' + tx + '|' + ty; }
-function landStep(c, list, budget, put) {   // Kachel-Aufträge abarbeiten, bis das Zeitbudget verbraucht ist
-  const t0 = performance.now(), want = new Set(list.map(([b, tx, ty, , full]) => landKey(b, tx, ty, full)));
+function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Zeitbudget verbraucht ist
+  const t0 = performance.now(), tp = TEXPPM, want = new Set(list.map(([b, tx, ty, , full]) => landKey(b, tx, ty, full)));
   for (const [b, tx, ty, , full] of list) {
-    const k = landKey(b, tx, ty, full); if (LAND.tiles.has(k)) continue;
+    const k = landKey(b, tx, ty, full), da = LAND.tiles.get(k); if (da && !da.alt) continue;
     let job = LAND.jobs.get(k);
     if (!job) {
       if (LAND.jobs.size >= 4) { const old = [...LAND.jobs.keys()].find(q => !want.has(q)); if (!old) continue; LAND.jobs.delete(old); }   // halbfertige Kachel, die keiner mehr braucht
       job = { T: {} }; job.it = landTileGen(c, b, tx, ty, job.T, full); LAND.jobs.set(k, job);
     }
     while (performance.now() - t0 < budget) {
-      const r = job.it.next();
+      TEXPPM = b.ppm; const r = job.it.next(); TEXPPM = tp;
       if (r.done) {
-        LAND.jobs.delete(k); const T = job.T; T.full = full;
+        LAND.jobs.delete(k); const T = job.T; T.full = full; if (da) { T.vor = da.cv; T.fest = da.fest; }
         const pc = PH.project(c, T.x0 + b.TS / 2, T.y0 + b.TS / 2, 0), ii = clamp(pc.i, 0, c.n - 1);
         T.covered = !full && pc.s > 2 && pc.s < c.n - 3 && Math.abs(pc.d) + b.TS * 0.75 < Math.min(nearAt(c, ii, -1), nearAt(c, ii, 1)) - 4;
-        LAND.tiles.set(k, T); if (put) put(T); break;
+        T.neu = performance.now(); LAND.tiles.set(k, T); break;
       }
     }
     if (performance.now() - t0 >= budget) break;
   }
-  const lim = LAND.lim || LAND.MAXT;
-  if (LAND.tiles.size > lim) { const arr = [...LAND.tiles.entries()].sort((p, q) => p[1].used - q[1].used); for (let i = 0; i < arr.length - lim; i++) LAND.tiles.delete(arr[i][0]); }
+  const lim = (LAND.lim || LAND.MAXT) + (LAND.basis ? LAND.basis.length : 0);
+  if (LAND.tiles.size > lim) { const arr = [...LAND.tiles.entries()].filter(q => !q[1].fest).sort((p, q) => p[1].used - q[1].used), zuviel = LAND.tiles.size - lim; for (let i = 0; i < Math.min(arr.length, zuviel); i++) LAND.tiles.delete(arr[i][0]); }
 }
-function landReset(c) { const key = c.seed + '|' + c.n + '|' + c.start + '|' + artKey + '|' + G.set.qual + '|' + (c.spKey || ''); if (LAND.key !== key) { LAND.tiles.clear(); LAND.jobs.clear(); LAND.key = key; } }
-// low = kleiner Zoom: alles Stillstehende kommt aus den Kacheln. Sonst nur, wenn die Sicht über den Nahbereich hinausgeht.
-function landDraw(c, cam, low) {
-  if (!c.land) return false;
-  landReset(c);
+function landReset(c) { const key = c.seed + '|' + c.n + '|' + c.start + '|' + artKey + '|' + G.set.qual + '|' + (c.spKey || ''); if (LAND.key !== key) { LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = null; LAND.key = key; bodenLeer(); } }
+// Grobe Karte der ganzen Strecke (0,6 Bildpunkte je Meter, etwa 50 Kacheln): wird zu Beginn komplett gezeichnet und bleibt immer da.
+// So gibt es beim Rauszoomen und Schwenken nie eine leere Stelle, scharfe Kacheln werden darüber weich eingeblendet.
+function landBasis(c) {
+  if (!c.land || LAND.basis && !LAND.basis.offen) return;
+  const b = LAND.BK[0], TS = b.TS;
+  if (!LAND.basis) {
+    const S = new Map(); for (let i = 0; i < c.n; i += 20) for (let dx = -600; dx <= 600; dx += 200) for (let dy = -600; dy <= 600; dy += 200) { if (Math.hypot(dx, dy) > 620) continue; const tx = Math.floor((c.xs[i] + dx) / TS), ty = Math.floor((c.ys[i] + dy) / TS), k = landKey(b, tx, ty, true); if (!S.has(k)) S.set(k, [k, tx, ty]); }
+    LAND.basis = [...S.values()]; LAND.basis.offen = LAND.basis.slice();
+  }
+  const O = LAND.basis.offen, cam = G.cam, t0 = performance.now(), d = q => Math.hypot((q[1] + 0.5) * TS - cam.x, (q[2] + 0.5) * TS - cam.y); O.sort((p, q) => d(q) - d(p));
+  const eilig = cam.k < LOWK;   // weite Sicht braucht sie sofort. Sonst nur ein paar je Bild: Safari zeichnet verzögert, die gemessene Zeit sagt dort wenig
+  for (let n = 0; O.length && (eilig ? performance.now() - t0 < 40 : n < 3 && performance.now() - t0 < 6); n++) {
+    const [k, tx, ty] = O.pop(); let T = LAND.tiles.get(k); if (!T || T.alt) { T = {}; const it = landTileGen(c, b, tx, ty, T, true), tp = TEXPPM; TEXPPM = b.ppm; while (!it.next().done); TEXPPM = tp; T.full = true; T.neu = 0; LAND.tiles.set(k, T); } T.fest = true;
+  }
+  if (!O.length) LAND.basis.offen = null;
+}
+// Kacheln in die Ansicht zeichnen. low = alles Stillstehende (weite Sicht), sonst nur das Land hinter dem Nahbereich.
+// al = Deckkraft beim Überblenden. Rückgabe true: alle scharfen Kacheln sind da.
+function landDraw(c, cam, low, al) {
+  if (!c.land) return true;
   const C = landCorners(cam);
-  if (!low && !landNeedFar(c, C)) return false;
+  if (!low && !landNeedFar(c, C)) return true;
   const bb = bbOf(C), b = landBucket(cam.k), TS = b.TS, now = performance.now(), full = !!low;
-  const need = [], have = [], vis = landVisible(cam, bb, TS);
+  const need = [], have = [], vis = landVisible(cam, bb, TS), haupt = ctx === cv.getContext('2d');
   LAND.lim = Math.max(LAND.MAXT, vis.length + 40);   // immer mehr Platz als sichtbare Kacheln: sonst werfen sie sich gegenseitig raus und werden in jedem Bild neu gezeichnet (iPad, weite Ansicht)
-  for (const [tx, ty] of vis) { const t = LAND.tiles.get(landKey(b, tx, ty, full)); if (t) have.push(t); else need.push([b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), full]); }
-  const put = t => { t.used = now; if (t.covered) return; ctx.drawImage(t.cv, t.x0 - t.pad, t.y0 - t.pad, t.b.TS + 2 * t.pad, t.b.TS + 2 * t.pad); };
-  if (need.length) {   // solange etwas fehlt: vorhandene Kacheln anderer Auflösung als Unterlage (grob zuerst)
+  for (const [tx, ty] of vis) { const t = LAND.tiles.get(landKey(b, tx, ty, full)); if (t) have.push(t); if (!t || t.alt) need.push([b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), full]); }
+  const a0 = al == null ? 1 : al, put = t => {
+    t.used = now; if (t.covered) return; const f = haupt && !t.fest ? clamp((now - t.neu) / LAND.BLENDE, 0, 1) : 1; const z = t.b.TS + 2 * t.pad;
+    if (t.vor) { if (f < 1) { ctx.globalAlpha = a0; ctx.drawImage(t.vor, t.x0 - t.pad, t.y0 - t.pad, z, z); } else t.vor = null; }
+    if (f > 0) { ctx.globalAlpha = a0 * f; ctx.drawImage(t.cv, t.x0 - t.pad, t.y0 - t.pad, z, z); }
+  };
+  if (need.length || haupt && have.some(t => !t.fest && now - t.neu < LAND.BLENDE)) {   // solange etwas fehlt oder einblendet: grobe Karte und vorhandene Kacheln anderer Auflösung darunter (grob zuerst)
     const under = []; for (const t of LAND.tiles.values()) if ((t.full || !full) && (t.b !== b || t.full !== full) && t.x0 + t.b.TS > bb[0] && t.x0 < bb[2] && t.y0 + t.b.TS > bb[1] && t.y0 < bb[3]) under.push(t);
     under.sort((p, q) => p.b.ppm - q.b.ppm); for (const t of under) put(t);
   }
   for (const t of have) put(t);
-  if (need.length) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, low ? 6 : 3, put); }
-  return !need.length || need.every(([b2, tx, ty, , f]) => LAND.tiles.has(landKey(b2, tx, ty, f)));   // false: noch nicht alles da
+  ctx.globalAlpha = 1;
+  if (need.length) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, !haupt ? 1.5 : low ? 6 : 3); }
+  return !need.length;
+}
+// Wechsel zwischen live gezeichnetem Nahbereich und Kacheln: erst wenn die scharfen Kacheln da sind, dann weich überblenden
+function landMisch(c, cam) {
+  if (!c.land) return LAND.weit = 0;
+  const now = performance.now(), dt = Math.min(60, now - (LAND.mT || now)); LAND.mT = now;
+  if (LAND.mC !== c) { LAND.mC = c; LAND.weit = cam.k < LOWK ? 1 : 0; return LAND.weit; }
+  let ziel = cam.k < LOWK ? 1 : 0;
+  if (ziel && !LAND.weit && cam.k > LOWK * 0.6 && !landFullReady(c, cam)) {   // noch kurz live weiter, die Kacheln entstehen nebenbei
+    const b = landBucket(cam.k), TS = b.TS; landStep(c, landVisible(cam, bbOf(landCorners(cam)), TS).map(([tx, ty]) => [b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), true]).sort((p, q) => p[3] - q[3]), 6); ziel = 0;
+  }
+  return LAND.weit = clamp(LAND.weit + (ziel ? 1 : -1) * dt / LAND.BLENDE, 0, 1);
 }
 function landFullReady(c, cam) {   // liegen für diese Ansicht alle Kacheln mit Nahbereich schon bereit?
   const bb = bbOf(landCorners(cam)), b = landBucket(cam.k), TS = b.TS;
@@ -11896,7 +12025,7 @@ function landFullReady(c, cam) {   // liegen für diese Ansicht alle Kacheln mit
 function landPrefetch(c, cam, budget) {
   if (!c.land || budget < 1) return;
   landReset(c);
-  if (LAND.tiles.size + 4 > LAND.MAXT) return;
+  if (LAND.tiles.size - (LAND.basis ? LAND.basis.length : 0) + 4 > LAND.MAXT) return;
   const list = [];
   for (const [kk, rad] of [[Math.max(W, H) / 1000, 540], [Math.max(W, H) / 600, 260]]) {
     let b = landBucket(kk);
@@ -11908,7 +12037,7 @@ function landPrefetch(c, cam, budget) {
     }
   }
   if (!list.length) return;
-  list.sort((p, q) => p[3] - q[3]); landStep(c, list.slice(0, 4), budget, null);
+  list.sort((p, q) => p[3] - q[3]); landStep(c, list.slice(0, 4), budget);
 }
 
 // ---------------- Feedback: Fehler melden, Vorschläge, Lob (v18.15) ----------------
