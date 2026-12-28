@@ -89,9 +89,6 @@ if [ -n "${MESSUNG:-1}" ]; then   # nur Bildraten vergleichen
   echo "1 mess" > "$PUB/simstep.txt"; t0=$SECONDS
   while (( SECONDS - t0 < 1300 )) && ! grep -a -q 'SIMTEST MESSENDE' "$LOG"; do sleep 3; done
   STEPS=("done - - 3")
-  to 240 xcrun simctl spawn "$UDID" log show --last 15m --style compact --predicate 'process CONTAINS "WebKit" OR eventMessage CONTAINS "WebKit.GPU"' 2>/dev/null > "$OUT/gpu.txt" || true
-  wc -l "$OUT/gpu.txt"
-  grep -a -i -E 'timeout|timed out|unresponsive|jetsam|memory|exceed|terminat|crash|invalid|fail|lost|error' "$OUT/gpu.txt" | cut -c1-300 | sed -E 's/^([0-9-]+ [0-9:.]+) +/\1 /' | awk '{k=$0; sub(/^[^ ]+ [^ ]+ /,"",k); gsub(/[0-9a-fx]{4,}/,"#",k); if (n[k]++ < 3) print}' | head -120 | sed 's/^/SIMTEST MESS GPU /'
 fi
 n=1
 for st in "${STEPS[@]}"; do
