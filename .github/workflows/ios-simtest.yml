@@ -48,8 +48,8 @@ jobs:
           python3 -c "p='app-shell/www/index.html';s=open(p,encoding='utf-8').read();i=s.rindex('</body>');open(p,'w',encoding='utf-8').write(s[:i]+'<script src=\"simtest.js\"></script>\n'+s[i:])"
           grep -c 'simtest.js' app-shell/www/index.html
           # Messung: alte, neue und kommende Fassung nebeneinander im selben Paket
-          git fetch -q --depth=1 origin 2461bc0e2f865b02860335b981f5d288d902a903 a374c41add471c0f4c96a8902462b1d7e2ebcb2a a34e5885f45736d91c6f540f3a1bac6ce822fed7
-          git show 2461bc0e2f865b02860335b981f5d288d902a903:index.html > /tmp/alt.html; git show a374c41add471c0f4c96a8902462b1d7e2ebcb2a:index.html > /tmp/live.html; git show a34e5885f45736d91c6f540f3a1bac6ce822fed7:index.html > /tmp/leicht.html
+          git fetch -q --depth=1 origin 2461bc0e2f865b02860335b981f5d288d902a903 a374c41add471c0f4c96a8902462b1d7e2ebcb2a 9c323762f70d2a4cae2d0855408d8fb4b7b14b55
+          git show 2461bc0e2f865b02860335b981f5d288d902a903:index.html > /tmp/alt.html; git show a374c41add471c0f4c96a8902462b1d7e2ebcb2a:index.html > /tmp/live.html; git show 9c323762f70d2a4cae2d0855408d8fb4b7b14b55:index.html > /tmp/leicht.html
           git archive a374c41add471c0f4c96a8902462b1d7e2ebcb2a nv | tar x -C /tmp && cp -n /tmp/nv/*.webp app-shell/www/nv/ || true
           python3 -c "
           for n in ('alt','live','leicht'):
