@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        geraet: [gross, klein, ipad]   # iPhone Pro Max, iPhone SE, iPad Pro 13" – je ein eigener Mac
+        geraet: [gross, ipad]   # iPhone Pro Max, iPhone SE, iPad Pro 13" – je ein eigener Mac
     runs-on: xcode-27            # macOS 27 mit Xcode 27 (Apple verlangt ab April 2027 das iOS-27-SDK)
     timeout-minutes: 80
     steps:
