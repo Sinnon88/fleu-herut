@@ -1,0 +1,67 @@
+name: Spiel-Prüfung ohne Mac
+
+# Läuft von selbst bei jeder Änderung am Spiel auf einem Zweig, in wenigen Minuten und ohne auf einen Mac zu warten:
+# derselbe Rundgang wie im iPhone-Simulator in WebKit (Technik hinter Safari) und 120 Zufallsstrecken auf Fehler in Karte und Gebäuden.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['index.html', 'nv/**', 'sounds/**', 'app-shell/native/ios/simtest*', '.github/pruefung/**', '.github/workflows/spiel-pruefung.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spiel-pruefung-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT: '1.63.0'
+
+jobs:
+  strecken:
+    strategy:
+      fail-fast: false
+      matrix:
+        von: [0, 30, 60, 90]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Browser holen
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix .github/pruefung "playwright@$PLAYWRIGHT"
+          npx --prefix .github/pruefung playwright install --with-deps chromium
+      - run: bash app-shell/native/ios/simtest-packen.sh
+      - name: 30 Zufallsstrecken prüfen
+        run: node .github/pruefung/strecken.js ${{ matrix.von }} $(( ${{ matrix.von }} + 30 ))
+
+  rundgang:
+    strategy:
+      fail-fast: false
+      matrix:
+        geraet: [gross, klein, ipad]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Browser holen
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix .github/pruefung "playwright@$PLAYWRIGHT"
+          npx --prefix .github/pruefung playwright install --with-deps webkit
+      - run: bash app-shell/native/ios/simtest-packen.sh
+      - name: Rundgang in WebKit (${{ matrix.geraet }})
+        run: node .github/pruefung/rundgang.js webkit ${{ matrix.geraet }} lang
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rundgang-${{ matrix.geraet }}
+          path: out/rundgang
+          if-no-files-found: ignore
+          retention-days: 7

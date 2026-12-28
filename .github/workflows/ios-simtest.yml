@@ -1,24 +1,63 @@
 name: iPhone-Simulator-Test
 
+# Normalfall ist der kurze Rundgang auf zwei Geräten: Actions → Run workflow auf dem eigenen Zweig.
+# Der lange (drei Geräte, alle Seiten, Einführung, ganze Partie) läuft einmal direkt vor dem Einreichen: Umfang „lang“ wählen.
+# Nach dem Zusammenführen auf main startet er nur, wenn genau dieser Stand noch nicht bestanden hat.
+# Vieles prüft vorher schon „Spiel-Prüfung ohne Mac“ (spiel-pruefung.yml).
 on:
   workflow_dispatch:
+    inputs:
+      umfang:
+        description: 'Umfang des Rundgangs'
+        type: choice
+        options: [kurz, lang]
+        default: kurz
   push:
     branches: [main]
-    paths: ['index.html', 'nv/**', 'sounds/**', 'app-shell/**', '.github/workflows/ios-simtest.yml']
+    paths: ['index.html', 'nv/**', 'sounds/**', 'app-shell/**']
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
-  group: ios-simtest
+  group: ios-simtest-${{ github.ref }}   # je Zweig: ein Test bricht nie den eines anderen Zweigs ab
   cancel-in-progress: true
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      geraete: ${{ steps.p.outputs.geraete }}
+      umfang: ${{ steps.p.outputs.umfang }}
+      stand: ${{ steps.p.outputs.stand }}
+      noetig: ${{ steps.p.outputs.noetig }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UMFANG: ${{ inputs.umfang || 'kurz' }}
+        run: |
+          # Fingerabdruck von allem, was in der App landet: gleicher Inhalt = gleicher Stand, egal auf welchem Zweig
+          STAND=$(git ls-tree HEAD index.html nv sounds app-shell | sha256sum | cut -c1-16)
+          NOETIG=ja
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            N=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=simtest-bestanden-$STAND" -q '[.artifacts[]|select(.expired|not)]|length' || echo 0)
+            [ "${N:-0}" -gt 0 ] && NOETIG=nein
+          fi
+          if [ "$UMFANG" = lang ]; then G='["gross","klein","ipad"]'; else G='["gross","ipad"]'; fi
+          { echo "geraete=$G"; echo "umfang=$UMFANG"; echo "stand=$STAND"; echo "noetig=$NOETIG"; } >> "$GITHUB_OUTPUT"
+          if [ "$NOETIG" = ja ]; then echo "Rundgang: $UMFANG · Stand $STAND"; else echo "Stand $STAND hat schon bestanden, kein neuer Test nötig"; fi | tee -a "$GITHUB_STEP_SUMMARY"
+
   test:
+    needs: plan
+    if: needs.plan.outputs.noetig == 'ja'
     strategy:
       fail-fast: false
       matrix:
-        geraet: [gross, klein, ipad]   # iPhone Pro Max, iPhone SE, iPad Pro 13" – je ein eigener Mac
+        geraet: ${{ fromJSON(needs.plan.outputs.geraete) }}   # iPhone Pro Max, iPhone SE, iPad Pro 13" – je ein eigener Mac
     runs-on: xcode-27            # macOS 27 mit Xcode 27 (Apple verlangt ab April 2027 das iOS-27-SDK)
     timeout-minutes: 80
     steps:
@@ -35,18 +74,16 @@ jobs:
           if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
           xcodebuild -version
 
-      - name: Spiel-Dateien + Test-Rundgang in die App packen
+      - name: Simulator schon nebenher starten
+        working-directory: app-shell
+        env:
+          GERAET: ${{ matrix.geraet }}
         run: |
-          mkdir -p app-shell/www/sounds
-          cp index.html manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png app-shell/www/
-          cp impressum.html datenschutz.html nutzungsbedingungen.html konto-loeschen.html OFL-Anton.txt OFL-DMSans.txt app-shell/www/
-          cp sounds/*.ogg sounds/*.mp3 app-shell/www/sounds/
-          mkdir -p app-shell/www/nv
-          cp nv/*.webp app-shell/www/nv/
-          # nur in diesem Test-Build: automatischer Rundgang
-          cp app-shell/native/ios/simtest.js app-shell/www/
-          python3 -c "p='app-shell/www/index.html';s=open(p,encoding='utf-8').read();i=s.rindex('</body>');open(p,'w',encoding='utf-8').write(s[:i]+'<script src=\"simtest.js\"></script>\n'+s[i:])"
-          grep -c 'simtest.js' app-shell/www/index.html
+          nohup bash native/ios/simtest.sh vorab > "$RUNNER_TEMP/sim-$GERAET.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/sim-$GERAET.pid"
+
+      - name: Spiel-Dateien + Test-Rundgang in die App packen
+        run: bash app-shell/native/ios/simtest-packen.sh
 
       - name: Capacitor einrichten (iOS)
         working-directory: app-shell
@@ -75,6 +112,7 @@ jobs:
         timeout-minutes: 50
         env:
           GERAET: ${{ matrix.geraet }}
+          UMFANG: ${{ needs.plan.outputs.umfang }}
         run: bash native/ios/simtest.sh
 
       - name: Bilder bereitstellen (Release „ios-simtest“)
@@ -85,7 +123,7 @@ jobs:
           [ -d out/simtest ] || exit 0
           Z="iphone-simulator-test-${{ matrix.geraet }}.zip"
           cd out && zip -q -r "$Z" simtest && cd ..
-          gh release view ios-simtest >/dev/null 2>&1 || gh release create ios-simtest --prerelease --title "iPhone-Simulator-Test" --notes "Bildschirmfotos und Protokoll des automatischen Tests im iPhone-Simulator (großes iPhone, kleines iPhone, iPad). Wird bei jeder neuen Spiel-Version erneuert." || true
+          gh release view ios-simtest >/dev/null 2>&1 || gh release create ios-simtest --prerelease --title "iPhone-Simulator-Test" --notes "Bildschirmfotos und Protokoll des automatischen Tests im iPhone-Simulator (großes iPhone, kleines iPhone, iPad). Wird bei jedem Test erneuert." || true
           gh release delete-asset ios-simtest iphone-simulator-test.zip -y >/dev/null 2>&1 || true
           gh release upload ios-simtest "out/$Z" --clobber
 
@@ -96,3 +134,15 @@ jobs:
           path: out/simtest
           if-no-files-found: ignore
           retention-days: 14
+
+  bestanden:   # merkt sich den Stand, damit er nach dem Zusammenführen nicht noch einmal läuft
+    needs: [plan, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "${{ needs.plan.outputs.umfang }} · $GITHUB_REF_NAME · $GITHUB_SHA" > bestanden.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simtest-bestanden-${{ needs.plan.outputs.stand }}
+          path: bestanden.txt
+          retention-days: 30
