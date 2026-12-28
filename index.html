@@ -340,6 +340,22 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 .srow input[type=range] { flex: 1 1 160px; accent-color: #ffd84a; height: 30px; }
 .srow .chips { flex: 2 1 260px; margin: 0; }
 .mini { background: #2a2a2a; border: 2px solid rgba(255,255,255,.35); border-radius: 9px; padding: 7px 12px; font: 700 13px 'DM Sans'; }
+/* Einstellungen: vier Bereiche, immer nur einer sichtbar; Schalter stehen rechts */
+.stabs { display: flex; border-bottom: 2px solid rgba(255,255,255,.15); }
+.stabs button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 6px 2px; background: none; border: 0; border-bottom: 4px solid transparent; margin-bottom: -2px; color: rgba(255,255,255,.65); font: 400 18px 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; }
+.stabs button.on { color: #ffd84a; border-bottom-color: #ffd84a; }
+.sets .sgrp { display: none; padding: 4px 16px; } .sets .sgrp.on { display: block; }
+.sets .tog { justify-content: space-between; min-height: 50px; font-size: 15.5px; border-top: 1px solid rgba(255,255,255,.07); }
+.sets .srow { min-height: 50px; font-size: 15.5px; } .sets .sgrp > :first-child { border-top: 0; }
+.sets .tog small, .sets .srow span small { display: block; font-size: 12.5px; opacity: .65; }
+.sets .srow.reg { flex-wrap: nowrap; } .srow.reg > span { flex: 0 0 128px; } .srow.reg input[type=range] { min-width: 0; } .srow.reg .mini { flex: none; }
+.snote { flex: 1 0 100%; margin: 0; font: 500 13px/1.4 'DM Sans'; opacity: .75; }
+#tonMehr.aus { opacity: .4; pointer-events: none; }
+.smehr { margin: 14px 0 4px; } .smehr summary { cursor: pointer; padding: 10px 2px; font: 600 14px 'DM Sans'; color: rgba(255,255,255,.75); }
+.smehr .srow { border-top: 0; } .smehr .mini { flex: 1 1 auto; min-height: 44px; }
+@media (max-width: 600px) { .sets .tog.breit { display: none; } .sets .chip { min-width: 0; font-size: 14px; padding: 4px 3px; } }
+@media (max-width: 340px) { #scrSettings #setQual .chip { font-size: 11.5px; } }
+@media (max-width: 380px) { #setQual .chip { font-size: 13px; } #setQual { gap: 5px; } .srow.reg > span { flex-basis: 108px; } }
 .no-info .side { display: none !important; }
 .no-ahead #aheadSvg, .no-ahead .wl.ah, .no-ahead #sideMore { display: none !important; }
 @media (min-width: 601px) { .no-card .thrower { display: none !important; } .left-hand .ctrl.on { flex-direction: row-reverse; } }
@@ -1683,42 +1699,49 @@ svg.photo { transform: none !important; }
   <section class="screen glass" id="scrSettings">
     <div class="wrap sets" style="max-width:640px">
       <h2>Einstellungen</h2>
-      <div class="sgrp"><h3>Anzeige</h3>
-        <label class="tog"><input type="checkbox" data-set="showInfo"><span>Wind &amp; Straßeninfo oben rechts</span></label>
-        <label class="tog"><input type="checkbox" data-set="showAhead"><span>Bahnweiser sagt ab und zu an, wenn sich die Straße ändert</span></label>
-        <label class="tog"><input type="checkbox" data-set="showCard"><span>Werferkarte mit Werten &amp; Fähigkeit</span></label>
-        <label class="tog"><input type="checkbox" data-set="showMarks"><span>Meter-Markierungen auf der Straße</span></label>
-        <label class="tog"><input type="checkbox" data-set="showTrail"><span>Kugelspur beim Rollen</span></label>
-        <label class="tog"><input type="checkbox" data-set="showHints"><span>Hinweise beim Zielen</span></label>
-        <label class="tog"><input type="checkbox" data-set="showWeiser"><span>Bahnweiser auf der Straße (zeigt die Linie)</span></label>
-        <label class="tog"><input type="checkbox" data-set="showWeiserTip"><span>Tipps vom Bahnweiser als Sprechblase</span></label>
-        <label class="tog"><input type="checkbox" data-set="weatherFx"><span>Wettereffekte (Regen, Schnee, Nebel)</span></label>
+      <div class="stabs" id="setTabs" role="tablist" aria-label="Bereiche der Einstellungen">
+        <button type="button" role="tab" id="stSpiel" data-t="spiel" aria-controls="spSpiel">Spiel</button>
+        <button type="button" role="tab" id="stAnzeige" data-t="anzeige" aria-controls="spAnzeige">Anzeige</button>
+        <button type="button" role="tab" id="stTon" data-t="ton" aria-controls="spTon">Ton</button>
+        <button type="button" role="tab" id="stGrafik" data-t="grafik" aria-controls="spGrafik">Grafik</button>
       </div>
-      <div class="sgrp"><h3>Spiel &amp; Steuerung</h3>
+      <div class="sgrp" id="spSpiel" data-p="spiel" role="tabpanel" aria-labelledby="stSpiel">
         <div class="srow"><span>Zielhilfe</span><div class="chips" id="setHelp"><button class="chip" data-v="0">Nur Pfeil</button><button class="chip" data-v="1">Streuung</button><button class="chip" data-v="2">Lernhilfe</button></div></div>
+        <div class="srow"><span>Zielen</span><div class="chips" id="setDrag"><button class="chip" data-v="back">Ziehen<small>nach hinten</small></button><button class="chip" data-v="fwd">Wischen<small>nach vorne</small></button></div></div>
         <div class="srow"><span>Tempo der Würfe <small id="setTempoNote"></small></span><div class="chips" id="setTempo"><button class="chip" data-v="1">1×</button><button class="chip" data-v="2">2×</button><button class="chip" data-v="3">3×</button></div></div>
-        <div class="srow"><span>Zielen</span><div class="chips" id="setDrag"><button class="chip" data-v="back">Nach hinten ziehen<small>wie eine Schleuder</small></button><button class="chip" data-v="fwd">Nach vorne wischen<small>in Wurfrichtung</small></button></div></div>
-        <label class="tog"><input type="checkbox" data-set="leftHand"><span>Linkshänder: Werfen-Knopf links</span></label>
-        <div class="srow"><span>Zoom <b id="zoomVal"></b></span><input type="range" id="setZoom" min="50" max="450" step="5"><button class="mini" id="setZoomReset">Standard</button></div>
+        <div class="srow reg"><span>Zoom <b id="zoomVal"></b></span><input type="range" id="setZoom" min="50" max="450" step="5" aria-label="Zoom"><button class="mini" id="setZoomReset">Standard</button></div>
+        <label class="tog breit"><span>Werfen-Knopf links <small>für Linkshänder</small></span><input type="checkbox" data-set="leftHand"></label>
+        <label class="tog" id="vibRow"><span>Vibration</span><input type="checkbox" data-set="vibrate"></label>
       </div>
-      <div class="sgrp"><h3>Ton</h3>
-        <label class="tog"><input type="checkbox" data-set="sound"><span>Ton an</span></label>
-        <div class="srow"><span>Effekte <small>(Wurf, Aufprall, Jubel)</small></span><input type="range" id="setVolFx" min="0" max="100" step="5"><button class="mini" id="testFx">Test</button></div>
-        <div class="srow"><span>Kugel rollt</span><input type="range" id="setVolRoll" min="0" max="100" step="5"><button class="mini" id="testRoll">Test</button></div>
-        <div class="srow"><span>Wetter &amp; Umgebung <small>(Wind, Regen, Vögel)</small></span><input type="range" id="setVolWx" min="0" max="100" step="5"></div>
-        <div class="srow"><span>Musik</span><input type="range" id="setVolMus" min="0" max="100" step="5"></div>
-        <label class="tog"><input type="checkbox" data-set="musInGame"><span>Musik auch während des Spiels (leiser)</span></label>
-        <label class="tog"><input type="checkbox" data-set="fullscreen"><span>Vollbild beim Spielen <small>(Handy – blendet die Leisten von Handy und Browser aus)</small></span></label>
-        <label class="tog" id="vibRow"><input type="checkbox" data-set="vibrate"><span>Vibration bei Aufprall &amp; Graben <small id="vibNote"></small></span></label>
+      <div class="sgrp" id="spAnzeige" data-p="anzeige" role="tabpanel" aria-labelledby="stAnzeige">
+        <div class="srow"><span>Bahnweiser</span><div class="chips" id="setWeiser"><button class="chip" data-v="aus">Aus</button><button class="chip" data-v="linie">Nur Linie</button><button class="chip" data-v="tipps">Mit Tipps</button></div></div>
+        <label class="tog"><span>Straße ansagen <small>wenn sich vorne etwas ändert</small></span><input type="checkbox" data-set="showAhead"></label>
+        <label class="tog"><span>Wind und Straße <small>oben rechts</small></span><input type="checkbox" data-set="showInfo"></label>
+        <label class="tog breit"><span>Werferkarte</span><input type="checkbox" data-set="showCard"></label>
+        <label class="tog"><span>Meter auf der Straße</span><input type="checkbox" data-set="showMarks"></label>
+        <label class="tog"><span>Spur der Kugel</span><input type="checkbox" data-set="showTrail"></label>
+        <label class="tog"><span>Hinweise beim Zielen</span><input type="checkbox" data-set="showHints"></label>
       </div>
-      <div class="sgrp"><h3>Grafik</h3>
-        <div class="srow"><span>Qualität</span><div class="chips" id="setQual"><button class="chip" data-v="hoch">Hoch</button><button class="chip" data-v="mittel">Mittel</button><button class="chip" data-v="spar">Sparsam<small>ältere Handys</small></button></div></div>
+      <div class="sgrp" id="spTon" data-p="ton" role="tabpanel" aria-labelledby="stTon">
+        <label class="tog"><span>Ton</span><input type="checkbox" data-set="sound"></label>
+        <div id="tonMehr">
+          <div class="srow reg"><span>Musik</span><input type="range" id="setVolMus" min="0" max="100" step="5" aria-label="Musik"></div>
+          <div class="srow reg"><span>Wurf und Jubel</span><input type="range" id="setVolFx" min="0" max="100" step="5" aria-label="Wurf und Jubel"></div>
+          <div class="srow reg"><span>Rollende Kugel</span><input type="range" id="setVolRoll" min="0" max="100" step="5" aria-label="Rollende Kugel"></div>
+          <div class="srow reg"><span>Umgebung</span><input type="range" id="setVolWx" min="0" max="100" step="5" aria-label="Umgebung"></div>
+          <label class="tog"><span>Musik auch beim Werfen</span><input type="checkbox" data-set="musInGame"></label>
+        </div>
       </div>
-      <div class="sgrp"><h3>Daten</h3>
-        <div class="srow"><button class="mini" id="setResetBest">Bestleistung löschen</button><button class="mini" id="setResetAll">Einstellungen zurücksetzen</button></div>
+      <div class="sgrp" id="spGrafik" data-p="grafik" role="tabpanel" aria-labelledby="stGrafik">
+        <div class="srow"><span>Qualität</span><div class="chips" id="setQual"><button class="chip" data-v="spar">Akku sparen</button><button class="chip" data-v="mittel">Ausgewogen</button><button class="chip" data-v="hoch">Schön</button></div><p class="snote" id="qualNote"></p></div>
+        <label class="tog"><span>Wetter zeigen <small>Regen, Schnee und Nebel</small></span><input type="checkbox" data-set="weatherFx"></label>
+        <label class="tog" id="fullRow"><span>Vollbild beim Spielen</span><input type="checkbox" data-set="fullscreen"></label>
+      </div>
+      <details class="smehr"><summary>Zurücksetzen und Rechtliches</summary>
+        <div class="srow"><button class="mini" id="setResetAll">Einstellungen zurücksetzen</button><button class="mini" id="setResetBest">Bestleistung löschen</button></div>
         <div class="legalnav"><button data-lg="impressum">Impressum</button><button data-lg="datenschutz">Datenschutz</button><button data-lg="nutzung">Nutzungsbedingungen</button><button data-lg="loeschen">Konto löschen</button></div>
-      </div>
-      <div class="panel" style="margin-top:18px"><button class="big" id="bSetBack">Fertig</button></div>
+      </details>
+      <div class="selbar"><button class="big" id="bSetBack">Fertig</button></div>
     </div>
   </section>
 
@@ -6204,6 +6227,18 @@ $('bSound').onclick = () => { Snd.on = !Snd.on; store.set('sound', Snd.on); if (
 $('bTempo').onclick = () => { if (G.mode === 'online' && Net.live) { toast('Online immer 1×', 'Damit beide gleich schnell spielen', 1800); return; } G.tempo = G.tempo >= 3 ? 1 : G.tempo + 1; store.set('tempo', G.tempo); $('tempoLbl').textContent = G.tempo + 'x'; };
 // ---------------- Einstellungen ----------------
 let setBack = 'scrTitle';
+const QUALTXT = { spar: 'Geringere Schärfe, weniger Gras und Schatten, beim Zielen weniger Bilder. Gut für ältere Handys.', mittel: 'Etwas weniger scharf, dafür sparsamer. Gut für die meisten Handys.', hoch: 'Volle Schärfe. Am besten für PC und starke Geräte.' };
+function setTab(t) {
+  $('setTabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  document.querySelectorAll('#scrSettings .sgrp').forEach(p => p.classList.toggle('on', p.dataset.p === t));
+  $('scrSettings').scrollTop = 0;
+}
+$('setTabs').querySelectorAll('button').forEach(b => { b.onclick = () => { Snd.init(); Snd.tick(); setTab(b.dataset.t); }; });
+// Löschen erst beim zweiten Tippen
+function zweimal(id, frage, tun) {
+  const b = $(id), txt = b.textContent; let t = 0;
+  b.onclick = () => { clearTimeout(t); if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = frage; t = setTimeout(() => { b.classList.remove('warn'); b.textContent = txt; }, 4000); return; } b.classList.remove('warn'); tun(); b.textContent = 'Erledigt ✓'; t = setTimeout(() => { b.textContent = txt; }, 2500); };
+}
 function saveSet() { store.set('set', G.set); applySettings(); }
 function applySettings() {
   const S = G.set, b = document.body.classList;
@@ -6223,11 +6258,15 @@ function renderSettings() {
   $('setTempo').classList.toggle('locked', G.mode === 'online' && Net.live); $('setTempoNote').textContent = G.mode === 'online' && Net.live ? 'Im Online-Spiel immer 1×' : '';
   chipsSet('setDrag', S.dragFwd ? 'fwd' : 'back', v => { S.dragFwd = v === 'fwd'; saveSet(); });
   chipsSet('setQual', S.qual, v => { S.qual = v; saveSet(); });
+  $('qualNote').textContent = QUALTXT[S.qual] || '';
+  chipsSet('setWeiser', !S.showWeiser ? 'aus' : S.showWeiserTip === false ? 'linie' : 'tipps', v => { S.showWeiser = v !== 'aus'; if (v !== 'aus') S.showWeiserTip = v === 'tipps'; saveSet(); });
   $('setZoom').value = Math.round(G.zoom * 100); $('zoomVal').textContent = Math.round(G.zoom * 100) + ' %';
   $('setVolFx').value = S.volFx; $('setVolWx').value = S.volWx; $('setVolRoll').value = S.volRoll; $('setVolMus').value = S.volMus;
-  const canVib = 'vibrate' in navigator;
-  $('vibNote').textContent = canVib ? '' : '(geht auf diesem Gerät nicht – z. B. iPhone)';
-  $('vibRow').querySelector('input').disabled = !canVib;
+  $('tonMehr').classList.toggle('aus', !Snd.on); $('tonMehr').querySelectorAll('input').forEach(el => { el.disabled = !Snd.on; });
+  // Nur zeigen, was das Gerät kann: Vibration (nicht am iPhone und PC), Vollbild (nur im Browser am Handy, die App ist randlos)
+  const app = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
+  $('vibRow').style.display = 'vibrate' in navigator && isTouch() ? '' : 'none';
+  $('fullRow').style.display = !app && isTouch() && document.documentElement.requestFullscreen ? '' : 'none';
 }
 document.querySelectorAll('#scrSettings [data-set]').forEach(el => el.addEventListener('change', () => {
   const k = el.dataset.set;
@@ -6238,16 +6277,17 @@ document.querySelectorAll('#scrSettings [data-set]').forEach(el => el.addEventLi
 $('setZoom').addEventListener('input', e => { setZoom(+e.target.value / 100); $('zoomVal').textContent = Math.round(G.zoom * 100) + ' %'; });
 $('setZoomReset').onclick = () => { setZoom(2.6); renderSettings(); };
 [['setVolFx', 'volFx'], ['setVolWx', 'volWx'], ['setVolRoll', 'volRoll'], ['setVolMus', 'volMus']].forEach(([id, k]) => $(id).addEventListener('input', e => { G.set[k] = +e.target.value; Snd.init(); saveSet(); }));
-$('testRoll').onclick = () => { Snd.init(); Snd.rollStart('gummi'); let v = 1; const iv = setInterval(() => { v -= 0.04; Snd.rollLevel(v, 'teer'); if (v <= 0) { clearInterval(iv); Snd.rollStop(); } }, 60); };
-$('testFx').onclick = () => { Snd.init(); Snd.land('holz', 1); setTimeout(() => Snd.land('gummi', 1), 350); setTimeout(() => Snd.cheer(), 800); };
-$('setResetBest').onclick = () => { store.set('best', null); $('setResetBest').textContent = 'Gelöscht ✓'; };
-$('setResetAll').onclick = () => {
-  const keep = ['clubs', 'mywerfer', 'activeClub', 'stats', 'lb', 'lbId', 'netName', 'acct', 'sess', 'ccMail', 'blocked'].map(k => 'fleu4_' + k);   // Vereine, Werfer, Konto & Anmeldung bleiben
-  try { Object.keys(localStorage).filter(k => k.startsWith('fleu4_') && !keep.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* egal */ }
+// Hörprobe beim Loslassen des Reglers
+$('setVolRoll').addEventListener('change', () => { Snd.init(); Snd.rollStart('gummi'); let v = 1; const iv = setInterval(() => { v -= 0.04; Snd.rollLevel(v, 'teer'); if (v <= 0) { clearInterval(iv); Snd.rollStop(); } }, 60); });
+$('setVolFx').addEventListener('change', () => { Snd.init(); Snd.land('holz', 1); setTimeout(() => Snd.cheer(), 350); });
+zweimal('setResetBest', 'Wirklich löschen?', () => store.set('best', null));
+zweimal('setResetAll', 'Wirklich zurücksetzen?', () => {
+  // Nur echte Einstellungen löschen: Vereine, Werfer, Bahnweiser, Konto und noch nicht gesendete Ergebnisse bleiben
+  try { ['set', 'help', 'tempo', 'sound', 'zoom', 'leg', 'diff', 'time', 'weather', 'wind', 'zielM', 'geg', 'selSort', 'selRev'].forEach(k => localStorage.removeItem('fleu4_' + k)); } catch (e) { /* egal */ }
   G.set = { showInfo: true, showAhead: true, showCard: true, showMarks: true, showTrail: true, showHints: true, weatherFx: true, dragFwd: false, leftHand: false, vibrate: true, fullscreen: true, showWeiser: true, showWeiserTip: true, volFx: 80, volWx: 25, volRoll: 40, volMus: 35, musInGame: false, qual: defQual(), aheadStyle: 'karten' };
-  G.help = 2; G.tempo = 1; Snd.on = true; setZoom(2.6); saveSet(); renderSettings(); $('setResetAll').textContent = 'Zurückgesetzt ✓';
-};
-function openSettings(back) { setBack = back; renderSettings(); showScreen('scrSettings'); }
+  G.help = 2; G.tempo = 1; Snd.on = true; setZoom(2.6); saveSet(); renderSettings();
+});
+function openSettings(back) { setBack = back; setTab('spiel'); document.querySelector('#scrSettings .smehr').open = false; renderSettings(); showScreen('scrSettings'); }
 $('bSettings').onclick = () => { Snd.init(); openSettings('scrTitle'); };
 $('bPauseSet').onclick = () => openSettings('scrPause');
 $('bSetBack').onclick = () => { showScreen(setBack); if (setBack === 'scrTitle') showTitle(); };
