@@ -147,38 +147,6 @@
       })();
     },
     async bens() { bg = null; window.__speed = 1; await startLobby('bCpu', 'bens'); await sleep(2500); log('LEISTUNG Bensersiel', await fps(5000), 'Bilder/s'); },
-    async mess() {   // Woran hängt der Start? Jede Art lädt das Spiel frisch
-      const plan = [['leicht', 'ohneart'], ['leicht', 'normal'], ['alt', 'ohneart'], ['alt', 'normal'], ['leicht', 'fein']], i = +(sessionStorage.messI || 0), pl = plan[i], ev = window.__ev;
-      if (!pl) { log('MESSENDE'); return; }
-      const [name, art] = pl;
-      if (sessionStorage.messL !== String(i)) { sessionStorage.messL = i; location.href = '/' + name + '.html?m=' + i; await sleep(20000); return; }
-      sessionStorage.messI = i + 1;
-      const teil = (t, a) => { for (let k = 0; k < a.length; k += 8) log('MESS', name, art, t, a.slice(k, k + 8).join(' | ')); };
-      const t0 = performance.now(), luecken = []; let lt = t0, an = 1;
-      const gl = () => { const n = performance.now(); if (n - lt > 300) luecken.push(((lt - t0) / 1000).toFixed(1) + 's:' + Math.round(n - lt)); lt = n; if (an) setTimeout(gl, 30); }; gl();
-      const P = CanvasRenderingContext2D.prototype, cp = P.createPattern, seit = () => ((performance.now() - t0) / 1000).toFixed(1) + 's'; let zp = 0;
-      P.createPattern = function (q, r) { const t = performance.now(); let e = null, f = ''; try { e = cp.call(this, q, r); } catch (x) { f = x.name; } const d = performance.now() - t; if ((d > 250 || !e) && zp++ < 4) log('MESS', name, art, 'MUSTER', seit(), Math.round(d) + 'ms', e ? 'ok' : 'LEER ' + f, q.width + 'x' + q.height, (new Error().stack || '').split('\n').slice(1, 6).map(x => x.split('@')[0].trim().slice(0, 30)).join('<')); if (f) throw new DOMException('Muster', f); return e; };
-      const pc = document.createElement('canvas'); pc.width = pc.height = 2; const pg = pc.getContext('2d'), warte = () => { const t = performance.now(); pg.fillRect(0, 0, 1, 1); pg.getImageData(0, 0, 1, 1); return performance.now() - t; };   // wartet, bis der Malprozess alles abgearbeitet hat
-      window.__W = {}; const S = [];
-      const huelle = (n, f) => { window.__W[n + 'N'] = f; ev(`__W.${n} = ${n}; ${n} = function (...a) { return __W.${n}N(__W.${n}, this, a); }`); };
-      if (art === 'fein') {   // nach je 100 Zeichenbefehlen auf den Malprozess warten: welcher Schwung ist teuer?
-        let k = 0, letzte = [], summe = 0; const SUM = {}; window.__sum = SUM;
-        for (const m of ['fill', 'stroke', 'fillRect', 'drawImage', 'putImageData', 'fillText', 'strokeRect', 'clip']) { const f = P[m]; P[m] = function (...a) {
-          const r = f.apply(this, a); if (this === pg) return r;
-          const st = m === 'stroke' ? this.strokeStyle : this.fillStyle; letzte.push(m + ' ' + this.canvas.width + 'x' + this.canvas.height + ' ' + (typeof st === 'string' ? 'farbe' : st && st.constructor.name.slice(6)) + (m === 'stroke' ? ' b' + (this.lineWidth * this.getTransform().a).toFixed(1) + (this.getLineDash().length ? ' strichel' : '') : '') + (this.shadowBlur ? ' blur' + this.shadowBlur : '') + (this.globalCompositeOperation === 'source-over' ? '' : ' ' + this.globalCompositeOperation) + (this.filter && this.filter !== 'none' ? ' ' + this.filter : ''));
-          if (++k % 100 === 0) { const d = warte(); summe += d; const ort = (new Error().stack || '').split('\n').slice(1, 9).map(x => x.split('@')[0].trim().slice(0, 20)).filter(x => x && x !== 'mk').slice(0, 4).join('<'), z = SUM[ort] || (SUM[ort] = [0, 0]); z[0] += d; z[1]++; if (d > 150 && S.length < 15) { const H = {}; for (const q of letzte) H[q] = (H[q] || 0) + 1; S.push(`${seit()} nr${k} ${Math.round(d)}ms [${Object.entries(H).sort((x, y) => y[1] - x[1]).slice(0, 4).map(q => q[1] + '× ' + q[0]).join('; ')}] in ${(new Error().stack || '').split('\n').slice(1, 7).map(x => x.split('@')[0].trim().slice(0, 20)).join('<')}`); } letzte = []; }
-          return r; }; }
-        window.__fein = () => `${k} Befehle, gewartet ${Math.round(summe)} ms`;
-      }
-      if (art === 'ohnestrichel') P.setLineDash = function () { };
-      if (art === 'ohnekahl') ev("laubZeit = () => 'herbst'; artKey = ''");
-      if (art === 'ohneart') { let erg = null; huelle('makePatterns', (f, me, a) => { const v = warte(), t = performance.now(); f.apply(me, a); const js = performance.now() - t; log('MESS', name, art, 'makePatterns davor', Math.round(v), 'js', Math.round(js), 'malen', Math.round(warte()), 'noch einmal', Math.round(warte())); }); }
-      log('MESS', name, art, 'START', location.pathname);
-      await startLobby('bCpu', 'bens'); await sleep(8000); if (art === 'fein') { for (const x of S) log('MESS', name, art, x); log('MESS', name, art, 'SUMME', window.__fein()); teil('TEUERSTE', Object.entries(window.__sum).sort((a, b) => b[1][0] - a[1][0]).slice(0, 24).map(([n, r]) => `${n} ${Math.round(r[0])}ms/${r[1] * 100}`)); }
-      const G = F().G; const gz = async ms => { const n = G.fpsN, r = await fps(ms); return ((G.fpsN - n) / ms * 1000).toFixed(0) + '/' + r; };
-      log('MESS', name, art, 'BILDER', await gz(4000), await gz(4000)); log('MESS', name, art, 'LUECKEN', luecken.join(' ') || 'keine'); an = 0;
-      location.href = '/leicht.html?w=' + i; await sleep(20000);
-    },
     async two() {
       bg = null; window.__speed = 1; await startLobby('bTwo', '500');
       if (on().includes('scrSelect')) { await tap($('bRand'), 300); await tap($('bGo'), 2500); }
