@@ -4791,11 +4791,11 @@ function draw() {
   markLabels(c, cam, i0, i1);
   lineAcross(c.start, 'start'); lineAcross(c.wende, 'wende');
   // ---- Schatten
-  const sv = shadowVec(), shA = A.sunny ? 0.3 : 0.16, lowQ = G.set.qual === 'spar', small = cam.k > 0.95;
+  const sv = shadowVec(), shA = A.sunny ? 0.3 : 0.16, lowQ = G.set.qual === 'spar', small = cam.k > 0.95, naheBei = imBlick(16), umkreis = imBlick(45);   // was sicher außerhalb liegt, wird gar nicht erst gezeichnet
   ctx.globalAlpha = lowQ ? 0 : shA;
   if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
     const o = c.deco[k];
-    if (TREEH[o.kind]) { if (o.hof) continue; const s = decoSprite(o); shadowImg(s.sh, o.x, o.y, o.sz); }
+    if (TREEH[o.kind]) { if (o.hof || !naheBei(o.x, o.y)) continue; const s = decoSprite(o); shadowImg(s.sh, o.x, o.y, o.sz); }
   }
   if (!lowZ && !lowQ) { ctx.save(); ctx.translate(sv.x * 2, sv.y * 2); for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah, true); ctx.restore(); }
   ctx.fillStyle = '#000';
@@ -4812,18 +4812,18 @@ function draw() {
   if (cam.k > 4) drawPosts(i0, i1, sv);
   if (small) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
     const o = c.deco[k], kd = o.kind;
-    if (kd === 'sheep' || kd === 'cow' || kd === 'geese' || kd === 'fans' || kd === 'bales' || kd === 'tractor' || kd === 'tent') drawDeco(o, sv);
+    if ((kd === 'sheep' || kd === 'cow' || kd === 'geese' || kd === 'fans' || kd === 'bales' || kd === 'tractor' || kd === 'tent') && umkreis(o.x, o.y)) drawDeco(o, sv);
   }
   spDrawObjects(c, i0, i1, sv);
   ackerFahrt(c, i0, i1);
   // ---- Gebäude & Gehölze (Gebäude auch rausgezoomt live, damit sie immer nach oben ragen)
-  if (c.land) for (const f of c.land.farms) if (f.s > i0 - 160 && f.s < i1 + 160) bauHaus(f, true);
+  if (c.land) for (const f of c.land.farms) if (f.s > i0 - 160 && f.s < i1 + 160 && umkreis(f.x, f.y)) bauHaus(f, true);
   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
     const o = c.deco[k];
-    if (o.kind === 'farm' || o.kind === 'house') bauHaus(o, o.kind === 'farm');
+    if ((o.kind === 'farm' || o.kind === 'house') && umkreis(o.x, o.y)) bauHaus(o, o.kind === 'farm');
   }
   if (!lowZ) for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah);
-  if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (TREEH[o.kind]) sprite(decoSprite(o), o.x, o.y, 0, o.sz); }
+  if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (TREEH[o.kind] && naheBei(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); }
   mktPylon(c, i0, i1);
   ltmBauten(c, i0, i1);
   drawGame(c, cam);
@@ -4849,7 +4849,7 @@ function drawNear(c, cam, A, i0, i1, R, coarse, snow, kd0, inView) {
     if (o.kind === 'farm') sprite(A.farms[o.v].ground, o.x, o.y, o.rot);
     else if (o.kind === 'house') sprite(A.houses[o.v].ground, o.x, o.y, o.rot);
     else if (o.kind === 'mill') {
-      platzZeichnen(ctx, o, snow);
+      if (imBlick(16)(o.x, o.y)) platzZeichnen(ctx, o, snow);
     }
   }
   // ---- Straßengraben & Grünstreifen
@@ -4872,17 +4872,17 @@ function drawNear(c, cam, A, i0, i1, R, coarse, snow, kd0, inView) {
   });
   if (cam.k > 2.2 && G.set.qual !== 'spar') for (let k = lowerBound(c.reeds, i0); k < c.reeds.length && c.reeds[k].s <= i1; k++) { const rd = c.reeds[k], p = PH.pointAt(c, rd.s, rd.d); sprite(A.reeds[rd.v], p.x, p.y, rd.rot, rd.sz); }
   if (cam.k > 5 && G.set.qual !== 'spar') for (const sd of [-1, 1]) {   // Gras hängt über die Grabenkanten
-    const B = saumBild('g'), frei = zufahrtFrei(c, sd); saum(c, i0, i1, sd, i => c.rw[i] + BANKW - 0.15, B, false, frei); saum(c, i0, i1, sd, i => edgeOf(c, i) + 0.35, B, true, frei);
+    const B = saumBild('g'), frei = zufahrtFrei(c, sd); saum(c, i0, i1, sd, i => c.rw[i] + BANKW - 0.15, B, false, frei, 'a'); saum(c, i0, i1, sd, i => edgeOf(c, i) + 0.35, B, true, frei, 'b');
   }
   // ---- Zufahrten (über den Graben)
   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
     const o = c.deco[k]; if (o.kind !== 'drive') continue;
-    wegZeichnen(ctx, c, o, snow);
+    wegZeichnen(ctx, c, o, snow, imBlick(14));
   }
   // ---- Straße: Bankett, Kante, Belag, Querprofil
   ribbon(i0, i1, i => -roadEdge(c, i) - 0.35, i => roadEdge(c, i) + 0.35, tex('kies', 4), coarse);
   ribbon(i0, i1, i => -roadEdge(c, i) - 0.08, i => roadEdge(c, i) + 0.08, PAL.edge, coarse);
-  if (cam.k > 5 && G.set.qual !== 'spar') for (const sd of [-1, 1]) saum(c, i0, i1, sd, i => roadEdge(c, i) + 0.4, saumBild('k'), false, zufahrtFrei(c, sd));   // Gras am Bankett, die Fahrbahnkante bleibt frei
+  if (cam.k > 5 && G.set.qual !== 'spar') for (const sd of [-1, 1]) saum(c, i0, i1, sd, i => roadEdge(c, i) + 0.4, saumBild('k'), false, zufahrtFrei(c, sd), 'k');   // Gras am Bankett, die Fahrbahnkante bleibt frei
   const runs = (test, fn) => { let a = -1; for (let i = i0; i <= i1 + 1; i++) { const on = i <= i1 && test(i); if (on && a < 0) a = i; if (!on && a >= 0) { fn(a, i - 1); a = -1; } } };
   runs(i => c.type[i] === 0, (a, b) => ribbon(Math.max(i0, a - 1), Math.min(i1, b + 1), i => -roadEdge(c, i), i => roadEdge(c, i), tex('teer', 4), coarse));
   runs(i => c.type[i] === 1, (a, b) => ribbon(Math.max(i0, a - 1), Math.min(i1, b + 1), i => -roadEdge(c, i), i => roadEdge(c, i), tex('weg', 4), coarse));
@@ -10808,7 +10808,8 @@ function bauHecke(g, c, q) {
   const b = heckeBild(), sd = q.side, s0 = Math.max(0, q.s0), s1 = Math.min(c.n - 1, q.s1), P = (s, d) => PH.pointAt(c, s, sd * (edgeOf(c, clamp(Math.round(s), 0, c.n - 1)) + d)), L = [];
   const zug = (A, B, n) => { for (let i = 0; i <= n; i++) L.push(P(lerp(A[0], B[0], i / n), lerp(A[1], B[1], i / n))); };
   const quer = Math.max(1, Math.round((q.b - q.a - 6.8) / 7)); zug([s0, q.a + 6], [s0, q.b - 0.8], quer); zug([s0, q.b - 0.8], [s1, q.b - 0.8], Math.max(1, Math.round((s1 - s0) / 7))); zug([s1, q.b - 0.8], [s1, q.a + 6], quer);
-  for (let i = 1; i < L.length; i++) { const u = L[i - 1], v = L[i], l = Math.hypot(v.x - u.x, v.y - u.y); if (l < 0.5) continue; g.save(); g.translate(u.x, u.y); g.rotate(Math.atan2(v.y - u.y, v.x - u.x)); g.drawImage(b, -0.04, -1.6, l + 0.08, 3.2); g.restore(); }
+  const da = g === ctx && imBlick(9), M = g.getTransform(); for (let i = 1; i < L.length; i++) { const u = L[i - 1], v = L[i], l = Math.hypot(v.x - u.x, v.y - u.y); if (l < 0.5 || (da && !da(u.x, u.y))) continue; lege(g, M, u.x, u.y, (v.x - u.x) / l, (v.y - u.y) / l); g.drawImage(b, -0.04, -1.6, l + 0.08, 3.2); }
+  g.setTransform(M);
 }
 const bauKlein = ppm => G.cam.k * DPR < ppm / 3.2;
 // Haus oder Hof: der Giebel ragt auf dem Bildschirm nach oben, die Vorderseite zeigt zur Straße
@@ -10897,14 +10898,22 @@ function streifBild(art) {
   }
   const fertig = (q, f) => { const c = document.createElement('canvas'); c.width = Math.round((B + 8) * P * f); c.height = Math.round(H * P * f); const o = c.getContext('2d'); o.imageSmoothingQuality = 'high'; const b = B * P * f; o.drawImage(q, 0, 0, b, c.height); o.drawImage(q, b, 0, b, c.height); return c; }, e = { cv: fertig(cv, 1), lo: fertig(cv, 0.25), sh: art === 'hecke' ? fertig(sh, 0.25) : null, B, H, P }; BAU.cv.set(key, e); return e;
 }
-function streifZeichnen(g, art, L, ph, ppm, da, schatten) {   // L = Punkte, ph = Anfang im Bild, da(x, y) = im Blick?
-  const S = streifBild(art), im = schatten ? S.sh : ppm < S.P / 3.2 ? S.lo : S.cv, q = im.width / (S.B + 8), H = S.H; let w = ph || 0;
-  for (let i = 1; i < L.length; i++) {
-    const a = L[i - 1]; let b = L[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.02) continue; const h = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    for (let z = 0; z < l; z += 7) { const m = Math.min(7, l - z), x = a[0] + (b[0] - a[0]) * z / l, y = a[1] + (b[1] - a[1]) * z / l, s = ((w + z) % S.B + S.B) % S.B; if (da && !da(x, y)) continue; g.save(); g.translate(x, y); g.rotate(h); g.drawImage(im, s * q, 0, (m + 0.1) * q, im.height, -0.05, -H / 2, m + 0.1, H); g.restore(); }
-    w += l;
+// Lange gerade Stücke werden in einem Zug angelegt (höchstens 5 cm neben der Linie), der Plan wird je Linie nur einmal gerechnet: weniger Befehle je Bild
+function streifPlan(L, ph, B) {
+  const S = []; let w = ph || 0; for (let i = 0; i < L.length - 1;) {
+    const a = L[i]; let j = i + 1; for (; j + 1 < L.length; j++) { const b = L[j + 1], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); if (l > 24) break; let gut = true; for (let k = i + 1; k <= j && gut; k++) gut = Math.abs((L[k][0] - a[0]) * y - (L[k][1] - a[1]) * x) < 0.05 * l; if (!gut) break; }
+    const b = L[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]); i = j; if (l < 0.02) continue; const c = (b[0] - a[0]) / l, s = (b[1] - a[1]) / l;
+    for (let z = 0; z < l;) { const o = ((w + z) % B + B) % B, m = Math.min(l - z, B + 7.8 - o, 24); S.push([a[0] + c * z, a[1] + s * z, c, s, m, o]); z += m; } w += l;
   }
+  return S;
 }
+const lege = (g, M, x, y, c, s) => g.setTransform(M.a * c + M.c * s, M.b * c + M.d * s, M.c * c - M.a * s, M.d * c - M.b * s, M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f);   // wie translate und rotate, aber ein einziger Befehl
+function streifZeichnen(g, art, L, ph, ppm, da, schatten) {   // L = Punkte, ph = Anfang im Bild, da(x, y) = im Blick?
+  const S = streifBild(art), im = schatten ? S.sh : ppm < S.P / 3.2 ? S.lo : S.cv, q = im.width / (S.B + 8), H = S.H, T = L.plan || (L.plan = streifPlan(L, ph, S.B)); let M = null;
+  for (const [x, y, c, s, m, o] of T) { if (da && !da(x, y) && !da(x + c * m, y + s * m) && !(m > 12 && da(x + c * m / 2, y + s * m / 2))) continue; lege(g, M || (M = g.getTransform()), x, y, c, s); g.drawImage(im, o * q, 0, (m + 0.1) * q, im.height, -0.05, -H / 2, m + 0.1, H); }
+  if (M) g.setTransform(M);
+}
+const imBlick = r => { const R = Math.hypot(W, H) / 2 / G.cam.k + r; return (x, y) => Math.hypot(x - G.cam.x, y - G.cam.y) < R; };
 const grenzArt = p => p.bound === 'hecke' ? 'rain' : p.bound;
 function grenzBoden(g, c, p, ppm, da) {   // Boden der Grenzen einer Parzelle: vorne quer und, wenn da, die Hecke in der Mitte
   if (p.s0 > 0) streifZeichnen(g, grenzArt(p), p.gNah || (p.gNah = grenzLinie(c, p, edgeOf(c, p.s0) - 0.4, nearAt(c, p.s0, p.side))), p.s0 % 31, ppm, da);
@@ -10960,15 +10969,15 @@ function wegForm(c, o) {
   return o.wp = { rand: band(kies ? 0.55 : 0.35), belag: band(0), spur: [spur(-0.92), spur(0.92)], mitte: spur(0), ueber: pfad([[p0.x, p0.y], [q0.x, q0.y]]), bw, rohr: pfad([[ab.x, ab.y], [bb.x, bb.y]]), kies, aus, lang: LG, M, breit, kante: kies ? [seite(1).reverse(), seite(-1)] : [] };
 }
 const zeichenPpm = g => { const m = g.getTransform(); return Math.hypot(m.a, m.b); };
-function wegZeichnen(g, c, o, snow) {
-  const F = wegForm(c, o), mat = o.mat === 'pflaster' ? (snow ? '#d9e0e6' : '#9a9590') : o.mat === 'teer' ? tex('teer', 4) : tex('kies', 4);
+function wegZeichnen(g, c, o, snow, da) {
+  const F = wegForm(c, o); if (da && !F.M.some(q => da(q[0], q[1]))) return; const mat = o.mat === 'pflaster' ? (snow ? '#d9e0e6' : '#9a9590') : o.mat === 'teer' ? tex('teer', 4) : tex('kies', 4);
   g.save(); g.lineCap = 'butt'; g.lineJoin = 'round'; g.lineWidth = F.bw + 1.6; g.strokeStyle = PAL.bank; g.stroke(F.ueber);
   if (F.aus) { g.strokeStyle = snow ? 'rgba(120,125,130,.35)' : 'rgba(58,42,24,.34)'; g.lineWidth = 0.55; for (const q of F.aus) g.stroke(q); g.strokeStyle = snow ? 'rgba(120,125,130,.2)' : 'rgba(58,42,24,.2)'; g.lineWidth = 1; for (const q of F.aus) g.stroke(q); }
   g.fillStyle = snow ? 'rgba(170,178,186,.7)' : F.kies ? 'rgba(92,84,58,.6)' : 'rgba(60,62,48,.55)'; g.fill(F.rand); g.fillStyle = mat; g.fill(F.belag);
   if (F.kies) {
     g.strokeStyle = snow ? 'rgba(110,116,124,.28)' : 'rgba(74,60,40,.26)'; g.lineWidth = 0.75; for (const q of F.spur) g.stroke(q);
     if (!snow && F.lang > 14) { g.lineCap = 'round'; g.strokeStyle = 'rgba(96,118,60,.3)'; g.lineWidth = 0.85; g.setLineDash([7, 1.6, 4.3, 1.2]); g.stroke(F.mitte); g.strokeStyle = 'rgba(84,110,50,.45)'; g.lineWidth = 0.42; g.setLineDash([1.8, 0.9, 3.4, 1.3, 0.5, 0.8]); g.stroke(F.mitte); g.lineCap = 'butt'; }
-    g.setLineDash([]); const ppm = zeichenPpm(g); if (ppm > 3.5) for (const L of F.kante) if (L.length > 1) streifZeichnen(g, 'kante', L, o.s0 % 16, ppm);
+    g.setLineDash([]); const ppm = zeichenPpm(g); if (ppm > 3.5) for (const L of F.kante) if (L.length > 1) streifZeichnen(g, 'kante', L, o.s0 % 16, ppm, da);
   } else { g.strokeStyle = 'rgba(40,40,40,.28)'; g.lineWidth = 0.09; g.stroke(F.belag); }
   g.strokeStyle = 'rgba(40,40,40,.35)'; g.lineWidth = 0.18; g.stroke(F.rohr); g.restore();
 }
@@ -10999,11 +11008,18 @@ function saumBild(art) {
     g.globalAlpha = lage ? 0.9 : 0.55; g.strokeStyle = lage ? T[Math.floor(r() * T.length)] : w === 'schnee' ? '#aab3ba' : '#33481f'; g.lineWidth = lage ? 0.04 : 0.08; for (const d of [-B, 0, B]) if (x + d > -1 && x + d < B + 1) { g.beginPath(); g.moveTo(x + d, y); g.quadraticCurveTo(x + d + b * 0.3, y - l * 0.6, x + d + b, y - l); g.stroke(); } }
   BAU.cv.set(key, cv); return cv;
 }
-function saum(c, i0, i1, sd, off, bild, innen, frei) {   // innen: Halme zeigen zur Straße
-  const a = Math.floor(i0 / 4) * 4; for (let i = Math.max(0, a); i < i1 && i + 4 < c.n; i += 4) {
-    if (frei(i) || frei(i + 4)) continue; const h = c.hs[i], k = c.hs[i + 4], o = sd * off(i), q = sd * off(i + 4), x = c.xs[i] - Math.sin(h) * o, y = c.ys[i] + Math.cos(h) * o, u = c.xs[i + 4] - Math.sin(k) * q, v = c.ys[i + 4] + Math.cos(k) * q, l = Math.hypot(u - x, v - y);
-    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(v - y, u - x)); if ((sd > 0) !== innen) ctx.scale(1, -1); ctx.drawImage(bild, (i % 16) / 16 * bild.width, 0, bild.width / 4, bild.height, 0, -0.8, l + 0.03, 1.6); ctx.restore();
+function saum(c, i0, i1, sd, off, bild, innen, frei, name) {   // innen: Halme zeigen zur Straße. Auf geraden Stücken bis 16 m in einem Zug, der Plan gilt für die ganze Strecke
+  const A = c.saum || (c.saum = {}), key = name + sd; let S = A[key]; if (!S) {
+    S = A[key] = []; const P = i => { const h = c.hs[i], o = sd * off(i); return [c.xs[i] - Math.sin(h) * o, c.ys[i] + Math.cos(h) * o]; };
+    for (let i = 0; i + 4 < c.n;) {
+      if (frei(i) || frei(i + 4)) { i += 4; continue; } const a = P(i); let n = 4, b = P(i + 4);
+      for (let m = 8; m <= 16 - i % 16 && i + m < c.n && !frei(i + m); m += 4) { const q = P(i + m), x = q[0] - a[0], y = q[1] - a[1], l = Math.hypot(x, y); let gut = true; for (let k = 4; k < m && gut; k += 4) { const u = P(i + k), dx = u[0] - a[0], dy = u[1] - a[1]; gut = Math.abs(dx * y - dy * x) < 0.05 * l && Math.abs((dx * x + dy * y) / l - l * k / m) < 0.15; } if (!gut) break; n = m; b = q; }
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]); S.push([i, n, a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, l]); i += n;
+    }
   }
+  const da = imBlick(2), kipp = (sd > 0) !== innen; let M = null, k = 0, z = S.length; while (k < z) { const m = (k + z) >> 1; if (S[m][0] + S[m][1] < i0) k = m + 1; else z = m; }
+  for (; k < S.length && S[k][0] < i1; k++) { const [i, n, x, y, co, si, l] = S[k]; if (!da(x, y) && !da(x + co * l, y + si * l)) continue; lege(ctx, M || (M = ctx.getTransform()), x, y, co, si); if (kipp) ctx.scale(1, -1); ctx.drawImage(bild, (i % 16) / 16 * bild.width, 0, bild.width * n / 16, bild.height, 0, -0.8, l + 0.03, 1.6); }
+  if (M) ctx.setTransform(M);
 }
 function zufahrtFrei(c, sd) {   // an Zufahrten wächst nichts
   if (!c.zuf) { c.zuf = [new Uint8Array(c.n), new Uint8Array(c.n)]; for (const o of c.deco) if (o.kind === 'drive') for (let i = Math.max(0, Math.floor(o.s0 - 3)); i <= Math.min(c.n - 1, o.s1 + 3); i++) c.zuf[o.side < 0 ? 0 : 1][i] = 1; }
@@ -11125,7 +11141,7 @@ function ackerBoden(c, i0, i1) {   // bearbeiteter Boden: alle fertigen Streifen
     ctx.restore(); if (a.vorn) { ctx.fillStyle = tex('wiese', 32, c.hs[P.s0], ref.x, ref.y); ctx.fill(a.vorn); }
     if (lowZ) { grenzBoden(ctx, c, P, ppm, da); const q = pNach(c, P); if (q) grenzBoden(ctx, c, q, ppm, da); }
     for (const Q of a.kanten) streifZeichnen(ctx, 'rain', Q, a.s % 31, ppm, da);
-    if (lowZ) { for (const o of c.deco) if (o.kind === 'drive' && o.side === P.side && o.s > P.s0 - 8 && o.s < P.s1 + 8) wegZeichnen(ctx, c, o, false); for (const h of c.hecken) if (h.e > P.s0 - 14 && h.s < P.s1 + 14) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, da); for (const o of c.deco) if (TREEH[o.kind] && o.s > P.s0 - 14 && o.s < P.s1 + 14 && da(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); }   // rausgezoomt liegen Hecken und Bäume in den Kacheln: am Feldrand noch einmal darüber
+    if (lowZ) { for (const o of c.deco) if (o.kind === 'drive' && o.side === P.side && o.s > P.s0 - 8 && o.s < P.s1 + 8) wegZeichnen(ctx, c, o, false, da); for (const h of c.hecken) if (h.e > P.s0 - 14 && h.s < P.s1 + 14) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, da); for (const o of c.deco) if (TREEH[o.kind] && o.s > P.s0 - 14 && o.s < P.s1 + 14 && da(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); }   // rausgezoomt liegen Hecken und Bäume in den Kacheln: am Feldrand noch einmal darüber
   }
 }
 function ackerFahrt(c, i0, i1) {
