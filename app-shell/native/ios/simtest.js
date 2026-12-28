@@ -148,23 +148,32 @@
     },
     async bens() { bg = null; window.__speed = 1; await startLobby('bCpu', 'bens'); await sleep(2500); log('LEISTUNG Bensersiel', await fps(5000), 'Bilder/s'); },
     async mess() {   // alte, neue und kommende Fassung im Wechsel auf demselben Mac
-      const plan = ['alt', 'live', 'leicht', 'alt', 'live', 'leicht'], i = +(sessionStorage.messI || 0), name = plan[i];
+      const plan = ['leicht', 'alt', 'live'], i = +(sessionStorage.messI || 0), name = plan[i], ev = window.__ev;
       if (!name) { log('MESSENDE'); return; }
       if (!location.pathname.includes(name)) { location.href = '/' + name + '.html'; await sleep(20000); return; }
       sessionStorage.messI = i + 1;
-      const luecken = [], t0 = performance.now(); let lt = t0, an = 1; const gl = () => { const n = performance.now(); if (n - lt > 200) luecken.push(Math.round((lt - t0) / 100) / 10 + 's:' + Math.round(n - lt)); lt = n; if (an) setTimeout(gl, 30); }; gl();   // Hänger: wann und wie lange in ms
-      const titel = await fps(2000); await startLobby('bCpu', 'bens');
-      const sek = []; for (let k = 0; k < 12; k++) sek.push(await fps(1000));
-      let js = 0, n = 0; window.__m = f => { const t = performance.now(); f(); js += performance.now() - t; n++; }; window.__ev('window.__d0 = draw; draw = () => __m(__d0)'); await fps(2000); window.__ev('draw = __d0');
-      const cv = $('world');
-      // Zoomen: 3 Sekunden raus und wieder rein, gezählt werden die gezeichneten Bilder
-      const zoom = async d => { const n0 = F().G.fpsN; for (let k = 0; k < 30; k++) { cv.dispatchEvent(new WheelEvent('wheel', { deltaY: d, clientX: innerWidth / 2, clientY: innerHeight / 3, bubbles: true, cancelable: true })); await sleep(50); } return Math.round((F().G.fpsN - n0) / 1.5); };
-      const raus = await zoom(110), kMin = +F().G.cam.k.toFixed(1), rein = await zoom(-110);
-      an = 0; log('MESS', name, JSON.stringify({ titel, sek, luecken, jsJeBild: +(js / Math.max(1, n)).toFixed(1), gezeichnet: n / 2, zoomRaus: raus, kMin, zoomRein: rein, phase: F().G.phase, k: +F().G.cam.k.toFixed(1), leinwand: cv.width + 'x' + cv.height }));
-      if (i === 1 || i === 2) for (const t of ['draw', 'drawNear', 'saum', 'streifZeichnen', 'bauHaus', 'platzZeichnen', 'plotDraw', 'wegZeichnen', 'landDraw', 'landPrefetch', 'ackerBoden', 'ackerFahrt', 'drawGame', 'drawWeatherFx', 'gfxPruefen']) {
-        if (window.__ev('typeof ' + t) !== 'function') { log('MESS', name, 'ohne', t, 'gibt es nicht'); continue; }
-        window.__ev('window.__o = ' + t + '; ' + t + ' = () => 0'); try { await sleep(300); log('MESS', name, 'ohne', t, await fps(2000)); } finally { window.__ev(t + ' = __o'); }
-      }
+      const teil = (t, a) => { for (let k = 0; k < a.length; k += 8) log('MESS', name, t, a.slice(k, k + 8).join(' | ')); };
+      // 1. Wohin geht die Zeit beim Start? Jede Funktion des Spiels misst sich selbst (eigene Zeit, gesamt, Aufrufe, längster Aufruf)
+      const S = {}, st = [], luecken = [], t0 = performance.now(); let lt = t0, an = 1;
+      const gl = () => { const n = performance.now(); if (n - lt > 300) luecken.push(((lt - t0) / 1000).toFixed(1) + 's:' + Math.round(n - lt)); lt = n; if (an) setTimeout(gl, 30); }; gl();
+      window.__W = {}; window.__prof = (nm, f, me, a) => { const e = { k: 0 }, t = performance.now(); st.push(e); try { return f.apply(me, a); } finally { st.pop(); const d = performance.now() - t, r = S[nm] || (S[nm] = [0, 0, 0, 0]); r[0] += d - e.k; r[1] += d; r[2]++; r[3] = Math.max(r[3], d); if (st.length) st[st.length - 1].k += d; } };
+      const txt = [...document.scripts].map(x => x.textContent).join('\n'), nms = [...new Set([...txt.matchAll(/^function (\w+)/gm)].map(m => m[1]))].filter(n => !/^(clamp|lerp|rng|lowerBound|TEX|frame)$/.test(n));
+      for (const n of nms) try { ev(`__W.${n} = ${n}; ${n} = function (...a) { return __prof('${n}', __W.${n}, this, a); }`); } catch (e) { /* nicht global */ }
+      const P = CanvasRenderingContext2D.prototype, alt = {};
+      for (const m of ['getImageData', 'putImageData', 'drawImage', 'fill', 'stroke', 'fillRect', 'createPattern', 'fillText']) { const f = alt[m] = P[m]; P[m] = function (...a) { return __prof('ctx.' + m + (this.canvas.id === 'world' ? '' : ' neben'), f, this, a); }; }
+      const zeig = t => { const a = Object.entries(S).sort((x, y) => y[1][0] - x[1][0]).slice(0, 32).map(([n, r]) => `${n} ${Math.round(r[0])}/${Math.round(r[1])}ms x${r[2]} max${Math.round(r[3])}`); teil(t, a); for (const k in S) delete S[k]; };
+      await startLobby('bCpu', 'bens'); await fps(3000); zeig('START'); log('MESS', name, 'LUECKEN', luecken.join(' '));
+      await fps(6000); zeig('SPIEL');
+      for (const n in __W) ev(`${n} = __W.${n}`); for (const m in alt) P[m] = alt[m];
+      an = 0;
+      // 2. Welche Art Zeichenbefehl bremst? Je 2 Sekunden eine Art auf der Spielfläche weglassen, gezählt werden gezeichnete Bilder
+      const gez = async () => { const n = F().G.fpsN, r = await fps(2000); return Math.round((F().G.fpsN - n) / 2) + '/' + r; };
+      const cv = $('world'), px = o => (o.width || 0) * (o.height || 0), ohne = {
+        nichts: null, bildGross: ['drawImage', (c, a) => px(a[0]) > 3e5], bildKlein: ['drawImage', (c, a) => px(a[0]) <= 3e5], bildAusLeinwand: ['drawImage', (c, a) => a[0] instanceof HTMLCanvasElement], fuellMuster: ['fill', c => typeof c.fillStyle !== 'string'], fuellFarbe: ['fill', c => typeof c.fillStyle === 'string'],
+        rechteckMuster: ['fillRect', c => typeof c.fillStyle !== 'string'], rechteckFarbe: ['fillRect', c => typeof c.fillStyle === 'string'], linien: ['stroke', () => true], nichtsNochmal: null };
+      const erg = []; for (const o in ohne) { const x = ohne[o]; if (x) P[x[0]] = function (...a) { if (this.canvas === cv && x[1](this, a)) return; return alt[x[0]].apply(this, a); }; await sleep(300); erg.push(o + ' ' + await gez()); if (x) P[x[0]] = alt[x[0]]; }
+      teil('OHNE', erg);
+      for (const q of ['mittel', 'spar']) { F().G.set.qual = q; await sleep(1500); log('MESS', name, 'QUALITAET', q, await gez()); }
       location.href = '/' + (plan[i + 1] || plan[0]) + '.html'; await sleep(20000);
     },
     async two() {
