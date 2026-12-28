@@ -4915,7 +4915,7 @@ function bodenKachel(c, cam, tx, ty) {
     g.setTransform(DPR, 0, 0, DPR, 0, 0); g.translate(W / 2, H / 2); g.rotate(z.a); g.scale(z.k, z.k); g.translate(-z.x, -z.y); g.imageSmoothingEnabled = true;
     fertig = bodenStill(c, z);
   } finally { ctx = ctx0; G.cam = cam0; W = W0; H = H0; G.camHint = hint; }
-  return { cv: q, fertig, neu: performance.now() };
+  return { cv: q, fertig, karte: !(LAND.basis && LAND.basis.offen), neu: performance.now() };   // karte: die grobe Karte war beim Zeichnen schon komplett
 }
 function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild da und ist gezeichnet
   const S = BOD.S, B = BOD, key = LAND.key + '|' + DPR + '|' + (G.set.showMarks ? 1 : 0);
@@ -4934,7 +4934,7 @@ function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild d
     if (fehlt.length) return false;
   } else {   // Ruhe: Kacheln mit grober Karte am Rand scharf nachzeichnen, sonst die nächste Reihe vorbereiten
     const alt = da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
-    if (alt) { const t = alt[2], n = bodenKachel(c, cam, alt[0], alt[1]); if (n.fertig) { n.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], n); alt[2] = n; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
+    if (alt) { const t = alt[2], n = bodenKachel(c, cam, alt[0], alt[1]); if (n.fertig || n.karte && !t.karte) { n.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], n); alt[2] = n; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
     else if (B.pu != null) {
       const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [];
       if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
