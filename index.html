@@ -12248,6 +12248,7 @@ function landVillageGround(g, c, V, snow, fine, nah) {
     if (!nah(q.x, q.y, 24)) return; const h = V.houses[i], a = q.l / 2, b = q.w / 2, hi = h.inner ? -a : a;   // hi = Rückseite, zur Ringstraße bleibt der Garten offen
     g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.fillStyle = snow ? '#f1f4f6' : q.tone ? 'rgba(120,160,80,.55)' : 'rgba(95,135,60,.45)'; g.beginPath(); g.roundRect(-a, -b, q.l, q.w, 1.5); g.fill();
     if (hecke) { zug(-hi * 0.75, -b, hi, -b); zug(hi, -b, hi, b); zug(-hi * 0.75, b, hi, b); }
+    else { g.strokeStyle = snow ? '#b9c4c6' : '#446531'; g.lineWidth = 1.7; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-hi * 0.75, -b); g.lineTo(hi, -b); g.lineTo(hi, b); g.lineTo(-hi * 0.75, b); g.stroke(); }   // grobe Karte: dieselbe Hecke als Strich, damit beim Nachladen nichts aufpoppt
     g.setTransform(M0); g.translate(h.x, h.y); g.rotate(h.rot); g.fillStyle = snow ? '#d9e0e6' : '#9a9590'; g.fillRect(4, 2, 3.2, Math.abs(V.ringR(h.a) - h.d) - 1); g.restore();   // Einfahrt bis an die Ringstraße
   });
   // Friedhof mit Grabreihen und Mauer
