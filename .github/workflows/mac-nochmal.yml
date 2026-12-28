@@ -1,0 +1,30 @@
+name: Mac nochmal anfordern
+
+# GitHub hat zu Stoßzeiten manchmal keinen freien Mac und bricht den Test nach 15 Minuten ab („not acquired by Runner“).
+# Dann fordert das hier von selbst neue Macs an, höchstens dreimal. Echte Fehler und von Hand abgebrochene Tests bleiben, wie sie sind.
+on:
+  workflow_run:
+    workflows: ['iPhone-Simulator-Test']
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  nochmal:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          LAUF: ${{ github.event.workflow_run.id }}
+          VERSUCH: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          OHNE=0
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$LAUF/attempts/$VERSUCH/jobs" -q '.jobs[]|select(.conclusion=="cancelled")|.id'); do
+            if gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" -q '.[].message' | grep -q 'not acquired by Runner'; then OHNE=$((OHNE + 1)); fi
+          done
+          echo "$OHNE Geräte ohne Mac (Versuch $VERSUCH)"
+          if [ "$OHNE" -gt 0 ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$LAUF/rerun-failed-jobs"; fi
