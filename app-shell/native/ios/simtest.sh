@@ -56,7 +56,7 @@ STEPS=(
   "tutorial - 19-einfuehrung-a 20"   "noop - 20-einfuehrung-b 30"   "noop - 21-einfuehrung-c 35"   "noop - 22-einfuehrung-d 45"
   "home - - 3"
   "fullgame - 23-partie-a 25"        "noop - 24-partie-b 40"         "noop - 25-partie-c 50"        "noop - 26-partie-ende 60"
-  "bens - 27-bensersiel 24"          "pause - 28-pause 4"            "quit - - 3"
+  "bens - 27-bensersiel 24"          "pause - 28-pause 4"            "quit - - 32"
   "two - 29-zu-zweit 14"             "home - - 3"
   "done - - 3"
   "share - 30-teilen 6"

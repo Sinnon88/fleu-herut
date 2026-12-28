@@ -146,7 +146,7 @@
         log('SPIEL ende', JSON.stringify({ phase: G.phase, wuerfe: n, sek: Math.round((Date.now() - t0) / 1000), seite: on(), stand: G.teams.map(t => t.throws) }));
       })();
     },
-    async bens() { bg = null; window.__speed = 1; await startLobby('bCpu', 'bens'); await sleep(2500); log('LEISTUNG Bensersiel', await fps(5000), 'Bilder/s'); },
+    async bens() { bg = null; window.__speed = 1; await startLobby('bCpu', 'bens'); await sleep(2500); log('LEISTUNG Bensersiel', await fps(5000), await fps(5000), await fps(5000), 'Bilder/s'); },
     async two() {
       bg = null; window.__speed = 1; await startLobby('bTwo', '500');
       if (on().includes('scrSelect')) { await tap($('bRand'), 300); await tap($('bGo'), 2500); }
