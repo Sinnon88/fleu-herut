@@ -13,7 +13,7 @@ window.__kosten = async () => {
   const s = []; for (let i = 0; i < 12; i++) { const q = document.createElement('canvas'); q.width = q.height = 512; const c = q.getContext('2d'); c.fillStyle = '#48' + (i % 10); c.fillRect(0, 0, 512, 512); s.push(q); fertig(q); }
   await mess('12 Bodenkacheln 512', 6, () => s.forEach((q, i) => g.drawImage(q, i % 3 * 512, (i >> 2) * 512)), Z);
   await mess('12 Kacheln mit Schrumpfen', 6, () => s.forEach((q, i) => g.drawImage(q, i % 3 * 300, (i >> 2) * 300, 301, 301)), Z);
-  const bi = [...ev('BAU.cv')].filter(e => e[1].cv && e[1].cv.width); bi.sort((a, b) => b[1].cv.width * b[1].cv.height - a[1].cv.width * a[1].cv.height);
+  const bi = [...ev("typeof BAU==='undefined'?[]:BAU.cv")].filter(e => e[1].cv && e[1].cv.width); bi.sort((a, b) => b[1].cv.width * b[1].cv.height - a[1].cv.width * a[1].cv.height);
   for (const [n, e] of bi.slice(0, 6)) { const c = e.cv; await mess(`ausschnitt aus ${n} ${c.width}x${c.height}`, 10, i => g.drawImage(c, c.width / 2, c.height / 2, 100, 100, 50, 50, 100, 100), Z); await mess(`ganz ${n} gedreht`, 4, () => { g.save(); g.translate(300, 300); g.rotate(.4); g.drawImage(c, -200, -200, 400, 400); g.restore(); }, Z); }
   await mess('1000 kurze Striche', 3, () => { for (let i = 0; i < 1000; i++) { g.strokeStyle = i & 1 ? '#567638' : '#64863f'; g.globalAlpha = .5 + (i % 50) / 100; g.lineWidth = 1.3; g.beginPath(); g.moveTo(i % 700, 50); g.quadraticCurveTo(i % 700 + 5, 55, i % 700 + 9, 70); g.stroke(); } g.globalAlpha = 1; }, Z);
   await mess('200 kleine Bilder je Lage', 3, () => { const q = s[0]; for (let i = 0; i < 200; i++) { g.setTransform(.9, .3, -.3, .9, i * 3, i * 2); g.drawImage(q, i, 0, 200, 60, 0, 0, 100, 30); } g.setTransform(1, 0, 0, 1, 0, 0); }, Z);
