@@ -9038,7 +9038,8 @@ function flagFlach(team, img) {
     g.fillStyle = k ? k.c1 : team.color; g.fillRect(0, 0, w, h);
     if (team.flag) flagPattern(team.flag, 0, 0, w, h, 0, g);
     if (img) { const s = Math.min(w, h) - 0.16; g.save(); g.beginPath(); g.rect((w - s) / 2, (h - s) / 2, s, s); g.clip(); g.drawImage(img, (w - s) / 2, (h - s) / 2, s, s); g.restore(); }
-    else if (k) { g.fillStyle = k.c2 || '#fff'; g.font = '400 0.56px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((k.short || k.name || '').slice(0, 3).toUpperCase(), w / 2, h / 2 + 0.03); }
+    else if (k) { g.fillStyle = k.c2 || '#fff'; g.font = '400 0.56px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const tx = (k.short || k.name || '').slice(0, 3).toUpperCase(), v = parseInt(String(k.c2 || '#fff').replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16), hell = !(((v >> 16) * 0.3 + (v >> 8 & 255) * 0.59 + (v & 255) * 0.11) < 120);
+      g.lineJoin = 'round'; g.lineWidth = 0.1; g.strokeStyle = hell ? '#15181c' : '#fff'; g.strokeText(tx, w / 2, h / 2 + 0.03); g.fillText(tx, w / 2, h / 2 + 0.03); }   // Rand, damit das Kürzel auf jedem Muster lesbar bleibt
   }
   g.setTransform(1, 0, 0, 1, 0, 0);   // Webstruktur und umgenähter Saum
   g.fillStyle = 'rgba(0,0,0,.05)'; for (let y = 0; y < FLG.h; y += 3) g.fillRect(0, y, FLG.w, 1); g.fillStyle = 'rgba(255,255,255,.05)'; for (let x = 0; x < FLG.w; x += 3) g.fillRect(x, 0, 1, FLG.h);
