@@ -1,0 +1,5 @@
+Runde 1: Stand VOR den Korrekturen (Commit 15d3995, Zweig claude/project-thread-t2g8w7)
+Datum im Spiel 28.12., Sonne, 11 Uhr. seedN-weit = weit herausgezoomt (1,5 Bildpunkte je Meter, 45 % der Strecke), seedN-spiel = Spielzoom (7 je Meter, 30 % der Strecke).
+Bekannt und in Arbeit: Lücke in grauen Seitenstraßen, Gräben, die ins Leere laufen, Grenze vorne Gras und hinten Graben,
+Hecke mitten im Feld mit gleicher Frucht auf beiden Seiten, Feldwege hinten ohne Anschluss an die Straße, Anhänger in Hecke oder Ballen, dunkles Rechteck im halb bearbeiteten Feld.
+Gesucht: alles, was sonst noch hingestreut oder unlogisch wirkt.
