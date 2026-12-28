@@ -12408,7 +12408,8 @@ function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Z
       if (st === 'fertig') {
         LAND.jobs.delete(k); const T = job.T; T.full = full; if (da) { T.vor = da.cv; T.fest = da.fest; }
         const pc = PH.project(c, T.x0 + b.TS / 2, T.y0 + b.TS / 2, 0), ii = clamp(pc.i, 0, c.n - 1);
-        T.covered = pc.s > 2 && pc.s < c.n - 3 && Math.abs(pc.d) + b.TS * 0.75 < Math.min(nearAt(c, ii, -1), nearAt(c, ii, 1)) - 4;
+        let nah = 1e9; for (let i = ii - b.TS * 0.75; i <= ii + b.TS * 0.75; i += 4) nah = Math.min(nah, nearAt(c, i, -1), nearAt(c, i, 1));   // der schmalste Nahbereich neben der ganzen Kachel zählt, sonst bleibt an der Ecke ein Loch
+        T.covered = pc.s > 2 && pc.s < c.n - 3 && Math.abs(pc.d) + b.TS * 0.75 < nah - 4;
         T.neu = performance.now(); LAND.tiles.set(k, T); break;
       }
     }
