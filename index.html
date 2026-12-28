@@ -4449,7 +4449,9 @@ function tex(name, m, rot, ox, oy) {
 function visRange() {
   const c = G.course, R = Math.hypot(W, H) / 2 / G.cam.k + 25;
   const p = PH.project(c, G.cam.x, G.cam.y, G.camHint || 0); G.camHint = p.i;
-  return [Math.max(0, Math.floor(p.s - R)), Math.min(c.n - 1, Math.ceil(p.s + R)), R];
+  let lo = p.s - R, hi = p.s + R; const X = c.xs, Y = c.ys, x = G.cam.x, y = G.cam.y, q = R * R;
+  for (let i = 0; i < c.n; i += 4) { const u = X[i] - x, v = Y[i] - y; if (u * u + v * v < q) { if (i - 4 < lo) lo = i - 4; if (i + 4 > hi) hi = i + 4; } }   // hinter einer engen Kurve liegt der andere Straßenteil auch im Bild
+  return [Math.max(0, Math.floor(lo)), Math.min(c.n - 1, Math.ceil(hi)), R];
 }
 function polyline(i0, i1, off, step) {
   const c = G.course, st = step || 1;
@@ -4569,7 +4571,9 @@ function buildDecoIndex() {
   // Platz bis zum Ende des Nahbereichs (Kurveninnenseite: weniger) – Grundstücke ragen nie in die Felder dahinter
   const roomAt = (s0, s1, side) => { let m = 1e9; for (let t = s0; t <= s1; t += 3) { const ii = clamp(Math.round(t), 0, c.n - 1); m = Math.min(m, nearAt(c, ii, side) - edgeOf(c, ii)); } return m - 1.5; };
   // Siedlungshaus samt Grundstück, Einfahrt und Gartenbaum. b = Aussehen (hausBilder), Nachbarn sehen nie gleich aus
-  const haus = (sk, side, r) => {
+  const zufahrtDa = (a, b, side) => !c.real && c.F.schotter.some(f => f.side === side && f.s1 > a && f.s0 < b);
+  const haus = (s0, side, r) => {
+    const sk = c.real ? s0 : [0, 10, -10, 20, -20, 30, -30].map(q => s0 + q).find(q => q > 20 && q < c.n - 20 && !zufahrtDa(q - 20, q + 20, side) && (u => free(u.x, u.y, 15))(PH.pointAt(c, q, side * (edgeOf(c, Math.round(q)) + 16.5)))); if (sk == null) return false;   // eine Feldzufahrt führt nie auf ein Wohnhaus zu
     const ik = Math.min(c.n - 1, Math.round(sk)), off = edgeOf(c, ik) + 16.5, p = PH.pointAt(c, sk, side * off);
     if (sk > c.n - 20 || !free(p.x, p.y, 15)) return false;
     const room = roomAt(sk - 13.5, sk + 13.5, side);
@@ -4584,6 +4588,7 @@ function buildDecoIndex() {
     return true;
   };
   const place = (s, side, farm, nH) => {
+    if (farm && !c.real) s = [0, 25, -25, 50, -50, 75, -75].map(q => s + q).find(q => q > 60 && q < c.n - 60 && !zufahrtDa(q - 55, q + 55, side) && (u => free(u.x, u.y, 40))(PH.pointAt(c, q, side * (edgeOf(c, Math.round(q)) + 45)))) ?? s;   // neben der Hofzufahrt liegt keine Feldzufahrt
     const i = Math.round(s), e = edgeOf(c, i);
     if (farm) {
       const v = hofArt(deco.filter(o => o.kind === 'farm'), PH.pointAt(c, s, side * 45), r()), F = A.farms[v], off = e + 34 + r() * 22, p = PH.pointAt(c, s, side * off);
@@ -4609,8 +4614,8 @@ function buildDecoIndex() {
     }
   };
   if (c.real) {
-    for (const q of c.real.roads || []) { add({ kind: 'drive', s0: c.start + q.s - 2.6, s1: c.start + q.s + 2.6, side: q.side, d1: edgeOf(c, c.start + q.s) + q.len, mat: 'teer' }, c.start + q.s - 2.6); }
-    for (const f of c.real.farms) place(c.start + f.s, f.side, true); for (const q of c.real.houses) place(c.start + q.s, q.side, false, q.n);
+    for (const q of c.real.roads || []) if (c.start + q.s < c.n - 8) { add({ kind: 'drive', s0: c.start + q.s - 2.6, s1: c.start + q.s + 2.6, side: q.side, d1: edgeOf(c, c.start + q.s) + q.len, mat: 'teer' }, c.start + q.s - 2.6); }
+    for (const f of c.real.farms) if (c.start + f.s < c.n - 56) place(c.start + f.s, f.side, true); for (const q of c.real.houses) if (c.start + q.s < c.n - 20) place(c.start + q.s, q.side, false, q.n);
     // echte Gehölze: Wald, Baumreihen (Allee) und Hecken an der Straße
     for (const [a, b, sd, kind] of c.real.rows || []) {
       const s0 = Math.max(2, c.start + a), s1 = Math.min(c.n - 3, c.start + b);
@@ -4637,7 +4642,7 @@ function buildDecoIndex() {
   }
   // Einzelbäume, Kopfweiden, Vieh, Gänse, Zuschauer
   for (let s = 0; s < c.n; s += 4 + r() * 10) {
-    const side = r() < 0.5 ? -1 : 1, t = r(), i = Math.round(s), e = edgeOf(c, i), P = parcelAt(s, side);
+    const side = r() < 0.5 ? -1 : 1, t = r(), i = Math.min(c.n - 1, Math.round(s)), e = edgeOf(c, i), P = parcelAt(s, side);
     if (t < 0.1) { const off = e + 3 + r() * 70, p = PH.pointAt(c, s, side * off); if (ok(p.x, p.y, 2) && free(p.x, p.y, 4)) add({ kind: r() < 0.8 ? 'tree' : 'conifer', v: Math.floor(r() * 6), x: p.x, y: p.y, sz: 0.85 + r() * 0.4 }, s).ez = side; }
     else if (t < 0.125) { // Kopfweiden-Reihe am Graben
       const L = 40 + r() * 90; for (let q = 0; q < L; q += 6 + r() * 3) { const sq = s + q; if (sq > c.n - 2) break; const p = PH.pointAt(c, sq, side * (edgeOf(c, Math.round(sq)) + 0.9)); if (free(p.x, p.y, 2)) add({ kind: 'willow', v: Math.floor(r() * 3), x: p.x, y: p.y, sz: 0.9 + r() * 0.25 }, sq); }
@@ -4653,7 +4658,7 @@ function buildDecoIndex() {
     }
     else if (t < 0.24) { // Feldgehölz
       const off = e + 22 + r() * 55, p = PH.pointAt(c, s, side * off);
-      if (free(p.x, p.y, 14)) { blocks.push({ x: p.x, y: p.y, r: 10, holz: 1 }); const n = 6 + Math.floor(r() * 9); for (let k = 0; k < n; k++) { const a = r() * TAU, d = Math.sqrt(r()) * 10; add({ kind: r() < 0.7 ? 'tree' : 'conifer', v: Math.floor(r() * 6), x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, sz: 0.9 + r() * 0.4 }, s); } for (let k = 0; k < 8; k++) { const a = r() * TAU, d = 9 + r() * 4; add({ kind: 'bush', v: Math.floor(r() * 4), x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, sz: 1 + r() * 0.5 }, s); } }
+      if (free(p.x, p.y, 14)) { blocks.push({ x: p.x, y: p.y, r: 10, holz: 1 }); const gh = { x: p.x, y: p.y, s, side }, n = 6 + Math.floor(r() * 9); for (let k = 0; k < n; k++) { const a = r() * TAU, d = Math.sqrt(r()) * 10; add({ kind: r() < 0.7 ? 'tree' : 'conifer', v: Math.floor(r() * 6), x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, sz: 0.9 + r() * 0.4 }, s).gh = gh; } for (let k = 0; k < 8; k++) { const a = r() * TAU, d = 9 + r() * 4; add({ kind: 'bush', v: Math.floor(r() * 4), x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, sz: 1 + r() * 0.5 }, s).gh = gh; } }
     }
   }
   // Wallhecken an Parzellengrenzen
@@ -4679,6 +4684,7 @@ function buildDecoIndex() {
   // Feldeinfahrten (mit Ballen)
   for (const f of c.F.schotter) {
     if (mktHat(c, f.s0 + 3, f.side, 4)) continue;   // keine Feldeinfahrt in die Grundstücke der Hauptsponsoren
+    if (c.plots.some(q => q.side === f.side && f.s1 > q.s0 - 3 && f.s0 < q.s1 + 3) || (c.real && (c.real.roads || []).some(q => q.side === f.side && Math.abs(c.start + q.s - f.s0 - 3) < 11))) continue;   // und keine in Gärten, Höfe oder auf Seitenstraßen (der Schotter am Straßenrand bleibt)
     add({ kind: 'drive', s0: f.s0 + 0.5, s1: Math.min(f.s1, f.s0 + 5), side: f.side, d1: null, mat: 'kies' }, f.s0);
     if (r() < 0.45) { const p = PH.pointAt(c, f.s0 + 7 + r() * 6, f.side * (edgeOf(c, Math.round(f.s0)) + 5 + r() * 4)); if (free(p.x, p.y, 3)) add({ kind: 'bales', v: Math.floor(r() * 4), x: p.x, y: p.y, rot: p.h, n: 3 + Math.floor(r() * 5) }, f.s0); }
   }
@@ -10754,7 +10760,7 @@ const hsTeil = (h, t) => !h.teile || h.teile[t] !== false;   // einzelne Teile l
 const hsList = t => HAUPT.filter(h => hsOn(h) && (!t || hsTeil(h, t)));
 hsDa = (id, kind) => hsList({ skin: 'kugel', trail: 'spur', flag: 'flagge' }[kind]).some(h => h.id === id);
 const hsPlatz = n => hsList('bande').find(h => h.platz === n) || null;
-const hsBau = () => hsList('gebaeude').find(h => h.bau === 'markt' && h.img) || null;   // Gebäude: „markt“ und „leuchtturm“ (ltmDa)
+const hsBau = () => hsList('gebaeude').find(h => h.bau === 'markt') || null;   // Gebäude: „markt“ und „leuchtturm“ (ltmDa). Nicht vom geladenen Logo abhängig, sonst sehen zwei Spieler verschiedene Landschaften
 function hsReg(h) { for (const w of h.team.werfer) GS[w.id] = Object.assign({}, w.st, { cost: customCost(w.st) }); }
 function hsLaden(h) {   // Logo erst holen, wenn der Sponsor sichtbar ist
   if (h.lade) return; h.lade = true;
@@ -10998,7 +11004,7 @@ function mktZeichen(h) {
 const MKT_SCHILD = { u: -50, v: 5.2, w: 7.6, z0: 3.4, z1: 10.6, d: 0.7 }, MKT_FAHNEN = { u: [-6, 3, 12], v: 0.7, w: 2.3, z0: 3.3, z1: 7.7, H: 8 };
 const mktHoch = (rs, x, y, z) => { const k = 62 / (62 - z), X = 9 * rs, Y = 48; return [X + (x - X) * k, Y + (y - Y) * k]; };   // Punkt über dem Boden → Ort im Bild, rs = Seite der Straße (1 rechts, −1 links)
 function mktSchild(c, h, rs) {   // fertiges Bild des Schilds, einmal je Blickseite
-  const C = c.mkSchild || (c.mkSchild = {}); if (C[rs]) return C[rs]; if (h.img && !h.img.naturalWidth) return null;
+  const C = c.mkSchild || (c.mkSchild = {}); if (C[rs]) return C[rs]; if (!h.img || !h.img.naturalWidth) return null;
   const S = MKT_SCHILD, q = 40, w = S.w / 2, d = S.d / 2, snow = c.weather === 'schnee', P = (x, y, z) => mktHoch(rs, x, y, z);
   // Vorderseite flach zeichnen …
   const hB = S.z1 - S.z0, f = document.createElement('canvas'), m = f.getContext('2d'); f.width = S.w * 60; f.height = hB * 60; m.scale(60, 60); m.translate(w, 0); m.imageSmoothingQuality = 'high';
@@ -11016,7 +11022,7 @@ function mktSchild(c, h, rs) {   // fertiges Bild des Schilds, einmal je Blickse
   return C[rs] = { v, x0, y0, w: v.width / q, h: v.height / q };
 }
 function mktFahne(c, h) {   // Fahnentuch einmal flach zeichnen
-  if (c.mkFahne) return c.mkFahne; if (h.img && !h.img.naturalWidth) return null; const F = MKT_FAHNEN, w = F.w, hh = F.z1 - F.z0, v = document.createElement('canvas'), g = v.getContext('2d'); v.width = w * 64; v.height = hh * 64; g.scale(64, 64); g.imageSmoothingQuality = 'high';
+  if (c.mkFahne) return c.mkFahne; if (!h.img || !h.img.naturalWidth) return null; const F = MKT_FAHNEN, w = F.w, hh = F.z1 - F.z0, v = document.createElement('canvas'), g = v.getContext('2d'); v.width = w * 64; v.height = hh * 64; g.scale(64, 64); g.imageSmoothingQuality = 'high';
   g.fillStyle = h.c1; g.fillRect(0, 0, w, hh); g.fillStyle = h.c2; g.fillRect(0, hh * 0.76, w, hh); g.fillStyle = h.c3; g.fillRect(0, hh * 0.71, w, hh * 0.07);
   if (h.mark) hsLogo(g, h, 'mark', w / 2, hh * 0.36, w * 0.76, w * 0.76); else hsLogo(g, h, null, w / 2, hh * 0.36, w * 0.86, hh * 0.5);
   return c.mkFahne = v;
@@ -11283,7 +11289,13 @@ function rasterNah(g, c, p, ppm, da) {   // Felder und Gräben des Rasters bis a
       const N = q.nat || (q.nat = gWarpLinie([q.a, q.b])); let z = []; const zu = () => { if (z.length > 2) T.Z.push(z); z = []; };
       for (let k = 1; k < N.length; k++) { const [a, b] = [N[k - 1], N[k]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l / 1.5)); if (Math.max(a[0], b[0]) < bb[0] - 9 || Math.min(a[0], b[0]) > bb[2] + 9 || Math.max(a[1], b[1]) < bb[1] - 9 || Math.min(a[1], b[1]) > bb[3] + 9) { zu(); continue; } for (let j = 0; j < m; j++) { const x = a[0] + (b[0] - a[0]) * j / m, y = a[1] + (b[1] - a[1]) * j / m, o = PH.project(c, x, y, Math.round((p.s0 + p.s1) / 2)), d = o.d * p.side, i = clamp(o.i, 0, c.n - 1); if (ptIn(x, y, U) || (o.s >= p.s0 && o.s <= p.s1 && d > edgeOf(c, i) - 0.4 && d < edgeOf(c, i) + 0.5)) { if (d < edgeOf(c, i) + 9 && Math.abs((b[0] - a[0]) * Math.cos(c.hs[i]) + (b[1] - a[1]) * Math.sin(c.hs[i])) > 0.8 * l) { const r1 = (z.length ? 1 : 0), Q = []; for (let e = d; e > edgeOf(c, i) - 0.4; e -= 1.5) { const u = PH.pointAt(c, o.s, p.side * e); Q.push([u.x, u.y]); } if (r1) { z.push(...Q); zu(); } T.quer = Q.reverse(); continue; } if (!z.length && T.quer && Math.hypot(T.quer[T.quer.length - 1][0] - x, T.quer[T.quer.length - 1][1] - y) < 3) z.push(...T.quer); T.quer = null; z.push([x, y]); } else { zu(); T.quer = null; } } } zu();
     }
-    T.Z = T.Z.filter(z => { const l = Math.hypot(z[0][0] - z[z.length - 1][0], z[0][1] - z[z.length - 1][1]); return l > 24 || (l > 6 && z.some(q => { const o = PH.project(c, q[0], q[1], Math.round((p.s0 + p.s1) / 2)); return Math.abs(o.d) > edgeOf(c, clamp(o.i, 0, c.n - 1)) + 10; })); });   // keine Stummel direkt an der Straße
+    T.Z = T.Z.filter(z => { const l = Math.hypot(z[0][0] - z[z.length - 1][0], z[0][1] - z[z.length - 1][1]); return l > 24 || (l > 6 && z.some(q => { const o = PH.project(c, q[0], q[1], Math.round((p.s0 + p.s1) / 2)); return Math.abs(o.d) > edgeOf(c, clamp(o.i, 0, c.n - 1)) + 10; })) || (l > 3 && [z[0], z[z.length - 1]].some(q => { const o = PH.project(c, q[0], q[1], Math.round((p.s0 + p.s1) / 2)), i = clamp(o.i, 0, c.n - 1), m = nearAt(c, i, p.side); return m < 60 && Math.abs(o.d) > m - 2.5 && Math.abs(o.d) < m + 1; })); });   // keine Stummel direkt an der Straße, außer der Graben geht draußen weiter
+    const zurStr = (x, y) => { let w = 1e9; for (let i = Math.max(0, Math.round(p.s0) - 70); i < Math.min(c.n, p.s1 + 70); i += 2) w = Math.min(w, Math.hypot(c.xs[i] - x, c.ys[i] - y) - edgeOf(c, i)); return w; };
+    for (const z of T.Z) for (const vorn of [true, false]) {   // endet ein Graben kurz vor der Straße, läuft er bis in den Straßengraben weiter
+      const e = z[vorn ? 0 : z.length - 1], v = z[vorn ? Math.min(4, z.length - 1) : Math.max(0, z.length - 5)], l = Math.hypot(e[0] - v[0], e[1] - v[1]) || 1, w0 = zurStr(...e), o = PH.project(c, e[0], e[1], Math.round((p.s0 + p.s1) / 2)); if (w0 < 0.8 || w0 > 20 || Math.abs(o.d) > nearAt(c, clamp(o.i, 0, c.n - 1), p.side) - 4) continue;
+      if (w0 > 8 && (Math.abs(o.s - p.s0) < 4 || Math.abs(o.s - p.s1) < 4 || T.Z.some(y => y !== z && strecke2(y, ...e) < 3))) continue;
+      const Q = []; for (let k = 1; k < 20; k++) { const x = e[0] + (e[0] - v[0]) / l * 1.5 * k, y = e[1] + (e[1] - v[1]) / l * 1.5 * k, w = zurStr(x, y); Q.push([x, y]); if (w < 0.6) { if (vorn) z.unshift(...Q.reverse()); else z.push(...Q); break; } if (w > w0 + 1) break; }
+    }
   }
   g.save(); g.clip(parzNah(c, p)); for (const [q, w] of T.F) feldFuellen(g, c, q, w); g.restore();
   for (const z of T.Z) streifZeichnen(g, 'graben', z, Math.abs(z[0][0]) % 32, ppm, da);
@@ -11292,11 +11304,11 @@ function rasterNah(g, c, p, ppm, da) {   // Felder und Gräben des Rasters bis a
 function wegeOrdnen(c) {
   c.deco = c.deco.filter(o => !(o.kind === 'drive' && !o.poly && o.d1 != null && o.mat === 'kies'));   // die geraden Wege zum ersten Windrad, unten kommen richtige
   const hart = [...c.spSlots, ...c.bsLogos].map(L => [L.x, L.y, 18]).concat(c.sp.banners.map(b => [b.x, b.y, 9]), c.sp.trailers.map(b => [b.x + Math.cos(b.h) * 3, b.y + Math.sin(b.h) * 3, 13]));
+  const R = c.raster, U = R.S.map(q => q.u1), weit = (o, s, d) => {   // Abstand zur nächsten Grenze
+    const i = clamp(Math.round(s), 0, c.n - 1), D = dAus(c, i, o.side); let w = Math.abs(d - D); if (d < D) { for (const p of c.parcels) if (p.side === o.side && p.s0 > 0 && Math.abs(p.s0 - s) < 70) w = Math.min(w, Math.abs(grenzS(c, p, d) - s)); if (!c.parcels.some(p => p.raster && p.side === o.side && s >= p.s0 && s < p.s1)) return w; }
+    const p = PH.pointAt(c, s, o.side * d), [u, v] = rasterOrt(R, p.x, p.y); for (const x of U) w = Math.min(w, Math.abs(x - u)); const S = R.S.find(q => u < q.u1); if (S) for (const f of S.F) w = Math.min(w, Math.abs(f.v1 - v)); return w;
+  };
   {   // Windräder stehen im Feld, nicht auf einem Graben oder in einer Hecke
-    const R = c.raster, U = R.S.map(q => q.u1), weit = (o, s, d) => {   // Abstand zur nächsten Grenze
-      const i = clamp(Math.round(s), 0, c.n - 1), D = dAus(c, i, o.side); let w = Math.abs(d - D); if (d < D) { for (const p of c.parcels) if (p.side === o.side && p.s0 > 0 && Math.abs(p.s0 - s) < 70) w = Math.min(w, Math.abs(grenzS(c, p, d) - s)); if (!c.parcels.some(p => p.raster && p.side === o.side && s >= p.s0 && s < p.s1)) return w; }
-      const p = PH.pointAt(c, s, o.side * d), [u, v] = rasterOrt(R, p.x, p.y); for (const x of U) w = Math.min(w, Math.abs(x - u)); const S = R.S.find(q => u < q.u1); if (S) for (const f of S.F) w = Math.min(w, Math.abs(f.v1 - v)); return w;
-    };
     for (const o of c.deco) if (o.kind === 'mill' && weit(o, o.s, o.off) < 13) { let best = null, bw = 1e9; for (let a = 0; a <= 32; a += 4) for (let b = -28; b <= 28; b += 4) { const w = Math.hypot(a, b); if (w < bw && o.s + b > 5 && o.s + b < c.n - 6 && weit(o, o.s + b, o.off + a) >= 13) { bw = w; best = [o.s + b, o.off + a]; } } if (best) { const p = PH.pointAt(c, best[0], o.side * best[1]); Object.assign(o, { s: best[0], off: best[1], x: p.x, y: p.y, h: p.h }); } }
   }
   { const A = []; c.deco = c.deco.filter(o => { if (o.kind !== 'mill') return true; if (A.some(q => Math.hypot(q.x - o.x, q.y - o.y) < 92) || c.eng[sdI(o.side)][clamp(Math.round(o.s), 0, c.n - 1)]) return false; A.push(o); return true; }); }   // Rotoren überschneiden sich nie
@@ -11306,20 +11318,36 @@ function wegeOrdnen(c) {
   const mitte = new Map(M.map(o => [o, { x: o.x + Math.cos(o.h) * -2.6 - Math.sin(o.h) * (o.side > 0 ? -8.4 : 8.4), y: o.y + Math.sin(o.h) * -2.6 + Math.cos(o.h) * (o.side > 0 ? -8.4 : 8.4) }])), kurzum = (L, m) => { const q = mitte.get(m); while (L.length > 3 && Math.hypot(L[L.length - 2][0] - q.x, L[L.length - 2][1] - q.y) < 8) L.pop(); return L; }, bisMitte = (L, m) => { const q = mitte.get(m), e = L[L.length - 1], w = Math.hypot(e[0] - q.x, e[1] - q.y), n = Math.round(w / 2); if (w >= 30) L.weitweg = true; else for (let k = 1; k <= n; k++) L.push([lerp(e[0], q.x, k / n), lerp(e[1], q.y, k / n)]); return L; };   // der Weg endet am Rand des Schotterplatzes
   const glatt = L => { if (L.weitweg) return false; for (let q = 0; q < 5; q++) for (let k = 2; k < L.length - 1; k++) L[k] = [(L[k - 1][0] + 2 * L[k][0] + L[k + 1][0]) / 4, (L[k - 1][1] + 2 * L[k][1] + L[k + 1][1]) / 4]; let alt = null; for (let k = 3; k < L.length; k += 3) { const a = Math.atan2(L[k][1] - L[k - 3][1], L[k][0] - L[k - 3][0]); if (alt != null && Math.abs(angDiff(a, alt)) > 0.6) return false; alt = a; } return true; };   // an engen Kurven springt der Abstand zur Straße, dort kein Weg
   const grafik = (s, d, sd) => { const p = PH.pointAt(c, s, sd * d); return !imGrund(s, d, sd) && s > 4 && s < c.n - 5 && !c.eng[sdI(sd)][clamp(Math.round(s), 0, c.n - 1)] && frei(p.x, p.y, 3) ? [p.x, p.y] : null; };
+  const aufGraben = (n, ort, m) => { let l = 0; for (let k = 0; k < n; k++) { const [s, d] = ort(k); if (d < edgeOf(c, clamp(Math.round(s), 0, c.n - 1)) + 3) continue; l = weit(m, s, d) < 3.8 ? l + 1 : 0; if (l > 8) return true; } return false; };   // mehr als gut 16 m am Stück auf einer Grenze
+  const istWeg = o => o.id >= 90000 && o.kind === 'drive' && !!o.bahn, alsAbzweig = (m, bahn) => ({ kind: 'drive', s0: m.s - 2, s1: m.s + 2, s: m.s, side: m.side, d1: m.off, mat: 'kies', bahn, breit: 4, quer: true, id: 90000 + m.id });
+  const abzweig = (m, O) => {   // führt schon ein Windradweg dicht vorbei, zweigt der neue dort ab
+    const z = mitte.get(m); let best = null, bw = 60; for (const o of O) if (o.side === m.side) for (let k = 4; k < o.bahn.length - 2; k++) { const [x, y] = o.bahn[k], l = Math.hypot(x - z.x, y - z.y); if (l < bw && l > 11) { bw = l; best = o.bahn[k]; } } if (!best) return null;
+    const n = Math.round(bw / 2), L = kurzum(Array.from({ length: n + 1 }, (_, k) => [lerp(best[0], z.x, k / n), lerp(best[1], z.y, k / n)]), m);
+    return L.every(([x, y]) => { const o = PH.project(c, x, y, Math.round(m.s)); return Math.abs(o.d) > edgeOf(c, clamp(o.i, 0, c.n - 1)) + 6 && !imGrund(o.s, Math.abs(o.d), m.side) && frei(x, y, 3); }) ? L : null;
+  };
   for (let rest = M.length + 1; rest--;) for (const m of M) {
-    if (hat.has(m)) continue; const mp = platz(m), md = Math.abs(mp.d), nb = M.filter(q => hat.has(q) && q.side === m.side && Math.abs(q.s - m.s) < 190).sort((a, b) => Math.abs(a.s - m.s) - Math.abs(b.s - m.s)); let bahn = null;
-    for (const q of nb) {   // im Bogen von Platz zu Platz
-      const qp = platz(q), v = Math.sign(mp.s - qp.s), a = qp.s, b = mp.s, L = []; let gut = (b - a) * v > 20; for (let k = 0, n = Math.max(4, Math.round(Math.abs(b - a) / 2)); k <= n && gut; k++) { const z = grafik(a + (b - a) * k / n, lerp(Math.abs(qp.d), md, smoothstep(0.1, 0.9, k / n)), m.side); if (z) L.push(z); else gut = false; } if (gut && glatt(bisMitte(bisMitte(L, m).reverse(), q).reverse())) { bahn = kurzum(L, m); kurzum(bahn.reverse(), q); bahn.reverse(); break; }
+    if (hat.has(m)) continue; const mp = platz(m), md = Math.abs(mp.d); let spaeter = false;
+    for (const streng of [true, false]) {   // zuerst ohne langes Stück auf einem Graben und mit Abstand zum nächsten Windradweg, sonst wie es passt
+      const nb = M.filter(q => hat.has(q) && q.side === m.side && Math.abs(q.s - m.s) < 190).sort((a, b) => Math.abs(a.s - m.s) - Math.abs(b.s - m.s)); let bahn = null;
+      for (const q of nb) {   // im Bogen von Platz zu Platz
+        const qp = platz(q), v = Math.sign(mp.s - qp.s), a = qp.s, b = mp.s, L = []; let gut = (b - a) * v > 20; for (let k = 0, n = Math.max(4, Math.round(Math.abs(b - a) / 2)); k <= n && gut; k++) { const z = grafik(a + (b - a) * k / n, lerp(Math.abs(qp.d), md, smoothstep(0.1, 0.9, k / n)), m.side); if (z) L.push(z); else gut = false; } if (gut && streng && aufGraben(L.length, k => [a + (b - a) * k / (L.length - 1), lerp(Math.abs(qp.d), md, smoothstep(0.1, 0.9, k / (L.length - 1)))], m)) gut = false; if (gut && glatt(bisMitte(bisMitte(L, m).reverse(), q).reverse())) { bahn = kurzum(L, m); kurzum(bahn.reverse(), q); bahn.reverse(); break; }
+      }
+      if (bahn) { c.deco.push({ kind: 'drive', s0: m.s - 2, s1: m.s + 2, s: m.s, side: m.side, d1: m.off, mat: 'kies', bahn, breit: 4, quer: true, id: 90000 + m.id }); hat.add(m); break; }
+      { const L = abzweig(m, c.deco.filter(istWeg)); if (L) { c.deco.push(alsAbzweig(m, L)); hat.add(m); break; } }
+      if (nb.length === 0 && rest > 1 && M.some(q => q !== m && !hat.has(q) && q.side === m.side && q.s < m.s && m.s - q.s < 190)) { spaeter = true; break; }   // erst das erste Windrad der Reihe
+      for (let k = 0; k < 150 && !hat.has(m); k += 4) for (const v of k ? [-1, 1] : [1]) {   // eigener Weg von der Straße, wenn nötig neben Haus, Hof und Werbung vorbei
+        const nahe = k > 0 && k < 14, s = mp.s + v * k; if (hat.has(m) || s < 8 || s > c.n - 8 || (streng && [...hat].some(q => q.mund != null && q.side === m.side && Math.abs(q.mund - s) < 60))) continue; const zf = c.deco.find(o => o.kind === 'drive' && o.side === m.side && o.d1 == null && Math.abs((o.s0 + o.s1) / 2 - s) < 9); if (c.deco.some(o => o !== zf && o.kind === 'drive' && o.side === m.side && !o.quer && Math.abs((o.s0 + o.s1) / 2 - s) < 10)) continue;
+        const e = edgeOf(c, Math.round(s)), w = c.rw[Math.round(s)] - 0.05, R = Math.min(16, k - 8), L = [], z0 = c.seed + m.id; let gut = true; const P = (s, d) => { if (d < e + 1) { const p = PH.pointAt(c, s, m.side * d); L.push([p.x, p.y]); return; } const z = grafik(s, d, m.side); if (z) L.push(z); else gut = false; };
+        const bg = d => (nahe ? -v * k * smoothstep(e + 25, md - 12, d) : 0) + 2.4 * Math.sin(Math.PI * clamp((d - e - 1) / (md - e - 8), 0, 1)) * Math.sin(z0), ende = k && !nahe ? md - R : md; if (streng && aufGraben(Math.round((ende - e) / 2), q => [s + bg(e + 2 * q), e + 2 * q], m)) continue; for (let d = w; d < ende && gut; d += 2) P(s + bg(d) * (k && !nahe ? 0.5 : 1), d); if (k && !nahe) { for (let a = 0.1; a <= 1.001 && gut; a += 0.1) { const x = a * Math.PI / 2; P(s - v * R * (1 - Math.cos(x)), md - R + R * Math.sin(x)); } for (let q = R + 2; q < k && gut; q += 2) P(s - v * q, md); }
+        if (!gut || !glatt(bisMitte(L, m))) continue; if (zf) c.deco.splice(c.deco.indexOf(zf), 1); c.deco.push({ kind: 'drive', s0: s - 2.2, s1: s + 2.2, s, side: m.side, d1: m.off, mat: 'kies', bahn: kurzum(L, m), breit: 4.2, id: 90000 + m.id }); m.mund = s; hat.add(m);
+      }
+      if (hat.has(m)) break;
     }
-    if (bahn) { c.deco.push({ kind: 'drive', s0: m.s - 2, s1: m.s + 2, s: m.s, side: m.side, d1: m.off, mat: 'kies', bahn, breit: 4, quer: true, id: 90000 + m.id }); hat.add(m); continue; }
-    if (nb.length === 0 && rest > 1 && M.some(q => q !== m && !hat.has(q) && q.side === m.side && q.s < m.s && m.s - q.s < 190)) continue;   // erst das erste Windrad der Reihe
-    for (let k = 0; k < 150 && !hat.has(m); k += 4) for (const v of k ? [-1, 1] : [1]) {   // eigener Weg von der Straße, wenn nötig neben Haus, Hof und Werbung vorbei
-      const s = mp.s + v * k; if (hat.has(m) || s < 8 || s > c.n - 8 || (k && k < 14)) continue; const zf = c.deco.find(o => o.kind === 'drive' && o.side === m.side && o.d1 == null && Math.abs((o.s0 + o.s1) / 2 - s) < 9); if (c.deco.some(o => o !== zf && o.kind === 'drive' && o.side === m.side && !o.quer && Math.abs((o.s0 + o.s1) / 2 - s) < 10)) continue;
-      const e = edgeOf(c, Math.round(s)), w = c.rw[Math.round(s)] - 0.05, R = Math.min(16, k - 8), L = [], z0 = c.seed + m.id; let gut = true; const P = (s, d) => { if (d < e + 1) { const p = PH.pointAt(c, s, m.side * d); L.push([p.x, p.y]); return; } const z = grafik(s, d, m.side); if (z) L.push(z); else gut = false; };
-      const bg = d => 2.4 * Math.sin(Math.PI * clamp((d - e - 1) / (md - e - 8), 0, 1)) * Math.sin(z0), ende = k ? md - R : md; for (let d = w; d < ende && gut; d += 2) P(s + bg(d) * (k ? 0.5 : 1), d); if (k) { for (let a = 0.1; a <= 1.001 && gut; a += 0.1) { const x = a * Math.PI / 2; P(s - v * R * (1 - Math.cos(x)), md - R + R * Math.sin(x)); } for (let q = R + 2; q < k && gut; q += 2) P(s - v * q, md); }
-      if (!gut || !glatt(bisMitte(L, m))) continue; if (zf) c.deco.splice(c.deco.indexOf(zf), 1); c.deco.push({ kind: 'drive', s0: s - 2.2, s1: s + 2.2, s, side: m.side, d1: m.off, mat: 'kies', bahn: kurzum(L, m), breit: 4.2, id: 90000 + m.id }); hat.add(m);
-    }
-    if (!hat.has(m) && rest < 2) m.weg = 1;   // ohne Weg kein Windrad
+    if (!spaeter && !hat.has(m) && rest < 2) m.weg = 1;   // ohne Weg kein Windrad
+  }
+  for (const m of M) if (m.mund != null) {   // liegen zwei Zufahrten dicht nebeneinander, bleibt nur eine und die andere zweigt davon ab
+    const e = c.deco.find(o => istWeg(o) && o.id === 90000 + m.id), O = c.deco.filter(o => istWeg(o) && o !== e && o.side === m.side && !o.quer && Math.abs(o.s - m.mund) < 60); if (!e || !O.length || c.deco.some(o => istWeg(o) && o.quer && o.side === m.side && Math.abs(o.s - m.s) < 190 && o.id !== 90000 + m.id && strecke2(e.bahn, ...o.bahn[0]) < 3)) continue;
+    const L = abzweig(m, O); if (L) { c.deco.splice(c.deco.indexOf(e), 1, alsAbzweig(m, L)); m.mund = null; }
   }
   c.deco = c.deco.filter(o => !o.weg);
   c.deco.sort((a, b) => a.s - b.s);
@@ -11330,7 +11358,8 @@ function alleWege(c) {   // alle Wege, Zufahrten und Feldwege mit Mitte, halber 
 }
 const wegNah = (N, x, y, m) => N.some(w => x > w.bb[0] - w.b - m && x < w.bb[2] + w.b + m && y > w.bb[1] - w.b - m && y < w.bb[3] + w.b + m && strecke2(w.M, x, y) < w.b + m);
 function wegeFrei(c) {   // auf keinem Weg steht ein Baum, ein Strauch oder Vieh
-  const R = { tree: 3.1, conifer: 2.1, willow: 2.4, bush: 1.4, cow: 8, sheep: 8, geese: 9, bales: 6 }, N = c.wege = alleWege(c), L = c.land;
+  const R = { tree: 3.1, conifer: 2.1, willow: 2.4, bush: 1.4, cow: 11, sheep: 11, geese: 13, bales: 6 }, N = c.wege = alleWege(c), L = c.land;
+  for (const h of L.herds) h.pts = h.pts.filter(([x, y]) => !wegNah(N, x, y, 2.5));
   c.deco = c.deco.filter(o => { const q = R[o.kind]; return !q || o.x == null || o.hof || !wegNah(N, o.x, o.y, q * (o.sz || 1)); });
   L.hedges = L.hedges.filter(o => !wegNah(N, o.x, o.y, R[o.kind] * o.sz)); for (const f of L.farms) f.trees = f.trees.filter(o => !wegNah(N, o.x, o.y, R[o.kind] * o.sz)); for (const V of L.villages) V.trees = V.trees.filter(o => !wegNah(N, o.x, o.y, R[o.kind] * o.sz));
 }
@@ -11342,7 +11371,7 @@ function heckenBau(c) {   // zusammenhängende Wallhecken, immer von der Straße
     let u = null; const n = Math.max(1, Math.ceil(b - a)); for (let k = 0; k <= n; k++) { const t = a + (b - a) * k / n, [x, y] = P(t), ok = !zu(x, y) && !(sperr && sperr(t)); if (ok && u == null) u = t; if ((!ok || k === n) && u != null) { const e = ok ? t : t - (b - a) / n; if (e - u >= Math.min(12, (b - a) * 0.8)) { const m = Math.max(1, Math.round((e - u) / 3.5)), Q = Array.from({ length: m + 1 }, (_, j) => P(u + (e - u) * j / m)); ziel.push({ L: Q, bb: bbOf(Q), ph: ((ph + u) % 40 + 40) % 40, s: s(u), e: s(e), zu: [u > a, e < b] }); } u = null; } }
   };
   for (const p of c.parcels) {
-    if (p.s0 > 0 && p.bound === 'hecke') { const e = edgeOf(c, p.s0) + 2.5, m = nearAt(c, p.s0, p.side), w = grenzWeit(c, p), P = d => grenzPunkt(c, p, d); bau(c.hecken, P, e, Math.min(m + 1, w - 0.5), p.s0 * 7.3, () => p.s0, d => plot(grenzS(c, p, d), d, p.side)); if (w > m + 6) bau(L.hecken, P, m - 1, w - 0.5, p.s0 * 7.3, () => p.s0); }
+    if (p.s0 > 0 && p.bound === 'hecke' && !(p.raster && pVor(c, p) && pVor(c, p).raster)) { const e = edgeOf(c, p.s0) + 2.5, m = nearAt(c, p.s0, p.side), w = grenzWeit(c, p), P = d => grenzPunkt(c, p, d); bau(c.hecken, P, e, Math.min(m + 1, w - 0.5), p.s0 * 7.3, () => p.s0, d => plot(grenzS(c, p, d), d, p.side)); if (w > m + 6) bau(L.hecken, P, m - 1, w - 0.5, p.s0 * 7.3, () => p.s0); }
     if (p.back && !p.backArt) { const q = pNach(c, p), a = grenzS(c, p, edgeOf(c, p.s0) + p.back) + (p.s0 > 0 ? 0.8 : 0), b = (q ? grenzS(c, q, edgeOf(c, p.s1) + p.back) - 0.8 : p.s1), P = s => { const z = PH.pointAt(c, s, p.side * backTief(c, p)(clamp(Math.round(s), 0, c.n - 1))); return [z.x, z.y]; }; bau(c.hecken, P, a, b, p.s0 * 7.3, s => s, s => plot(s, backTief(c, p)(clamp(Math.round(s), 0, c.n - 1)), p.side)); }
   }
   // einzelne Bäume in der Hecke bleiben, wo die Hecke steht, die Sträucher sind schon im Bild der Hecke
@@ -11355,6 +11384,16 @@ function bodenArt(c, x, y, hint) {   // was hier wächst: 3 = Wiese
   if (p && !p.raster && d < dAus(c, i, sd)) return (p.hinten && d > edgeOf(c, i) + pBack(p, o.s) ? p.hinten : p).kind; const [u, v] = rasterOrt(c.raster, x, y), s = c.raster.S.find(q => u >= q.u0 && u < q.u1), f = s && s.F.find(q => v >= q.v0 && v < q.v1); return f ? f.kind : 3;
 }
 function ordnung(c) {   // Vieh steht auf Wiesen, einzelne Bäume stehen auf Wiesen oder an Feldgrenzen, nicht mitten im Acker
+  {   // Baumgruppen: steht eine im Acker, rückt sie als Ganzes auf die nächste Wiese, sonst fällt sie weg
+    const wiese = (x, y, s) => [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]].every(([a, b]) => bodenArt(c, x + a, y + b, Math.round(s)) === 3), leer = (x, y, s, d, sd) => !wegNah(c.wege, x, y, 15) && !mktHat(c, s, sd, 14) && !c.plots.some(q => q.side === sd && s > q.s0 - 14 && s < q.s1 + 14 && d < edgeOf(c, Math.round(s)) + q.b + 14) && ![...c.bsLogos, ...c.spSlots, ...c.sp.banners, ...c.sp.trailers].some(q => Math.hypot(q.x - x, q.y - y) < 34) && !c.blocks.some(b => !b.holz && b.r !== 5 && Math.hypot(b.x - x, b.y - y) < b.r + 14) && !c.land.villages.some(V => Math.hypot(V.x - x, V.y - y) < 160);
+    const G0 = new Set(c.deco.map(o => o.gh).filter(Boolean));
+    for (const g of G0) {
+      if (wiese(g.x, g.y, g.s)) continue; const d = Math.abs(PH.project(c, g.x, g.y, Math.round(g.s)).d); let neu = null;
+      for (let k = 12; k < 200 && !neu; k += 12) for (const v of [1, -1]) { const s = g.s + v * k; if (neu || s < 20 || s > c.n - 20 || c.eng[sdI(g.side)][Math.round(s)] || d > nearAt(c, Math.round(s), g.side) - 12) continue; const p = PH.pointAt(c, s, g.side * d); if (wiese(p.x, p.y, s) && leer(p.x, p.y, s, d, g.side) && ![...G0].some(q => q !== g && Math.hypot(q.x - p.x, q.y - p.y) < 45)) neu = { x: p.x, y: p.y, s }; }
+      g.weg = !neu; if (neu) { for (const o of c.deco) if (o.gh === g) { o.x += neu.x - g.x; o.y += neu.y - g.y; o.s = neu.s; } Object.assign(g, neu); }
+    }
+    if (G0.size) c.deco = c.deco.filter(o => !o.gh || !o.gh.weg);
+  }
   c.deco = c.deco.filter(o => {
     if (o.kind === 'sheep' || o.kind === 'cow') return [[0, 0], [9, 8], [-9, 8], [9, -8], [-9, -8]].every(([a, b]) => bodenArt(c, o.x + a, o.y + b, Math.round(o.s)) === 3);
     if (!o.ez || bodenArt(c, o.x, o.y, Math.round(o.s)) === 3) return true;
@@ -11465,9 +11504,9 @@ function ackerBau(c) {   // höchstens zwei Felder je Strecke, möglichst eins a
   const dirS = c.wende >= c.start ? 1 : -1, len = Math.abs(c.wende - c.start), hart = [...c.spSlots, ...c.bsLogos].map(L => [L.x, L.y, 19, L.s]);
   for (const b of c.sp.banners) hart.push([b.x, b.y, 6, b.s]); for (const b of c.sp.trailers) hart.push([b.x, b.y, 9, b.s]); if (c.sp.bales && c.sp.bales.x != null) hart.push([c.sp.bales.x, c.sp.bales.y, 12, c.sp.bales.s]);
   for (const o of c.deco) if (o.x != null && (o.kind === 'mill' || o.kind === 'tent')) hart.push([o.x, o.y, o.kind === 'mill' ? 17 : 6, o.s]);
-  const wege = c.deco.filter(o => o.kind === 'drive' && o.d1 != null && !o.quer).map(o => [o, wegForm(c, o)]), REIHE = { tree: 1, willow: 1, conifer: 1 };
+  const wege = c.deco.filter(o => o.kind === 'drive' && o.d1 != null).map(o => [o, wegForm(c, o)]), REIHE = { tree: 1, willow: 1, conifer: 1 };
   const RAUM = new Map(), raum = P => {   // wie tief das Feld auf ganzer Länge frei ist, 0 = etwas ist im Weg
-    if (P.raster || P.s1 - P.s0 < 60 || P.s0 < 1) return 0; const nah = hart.filter(q => q[3] > P.s0 - 60 && q[3] < P.s1 + 60), W1 = wege.filter(([o]) => o.side === P.side && o.s > P.s0 - 140 && o.s < P.s1 + 140), min = P.back ? P.back - 2 : 42; let frei = 1e9;
+    if (P.raster || P.s1 - P.s0 < 60 || P.s0 < 1) return 0; const nah = hart.filter(q => q[3] > P.s0 - 60 && q[3] < P.s1 + 60), W1 = wege.filter(([o]) => o.side === P.side && o.s > P.s0 - 200 && o.s < P.s1 + 200), min = P.back ? P.back - 2 : 42; let frei = 1e9;
     if (c.plots.some(q => q.side === P.side && P.s1 > q.s0 - 3 && P.s0 < q.s1 + 3)) return 0;
     for (let s = P.s0; s <= P.s1; s += 4) {
       const i = Math.round(s), e = edgeOf(c, i), k = (c.hs[Math.min(c.n - 1, i + 6)] - c.hs[Math.max(0, i - 6)]) / 12 * P.side; frei = Math.min(frei, nearAt(c, i, P.side) - e - 1.5, k > 0 ? 0.62 / k - e : 1e9); if (frei < min || mktHat(c, s, P.side, 4)) return 0;
@@ -11929,6 +11968,9 @@ function landBuild(c) {
     for (let k = 0; k < m; k++) { const a = r() * TAU, d = Math.sqrt(r()) * (kind === 'geese' ? 26 : 30); const x = cx + Math.cos(a) * d * 1.5, y = cy + Math.sin(a) * d; if (ptIn(x, y, p.pts)) pts.push([x, y, r() * TAU]); }
     L.herds.push({ kind, pts, bb: bbOf(pts.length ? pts : [[cx, cy]]) });
   }
+  // Hofzufahrten draußen reichen genau bis auf die Mitte ihres Weges
+  { const N = [...L.roads, ...L.tracks].filter(o => !L.farms.some(f => f.weg === o)).map(o => wegForm(c, o).M);
+    for (const f of L.farms) { const Z = f.weg.bahn, e = Z[Z.length - 1]; let b = null, bd = 18; for (const M of N) for (let k = 1; k < M.length; k++) { const p = M[k - 1], q = M[k], dx = q[0] - p[0], dy = q[1] - p[1], t = clamp(((e[0] - p[0]) * dx + (e[1] - p[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), x = p[0] + dx * t, y = p[1] + dy * t, w = Math.hypot(x - e[0], y - e[1]); if (w < bd) { bd = w; b = [x, y]; } } if (b && bd > 0.3) Z.push(b); } }
   // Begrenzungsrahmen fürs Zeichnen
   for (const f of L.farms) f.bb = [f.x - 75, f.y - 75, f.x + 75, f.y + 75];
   for (const o of [...L.roads, ...L.tracks]) { const b = bbOf(wegForm(c, o).M); o.bb = [b[0] - 9, b[1] - 9, b[2] + 9, b[3] + 9]; }
@@ -12013,16 +12055,17 @@ function strassenEnden(c, L) {   // die Bosselstraße hört an den Enden der Kar
 function landVillage(c, A, r, vx, vy, sv, sd, e, Vd) {
   const p0 = PH.pointAt(c, sv, sd * e), ang0 = Math.atan2(p0.y - vy, p0.x - vx);   // Richtung zur Hauptstraße
   const k1 = r() * 6, k2 = r() * 6;
-  const ringR = a => 84 + 7 * Math.sin(2 * a + k1) + 4 * Math.sin(3 * a + k2);
+  const f = rng((c.seed ^ 0x2f6b1) >>> 0), form = [f(), f(), f(), f()], gr = 78 + form[0] * 12, lg = form[1] < 0.35 ? 4 + form[2] * 4 : 10 + form[2] * 6, ei = 3 + form[3] * 4;   // jedes Dorf hat seine eigene Form: rund, länglich oder eiförmig (eigene Zufallsreihe)
+  const ringR = a => Math.max(68, gr + lg * Math.sin(2 * a + k1) + ei * Math.sin(3 * a + k2));
   const warftR = a => 70 + 6 * Math.sin(3 * a + k2) + 4 * Math.sin(5 * a + k1);
-  const blobR = a => 132 + 10 * Math.sin(4 * a + k1) + 6 * Math.sin(7 * a + 1);
+  const blobR = a => Math.max(132 + 10 * Math.sin(4 * a + k1) + 6 * Math.sin(7 * a + 1), Math.min(146, ringR(a) + 37));
   const entry = [vx + Math.cos(ang0) * ringR(ang0), vy + Math.sin(ang0) * ringR(ang0)];
   const V = { x: vx, y: vy, name: VNAMES[Math.floor(r() * VNAMES.length)], ringR, warftR, blobR, ang0, road: [[p0.x, p0.y], entry], houses: [], trees: [], gardens: [], paths: [], church: { x: vx, y: vy, rot: ang0 + Math.PI / 2 }, bb: [vx - 200, vy - 200, vx + 200, vy + 200], sv, sd };
   const angOk = a => { const d = Math.abs(((a - ang0 + Math.PI * 3) % TAU) - Math.PI); return d > 0.3; };
   // Häuser: innen (auf dem Warft-Hang) und außen an der Ringstraße – nie auf Straße oder Zufahrt
   for (const [inner, cnt, off0] of [[true, 9, 0.35], [false, 10, 0.1]]) {
     for (let k = 0; k < cnt; k++) {
-      const a = ang0 + off0 + (k + 0.5) * (TAU - 2 * off0) / cnt + (r() - 0.5) * 0.1; if (!angOk(a)) continue;
+      const a = ang0 + off0 + (k + 0.5) * (TAU - 2 * off0) / cnt + (r() - 0.5) * 0.1 + (f() - 0.5) * (inner ? 0.12 : 0.24); if (!angOk(a) || f() < (inner ? 0.12 : 0.22)) continue;   // ungleiche Abstände und Baulücken
       const d = inner ? ringR(a) - 15 - r() * 2 : ringR(a) + 16 + r() * 3, x = vx + Math.cos(a) * d, y = vy + Math.sin(a) * d;
       const rot = a + (inner ? -Math.PI / 2 : Math.PI / 2);  // lokale +y-Achse zur Ringstraße
       V.houses.push({ x, y, rot, v: Math.floor(r() * 3), inner, a, d });
