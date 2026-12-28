@@ -44,7 +44,7 @@ for(const f of L.farms){const e=f.weg.bahn[f.weg.bahn.length-1],w=Math.min(...N.
 {const M2=c.deco.filter(o=>o.kind==='drive'&&o.id>=90000&&!o.quer);for(const a of M2)for(const b of M2)if(a.id<b.id&&a.side===b.side&&Math.abs(a.s-b.s)<60)mel('zwei Windradwege nebeneinander',a.s,a.side*20,Math.round(Math.abs(a.s-b.s)))}
 for(const f of c.deco)if(f.kind==='drive'&&f.d1==null){const s=(f.s0+f.s1)/2;if(c.plots.some(q=>q.side===f.side&&s>q.s0-3&&s<q.s1+3))mel('Feldzufahrt am Haus',s,f.side*10)}
 for(const o of [...c.deco,...L.farms])if((o.x!=null&&!(isFinite(o.x)&&isFinite(o.y)))||!isFinite(o.s)||(o.poly&&o.poly.flat().some(v=>!isFinite(v))))mel('NaN',c.start,0,o.kind||'hof');
-for(const a of c.acker)if(a.weg&&a.weg.L){for(const w of N)if(w.o.d1!=null&&a.weg.L.some(p=>p.x>w.bb[0]-2&&p.x<w.bb[2]+2&&p.y>w.bb[1]-2&&p.y<w.bb[3]+2&&di(w.M,p.x,p.y)<w.b+.5)){mel('Trecker auf Weg',a.mitte,a.side*30,w.o.mat);break}}
+for(const a of c.acker)if(a.weg){for(const w of N)if(w.o.d1!=null&&a.weg.some(p=>p.x>w.bb[0]-2&&p.x<w.bb[2]+2&&p.y>w.bb[1]-2&&p.y<w.bb[3]+2&&di(w.M,p.x,p.y)<w.b+.5)){mel('Trecker auf Weg',a.mitte,a.side*30,w.o.mat);break}}
 for(const o of c.deco)if((o.kind==='cow'||o.kind==='sheep')&&o.pts&&o.pts.some(p=>N.some(w=>{const x=o.x+p[0],y=o.y+p[1];return x>w.bb[0]-3&&x<w.bb[2]+3&&y>w.bb[1]-3&&y<w.bb[3]+3&&di(w.M,x,y)<w.b+.5})))mel('Vieh auf Weg',o.s,0);
 for(const V of L.villages){V.houses.forEach((h,i)=>{if(V.houses.some((g,j)=>j<i&&Math.hypot(g.x-h.x,g.y-h.y)<25))mel('Dorfhäuser zu dicht',V.sv,V.sd*300);if(V.paths.concat([V.mill.path]).some(p=>di(p,h.x,h.y)<10))mel('Dorfweg am Haus',V.sv,V.sd*300)});if(V.houses.length<10)mel('Dorf zu leer',V.sv,V.sd*300,V.houses.length)}
 // Gräben des Rasters im Nahbereich
