@@ -4449,7 +4449,9 @@ function tex(name, m, rot, ox, oy) {
 function visRange() {
   const c = G.course, R = Math.hypot(W, H) / 2 / G.cam.k + 25;
   const p = PH.project(c, G.cam.x, G.cam.y, G.camHint || 0); G.camHint = p.i;
-  return [Math.max(0, Math.floor(p.s - R)), Math.min(c.n - 1, Math.ceil(p.s + R)), R];
+  let lo = p.s - R, hi = p.s + R; const X = c.xs, Y = c.ys, x = G.cam.x, y = G.cam.y, q = R * R;
+  for (let i = 0; i < c.n; i += 4) { const u = X[i] - x, v = Y[i] - y; if (u * u + v * v < q) { if (i - 4 < lo) lo = i - 4; if (i + 4 > hi) hi = i + 4; } }   // hinter einer engen Kurve liegt der andere Straßenteil auch im Bild
+  return [Math.max(0, Math.floor(lo)), Math.min(c.n - 1, Math.ceil(hi)), R];
 }
 function polyline(i0, i1, off, step) {
   const c = G.course, st = step || 1;
@@ -11287,7 +11289,13 @@ function rasterNah(g, c, p, ppm, da) {   // Felder und Gräben des Rasters bis a
       const N = q.nat || (q.nat = gWarpLinie([q.a, q.b])); let z = []; const zu = () => { if (z.length > 2) T.Z.push(z); z = []; };
       for (let k = 1; k < N.length; k++) { const [a, b] = [N[k - 1], N[k]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l / 1.5)); if (Math.max(a[0], b[0]) < bb[0] - 9 || Math.min(a[0], b[0]) > bb[2] + 9 || Math.max(a[1], b[1]) < bb[1] - 9 || Math.min(a[1], b[1]) > bb[3] + 9) { zu(); continue; } for (let j = 0; j < m; j++) { const x = a[0] + (b[0] - a[0]) * j / m, y = a[1] + (b[1] - a[1]) * j / m, o = PH.project(c, x, y, Math.round((p.s0 + p.s1) / 2)), d = o.d * p.side, i = clamp(o.i, 0, c.n - 1); if (ptIn(x, y, U) || (o.s >= p.s0 && o.s <= p.s1 && d > edgeOf(c, i) - 0.4 && d < edgeOf(c, i) + 0.5)) { if (d < edgeOf(c, i) + 9 && Math.abs((b[0] - a[0]) * Math.cos(c.hs[i]) + (b[1] - a[1]) * Math.sin(c.hs[i])) > 0.8 * l) { const r1 = (z.length ? 1 : 0), Q = []; for (let e = d; e > edgeOf(c, i) - 0.4; e -= 1.5) { const u = PH.pointAt(c, o.s, p.side * e); Q.push([u.x, u.y]); } if (r1) { z.push(...Q); zu(); } T.quer = Q.reverse(); continue; } if (!z.length && T.quer && Math.hypot(T.quer[T.quer.length - 1][0] - x, T.quer[T.quer.length - 1][1] - y) < 3) z.push(...T.quer); T.quer = null; z.push([x, y]); } else { zu(); T.quer = null; } } } zu();
     }
-    T.Z = T.Z.filter(z => { const l = Math.hypot(z[0][0] - z[z.length - 1][0], z[0][1] - z[z.length - 1][1]); return l > 24 || (l > 6 && z.some(q => { const o = PH.project(c, q[0], q[1], Math.round((p.s0 + p.s1) / 2)); return Math.abs(o.d) > edgeOf(c, clamp(o.i, 0, c.n - 1)) + 10; })); });   // keine Stummel direkt an der Straße
+    T.Z = T.Z.filter(z => { const l = Math.hypot(z[0][0] - z[z.length - 1][0], z[0][1] - z[z.length - 1][1]); return l > 24 || (l > 6 && z.some(q => { const o = PH.project(c, q[0], q[1], Math.round((p.s0 + p.s1) / 2)); return Math.abs(o.d) > edgeOf(c, clamp(o.i, 0, c.n - 1)) + 10; })) || (l > 3 && [z[0], z[z.length - 1]].some(q => { const o = PH.project(c, q[0], q[1], Math.round((p.s0 + p.s1) / 2)), i = clamp(o.i, 0, c.n - 1), m = nearAt(c, i, p.side); return m < 60 && Math.abs(o.d) > m - 2.5 && Math.abs(o.d) < m + 1; })); });   // keine Stummel direkt an der Straße, außer der Graben geht draußen weiter
+    const zurStr = (x, y) => { let w = 1e9; for (let i = Math.max(0, Math.round(p.s0) - 70); i < Math.min(c.n, p.s1 + 70); i += 2) w = Math.min(w, Math.hypot(c.xs[i] - x, c.ys[i] - y) - edgeOf(c, i)); return w; };
+    for (const z of T.Z) for (const vorn of [true, false]) {   // endet ein Graben kurz vor der Straße, läuft er bis in den Straßengraben weiter
+      const e = z[vorn ? 0 : z.length - 1], v = z[vorn ? Math.min(4, z.length - 1) : Math.max(0, z.length - 5)], l = Math.hypot(e[0] - v[0], e[1] - v[1]) || 1, w0 = zurStr(...e), o = PH.project(c, e[0], e[1], Math.round((p.s0 + p.s1) / 2)); if (w0 < 0.8 || w0 > 20 || Math.abs(o.d) > nearAt(c, clamp(o.i, 0, c.n - 1), p.side) - 4) continue;
+      if (w0 > 8 && (Math.abs(o.s - p.s0) < 4 || Math.abs(o.s - p.s1) < 4 || T.Z.some(y => y !== z && strecke2(y, ...e) < 3))) continue;
+      const Q = []; for (let k = 1; k < 20; k++) { const x = e[0] + (e[0] - v[0]) / l * 1.5 * k, y = e[1] + (e[1] - v[1]) / l * 1.5 * k, w = zurStr(x, y); Q.push([x, y]); if (w < 0.6) { if (vorn) z.unshift(...Q.reverse()); else z.push(...Q); break; } if (w > w0 + 1) break; }
+    }
   }
   g.save(); g.clip(parzNah(c, p)); for (const [q, w] of T.F) feldFuellen(g, c, q, w); g.restore();
   for (const z of T.Z) streifZeichnen(g, 'graben', z, Math.abs(z[0][0]) % 32, ppm, da);
