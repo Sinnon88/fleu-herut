@@ -174,6 +174,10 @@
       const erg = []; for (const o in ohne) { const x = ohne[o]; if (x) P[x[0]] = function (...a) { if (this.canvas === cv && x[1](this, a)) return; return alt[x[0]].apply(this, a); }; await sleep(300); erg.push(o + ' ' + await gez()); if (x) P[x[0]] = alt[x[0]]; }
       teil('OHNE', erg);
       for (const q of ['mittel', 'spar']) { F().G.set.qual = q; await sleep(1500); log('MESS', name, 'QUALITAET', q, await gez()); }
+      if (name !== 'live') {   // 3. einzelne Befehle, bei angehaltener Bildschleife
+        F().G.set.qual = 'auto'; const raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; await sleep(500);
+        const r = await Promise.race([window.__kosten().catch(e => 'FEHLER ' + e.message), sleep(200000).then(() => 'zu lang')]); teil('KOSTEN', String(r).split('\n')); window.requestAnimationFrame = raf;
+      }
       location.href = '/' + (plan[i + 1] || plan[0]) + '.html'; await sleep(20000);
     },
     async two() {

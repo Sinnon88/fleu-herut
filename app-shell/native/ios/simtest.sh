@@ -87,7 +87,7 @@ sleep 4
 
 if [ -n "${MESSUNG:-1}" ]; then   # nur Bildraten vergleichen
   echo "1 mess" > "$PUB/simstep.txt"; t0=$SECONDS
-  while (( SECONDS - t0 < 900 )) && ! grep -a -q 'SIMTEST MESSENDE' "$LOG"; do sleep 3; done
+  while (( SECONDS - t0 < 1300 )) && ! grep -a -q 'SIMTEST MESSENDE' "$LOG"; do sleep 3; done
   STEPS=("done - - 3")
 fi
 n=1

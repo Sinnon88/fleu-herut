@@ -44,7 +44,7 @@ jobs:
           mkdir -p app-shell/www/nv
           cp nv/*.webp app-shell/www/nv/
           # nur in diesem Test-Build: automatischer Rundgang
-          cp app-shell/native/ios/simtest.js app-shell/www/
+          cat app-shell/native/ios/messkosten.js app-shell/native/ios/simtest.js > app-shell/www/simtest.js
           python3 -c "p='app-shell/www/index.html';s=open(p,encoding='utf-8').read();i=s.rindex('</body>');open(p,'w',encoding='utf-8').write(s[:i]+'<script src=\"simtest.js\"></script>\n'+s[i:])"
           grep -c 'simtest.js' app-shell/www/index.html
           # Messung: alte, neue und kommende Fassung nebeneinander im selben Paket
