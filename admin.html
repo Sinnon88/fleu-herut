@@ -57,7 +57,7 @@ label { display: block; font-weight: 600; font-size: 15px; } label input, label 
 .zwei { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; } .liste { display: grid; padding: 4px 18px; } .liste .reihe { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); } .liste .reihe:last-child { border: 0; } .liste .reihe > div:nth-child(2) { flex: 1; } .liste .reihe .zeile { flex: none; }
 .mini { width: 54px; height: 54px; border-radius: 12px; background: var(--f) center / cover; color: var(--ft); display: grid; place-items: center; flex: none; overflow: hidden; font: 21px/1 Anton, Impact, sans-serif; } .mini img { width: 42px; height: 42px; object-fit: contain; } .mini.k { width: 40px; height: 40px; border-radius: 10px; } .mini.k img { width: 32px; height: 32px; } .mini svg.kli { width: 26px; height: 26px; }
 .zeile { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .zeile.breit { justify-content: space-between; }
-.zustand { font-size: 14px; font-weight: 700; } .zustand::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; margin-right: 6px; } .live { color: var(--green); } .aus { color: #6b6e69; } .test { color: var(--amber); } .plan { color: var(--blau); }
+.gwgut { color: var(--green); } .rottext { color: #b3261e; } .zustand { font-size: 14px; font-weight: 700; } .zustand::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; margin-right: 6px; } .live { color: var(--green); } .aus { color: #6b6e69; } .test { color: var(--amber); } .plan { color: var(--blau); }
 .sponsor { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 22px; } .sponsor > .foto { border-radius: 12px; min-height: 212px; background: #dfe3da center / cover; } .sponsor > .foto.grau { filter: grayscale(1) opacity(.7); } .sponsor h3 { font: 28px/1.15 Anton, Impact, sans-serif; } .sponsor .teile, .sponsor > .fuss { grid-column: 1 / -1; }
 .teile { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .teile button { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0 12px 11px; gap: 10px 8px; text-align: left; overflow: hidden; font-weight: 600; font-size: 15px; line-height: 1.25; border: 2px solid var(--line); } .teile [aria-checked=true] { border-color: var(--green); } .teile .foto { grid-column: 1 / -1; margin: 0 -12px; height: 108px; background: #7f9a5a center / cover; } .teile .foto.frei { background-size: contain; background-repeat: no-repeat; background-color: #e4e8df; } .teile [aria-checked=false] .foto { filter: grayscale(1) opacity(.5); } .teile [aria-checked=false] span { color: var(--mid); }
 .teile i { flex: none; width: 42px; height: 24px; border-radius: 12px; background: #9a9e97; position: relative; } .teile i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; } .teile [aria-checked=true] i { background: var(--green); } .teile [aria-checked=true] i::after { left: 21px; }
@@ -750,7 +750,7 @@ async function zahlenSeite() {
 
 // ---------- Gewinnspiel der Vereine ----------
 // GW.vereine ist null, solange der Server das Gewinnspiel nicht kennt: Dann gibt es die Seite im Menü nicht.
-const GW = { vereine: null, stand: null, d: null, monat: '2027-W01', tab: '', q: '', kreis: '', auf: null, offen: null };
+const GW = { vereine: null, stand: null, d: null, monat: '2027-W01', tab: '', q: '', kreis: '', auf: null, offen: null, hinweise: {}, rech: {}, rechnet: '' };
 const gwPruefen = async () => { try { GW.vereine = await rpc('admin_gw_vereine'); } catch (e) { GW.vereine = null; } };
 const gwName = v => v.name ? `${v.ort} „${v.name}“` : v.ort;
 const gwGlatt = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -759,7 +759,7 @@ const gwDauer = s => s == null ? '' : s < 120 ? `${zahl(s)} s` : `${zahl(Math.ro
 const gwEigen = () => GW.d && GW.d.aktion ? GW.d.aktion : null;
 async function gwSeite() {
   const st = await rpc('gw_stand').catch(() => null); GW.stand = st; if (st && st.month) GW.monat = st.month;
-  [GW.vereine, GW.d] = await Promise.all([rpc('admin_gw_vereine'), rpc('admin_gw', { p_month: GW.monat })]);
+  [GW.vereine, GW.d, GW.hinweise] = await Promise.all([rpc('admin_gw_vereine'), rpc('admin_gw', { p_month: GW.monat }), rpc('admin_gw_hinweise', { p_month: GW.monat }).then(h => h || {}).catch(e => e.status === 404 ? {} : null)]);   // 404: Server kennt die Hinweise noch nicht, null: Abfrage ging schief
   if (!GW.tab) GW.tab = st && st.phase === 'vorher' ? 'vereine' : 'stand';
   gwZeichnen();
 }
@@ -805,26 +805,67 @@ function gwWuerfe(w) {
   return `<p>Weitester Wurf <b>${zahl(Math.max(...m))} m</b>, zusammen <b>${zahl(Math.round(m.reduce((a, b) => a + b, 0)))} m</b>${w.v ? `, App-Version <b>${esc(w.v)}</b>` : ''}</p>${w.w || werte.length ? `<small>${[w.w && 'Werfer ' + esc(w.w), ...werte].filter(Boolean).join(' · ')}</small>` : ''}
     <div class="rollt" style="max-height:300px;margin-top:8px"><table><thead><tr><th class="z">Wurf</th><th class="z">Meter</th><th class="z">Nach</th><th>Lage</th></tr></thead><tbody>${l.map((x, i) => `<tr><td class="z">${i + 1}</td><td class="z">${x[0] == null ? '' : zahl(x[0])}</td><td class="z">${x[1] == null ? '' : zahl(x[1]) + ' s'}</td><td>${esc(GWLAGE[x[2]] || x[2])}</td></tr>`).join('')}</tbody></table></div>`;
 }
+// Versuch nachrechnen: Das Spiel wirft mit den mitgeschriebenen Eingaben (ab v18.44) noch einmal. Dieselbe Eingabe ergibt immer denselben Wurf.
+const gwEingaben = p => p.t != null && p.wuerfe && Array.isArray(p.wuerfe.e) && p.wuerfe.e.length ? p.wuerfe : null;
+const gwSchluessel = p => `${p.konto}|${p.t}|${p.m}|${gwEingaben(p) ? p.wuerfe.e.length : 0}`;
+function gwUrteil(p, e) {   // e = Ergebnis von emPruefen
+  const l = p.wuerfe.l || [], n = i => (Array.isArray(l[i]) ? +l[i][0] || 0 : 0), i = e.weiten.findIndex((x, k) => Math.abs(x - n(k)) > 0.15), txt = [];
+  if (!e.werte) txt.push('Der Werfer hat Werte, die im Spiel nicht möglich sind.');
+  if (e.t !== p.t || !e.ziel || Math.abs(e.m - p.m) > 0.15) txt.push(e.ziel ? `Gemeldet sind ${zahl(p.t)} Würfe und ${zahl(p.m)} m übers Ziel, nachgerechnet ${zahl(e.t)} Würfe und ${zahl(e.m)} m.` : `Gemeldet ist das Ziel nach ${zahl(p.t)} Würfen, nachgerechnet fehlen nach ${zahl(e.t)} Würfen noch ${zahl(-e.m)} m.`);
+  if (i >= 0) txt.push(`Wurf ${i + 1}: gemeldet ${zahl(n(i))} m, nachgerechnet ${zahl(e.weiten[i])} m.`);
+  return { ok: !txt.length, txt };
+}
+async function gwRechnen(liste) {
+  const a = gwEigen(); liste = liste.filter(p => gwEingaben(p) && !GW.rech[gwSchluessel(p)]); if (!a || !liste.length || GW.rechnet) return;
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-900px;top:0;width:390px;height:700px'; f.setAttribute('aria-hidden', 'true'); document.body.append(f);
+  const stand = t => { GW.rechnet = t; const b = $('gwAlle'); if (b) { b.disabled = true; b.textContent = t; } }; stand('Spiel startet …');
+  try {
+    const w = await rahmenLaden(f, await spielSeite({ sponsoren: [], shop: null })); w.__ev('G.paused = true'); let k = 0;
+    if (w.__ev('typeof emPruefen') !== 'function') throw new Error('Diese Fassung des Spiels kann noch nicht nachrechnen.');
+    for (const p of liste) {
+      stand(`Rechne ${++k} von ${liste.length} …`); await new Promise(z => setTimeout(z, 0));
+      try { GW.rech[gwSchluessel(p)] = gwUrteil(p, JSON.parse(w.__ev(`JSON.stringify(emPruefen(${JSON.stringify(String(a.strecke || a.month))}, ${JSON.stringify(p.wuerfe)}))`))); }
+      catch (e) { GW.rech[gwSchluessel(p)] = { ok: false, txt: ['Die Wurfliste ist unbrauchbar und lässt sich nicht nachrechnen.'] }; }
+    }
+  } finally { f.remove(); GW.rechnet = ''; }
+}
+function gwPruefTeil(p) {   // Ergebnis der Prüfung beim Spieler
+  if (p.t == null) return ''; const r = GW.rech[gwSchluessel(p)], h = GW.hinweise && GW.hinweise[p.konto] || [];
+  return (r ? `<p class="${r.ok ? 'gwgut' : 'warn'}" data-gwurteil="${r.ok ? 'ok' : 'falsch'}"><b>${r.ok ? 'Nachgerechnet, stimmt genau.' : 'Nachgerechnet, stimmt nicht.'}</b>${r.txt.map(t => ' ' + esc(t)).join('')}</p>` : gwEingaben(p) ? '<p><button class="klein" data-gwrech>Würfe nachrechnen</button></p>' : '<small data-gwohne>Nicht nachrechenbar, das geht erst mit Würfen ab Version 18.44.</small>')
+    + (h.length ? `<div class="warn" data-gwhinweis><b>Genauer ansehen:</b><ul style="margin:4px 0 0;padding-left:20px">${h.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '');
+}
 function gwSpieler(p, koepfe) {
   const st = p.raus ? ['aus', 'Nicht gewertet: ' + p.raus] : p.gesperrt ? ['aus', 'Konto gesperrt'] : p.nr == null ? ['aus', 'Noch kein Ergebnis'] : p.nr <= koepfe ? ['live', 'Zählt für den Verein'] : ['aus', `Nicht unter den besten ${zahl(koepfe)}`];
   return `<div class="karte" data-gwsp="${esc(p.konto)}"><div class="zeile breit"><div class="mitbild"><div class="mini k ${st[0] === 'live' ? 'f-sponsoren' : 'f-zahlen'}">${p.nr == null ? '–' : zahl(p.nr)}</div><div><b>${esc(p.spieler)}</b><br><span class="zustand ${st[0]}">${esc(st[1])}</span></div></div><div class="gwerg">${p.t == null ? '' : `<b>${zahl(p.t)} Würfe</b><br><small>${zahl(p.m)} m übers Ziel${p.sek == null ? '' : ', ' + gwDauer(p.sek) + ' gespielt'}</small>`}</div></div>
-    <small>Konto seit ${tag(p.seit)}, Verein gewählt am ${zeit(p.gewaehlt)}</small>
+    <small>Konto seit ${tag(p.seit)}, Verein gewählt am ${zeit(p.gewaehlt)}</small>${gwPruefTeil(p)}
     ${(p.tage || []).length ? `<details><summary>Alle Versuche und Würfe</summary><div class="zwei"><div class="rollt"><table><thead><tr><th>Tag</th><th class="z">Würfe</th><th class="z">Übers Ziel</th><th class="z">Dauer</th></tr></thead><tbody>${p.tage.map(x => `<tr><td>${esc(tag(x[0] + 'T12:00'))}</td>${x[1] == null ? '<td colspan="3">abgebrochen</td>' : `<td class="z">${zahl(x[1])}</td><td class="z">${zahl(x[2])} m</td><td class="z">${gwDauer(x[3])}</td>`}</tr>`).join('')}</tbody></table></div><div>${p.t == null ? '' : `<b>Würfe im besten Versuch</b>${gwWuerfe(p.wuerfe)}`}</div></div></details>` : ''}
     <div class="zeile" style="margin-top:8px">${p.raus ? '<button class="klein" data-gwrein>Wieder werten</button>' : '<button class="klein" data-gwraus>Nicht werten</button>'}<button class="klein" data-zu="${esc(p.konto)}">Zum Spieler</button></div>
     <form data-gwgrund hidden><label style="margin-top:8px">Warum zählt der Spieler nicht?<input maxlength="200" required placeholder="z. B. nicht im Verein"></label><p><button class="rot klein">Aus der Wertung nehmen</button></p></form></div>`;
+}
+function gwPruefZeile(sp) {   // Überblick über alle Vereine
+  const da = sp.filter(p => p.t != null && !p.raus && !p.gesperrt), kann = da.filter(gwEingaben), fertig = kann.filter(p => GW.rech[gwSchluessel(p)]), falsch = fertig.filter(p => !GW.rech[gwSchluessel(p)].ok), hin = da.filter(p => (GW.hinweise && GW.hinweise[p.konto] || []).length), v = l => { const n = p => gwName(GW.vereine.find(x => x.id === p.verein) || { ort: 'Unbekannter Verein', name: '' }); return l.map(p => `<button class="klein" data-gwzu="${+p.verein}">${esc(p.spieler)}, ${esc(n(p))}</button>`).join(' '); };
+  if (!da.length) return '';
+  return `<div class="karte" id="gwCheck" style="margin:14px 0"><div class="zeile breit"><h3>Ehrlich gespielt?</h3>${kann.length > fertig.length ? `<button id="gwAlle" class="rot" ${GW.rechnet ? 'disabled' : ''}>${esc(GW.rechnet || 'Alle nachrechnen')}</button>` : ''}</div>
+    <p>${kann.length ? `${zahl(kann.length)} von ${zahl(da.length)} Ergebnissen lassen sich nachrechnen. ${fertig.length ? `Davon geprüft: ${zahl(fertig.length)}, ${falsch.length ? `<b>${zahl(falsch.length)} stimmen nicht</b>` : 'alle stimmen'}.` : ''}` : 'Noch lässt sich kein Ergebnis nachrechnen, das geht erst mit Würfen ab Version 18.44.'}</p>
+    ${falsch.length ? `<p class="rottext"><b>Stimmt nicht:</b></p><p>${v(falsch)}</p>` : ''}${hin.length ? `<p><b>Genauer ansehen:</b></p><p>${v(hin)}</p>` : ''}<small>„Stimmt nicht“ heißt: Aus den Würfen kommt ein anderes Ergebnis heraus. „Genauer ansehen“ ist nur ein Verdacht, kein Beweis.</small></div>`;
 }
 function gwStand() {
   const T = $('gwTeil'), a = gwEigen(); if (!a) { T.innerHTML = ''; return; }
   const sp = GW.d.spieler, rang = [...GW.d.rang], da = new Set(rang.map(r => r.verein)), vorbei = (GW.stand || {}).phase === 'vorbei' || !GW.stand;
   for (const id of new Set(sp.map(p => p.verein))) if (!da.has(id)) rang.push(Object.assign({ platz: null, n: 0, spieler: 0, verein: id }, (v => ({ ort: v.ort, name: v.name, kreis: v.kreis }))(GW.vereine.find(v => v.id === id) || { ort: 'Unbekannter Verein', name: '', kreis: '' })));   // nur Spieler ohne Ergebnis oder ohne Wertung
   T.innerHTML = `<p class="leise" style="margin-top:14px">Erst zählt, wie viele Spieler im Ziel sind (höchstens ${zahl(a.koepfe)}), dann die wenigsten Würfe, dann die meisten Meter übers Ziel. Klick auf einen Verein, dann siehst du seine Spieler.</p>
+    ${GW.hinweise ? '' : '<p class="warn">Die automatischen Hinweise ließen sich gerade nicht laden. Lade die Seite bitte neu.</p>'}${gwPruefZeile(sp)}
     ${rang.length ? `<div class="rollt"><table><thead><tr><th class="z">Platz</th><th>Verein</th><th class="z">Im Ziel</th><th class="z">Würfe</th><th class="z">Übers Ziel</th><th class="z">Preis</th><th></th></tr></thead><tbody>${rang.map(r => `<tr class="klick" data-gwr="${+r.verein}"><td class="z"><b>${r.platz == null ? '–' : zahl(r.platz)}</b></td><td><b>${esc(gwName(r))}</b><br><small>${esc(r.kreis)}</small></td><td class="z">${zahl(r.n)} von ${zahl(a.koepfe)}</td><td class="z">${r.t == null ? '' : zahl(r.t)}</td><td class="z">${r.m == null ? '' : zahl(r.m) + ' m'}</td><td class="z">${r.platz && a.preise[r.platz - 1] ? `<b>${zahl(a.preise[r.platz - 1])} €</b>` : ''}</td><td><button class="klein" aria-expanded="${GW.offen === r.verein}">${GW.offen === r.verein ? 'Schließen' : 'Spieler ansehen'}</button></td></tr>${GW.offen === r.verein ? `<tr data-gwoffen><td colspan="7">${sp.filter(p => p.verein === r.verein).map(p => gwSpieler(p, a.koepfe)).join('')}</td></tr>` : ''}`).join('')}</tbody></table></div>` : '<p class="leise">Noch hat niemand einen Verein gewählt.</p>'}
     <div class="karte" style="margin-top:18px"><h3>Endstand</h3><p>${a.geprueft ? 'Du hast den Endstand bestätigt.' : vorbei ? 'Schau dir die Spieler der ersten Vereine an und bestätige dann den Endstand.' : 'Bestätigen kannst du den Endstand, wenn die Woche vorbei ist.'}</p><button id="gwFertig" class="${a.geprueft ? '' : 'rot'}" ${vorbei || a.geprueft ? '' : 'disabled'}>${a.geprueft ? 'Wieder öffnen' : 'Endstand bestätigen'}</button></div>`;
   T.querySelectorAll('[data-gwr]').forEach(z => { z.onclick = () => { const id = +z.dataset.gwr; GW.offen = GW.offen === id ? null : id; gwZeichnen(); }; });
   T.querySelectorAll('[data-zu]').forEach(b => { b.onclick = () => zumSpieler(b.dataset.zu); });
   const holen = async t => { GW.d = await rpc('admin_gw', { p_month: GW.monat }); gwZeichnen(); toast(t); };
+  const rechne = l => tu(async () => { try { await gwRechnen(l); } finally { gwZeichnen(); } });
+  if ($('gwAlle')) $('gwAlle').onclick = () => rechne(sp.filter(p => !p.raus && !p.gesperrt));
+  T.querySelectorAll('[data-gwzu]').forEach(b => { b.onclick = () => { GW.offen = +b.dataset.gwzu; gwZeichnen(); const o = document.querySelector('[data-gwoffen]'); if (o) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
   T.querySelectorAll('[data-gwsp]').forEach(k => {
     const p = sp.find(x => x.konto === k.dataset.gwsp), F = k.querySelector('[data-gwgrund]'), setzen = (g, t) => tu(async () => { await rpc('admin_gw_raus', { p_month: GW.monat, p_id: p.konto, p_grund: g }); await holen(t); });
+    if (k.querySelector('[data-gwrech]')) k.querySelector('[data-gwrech]').onclick = () => rechne([p]);
     if (k.querySelector('[data-gwraus]')) k.querySelector('[data-gwraus]').onclick = () => { F.hidden = !F.hidden; if (!F.hidden) F.querySelector('input').focus(); };
     if (k.querySelector('[data-gwrein]')) k.querySelector('[data-gwrein]').onclick = () => setzen('', `${p.spieler} wird wieder gewertet.`);
     F.onsubmit = ev => { ev.preventDefault(); const g = F.querySelector('input').value.trim(); if (!g) return toast('Trag bitte einen Grund ein.', true); setzen(g, `${p.spieler} wird nicht mehr gewertet.`); };
