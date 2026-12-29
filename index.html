@@ -745,14 +745,14 @@ svg.photo { transform: none !important; }
 #scrAcct .acnote a { color: #9fd0ff; }
 .lbr { position: relative; }
 .iprep { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
-.rkbeide { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 4px; } .rkbeide span { white-space: nowrap; }
+.rkbeide { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 4px; } .rkbeide span { white-space: nowrap; } .voterang { margin: 0 0 14px; font: 600 14px/1.4 'DM Sans'; }
 /* Wettkampf: Abstimmung Männer oder Frauen (v18.39) */
 #scrVote .sech, #scrVote .votesub { text-align: center; } .votesub { margin: 0 0 14px; font: 600 15px/1.4 'DM Sans'; opacity: .9; }
 .votes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.votec { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 190px; padding: 18px 8px 12px; background: #2a2a2a; color: #fff; border: 3px solid rgba(255,255,255,.3); border-radius: 18px; cursor: pointer; transition: opacity .2s; }
+.votec { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 160px; padding: 18px 8px 12px; background: #2a2a2a; color: #fff; border: 3px solid rgba(255,255,255,.3); border-radius: 18px; cursor: pointer; transition: opacity .2s; }
 .votec b { font: 400 clamp(24px, 7vw, 34px)/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; }
 .votec .vm { font: 400 clamp(38px, 12vw, 56px)/1.05 'Anton', Impact, sans-serif; color: #ffd84a; }
-.votec small { font: 600 12.5px 'DM Sans'; opacity: .8; } .votec .vr { display: grid; gap: 6px; margin-top: 8px; font: 600 12px/1.3 'DM Sans'; } .votec .vr > span { display: grid; gap: 2px; justify-items: center; }
+.votec small { font: 600 12.5px 'DM Sans'; opacity: .8; }
 .votec .vw { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; min-height: 24px; margin-top: auto; padding-top: 8px; }
 .votec .vw i { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; color: #141414; border-radius: 999px; padding: 2px 10px; font: 800 12px/1.5 'DM Sans'; }
 .votec:disabled { cursor: default; } .votes.zu .votec { opacity: .55; } .votes.zu .votec.mein, .votes.offen .votec { opacity: 1; } .votec.mein { border-color: #fff; }
@@ -761,8 +761,6 @@ svg.photo { transform: none !important; }
 @keyframes voteDa { from { transform: scale(.9); } 55% { transform: scale(1.07); } to { transform: none; } }
 #voteStat { text-align: center; min-height: 2.8em; margin-top: 14px; font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { .votes.fertig .votec.an { animation: none; } }
-.acrank .clsn { font: 400 18px 'Anton', Impact, sans-serif; text-transform: uppercase; min-width: 78px; }
-.acbar .acn i.cls { font: 700 11px 'DM Sans'; opacity: .7; font-style: normal; }
 
 /* ---------- v16: größere Sprechblasen & Sprüche-Fenster ---------- */
 .bub { font-size: 20px; padding: 11px 17px; border-radius: 18px; max-width: min(56%, 420px); }
@@ -891,7 +889,6 @@ svg.photo { transform: none !important; }
 .acrk div { min-width: 0; }
 .acrk small { display: block; overflow-wrap: anywhere; hyphens: auto; line-height: 1.15; }
 @media (max-width: 600px) {
-  .acrank .clsn { min-width: 0; flex: 0 0 auto; }
   .acrank small { flex-basis: 100%; }
   .acrk { gap: 4px; } .acrk div { padding: 7px 2px; } .acrk small { font-size: 9.5px; }
 }
@@ -1442,6 +1439,7 @@ svg.photo { transform: none !important; }
     <div class="wrap" style="max-width:520px">
       <h2 class="sech">Männer oder Frauen?</h2>
       <p class="votesub" id="voteSub"></p>
+      <div class="rkbeide voterang" id="voteRang"></div>
       <div class="votes" id="voteBox"></div>
       <p class="ostat" id="voteStat" role="status"></p>
       <div class="selbar"><button class="big dark" id="voteBack">Abbrechen</button></div>
@@ -6618,7 +6616,7 @@ const clubJson = k => new Promise(res => { if (!k) { res(null); return; } smallL
 const werferJson = w => w ? { id: w.id, name: cleanName(w.name, 28), role: cleanName(w.role, 40), quote: cleanName(w.quote, 80), look: w.look || {}, st: cleanSt(w.st), photo: cleanLogo(w.photo) } : null;
 const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const rkSnap = () => ({ m: Object.assign({}, rkRec('m', true)), f: Object.assign({}, rkRec('f', true)) });
+const rkSnap = () => Object.assign({}, rkRec());
 
 // Server-Profil → lokales Konto (Server ist die Wahrheit für Kluntje, Besitz und Wertung)
 function applyProfile(p) {
@@ -6643,8 +6641,9 @@ function applyProfile(p) {
     club = k.id;
   }
   if (dirty) saveMy();
+  delete a.rkF;   // bis 18.43 gab es eine zweite Wertung für Frauen
   const rk = p.rk || {}, z = () => ({ elo: 1000, w: 0, d: 0, l: 0 });
-  Acct.me = Object.assign(a, { id: a.id || uidC('a_'), uid: p.id, name: p.name, club, wid, kl: p.kl, inv: Array.isArray(p.inv) ? p.inv : ['band'], eq: p.eq && typeof p.eq === 'object' ? p.eq : { skin: 'band' }, rk: Object.assign(z(), rk.m), rkF: Object.assign(z(), rk.f), lbOff: !!p.lb_off, log: a.log || [], em: a.em || {} });
+  Acct.me = Object.assign(a, { id: a.id || uidC('a_'), uid: p.id, name: p.name, club, wid, kl: p.kl, inv: Array.isArray(p.inv) ? p.inv : ['band'], eq: p.eq && typeof p.eq === 'object' ? p.eq : { skin: 'band' }, rk: Object.assign(z(), rk.m), lbOff: !!p.lb_off, log: a.log || [], em: a.em || {} });
   if (!Net.name) { Net.name = p.name; store.set('netName', Net.name); }
   Acct.save();
 }
@@ -7023,7 +7022,8 @@ async function srvList(sicht, wo, felder, order, bau, sortFn) {
   if (ids.length) for (const r of await Cloud.view(`${sicht}?select=*&${wo}&id=in.(${ids.join(',')})`) || []) { const z = bau(r); if (z) alle.set(z.id, z); }
   return [...alle.values()];
 }
-const srvRkList = cls => srvList('lb_rk', `cls=eq.${cls}`, 'id,cls,elo,w,d,l', 'elo.desc,w.desc', srvRk, rkSort);
+// Eine Wertung für alle Wettkämpfe (v18.44). Der Server führt sie für ältere Apps unter m und f mit gleichem Stand, hier zählt m
+const srvRkList = () => srvList('lb_rk', 'cls=eq.m', 'id,cls,elo,w,d,l', 'elo.desc,w.desc', srvRk, rkSort);
 const srvEmList = mo => srvList('lb_em', `month=eq.${mo}`, 'id,month,t,m,d', 't.asc,m.desc,d.asc', srvEm, emSort);
 
 // ---- Einzelmeisterschaft: eigene Ergebnisse & Preise
@@ -7073,8 +7073,8 @@ async function rkJoinDo(code, cls, opp) {
   toast('Wettkampf zählt nicht', 'Der Einsatz konnte nicht gebucht werden – das Spiel geht ohne Wertung weiter', 4000);
   return false;
 }
-function rkMsg(cls, before) {
-  const r = rkRec(cls, true), g1 = r.w + r.d + r.l, g0 = before.w + before.d + before.l;
+function rkMsg(before) {
+  const r = rkRec(), g1 = r.w + r.d + r.l, g0 = before.w + before.d + before.l;
   if (g1 <= g0) return '';
   const b = rankOf(before.elo, g0), a = rankOf(r.elo, g1), d = r.elo - before.elo;
   const t = b.tier < 0 && a.tier >= 0 ? `Eingestuft: ${rankTxt(a)}!` : a.tier > b.tier && b.tier >= 0 ? `Aufgestiegen: ${rankTxt(a)}!` : a.tier < b.tier && a.tier >= 0 ? `Abgestiegen: ${rankTxt(a)}` : '';
@@ -7085,7 +7085,7 @@ async function rkReport(code, res, cls) {
   if (!code || !cloudMe()) return;
   const uid = Cloud.uid;
   if (rkJoins[code] && !(await rkJoins[code])) return;   // Einsatz nie gebucht → nichts zu melden
-  const before = rkSnap()[cls === 'f' ? 'f' : 'm'], why = res === 'w' ? 'Wettkampf gewonnen' : res === 'd' ? 'Wettkampf unentschieden' : 'Wettkampf';
+  const before = rkSnap(), why = res === 'w' ? 'Wettkampf gewonnen' : res === 'd' ? 'Wettkampf unentschieden' : 'Wettkampf';
   for (let i = 0; i < 4; i++) {
     if (Cloud.uid !== uid) return;   // inzwischen anderes Konto
     try { await Cloud.rpc('rk_report', { p_code: code, p_res: res }); break; }
@@ -7095,7 +7095,7 @@ async function rkReport(code, res, cls) {
   for (const ms of [1500, 5000, 15000, 40000]) {
     await sleep(ms); if (Cloud.uid !== uid) return;
     try { await cloudRefresh(why); } catch (e) { continue; }
-    const m = rkMsg(cls, before);
+    const m = rkMsg(before);
     if (m) { toast(res === 'w' ? 'Sieg gewertet' : res === 'd' ? 'Unentschieden gewertet' : 'Wettkampf gewertet', m, 4200); if ($('scrRanked').classList.contains('on')) renderRkTop(); return; }
   }
 }
@@ -7823,9 +7823,9 @@ const Net = {
       const knock = setInterval(() => {
         if (this.peer || !this.cl) { clearInterval(knock); return; }
         if (++n > 12) { clearInterval(knock); if (this.ranked) { Match.retry('Gegner nicht erreicht – suche weiter …'); return; } this.stat('Kein offenes Spiel mit diesem Code gefunden. Stimmt der Code? Hat dein Gegner das Spiel offen?', 'err'); return; }
-        this.pub({ t: 'join', name: this.myName(), elo: Acct.elo(this.rkCls), lid: myLbId() });
+        this.pub({ t: 'join', name: this.myName(), elo: Acct.elo(), lid: myLbId() });
       }, 1500);
-      this.pub({ t: 'join', name: this.myName(), elo: Acct.elo(this.rkCls), lid: myLbId() });
+      this.pub({ t: 'join', name: this.myName(), elo: Acct.elo(), lid: myLbId() });
       this.timers.push(knock); this.startTimers();
     }, () => { if (this.ranked) Match.retry('Verbindung hat nicht geklappt – suche weiter …'); else this.stat(netFailTxt(), 'err'); });
   },
@@ -7842,7 +7842,7 @@ const Net = {
       const first = !this.peer;
       this.peer = m.f; this.peerName = cleanName(m.name, 20) || 'Gegner'; this.peerLid = cleanText(m.lid, 40); this.lastSeen = performance.now();
       if (this.ranked) this.peerElo = clamp(+m.elo || 1000, 100, 4000);
-      this.pub({ t: 'welcome', to: m.f, name: this.myName(), set: this.set, elo: Acct.elo(this.rkCls), rk: this.ranked ? 1 : 0, lid: myLbId() });
+      this.pub({ t: 'welcome', to: m.f, name: this.myName(), set: this.set, elo: Acct.elo(), rk: this.ranked ? 1 : 0, lid: myLbId() });
       if (first) { Snd.init(); Snd.clack(); netReady(); }
       return;
     }
@@ -7964,7 +7964,6 @@ const Net = {
     if (this.ranked) {   // Einsatz wird beim Anpfiff fällig – gebucht auf dem Server
       if (!cloudMe() || Acct.kl < KL.entry) { this.leave(); showTitle(); toast('Zu wenig Kluntje', `Für den Wettkampf brauchst du ${KL.entry}`); return; }
       this.stakeOpen = true; this.rkCode = `${this.code}-${(m.seed >>> 0).toString(36)}`;
-      rkCls = this.rkCls; store.set('rkCls', rkCls);   // Anzeige im Hauptmenü und Bestenliste: zuletzt gespielte Klasse
       rkJoin(this.rkCode, this.rkCls, this.peerLid);
     }
     this.started = true; this.againMe = false; this.againPeer = false; this.gameId = (m.seed >>> 0) || 1; this.bwPending = null; this.fouls = 0; this.startMsg = m; this.subLog = [];
@@ -8236,7 +8235,7 @@ const Match = {
     L.cl = cl; cl.connect();
   },
   pub(L, m) { if (L.cl) { m.v = NET_VER; m.f = Net.id; L.cl.pub(m); } },
-  me(cls) { return { name: Acct.me ? Acct.me.name : 'Spieler', elo: Acct.elo(cls), lid: myLbId(), c: cls, ti: myCos().titel || '', g: myRank(cls).games, ab: 1, rg: Object.keys(CLS).map(k => [myRank(k).elo, myRank(k).games]) }; },
+  me(cls) { return { name: Acct.me ? Acct.me.name : 'Spieler', elo: Acct.elo(), lid: myLbId(), c: cls, ti: myCos().titel || '', g: myRank().games, ab: 1, rg: Object.keys(CLS).map(() => [myRank().elo, myRank().games]) }; },
   seek(only) {
     if (!this.on || this.engaged) return;
     if (this.offer && performance.now() - this.offer.t > 3500) this.offer = null;
@@ -8294,9 +8293,10 @@ const voteLater = (fn, ms) => { const V = Net.vote; Net.timers.push(setTimeout((
 function voteOpen() {
   const V = Net.vote; V.end = Date.now() + VOTE_S * 1000;
   $('voteSub').textContent = `Gegner gefunden: ${Net.peerName}. Wonach wollt ihr spielen?`;
-  const rang = (n, [elo, g]) => `<span>${n} ${rankBadge(elo, g)}</span>`;
+  const rang = (n, elo, g) => `<span>${n} ${rankBadge(elo, g)}</span>`;
+  $('voteRang').innerHTML = rang('Du', myRank().elo, myRank().games) + rang(escH(Net.peerName), ...V.rg.m);
   $('voteBox').className = 'votes';
-  $('voteBox').innerHTML = Object.entries(CLS).map(([k, c]) => `<button class="votec" data-c="${k}" aria-pressed="false"><b>${c.name}</b><span class="vm">${c.zielM} m</span><small>je Schööt</small><span class="vr">${rang('Du', [myRank(k).elo, myRank(k).games])}${rang('Gegner', V.rg[k])}</span><span class="vw"></span></button>`).join('');
+  $('voteBox').innerHTML = Object.entries(CLS).map(([k, c]) => `<button class="votec" data-c="${k}" aria-pressed="false"><b>${c.name}</b><span class="vm">${c.zielM} m</span><small>je Schööt</small><span class="vw"></span></button>`).join('');
   $('voteBox').querySelectorAll('.votec').forEach(b => b.onclick = () => votePick(b.dataset.c));
   $('voteBack').disabled = false;
   showScreen('scrVote'); voteStat();
@@ -8375,9 +8375,7 @@ function rkView(busy, txt, kind) {
 }
 // Übersicht aller Ränge (Knopf auf der Wettkampf-Seite)
 function rkRanksInfo() {
-  // Eigener Rang je Klasse (Männer und Frauen werden getrennt gewertet)
-  const mine = Acct.me ? Object.keys(CLS).map(k => { const r = myRank(k); return { k, r, tier: rankOf(r.elo, r.games).tier }; }) : [];
-  const du = tier => mine.filter(x => x.tier === tier).map(x => CLS[x.k].name).join(', ');
+  const ich = Acct.me ? myRank() : null, meiner = ich ? rankOf(ich.elo, ich.games).tier : -1, du = tier => meiner >= 0 && tier === meiner;
   const rows = [];
   RANKS.forEach(([name, lo, col], t) => {
     if (t === RANKS.length - 1) { rows.push([name, '', col, `ab ${lo}`, t * 3]); return; }
@@ -8385,15 +8383,15 @@ function rkRanksInfo() {
     ['I', 'II', 'III'].forEach((dv, d) => rows.push([name, dv, col, d === 0 && t === 0 ? `unter ${Math.round(lo2 + span / 3)}` : `ab ${Math.round(lo2 + d * span / 3)}`, t * 3 + d]));
   });
   infoOpen(`<h3 class="iph">Ränge im Wettkampf</h3>
-    <p class="ipsub">Jeder Sieg bringt Wertungspunkte, jede Niederlage kostet welche – gegen Stärkere gibt’s mehr. Männer und Frauen werden getrennt gewertet. Die ersten ${PLACEMENT} Wettkämpfe sind Einstufungsspiele, danach bekommst du deinen Rang. Start: 1000 Punkte.</p>
-    <div class="rklist">${rows.reverse().map(([n, dv, col, pts, tier]) => `<div class="rkrow${du(tier) ? ' me' : ''}"><span class="rkb lg" style="--rc:${col}"><i></i>${escH(n + (dv ? ' ' + dv : ''))}</span><small>${pts} Punkte</small>${du(tier) ? `<em>Du (${du(tier)})</em>` : ''}</div>`).join('')}</div>
-    ${mine.map(({ k, r }) => `<p class="ipsub">Deine Wertung (${CLS[k].name}): <b>${r.games < PLACEMENT ? `Einstufung ${r.games}/${PLACEMENT}` : Math.round(r.elo) + ' Punkte'}</b></p>`).join('')}`);
+    <p class="ipsub">Jeder Sieg bringt Wertungspunkte, jede Niederlage kostet welche – gegen Stärkere gibt’s mehr. Ob nach Männer- oder Frauenregel gespielt wird, ist egal: Alles zählt in dieselbe Wertung. Die ersten ${PLACEMENT} Wettkämpfe sind Einstufungsspiele, danach bekommst du deinen Rang. Start: 1000 Punkte.</p>
+    <div class="rklist">${rows.reverse().map(([n, dv, col, pts, tier]) => `<div class="rkrow${du(tier) ? ' me' : ''}"><span class="rkb lg" style="--rc:${col}"><i></i>${escH(n + (dv ? ' ' + dv : ''))}</span><small>${pts} Punkte</small>${du(tier) ? '<em>Du</em>' : ''}</div>`).join('')}</div>
+    ${ich ? `<p class="ipsub">Deine Wertung: <b>${ich.games < PLACEMENT ? `Einstufung ${ich.games}/${PLACEMENT}` : Math.round(ich.elo) + ' Punkte'}</b></p>` : ''}`);
 }
 function renderRkTop() {
   $('rkPot').innerHTML = `Einsatz <b>${KL.entry}</b> ${KL_SVG} · Sieger bekommt <b>${KL.pot} + ${KL.lohnW}</b>`;
-  $('rkMe').innerHTML = (Acct.me ? `${escH(Acct.me.name)} · ${klTxt(Acct.kl)}<div class="rkbeide">${Object.keys(CLS).map(k => `<span>${CLS[k].name} ${rankBadge(myRank(k).elo, myRank(k).games)}</span>`).join('')}</div>` : '') + `<button class="rkinfo" id="rkRanks">🏅 Alle Ränge</button>`;
+  $('rkMe').innerHTML = (Acct.me ? `${escH(Acct.me.name)} · ${klTxt(Acct.kl)}<div class="rkbeide"><span>${rankBadge(myRank().elo, myRank().games)}</span></div>` : '') + `<button class="rkinfo" id="rkRanks">🏅 Alle Ränge</button>`;
   $('rkRanks').onclick = rkRanksInfo;
-  $('rkRule').textContent = 'Strecke 2 × 1,5 km, Wetter und Wind zufällig. Ist ein Gegner da, stimmt ihr ab: Männer (150 m je Schööt) oder Frauen (100 m je Schööt). Seid ihr euch nicht einig, wird gelost.';
+  $('rkRule').textContent = 'Strecke 2 × 1,5 km, Wetter und Wind zufällig. Ist ein Gegner da, stimmt ihr ab: Männer (150 m je Schööt) oder Frauen (100 m je Schööt). Seid ihr euch nicht einig, wird gelost. Beides zählt in dieselbe Wertung.';
 }
 function openRanked() {
   Snd.init();
@@ -8613,7 +8611,7 @@ const SPZ = { ger: store.get('spzGer', null), sek: 0, t: performance.now(), uid:
 if (!/^[0-9a-f]{24}$/.test(SPZ.ger || '')) { SPZ.ger = rndHex(12); store.set('spzGer', SPZ.ger); }
 const SPZ0 = () => ({ s: 0, n: 0, m: 0, b: 0, seit: Date.now() });
 const spzLies = uid => Object.assign(SPZ0(), (store.get('spz', {}) || {})[uid]);
-const spzRk = () => ['m', 'f'].reduce((a, c) => { const r = rkRec(c, true); return { g: a.g + r.w + r.d + r.l, w: a.w + r.w }; }, { g: 0, w: 0 });   // Wettkampf beider Klassen, vom Server
+const spzRk = () => { const r = rkRec(); return { g: r.w + r.d + r.l, w: r.w }; };   // alle Wettkämpfe, vom Server
 function spzPlus(p, uid) {   // immer frisch aus dem Speicher: ein zweites Fenster zählt vielleicht mit
   uid = uid || (cloudMe() ? Cloud.uid : null); if (!uid) return;
   const alle = store.get('spz', {}) || {}, d = Object.assign(SPZ0(), alle[uid]), rein = q => { for (const k in q) if (q[k] > 0) d[k] = k[0] === 'b' ? Math.max(d[k] || 0, Math.round(q[k] * 10) / 10) : (d[k] || 0) + q[k]; };
@@ -8739,7 +8737,7 @@ function lbPublish(cb) { lbRecord(rec => lbSend(JSON.stringify(rec), ok => { if 
 function lbDelete(cb) { lbSend('', cb); }
 
 // ---- Bestenliste anzeigen: Wettkampf (Ränge) & Einzelmeisterschaft (Woche)
-let lbTab = store.get('lbTab2', 'rk'), lbMon = null, lbCls = null, lbRows = { rk: {}, em: {} };
+let lbTab = store.get('lbTab2', 'rk'), lbMon = null, lbRows = { rk: null, em: {} };
 // die ersten 100, dahinter der eigene Platz mit seinen Nachbarn, wenn man weiter hinten steht
 function lbZeilen(rows, zeile) {
   const ich = rows.findIndex(r => r.id === myLbId()), ab = Math.max(LB_TOP, ich - LB_UM);
@@ -8751,19 +8749,19 @@ const lbPlace = i => i < 3 ? `<span class="lbn med" aria-label="Platz ${i + 1}">
 const lbBadge = k => k ? (k.l ? `<img class="clogo" src="${k.l}" alt="" style="width:26px;height:26px">` : `<span class="clogo gen" style="width:26px;height:26px;background:${k.c1};color:${k.c2}">${escH((k.s || k.n || '?').slice(0, 3))}</span>`) : '<span class="clogo gen none" style="width:26px;height:26px">–</span>';
 function openBest() {
   Snd.init(); showScreen('scrBest'); $('scrBest').scrollTop = 0;
-  lbMon = emMonth(); lbCls = lbCls || rkCls; renderBest(); lbLoad();
+  lbMon = emMonth(); renderBest(); lbLoad();
 }
 let lbNr = 0;
 function lbLoad() {
   const nr = ++lbNr;
   $('lbList').innerHTML = '<p class="lbmsg">Lade Bestenliste …</p>';
   const fail = e => { if (nr === lbNr) $('lbList').innerHTML = `<p class="lbmsg err">${escH(cloudMsg(e))}</p>`; };
-  if (lbTab === 'rk') { const c = lbCls; srvRkList(c).then(rows => { lbRows.rk[c] = rows; renderBest(); }).catch(fail); }
+  if (lbTab === 'rk') srvRkList().then(rows => { lbRows.rk = rows; renderBest(); }).catch(fail);
   else { const m = lbMon; emPreiseLaden(() => { if (lbTab === 'em' && $('scrBest').classList.contains('on')) renderBest(); }); srvEmList(m).then(rows => { lbRows.em[m] = rows; renderBest(); }).catch(fail); }
   if (cloudMe()) emSyncMine().then(() => { if ($('scrBest').classList.contains('on')) renderBest(); }).catch(() => {});
 }
 function lbMyPlace() {   // eigener Platz in der gerade gezeigten Liste (wie dort sortiert und ohne Blockierte)
-  const L = lbTab === 'rk' ? lbRows.rk[lbCls] : lbRows.em[lbMon];
+  const L = lbTab === 'rk' ? lbRows.rk : lbRows.em[lbMon];
   if (!L) return null;
   const rows = (lbTab === 'rk' ? L.filter(r => r.w + r.d + r.l > 0) : L).filter(r => !isBlocked(r.id)).sort(lbTab === 'rk' ? rkSort : emSort);
   return { i: rows.findIndex(r => r.id === myLbId()), n: rows.length };
@@ -8774,13 +8772,13 @@ function renderBest() {
   const weeks = emWeeks(); if (!weeks.includes(lbMon)) lbMon = weeks[0];
   $('lbMon').innerHTML = lbTab === 'em'
     ? `<div class="lbwk"><select class="lbsel" id="lbWeek" aria-label="Woche der Einzelmeisterschaft">${weeks.map((m, i) => `<option value="${m}"${lbMon === m ? ' selected' : ''}>${i === 0 ? 'Diese Woche · ' : i === 1 ? 'Letzte Woche · ' : ''}${emName(m)}</option>`).join('')}</select><div class="lbstate">${emEndTxt(lbMon)}</div></div>`
-    : Object.entries(CLS).map(([k, c]) => `<button class="chip ${lbCls === k ? 'on' : ''}" data-cl="${k}">${c.name}</button>`).join('');
+    : '';
+  $('lbMon').style.display = lbTab === 'em' ? '' : 'none';
   if ($('lbWeek')) $('lbWeek').onchange = e => { lbMon = e.target.value; renderBest(); if (!lbRows.em[lbMon]) lbLoad(); };
-  $('lbMon').querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { lbCls = b.dataset.cl; renderBest(); if (!lbRows.rk[lbCls]) lbLoad(); });
   // eigener Stand
   const a = Acct.me;
   if (!a || !a.uid) $('lbMe').innerHTML = `<p class="lbmsg">Mit einem Online-Konto stehst du selbst in der Bestenliste. <button class="mini" id="lbAcct">Anmelden</button></p>`;
-  else if (lbTab === 'rk') { const r = rkRec(lbCls, true); $('lbMe').innerHTML = `<div class="lbmine">${rankBadge(r.elo, r.w + r.d + r.l, true)}<span>Wertung <b>${r.elo}</b> · ${r.w} Siege · ${r.d} Unentschieden · ${r.l} Niederlagen</span></div>`; }
+  else if (lbTab === 'rk') { const r = rkRec(); $('lbMe').innerHTML = `<div class="lbmine">${rankBadge(r.elo, r.w + r.d + r.l, true)}<span>Wertung <b>${r.elo}</b> · ${r.w} Siege · ${r.d} Unentschieden · ${r.l} Niederlagen</span></div>`; }
   else { const e0 = a.em && a.em[lbMon], mine = (lbRows.em[lbMon] || []).find(r => r.id === myLbId()), e = e0 && e0.best ? e0 : mine ? Object.assign({}, e0, { best: { t: mine.t, m: mine.m } }) : e0; $('lbMe').innerHTML = `<div class="lbmine"><span>${e && e.best ? `Deine Bestleistung ${emName(lbMon)}: <b>${e.best.t} Würfe</b> · <b>${fmtM(e.best.m)} m</b> übers Ziel` : `Noch kein Ergebnis in ${emName(lbMon)}.`}${e && e.paid ? ` · ausgezahlt: ${e.paid.prize} Kluntje` : ''}</span></div>`; }
   const pl = a && a.uid && !a.lbOff ? lbMyPlace() : null;
   if (pl && pl.i >= 0) $('lbMe').innerHTML += `<p class="lbplace">Du: <b>Platz ${pl.i + 1}</b> von ${pl.n} <a href="#" id="lbJump">zeigen</a></p>`;
@@ -8790,12 +8788,12 @@ function renderBest() {
   if ($('lbUnblk')) $('lbUnblk').onclick = e => { e.preventDefault(); unblockAll(); renderBest(); };
   if ($('lbAcct')) $('lbAcct').onclick = () => openAcct();
   if (a && a.uid && a.lbOff) $('lbMe').innerHTML += '<p class="lbmsg">Du hast dich in deinem Konto aus den Bestenlisten ausgeblendet.</p>';
-  $('lbNote').textContent = lbTab === 'rk' ? `${CLS[lbCls].name}: Rang nach Wertung – Bronze, Silber, Gold, Platin, Diamant, Champion (je I–III) und Boßelkönig. Die ersten ${PLACEMENT} Wettkämpfe sind Einstufungsspiele.` : `Gewertet: wenigste Würfe bis übers Ziel, bei Gleichstand die meisten Meter übers Ziel. Preise nach Wochenende (Sonntag 24 Uhr): ${emStufen(lbMon).map(([a, b, n]) => `${n} Kluntje für Platz ${a === b ? a : `${a}–${b}`}`).join(', ')}, ${emPrize(0, lbMon)} für alle anderen im Ziel.`;
+  $('lbNote').textContent = lbTab === 'rk' ? `Eine Wertung für alle Wettkämpfe, egal ob Männer (150 m) oder Frauen (100 m) gespielt wird. Ränge: Bronze, Silber, Gold, Platin, Diamant, Champion (je I–III) und Boßelkönig. Die ersten ${PLACEMENT} Wettkämpfe sind Einstufungsspiele.` : `Gewertet: wenigste Würfe bis übers Ziel, bei Gleichstand die meisten Meter übers Ziel. Preise nach Wochenende (Sonntag 24 Uhr): ${emStufen(lbMon).map(([a, b, n]) => `${n} Kluntje für Platz ${a === b ? a : `${a}–${b}`}`).join(', ')}, ${emPrize(0, lbMon)} für alle anderen im Ziel.`;
   $('lbNote').textContent += ' Namen antippen: Wertung, Einzelmeisterschaft, Melden oder Blockieren.';
   // Liste
   if (lbTab === 'rk') {
-    if (!lbRows.rk[lbCls]) return;
-    const rows = lbRows.rk[lbCls].filter(r => r.w + r.d + r.l > 0 && !isBlocked(r.id)).sort(rkSort);
+    if (!lbRows.rk) return;
+    const rows = lbRows.rk.filter(r => r.w + r.d + r.l > 0 && !isBlocked(r.id)).sort(rkSort);
     const zeile = (r, i) => `<div class="lbr${r.id === myLbId() ? ' me' : ''}">${lbPlace(i)}${lbBadge(r.k)}<div class="lbt"><b${r.gd ? ' class="gdn" title="Fleu-Pass Plus"' : ''}>${escH(r.nm)}${r.ti ? ` <i class="lbti">${escH(r.ti)}</i>` : ''}</b><small>${rankBadge(r.elo, r.w + r.d + r.l)} ${r.k ? escH(r.k.n) + ' · ' : ''}${r.w}–${r.d}–${r.l}</small></div><span class="lbv">${r.elo}<small>Wertung</small></span>${lbActs(r, 'Bestenliste Wettkampf')}</div>`;
     $('lbList').innerHTML = rows.length ? lbZeilen(rows, zeile) : '<p class="lbmsg">Noch keine Wettkämpfe – fang an!</p>';
     bindLbActs($('lbList'), renderBest);
@@ -9423,21 +9421,21 @@ function bindLbActs(box, rerender) {
     row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); } };
   });
 }
-// ---- Spielerkarte: Verein, Werfer, Wettkampf-Wertung (Männer/Frauen) mit Platz, Einzelmeisterschaft dieser Woche + Melden/Blockieren
+// ---- Spielerkarte: Verein, Werfer, Wettkampf-Wertung mit Platz, Einzelmeisterschaft dieser Woche + Melden/Blockieren
 const rkSort = (x, y) => ((y.w + y.d + y.l >= PLACEMENT) - (x.w + x.d + x.l >= PLACEMENT)) || y.elo - x.elo || y.w - x.w;
 const pcPlace = (rows, id, sortFn, keep) => { const i = rows.filter(keep).sort(sortFn).findIndex(r => r.id === id); return i >= 0 ? i + 1 : 0; };
 async function pcStats(lid) {
   if (!UUID_RX.test(lid || '')) return '<p class="pcnone">Spielt ohne Online-Konto – keine Wertung.</p>';
   const id = encodeURIComponent(lid), wk = emMonth();
-  const rk = await Cloud.view(`lb_rk?select=*&id=eq.${id}`).then(r => (r || []).map(srvRk).filter(Boolean));
+  const rk = await Cloud.view(`lb_rk?select=*&id=eq.${id}&cls=eq.m`).then(r => (r || []).map(srvRk).filter(Boolean));
   const em = await Cloud.view(`lb_em?select=*&id=eq.${id}&month=eq.${wk}`).then(r => (r || []).map(srvEm).filter(Boolean)).catch(() => []);
   let h = '<div class="iplbl">Wettkampf</div>';
   const played = rk.filter(r => r.w + r.d + r.l > 0);
   if (!played.length) h += '<p class="pcnone">Noch keine Wettkämpfe.</p>';
   for (const r of played) {
-    if (!lbRows.rk[r.c]) { try { lbRows.rk[r.c] = await srvRkList(r.c); } catch (e) { /* ohne Platz */ } }
-    const pl = lbRows.rk[r.c] ? pcPlace(lbRows.rk[r.c], lid, rkSort, x => x.w + x.d + x.l > 0 && !isBlocked(x.id)) : 0;
-    h += `<div class="pcrow">${rankBadge(r.elo, r.w + r.d + r.l, true)}<span><b>${CLS[r.c].name}</b> · Wertung <b>${r.elo}</b>${pl ? ` · Platz <b>${pl}</b>` : ''}<small>${r.w} ${r.w === 1 ? 'Sieg' : 'Siege'} · ${r.d} Unentschieden · ${r.l} ${r.l === 1 ? 'Niederlage' : 'Niederlagen'}</small></span></div>`;
+    if (!lbRows.rk) { try { lbRows.rk = await srvRkList(); } catch (e) { /* ohne Platz */ } }
+    const pl = lbRows.rk ? pcPlace(lbRows.rk, lid, rkSort, x => x.w + x.d + x.l > 0 && !isBlocked(x.id)) : 0;
+    h += `<div class="pcrow">${rankBadge(r.elo, r.w + r.d + r.l, true)}<span>Wertung <b>${r.elo}</b>${pl ? ` · Platz <b>${pl}</b>` : ''}<small>${r.w} ${r.w === 1 ? 'Sieg' : 'Siege'} · ${r.d} Unentschieden · ${r.l} ${r.l === 1 ? 'Niederlage' : 'Niederlagen'}</small></span></div>`;
   }
   h += `<div class="iplbl">Einzelmeisterschaft · ${escH(emName(wk))}</div>`;
   const e = em[0];
@@ -9479,15 +9477,10 @@ function rankOf(elo, games) {
 }
 const rankTxt = r => r.name + (r.div ? ' ' + r.div : '');
 const rankBadge = (elo, games, big) => { const r = rankOf(elo, games); return `<span class="rkb${big ? ' lg' : ''}${r.tier < 0 ? ' plc' : ''}" style="--rc:${r.col}"><i></i>${escH(rankTxt(r))}</span>`; };
-// Wettkampf getrennt nach Klasse: Männer (150 m je Schööt) und Frauen (100 m)
+// Klassen im Wettkampf: Männer (150 m je Schööt) und Frauen (100 m). Die Wertung ist seit v18.44 für beide dieselbe
 const CLS = { m: { name: 'Männer', zielM: 150 }, f: { name: 'Frauen', zielM: 100 } };
-let rkCls = store.get('rkCls', 'm') === 'f' ? 'f' : 'm';
-function rkRec(cls, readOnly) {
-  const z = { elo: 1000, w: 0, d: 0, l: 0 }; if (!Acct.me) return z;
-  const k = cls === 'f' ? 'rkF' : 'rk';
-  return Acct.me[k] || (readOnly ? z : (Acct.me[k] = z));
-}
-const myRank = cls => { const r = rkRec(cls || rkCls, true); return { elo: r.elo, games: r.w + r.d + r.l }; };
+const rkRec = () => Object.assign({ elo: 1000, w: 0, d: 0, l: 0 }, Acct.me && Acct.me.rk);
+const myRank = () => { const r = rkRec(); return { elo: r.elo, games: r.w + r.d + r.l }; };
 
 // ---------------- Bestenliste 2: Wettkampf & Einzelmeisterschaft ----------------
 const LB2 = 'bosselstuuv/fleuherut/lb2';
@@ -10697,11 +10690,11 @@ const Acct = {
   },
   // Wettkampf-Wertung (Elo)
   
-  elo(cls) { return rkRec(cls || rkCls, true).elo; },
+  elo() { return rkRec().elo; },
   meWerfer() { return this.me ? MY.players.find(p => p.id === this.me.wid) || null : null; },
   create(p) {
     const pd = this.pending || {};
-    this.me = { id: uidC('a_'), name: cleanText(pd.name || p.name, 20), club: pd.club || null, wid: p.id, kl: 0, log: [], day: today(), earnDay: today(), earned: 0, rk: { elo: 1000, w: 0, d: 0, l: 0 }, rkF: { elo: 1000, w: 0, d: 0, l: 0 }, since: Date.now() };
+    this.me = { id: uidC('a_'), name: cleanText(pd.name || p.name, 20), club: pd.club || null, wid: p.id, kl: 0, log: [], day: today(), earnDay: today(), earned: 0, rk: { elo: 1000, w: 0, d: 0, l: 0 }, since: Date.now() };
     this.pending = null;
     if (!Net.name) { Net.name = this.me.name; store.set('netName', Net.name); }
     this.add(KL.start, 'Startguthaben', true); this.save();
@@ -10726,7 +10719,7 @@ function klFx(n, why) {
 function renderAcctBar() {
   const b = $('acBar'); if (!b) return;
   const a = Acct.me, w = Acct.meWerfer();
-  b.innerHTML = a ? `<button class="acme" id="acOpen"><span class="acpic">${w ? wPic(w, 'acb') : ''}</span><span class="acn"><b>${escH(a.name)}</b>${myCos().titel ? `<em class="acti">${escH(titelTxt(myCos().titel))}</em>` : ''}<small>${rankBadge(myRank().elo, myRank().games)} <i class="cls">${CLS[rkCls].name}</i></small></span><span class="ackl" id="acKl" role="button" aria-label="Kluntje – mehr im Shop">${klTxt(a.kl)}<i class="klplus" aria-hidden="true">+</i></span></button>`
+  b.innerHTML = a ? `<button class="acme" id="acOpen"><span class="acpic">${w ? wPic(w, 'acb') : ''}</span><span class="acn"><b>${escH(a.name)}</b>${myCos().titel ? `<em class="acti">${escH(titelTxt(myCos().titel))}</em>` : ''}<small>${rankBadge(myRank().elo, myRank().games)}</small></span><span class="ackl" id="acKl" role="button" aria-label="Kluntje – mehr im Shop">${klTxt(a.kl)}<i class="klplus" aria-hidden="true">+</i></span></button>`
     : Cloud.on ? `<button class="acin" id="acOpen"><b>Konto einrichten</b><small>Name, Verein & eigener Werfer</small></button>`
     : `<button class="acin" id="acOpen"><b>Anmelden</b><small>Eigener Werfer · ${KL.start} Kluntje Startguthaben</small></button>`;
   $('acOpen').onclick = () => openAcct();
@@ -10781,7 +10774,7 @@ function renderAcct() {
     return;
   }
   const w = Acct.meWerfer(), k = a.club && clubById(a.club);
-  const rkBox = cls => { const r = rkRec(cls, true), g = r.w + r.d + r.l; return `<div class="acrank"><b class="clsn">${CLS[cls].name}</b>${rankBadge(r.elo, g, true)}<small>${g < PLACEMENT ? `Noch ${PLACEMENT - g} Einstufungsspiele` : 'Rang nach Wertung'}</small></div>
+  const rkBox = () => { const r = rkRec(), g = r.w + r.d + r.l; return `<div class="acrank">${rankBadge(r.elo, g, true)}<small>${g < PLACEMENT ? `Noch ${PLACEMENT - g} Einstufungsspiele` : 'Rang nach Wertung'}</small></div>
       <div class="acrk"><div><b>${r.elo}</b><small>Wertung</small></div><div><b>${r.w}</b><small>Siege</small></div><div><b>${r.d}</b><small>Unent&shy;schieden</small></div><div><b>${r.l}</b><small>Nieder&shy;lagen</small></div></div>`; };
   $('acTitle').textContent = 'Mein Konto';
   const fmtT = t => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
@@ -10792,7 +10785,7 @@ function renderAcct() {
     </div>${cloudMe() ? '<div class="panel" id="acZeit"></div>' : ''}
     <div class="panel">
       <div class="lbl">Wettkampf</div>
-      ${rkBox('m')}${rkBox('f')}
+      ${rkBox()}
       <div class="lbl">Kluntje verdienen</div>
       <ul class="acearn">
         <li><span>Jeden Tag reinschauen</span><b>+${KL.daily}</b></li>${tutBonusOpen() ? `<li><span>Einführung bis ins Ziel (einmalig, unter „So geiht dat“)</span><b>+${tutKl()}</b></li>` : ''}
