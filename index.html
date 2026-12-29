@@ -8665,7 +8665,7 @@ function spzStrecke(m) {   // Luftlinie, gerundet
 }
 function spzLustig() {
   const { z } = spzStand(), [t, u] = spzTitel(z), kurz = z('b_kurz') ? 1000 - z('b_kurz') : 0, zeile = (n, e, w) => `<li><span><b>${n}</b><small>${e}</small></span><b>${w}</b></li>`;
-  infoOpen(`<h3>Lustiges</h3><div class="spztitel"><b>${t}</b><small>${u}</small></div><ul class="aclog spzl">${SPZ_L.map(([k, n, e]) => zeile(n, e, fmtM(z(k)) + '-mal')).join('')}
+  infoOpen(`<h3>Weitere Statistiken</h3><div class="spztitel"><b>${t}</b><small>${u}</small></div><ul class="aclog spzl">${SPZ_L.map(([k, n, e]) => zeile(n, e, fmtM(z(k)) + '-mal')).join('')}
     ${zeile('Kürzester Wurf', 'dein peinlichster Wurf', kurz ? (kurz < 10 ? (Math.round(kurz * 10) / 10).toLocaleString('de-DE') : fmtM(kurz)) + ' m' : '–')}
     ${zeile('Bester Lauf', 'Siege hintereinander, ohne Wettkampf', fmtM(z('b_lauf')))}
     ${zeile('Quer durchs Land', spzStrecke(z('m')), spzMeter(z('m')))}</ul><small class="acnote">Gezählt ab Version 18.44, nur die Meter sind älter.</small>`);
@@ -8684,7 +8684,7 @@ function spzHtml() {
       ${reihe('Weitester Wurf bei …', ['sonne', 'wolken', 'regen', 'schnee', 'nebel', 'frost'].map(k => ['b_' + k, WEATHER[k].name]), 'drei')}
       ${reihe('… und mit', [['b_rueck', 'Rückenwind'], ['b_gegen', 'Gegenwind'], ['b_gummi', 'Gummikugel'], ['b_holz', 'Holzkugel']], 'zwei')}
       <small class="acnote">Wetter, Wind und Kugel zählen seit ${tag(seit)}. Wind zählt ab 3 m/s.</small></details>
-      <button class="mini" id="spzL">Lustiges ansehen</button>
+      <button class="mini" id="spzL">Weitere Statistiken</button>
       <small class="acnote">Zusammen <b>${spzMeter(m)}</b> geworfen${da ? ` · Konto seit ${tag(da)}` : ''}. Andere Spieler sehen das nicht.</small>`;
 }
 function spzZeig() { const e = $('acZeit'); if (!e || !cloudMe()) return; e.innerHTML = spzHtml(); e.querySelector('details').ontoggle = x => { spzAuf = x.target.open; }; $('spzL').onclick = spzLustig; }
