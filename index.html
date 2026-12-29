@@ -4472,7 +4472,7 @@ function artVorbauen() {
 // Deshalb alles Vorgezeichnete neu anlegen. Nur Bilder: Strecke, Physik und Zufall bleiben unberührt.
 function gfxNeu() {
   artVor = null; nebenWeg('art');
-  LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; WETTER.key = ''; WETTER.wolke = WETTER.lage = null; SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
+  LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; WETTER.key = ''; WETTER.cv = WETTER.wolke = WETTER.lage = null; SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
   for (const k in SPFLAG) delete SPFLAG[k];
   BAU.cv.clear(); FIG.cv.clear(); FIG.kontakt = null; FLG.cv.clear(); FLG.licht = FLG.stange = null;
   if (G.course ? G.course.imBau : cv.classList.contains('baut')) { nebenWeg('titel'); LAND.key = ''; artKey = ''; G.course = null; titelBau(); return; }
@@ -5378,13 +5378,16 @@ function drawMill(o) {
 }
 // Tönung, Nebel und dunkler Rand ändern sich nicht: einmal klein vorzeichnen und als ein Bild darüberlegen, statt in jedem Bild mehrere bildschirmgroße Verläufe
 const WETTER = { key: '', cv: null, wolke: null, lage: null };
+// Weit draußen lichtet sich der Nebel, sonst ist auf der Übersicht nichts zu erkennen: 1 in normaler Sicht, in kleinen Stufen herunter bis NEBEL_WEIT
+const NEBEL_WEIT = 0.45;
+function nebelStaerke() { const r = G.cam.k / (G.baseK / G.zoom), t = clamp((r - 0.35) / 0.55, 0, 1); return Math.round((NEBEL_WEIT + (1 - NEBEL_WEIT) * t) * 50) / 50; }
 function wetterBild(w, fx) {
-  const key = [W, H, w, G.time === 9, fx].join('|'); if (WETTER.key === key) return WETTER.cv;
-  const q = document.createElement('canvas'), F = 1 / 3; q.width = Math.ceil(W * F); q.height = Math.ceil(H * F); const g = q.getContext('2d'); if (!g) return null; g.scale(q.width / W, q.height / H);
+  const nb = fx && w === 'nebel' ? nebelStaerke() : 0, key = [W, H, w, G.time === 9, fx, nb].join('|'); if (WETTER.key === key) return WETTER.cv;
+  const q = WETTER.cv || document.createElement('canvas'), F = 1 / 3; q.width = Math.ceil(W * F); q.height = Math.ceil(H * F); const g = q.getContext('2d'); if (!g) return null; g.scale(q.width / W, q.height / H);
   const voll = st => { g.fillStyle = st; g.fillRect(0, 0, W, H); };
   if (G.time === 9) { const v = g.createLinearGradient(W, H, 0, 0); v.addColorStop(0, 'rgba(255,200,140,.10)'); v.addColorStop(1, 'rgba(120,150,200,.10)'); voll(v); } else voll('rgba(255,240,210,.05)');
   if (w === 'wolken' || w === 'regen' || w === 'nebel') voll(w === 'wolken' ? 'rgba(70,80,90,.07)' : 'rgba(60,70,80,.13)');
-  if (fx && w === 'nebel') { const v = g.createRadialGradient(W / 2, H * 0.6, Math.min(W, H) * 0.12, W / 2, H * 0.55, Math.max(W, H) * 0.62); v.addColorStop(0, 'rgba(226,230,232,0)'); v.addColorStop(0.55, 'rgba(226,230,232,.7)'); v.addColorStop(1, 'rgba(226,230,232,.96)'); voll(v); }
+  if (nb) { const v = g.createRadialGradient(W / 2, H * 0.6, Math.min(W, H) * 0.12, W / 2, H * 0.55, Math.max(W, H) * 0.62); v.addColorStop(0, 'rgba(226,230,232,0)'); v.addColorStop(0.55, `rgba(226,230,232,${0.7 * nb})`); v.addColorStop(1, `rgba(226,230,232,${0.96 * nb})`); voll(v); }
   if (fx && w === 'frost') voll('rgba(220,235,255,.08)');
   const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.38, W / 2, H / 2, Math.hypot(W, H) * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,20,10,.2)'); voll(v);
   WETTER.key = key; WETTER.cv = q; return q;
