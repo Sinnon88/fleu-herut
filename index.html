@@ -3830,9 +3830,9 @@ function resize() {
 }
 // Misst beim Wurf den Abstand der Bilder. Ruckelt es (im Mittel unter 40 Bilder pro Sekunde), wird die Auflösung in zwei Stufen
 // gesenkt. Bringt das nichts (z. B. Stromsparmodus mit fest 30 Bildern), kommt die volle Schärfe zurück und es bleibt dabei.
-function autoQStep(now) {
+function autoQStep(now, soll) {
   const A = AutoQ, gap = now - A.last; A.last = now;
-  if (A.off || window.__fps || !G.throwAnim || G.paused || document.hidden || gap > 400) return;
+  if (A.off || window.__fps || soll > 20 || !G.throwAnim || G.paused || document.hidden || gap > 400) return;
   A.gaps.push(gap); if (A.gaps.length < 45) return;
   const m = A.gaps.sort((a, b) => a - b)[22]; A.gaps = [];
   if (A.f === 1) { if (m > 25) { A.base = m; A.f = 0.75; resize(); } }
@@ -5543,7 +5543,10 @@ function drawAim(team) {
 let lastT = performance.now(), lastDraw = 0;
 let frameErr = 0;
 // Höchstens 60 Bilder pro Sekunde auf Handys und Tablets (auch bei 90/120 Hz), am PC im Takt des Bildschirms. Ruhige Momente (Zielen,
-// Hauptmenü) laufen genauso flüssig, wenn das Gerät es locker schafft (RUHE), sonst mit gleichmäßigen 30. „Akku sparen“ immer mit 30.
+// Hauptmenü) laufen genauso flüssig, wenn das Gerät es locker schafft (RUHE), sonst mit gleichmäßigen 30.
+// Akku (v18.44): Der Verbrauch hängt fast nur an der Zahl der gezeichneten Bilder. Auf Handys und Tablets deshalb 60 nur, solange sich wirklich etwas
+// bewegt (Wurf, Kamera, Finger). Steht das Bild beim Zielen oder Warten, reichen 30, nach einer Minute ohne Berührung 20. „Schön“ bleibt beim Zielen
+// bei 60, „Akku sparen“ zeichnet auch den Wurf mit 30.
 G.lastInput = 0;
 for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(ev, e => { if (ev !== 'pointermove' || e.buttons || e.pressure > 0) G.lastInput = performance.now(); }, { capture: true, passive: true });
 function camBusy() {
@@ -5571,15 +5574,25 @@ function ruheStep(d, soll) {
 function ruhig60(now) {
   const T = RUHE.title; if (!T.an && T.fehl < 3 && now - T.aus > 20000) T.an = true;   // im Hauptmenü wird nie geworfen: nach einer Weile neu versuchen
   if (G.set.qual === 'spar' || !RUHE[G.phase === 'title' ? 'title' : 'spiel'].an) return false;
-  return isTouch() ? now - G.lastInput < 60000 : !((G.drawMs || 0) > 13);   // am Handy: eine Minute ohne Berührung, dann Akku schonen
+  if (!isTouch()) return !((G.drawMs || 0) > 13);
+  return G.set.qual === 'hoch' ? now - G.lastInput < 60000 : G.phase === 'title' && now - G.lastInput < 20000;   // am Handy nur kurz bzw. nur bei „Schön“, dann Akku schonen
 }
 function frameGap(now) {
   if (window.__fps) return 1000 / window.__fps;
   const scr = document.querySelector('.screen.on');
   if (G.phase === 'title') return scr && scr.id !== 'scrTitle' ? 1000 / 4 : ruhig60(now) ? fluessig() : 1000 / 30;
   if (scr || G.paused) return 1000 / 12;
-  if (G.throwAnim || G.particles.length || G.shake > 0 || now - G.lastInput < 1500 || !['aim', 'cpu', 'remote', 'end'].includes(G.phase) || camBusy() || ruhig60(now)) return fluessig();
-  return 1000 / 30;
+  const finger = now - G.lastInput < 1500;
+  if (G.set.qual === 'spar' && isTouch() && !finger && G.phase !== 'intro') return G.throwAnim || now - G.lastInput < 60000 ? 1000 / 30 : 1000 / 20;
+  if (G.throwAnim || G.particles.length || G.shake > 0 || finger || !['aim', 'cpu', 'remote', 'settle', 'end'].includes(G.phase) || camBusy() || ruhig60(now)) return fluessig();
+  return isTouch() && now - G.lastInput > 60000 ? 1000 / 20 : 1000 / 30;
+}
+// Nächstes Bild anfordern. Wer bei 120 Hz jeden Takt nachfragt, hält den Bildschirm auf 120 und den Prozessor wach, auch wenn nur jedes vierte Bild
+// gezeichnet wird. Deshalb in ruhigen Momenten bis kurz vorher schlafen, höchstens 40 ms, damit Tippen und Seitenwechsel sofort ankommen.
+function naechstes(rest) {
+  const w = Math.min(40, rest - TAKT.ms * 1.5);
+  if (!window.__fps && isTouch() && rest > 25 && w > 6 && (TAKT.ms < 12 || rest > 60)) { TAKT.last = 0; setTimeout(() => requestAnimationFrame(frame), w); }   // last 0: dieser Abstand zählt nicht als Bildschirmtakt
+  else requestAnimationFrame(frame);
 }
 // Tempo-Anzeige zum Testen im Browser: ?tempo=1 (bleibt aus, wenn die Seite ohne den Zusatz geladen wird)
 function tempoZeigen(now, d) {
@@ -5588,10 +5601,11 @@ function tempoZeigen(now, d) {
   T.el.textContent = `${String(window.FLEU_VER)} · ${Math.round(T.n * 1000 / (now - T.t))} Bilder/s · längste Pause ${Math.round(T.max)} ms`; T.t = now; T.n = T.max = 0;
 }
 function frame(now) {
-  requestAnimationFrame(frame);           // Schleife läuft weiter, auch wenn mal etwas schiefgeht
   taktStep(now);
-  titleStep(now);
-  const soll = frameGap(now); if (now - lastDraw < soll - 2) return;
+  let soll = 1000 / 30; try { titleStep(now); soll = frameGap(now); } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); }
+  const zeichnen = now - lastDraw >= soll - 2;
+  naechstes(zeichnen ? soll : soll - (now - lastDraw));   // Schleife läuft weiter, auch wenn mal etwas schiefgeht
+  if (!zeichnen) return;
   ruheStep(now - lastDraw, soll); const abstand = now - lastDraw;
   lastDraw = now; G.fpsN = (G.fpsN || 0) + 1;
   const dt = Math.min(0.05, (now - lastT) / 1000) * (window.__speed || 1); lastT = now;
@@ -5603,7 +5617,7 @@ function frame(now) {
     const cover = !!document.querySelector('.screen.on:not(#scrTitle)');
     if (cover && G.coverDrawn) return;
     G.coverDrawn = cover;
-    autoQStep(now); if (TEMPO) tempoZeigen(now, abstand);   // gezeichnete Bilder zählen: Bei 120 Hz lagen dazwischen leere Takte, dann merkte die Automatik nichts (v18.43)
+    autoQStep(now, soll); if (TEMPO) tempoZeigen(now, abstand);   // gezeichnete Bilder zählen: Bei 120 Hz lagen dazwischen leere Takte, dann merkte die Automatik nichts (v18.43)
     const t0 = performance.now(); draw(); const dms = performance.now() - t0; G.drawMs = G.drawMs ? G.drawMs * 0.9 + dms * 0.1 : dms;
     // Ruhige Momente nutzen, um die weite Landschaft vorzuzeichnen: nur, wenn man so weit überhaupt rauszoomen kann (freie Kamera, kleine Fenster), und nie während einer Bewegung.
     // Sonst rechnete das Handy beim Zielen nach jedem Wurf rund 60 Kacheln, die keiner zu sehen bekam (v18.43)
@@ -6316,7 +6330,7 @@ $('bSound').onclick = () => { Snd.on = !Snd.on; store.set('sound', Snd.on); if (
 $('bTempo').onclick = () => { if (G.mode === 'online' && Net.live) { toast('Online immer 1×', 'Damit beide gleich schnell spielen', 1800); return; } G.tempo = G.tempo >= 3 ? 1 : G.tempo + 1; store.set('tempo', G.tempo); $('tempoLbl').textContent = G.tempo + 'x'; };
 // ---------------- Einstellungen ----------------
 let setBack = 'scrTitle';
-const QUALTXT = { spar: 'Geringere Schärfe, weniger Gras und Schatten, beim Zielen weniger Bilder. Gut für ältere Handys.', mittel: 'Etwas weniger scharf, dafür sparsamer. Gut für die meisten Handys.', hoch: 'Volle Schärfe. Am besten für PC und starke Geräte.' };
+const QUALTXT = { spar: 'Geringere Schärfe, weniger Gras und Schatten, weniger Bilder pro Sekunde, auch beim Wurf. Am längsten spielen, gut für ältere Handys.', mittel: 'Flüssig, sobald sich etwas bewegt, sonst sparsam. Gut für die meisten Handys.', hoch: 'Volle Schärfe und immer flüssig. Am besten für PC und starke Geräte, braucht am Handy mehr Akku.' };
 function setTab(t) {
   $('setTabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   document.querySelectorAll('#scrSettings .sgrp').forEach(p => p.classList.toggle('on', p.dataset.p === t));
