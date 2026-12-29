@@ -411,13 +411,13 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 #cDel { margin-top: 16px; }
 @media (max-width: 600px) { .cform { flex-direction: column; align-items: stretch; } .clogo-box { width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; } .clogo-box .mini { width: auto; } }
 /* Werfer-Editor */
-.pe-top { display: flex; gap: 16px; align-items: center; }
+.pe-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0 20px; align-items: start; }
+.pe-main > :first-child { margin-top: 0; }
 .pprev { flex: none; width: 150px; height: 150px; border-radius: 16px; overflow: hidden; border: 3px solid #141414; box-shadow: 0 0 0 2px rgba(255,255,255,.3); background: repeating-conic-gradient(from 0deg at 50% 62%, #f3e4c6 0 9deg, #e6cfa4 9deg 18deg); position: relative; }
 .pprev svg { position: absolute; left: 50%; bottom: -8px; width: 170px; height: 170px; transform: translateX(-50%); }
-.plook { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 6px 12px; }
 .lrow { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.07); }
 .lrow:first-child { border-top: 0; }
-.lrow > span { flex: 0 0 86px; font: 700 12px 'DM Sans'; text-transform: uppercase; opacity: .8; padding-top: 9px; }
+.lrow > span { flex: 0 0 104px; font: 700 12px 'DM Sans'; text-transform: uppercase; opacity: .8; padding-top: 9px; }
 .lrow > div { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
 .lrow .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lrow .chip, .pstats .chip { flex: 0 0 auto; min-height: 36px; font-size: 13px; padding: 4px 10px; }
@@ -440,7 +440,17 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 .pedit .strow.col .chips { width: 100%; } .pedit .strow.col .chip { min-height: 44px; }
 .pedit .selbar .big { flex: 1 1 0; min-width: 0; padding: 0 8px; } .pedit .selbar .big.dark { flex: 1 1 0; }
 @media (max-width: 600px) { .pedit .selbar { gap: 8px; } .pedit .selbar .big { font-size: 18px; letter-spacing: .02em; } }
-@media (max-width: 600px) { .pe-top { flex-direction: column; align-items: stretch; } .pprev { margin: 0 auto; } .lrow { flex-direction: column; gap: 6px; } .lrow > span { flex: none; padding: 0; } }
+/* Aussehen in Bereichen zum Aufklappen, das Bild bleibt beim Scrollen stehen */
+.pgrp { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; margin-bottom: 8px; }
+.pgh { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; background: none; border: 0; color: #fff; text-align: left; cursor: pointer; }
+.pgh b { flex: none; font: 400 18px/1.2 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+.pgh small { flex: 1; min-width: 0; text-align: right; font: 500 13px 'DM Sans'; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pgh i { flex: none; width: 10px; height: 10px; margin: -5px 3px 0; border: solid #ffd84a; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.pgrp.auf .pgh b { color: #ffd84a; } .pgrp.auf .pgh i { transform: rotate(225deg); margin-top: 5px; }
+.pgb { padding: 0 14px 8px; }
+.pprev .pmini { position: absolute; right: 5px; bottom: 5px; width: 40%; height: 40%; border-radius: 10px; overflow: hidden; border: 2px solid #141414; background: #f3e4c6; }
+.pprev .pmini svg { width: 100%; height: 100%; bottom: 0; }
+@media (max-width: 600px) { .pe-grid { display: block; } .pe-main > :first-child { margin-top: 12px; } .lrow { flex-direction: column; gap: 6px; } .lrow > span { flex: none; padding: 0; } }
 /* Auswahl: Verein & eigene Werfer */
 .clubpick { flex-wrap: wrap; justify-content: center; align-items: center; margin: 12px auto 4px; max-width: 900px; gap: 6px; }
 .clubpick .sclbl { font: 700 12px 'DM Sans'; text-transform: uppercase; opacity: .7; margin-right: 4px; flex: 0 0 auto; }
@@ -529,9 +539,19 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 /* Fotos statt Zeichnung */
 svg.photo { transform: none !important; }
 .wc .im svg.photo, .sc .im svg.photo, .pcard .im svg.photo, .pprev svg.photo { left: 0 !important; bottom: 0 !important; width: 100% !important; height: 100% !important; }
-.pphoto { display: flex; flex-direction: column; gap: 6px; align-items: stretch; flex: none; width: 150px; }
+.pphoto { position: sticky; top: calc(12px + var(--sa-t)); z-index: 3; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 .pphoto .pprev { margin: 0; } .pphoto .mini { width: 100%; }
-@media (max-width: 600px) { .pphoto { margin: 0 auto; } }
+.ppside { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ppname { font: 400 20px/1.15 'Anton', Impact, sans-serif; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  .pedit > h2 { position: relative; z-index: 4; }
+  .pphoto { top: var(--sa-t); flex-direction: row; align-items: center; gap: 14px; margin: 0 -16px; padding: 8px 16px; background: #1b1b1b; border-bottom: 1px solid rgba(255,255,255,.14); }
+  .pphoto::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--sa-t); background: #1b1b1b; }
+  .pphoto .pprev { width: 124px; height: 124px; } .pphoto .pprev > svg { width: 140px; height: 140px; }
+  .ppside { flex: 1; }
+}
+@media (max-width: 600px) and (max-height: 620px) { .pphoto .pprev { width: 96px; height: 96px; } .pphoto .pprev > svg { width: 108px; height: 108px; } .ppside { gap: 4px; } }
+@media (max-height: 460px) { .pphoto .pprev { width: 112px; height: 112px; } .pphoto .pprev > svg { width: 126px; height: 126px; } .pe-grid { grid-template-columns: 112px minmax(0, 1fr); } }
 
 /* ---------- v9: Bestenliste, Teilen, Ton ---------- */
 .best h2 { font: 400 clamp(28px, 6vw, 40px)/1 'Anton', Impact, sans-serif; text-transform: uppercase; margin: 0 0 12px; text-align: center; }
@@ -1587,14 +1607,14 @@ svg.photo { transform: none !important; }
   <section class="screen glass" id="scrPlayer">
     <div class="wrap pedit" style="max-width:760px">
       <h2 id="pTitle">Werfer erstellen</h2>
-      <div class="pe-top">
-        <div class="pphoto"><div class="pprev" id="pPrev"></div><label class="mini file">Foto hochladen<input type="file" id="pPhoto" accept="image/*"></label><button class="mini" id="pPhotoDel">Foto entfernen</button></div>
+      <div class="pe-grid">
+        <div class="pphoto"><div class="pprev" id="pPrev"></div><div class="ppside"><b class="ppname" id="pNameLive"></b><label class="mini file">Foto hochladen<input type="file" id="pPhoto" accept="image/*"></label><button class="mini" id="pPhotoDel">Foto entfernen</button></div></div>
+        <div class="pe-main">
         <div class="cfields">
           <label>Name<input id="pName" maxlength="28"></label>
           <label>Rolle / Beschreibung<input id="pRole" maxlength="40" placeholder="z. B. Werfer seit 1998"></label>
           <label>Spruch<input id="pQuote" maxlength="80" placeholder="z. B. Lüch up un fleu herut!"></label>
         </div>
-      </div>
       <h3 class="rh">Aussehen</h3>
       <p class="pnote" id="pLookNote">Mit Foto wird auf den Karten das Foto gezeigt – die Zeichnung gilt dann nur für die Figur auf der Straße.</p>
       <div class="plook" id="pLook"></div>
@@ -1602,6 +1622,8 @@ svg.photo { transform: none !important; }
       <h3 class="rh" id="pStatsH">Fähigkeiten</h3>
       <p class="pnote" id="pStatsNote">Du hast <b>15 Punkte</b> für Fahrt, Präzision, Konstanz und Drallstärke. Fahrt 4 und 5 kosten je einen Punkt extra, Finger &amp; Daumen auch – wer volle Fahrt hat, kann nicht auch noch alles andere voll haben.</p>
       <div class="pstats" id="pStats"></div>
+        </div>
+      </div>
       <div class="selbar"><button class="big dark" id="pCancel">Abbrechen</button><button class="mini warn" id="pDel">Löschen</button><button class="big" id="pSave">Speichern</button></div>
     </div>
   </section>
@@ -7398,7 +7420,26 @@ const LOOKS = {
   mouth: [['smile', 'Lächeln'], ['grin', 'Grinsen'], ['calm', 'Ruhig'], ['smirk', 'Schief'], ['open', 'Offen'], ['frown', 'Grummelig']],
   shirt: ['#d4202c', '#141414', '#2f7fbf', '#3f6b3a', '#f2c230', '#f4f1ea', '#7a1d1d', '#e86a1c', '#5b3a6b', '#1f2f4d', '#e07aa8', '#1f8a8a', '#9a7fc9', '#8fcfb0'],
 };
+let pAuf = '';   // offener Bereich unter „Aussehen“
+// Bild oben: mit Foto zeigt es beim Bearbeiten die Zeichnung groß und das Foto klein, sonst sähe man die Änderung nicht
+function playerBild() {
+  const p = editPlayer; if (!p) return;
+  const foto = wPic(p, 'pe' + p.id);
+  $('pPrev').innerHTML = p.photo && pAuf ? portraitSVG(p.look, 'pz' + p.id) + `<div class="pmini">${foto}</div>` : foto;
+  $('pNameLive').textContent = p.name;
+}
+function playerAuf(k) {   // Bereich auf- oder zuklappen, es ist immer nur einer offen
+  pAuf = pAuf === k ? '' : k; renderPlayer();
+  const S = $('scrPlayer'), g = $('pLook').querySelector(`[data-g="${k}"]`); if (!g) return;
+  g.firstElementChild.focus({ preventScroll: true });
+  if (!pAuf) return;
+  const bar = $('pPrev').parentElement, o = S.getBoundingClientRect().top;   // Überschrift gleich unter das Bild holen
+  const oben = innerWidth <= 600 ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 8 : 12;
+  const y = g.getBoundingClientRect(), unten = $('pSave').parentElement.offsetHeight;
+  if (y.top - o < oben || y.bottom - o > S.clientHeight - unten) S.scrollTop += y.top - o - oben;
+}
 function openPlayer(p, kind) {
+  pAuf = '';
   if (kind === 'me') {   // eigener Werfer fürs Konto (Verein darf fehlen)
     const cid = Acct.me ? Acct.me.club : Acct.pending && Acct.pending.club, k = cid && clubById(cid);
     const nm = Acct.me ? Acct.me.name : Acct.pending && Acct.pending.name;
@@ -7420,31 +7461,42 @@ function renderPlayer() {
   $('pStatsNote').innerHTML = isBw ? 'Ein Bahnweiser kostet keine Punkte. Er zeigt die Linie je nach Art <b>sicher</b>, <b>mittel</b> oder <b>riskant</b> – und seine Fähigkeit wirkt, wenn der Werfer auf ihn hört.' : 'Du hast <b>15 Punkte</b> für Fahrt, Präzision, Konstanz und Drallstärke. Fahrt 4 und 5 kosten je einen Punkt extra, Finger &amp; Daumen auch – wer volle Fahrt hat, kann nicht auch noch alles andere voll haben.';
   $('pRole').parentElement.style.display = isBw ? 'none' : '';
   tutCoachPlayer(p);
-  $('pPrev').innerHTML = wPic(p, 'pe' + p.id);
+  playerBild();
   $('pPhotoDel').style.display = p.photo ? '' : 'none';
   $('pLookNote').style.display = p.photo ? '' : 'none';
   $('pName').value = p.name; $('pRole').value = p.role || ''; $('pQuote').value = p.quote || '';
   const cur = key => key === 'earring' ? (L.earring === true ? 'stud' : (L.earring || '')) : (L[key] || '');
   const opt = (key, list) => list.map(([v, t]) => `<button class="chip ${(cur(key) === v && !(key === 'beard' && L.stubble)) || (key === 'beard' && v === 'stubble' && L.stubble) ? 'on' : ''}" data-k="${key}" data-v="${v}">${t}</button>`).join('');
   const sw = (key, list) => list.map(v => `<button class="sw ${L[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}" style="background:${v}" aria-label="${v}"></button>`).join('');
-  $('pLook').innerHTML = `
-    <div class="lrow"><span>Haut</span><div>${sw('skin', LOOKS.skin)}</div></div>
-    <div class="lrow"><span>Gesichtsform</span><div class="chips">${opt('face', LOOKS.face)}</div></div>
-    <div class="lrow"><span>Frisur</span><div class="chips">${opt('hair', LOOKS.hair)}</div></div>
-    <div class="lrow"><span>Haarfarbe</span><div>${sw('hairColor', LOOKS.hairColor)}</div></div>
-    <div class="lrow"><span>Bart</span><div class="chips">${opt('beard', LOOKS.beard)}${opt('mustache', LOOKS.mustache)}</div></div>
-    <div class="lrow"><span>Kopf</span><div class="chips">${opt('hat', LOOKS.hat)}</div></div>
-    <div class="lrow"><span>Brille</span><div class="chips">${opt('glasses', LOOKS.glasses)}</div></div>
-    <div class="lrow"><span>Kleidung</span><div class="chips">${opt('collar', LOOKS.collar)}</div></div>
-    ${L.collar === 'trikot' ? `<div class="lrow"><span>Trikot-Nr.</span><div><input class="numin" id="pNum" inputmode="numeric" maxlength="2" value="${escH(L.num || '7')}"></div></div>` : ''}
-    <div class="lrow"><span>Farbe</span><div>${sw('shirt', LOOKS.shirt)}</div></div>
-    ${L.hat === 'cap' ? `<div class="lrow"><span>Cap-Farbe</span><div>${sw('hatColor', LOOKS.shirt)}</div></div>` : ''}
-    <div class="lrow"><span>Augen</span><div class="chips">${opt('eyes', LOOKS.eyes)}<button class="chip ${L.lashes ? 'on' : ''}" data-t="lashes">Wimpern</button></div></div>
-    <div class="lrow"><span>Augenbrauen</span><div class="chips">${opt('brows', LOOKS.brows)}</div></div>
-    <div class="lrow"><span>Mund</span><div class="chips">${opt('mouth', LOOKS.mouth)}</div></div>
-    <div class="lrow"><span>Lippenstift</span><div>${LOOKS.lips.map(v => `<button class="sw ${(L.lips || '') === v ? 'on' : ''} ${v ? '' : 'none'}" data-k="lips" data-v="${v}" style="background:${v || 'transparent'}" aria-label="${v || 'ohne'}">${v ? '' : '✕'}</button>`).join('')}</div></div>
-    <div class="lrow"><span>Schmuck</span><div class="chips">${opt('earring', LOOKS.earring)}<button class="chip ${L.necklace ? 'on' : ''}" data-t="necklace">Perlenkette</button><button class="chip ${L.flower ? 'on' : ''}" data-t="flower">Blume im Haar</button><button class="chip ${L.headband ? 'on' : ''}" data-t="headband">Stirnband</button></div></div>
-    <div class="lrow"><span>Extras</span><div class="chips"><button class="chip ${L.freckles ? 'on' : ''}" data-t="freckles">Sommersprossen</button><button class="chip ${L.wrinkles ? 'on' : ''}" data-t="wrinkles">Falten</button><button class="chip ${L.cheeks ? 'on' : ''}" data-t="cheeks">Rote Wangen</button><button class="chip ${L.binoculars ? 'on' : ''}" data-t="binoculars">Fernglas</button><button class="chip ${L.pencil ? 'on' : ''}" data-t="pencil">Bleistift</button></div></div>`;
+  const nm = key => { const e = LOOKS[key].find(x => x[0] && x[0] === cur(key)); return e ? e[1] : ''; };
+  const kurz = (...a) => a.filter(Boolean).join(', ');   // steht rechts in der Zeile, was gerade gewählt ist
+  const grp = (k, t, info, inhalt) => `<div class="pgrp ${pAuf === k ? 'auf' : ''}" data-g="${k}"><button class="pgh" aria-expanded="${pAuf === k}"><b>${t}</b><small>${pAuf === k ? '' : escH(info)}</small><i></i></button>${pAuf === k ? `<div class="pgb">${inhalt}</div>` : ''}</div>`;
+  $('pLook').innerHTML = [
+    grp('kopf', 'Kopf', nm('hat') || 'Ohne Mütze', `
+      <div class="lrow"><span>Haut</span><div>${sw('skin', LOOKS.skin)}</div></div>
+      <div class="lrow"><span>Gesichtsform</span><div class="chips">${opt('face', LOOKS.face)}</div></div>
+      <div class="lrow"><span>Mütze und Hut</span><div class="chips">${opt('hat', LOOKS.hat)}</div></div>
+      ${L.hat === 'cap' ? `<div class="lrow"><span>Cap-Farbe</span><div>${sw('hatColor', LOOKS.shirt)}</div></div>` : ''}`),
+    grp('haare', 'Haare und Bart', kurz(nm('hair'), L.stubble ? 'Stoppeln' : nm('beard'), nm('mustache')), `
+      <div class="lrow"><span>Frisur</span><div class="chips">${opt('hair', LOOKS.hair)}</div></div>
+      <div class="lrow"><span>Haarfarbe</span><div>${sw('hairColor', LOOKS.hairColor)}</div></div>
+      <div class="lrow"><span>Bart</span><div class="chips">${opt('beard', LOOKS.beard)}${opt('mustache', LOOKS.mustache)}</div></div>`),
+    grp('gesicht', 'Gesicht', kurz(nm('eyes'), nm('brows'), nm('glasses') && 'Brille', nm('mouth')), `
+      <div class="lrow"><span>Augen</span><div class="chips">${opt('eyes', LOOKS.eyes)}<button class="chip ${L.lashes ? 'on' : ''}" data-t="lashes">Wimpern</button></div></div>
+      <div class="lrow"><span>Augenbrauen</span><div class="chips">${opt('brows', LOOKS.brows)}</div></div>
+      <div class="lrow"><span>Brille</span><div class="chips">${opt('glasses', LOOKS.glasses)}</div></div>
+      <div class="lrow"><span>Mund</span><div class="chips">${opt('mouth', LOOKS.mouth)}</div></div>
+      <div class="lrow"><span>Lippenstift</span><div>${LOOKS.lips.map(v => `<button class="sw ${(L.lips || '') === v ? 'on' : ''} ${v ? '' : 'none'}" data-k="lips" data-v="${v}" style="background:${v || 'transparent'}" aria-label="${v || 'ohne'}">${v ? '' : '✕'}</button>`).join('')}</div></div>
+      <div class="lrow"><span>Haut-Details</span><div class="chips"><button class="chip ${L.freckles ? 'on' : ''}" data-t="freckles">Sommersprossen</button><button class="chip ${L.wrinkles ? 'on' : ''}" data-t="wrinkles">Falten</button><button class="chip ${L.cheeks ? 'on' : ''}" data-t="cheeks">Rote Wangen</button></div></div>`),
+    grp('kleidung', 'Kleidung', kurz(nm('collar'), L.collar === 'trikot' && 'Nr. ' + (L.num || '7')), `
+      <div class="lrow"><span>Oberteil</span><div class="chips">${opt('collar', LOOKS.collar)}</div></div>
+      ${L.collar === 'trikot' ? `<div class="lrow"><span>Trikot-Nr.</span><div><input class="numin" id="pNum" inputmode="numeric" maxlength="2" value="${escH(L.num || '7')}"></div></div>` : ''}
+      <div class="lrow"><span>Farbe</span><div>${sw('shirt', LOOKS.shirt)}</div></div>`),
+    grp('schmuck', 'Schmuck und Extras', kurz(cur('earring') && 'Ohrringe', L.necklace && 'Perlenkette', L.flower && 'Blume', L.headband && 'Stirnband', L.binoculars && 'Fernglas', L.pencil && 'Bleistift') || 'Nichts', `
+      <div class="lrow"><span>Schmuck</span><div class="chips">${opt('earring', LOOKS.earring)}<button class="chip ${L.necklace ? 'on' : ''}" data-t="necklace">Perlenkette</button><button class="chip ${L.flower ? 'on' : ''}" data-t="flower">Blume im Haar</button><button class="chip ${L.headband ? 'on' : ''}" data-t="headband">Stirnband</button></div></div>
+      <div class="lrow"><span>Extras</span><div class="chips"><button class="chip ${L.binoculars ? 'on' : ''}" data-t="binoculars">Fernglas</button><button class="chip ${L.pencil ? 'on' : ''}" data-t="pencil">Bleistift</button></div></div>`)
+  ].join('');
+  $('pLook').querySelectorAll('.pgh').forEach(b => b.onclick = () => playerAuf(b.parentElement.dataset.g));
   $('pLook').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k, v = b.dataset.v;
     if (k === 'beard') { L.stubble = v === 'stubble'; L.beard = v === 'stubble' ? '' : v; if (L.beard) L.beardColor = L.hairColor; }
@@ -7454,7 +7506,7 @@ function renderPlayer() {
     renderPlayer();
   });
   $('pLook').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t; L[t] = !L[t]; renderPlayer(); });
-  if ($('pNum')) $('pNum').addEventListener('input', e => { const v = e.target.value.replace(/[^0-9]/g, '').slice(0, 2); e.target.value = v; L.num = v || '7'; $('pPrev').innerHTML = wPic(p, 'pe' + p.id); });
+  if ($('pNum')) $('pNum').addEventListener('input', e => { const v = e.target.value.replace(/[^0-9]/g, '').slice(0, 2); e.target.value = v; L.num = v || '7'; playerBild(); });
   if (isBw) {
     $('pStats').innerHTML = `<div class="strow col"><div><b>Art</b></div><div class="chips">${Object.entries(BW_STYLE).map(([k, v]) => `<button class="chip ${p.style === k ? 'on' : ''}" data-sty="${k}">${v.name}<small>${v.txt}</small></button>`).join('')}</div></div>
       <div class="strow col"><div><b>Fähigkeit</b></div><select id="pBwSkill">${Object.entries(BW_SKILL).sort((a, b) => a[1].name.localeCompare(b[1].name, 'de')).map(([k, v]) => `<option value="${k}" ${p.skill === k ? 'selected' : ''}>${v.name}</option>`).join('')}</select><small class="bwsk">${BW_SKILL[p.skill].txt}</small></div>
@@ -7485,7 +7537,7 @@ function renderPlayer() {
   $('pSave').textContent = p.me && !Acct.me ? 'Fertig – Konto anlegen' : 'Speichern';
 }
 function bindPlayerForm() {
-  $('pName').addEventListener('input', e => { editPlayer.name = noTags(e.target.value).slice(0, 28); $('pSave').disabled = !editPlayer.name.trim() || (editPlayer.kind !== 'bw' && skillUsed(editPlayer.st) > SKILL.max); });
+  $('pName').addEventListener('input', e => { editPlayer.name = noTags(e.target.value).slice(0, 28); $('pNameLive').textContent = editPlayer.name; $('pSave').disabled = !editPlayer.name.trim() || (editPlayer.kind !== 'bw' && skillUsed(editPlayer.st) > SKILL.max); });
   $('pRole').addEventListener('input', e => { editPlayer.role = noTags(e.target.value).slice(0, 40); });
   $('pQuote').addEventListener('input', e => { editPlayer.quote = noTags(e.target.value).slice(0, 80); });
   $('pSave').onclick = () => {
