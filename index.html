@@ -1315,6 +1315,8 @@ svg.photo { transform: none !important; }
 <p>Machst du mit, speichern wir den gewählten Verein, deine Bestätigung zu Alter und Regeln und deine gewerteten Ergebnisse mit den einzelnen Würfen und den Werten deines Werfers. Damit ermitteln und prüfen wir die Gewinner (Art. 6 Abs. 1 lit. b DSGVO) und erkennen Schummeleien (Art. 6 Abs. 1 lit. f DSGVO). Spielername, Verein und Ergebnis sind in der Vereinstabelle öffentlich. Dem Vorstand eines Gewinnervereins nennen wir die Spielernamen der gewerteten Spieler. Die Daten löschen wir spätestens drei Monate nach der Auszahlung, soweit wir sie nicht gesetzlich aufbewahren müssen.</p>
 <h4>6d. Nachrichten vom Team</h4>
 <p>Wir können dir im Spiel eine Nachricht an dein Online-Konto schicken, zum Beispiel wegen einer Rückfrage, und du kannst darauf antworten. Solange das Spiel geöffnet ist und du angemeldet bist, fragt es dafür etwa alle 20 Sekunden auf unserem Server nach neuen Nachrichten. Wir speichern die Nachrichten beider Seiten mit deiner Konto-Kennung, dem Zeitpunkt und ob sie gelesen wurden (Supabase, Frankfurt, siehe 3a). Lesen können sie nur du und wir. Rechtsgrundlage ist die Betreuung deines Kontos (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse, Fragen direkt im Spiel zu klären (Art. 6 Abs. 1 lit. f DSGVO). Wir löschen sie spätestens nach zwölf Monaten; löschst du dein Konto, werden sie sofort mit gelöscht.</p>
+<h4>6e. Push-Nachrichten</h4>
+<p>Ab Version 18.44 kannst du in den Apps Benachrichtigungen einschalten. Dann melden wir uns auf deinem Handy, wenn es neue Strecken gibt, die Einzelmeisterschaft wieder losgeht, dich dort jemand von einem der ersten fünf Plätze verdrängt, eine Aktion im Spiel läuft oder du ein paar Tage nicht gespielt hast. Das machen wir nur mit deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 7 Abs. 2 UWG). Du kannst sie jederzeit unter „Mein Konto“ oder in den Einstellungen deines Handys widerrufen; was bis dahin verschickt wurde, bleibt rechtmäßig. Wir speichern dafür mit deiner Konto-Kennung eine Kennung deines Handys für Push-Nachrichten, das Handymodell, den Zeitpunkt deiner Einwilligung und wann wir dich zuletzt erinnert haben (Supabase, Frankfurt, siehe 3a). Für die Erinnerung schauen wir nach, wann du die App zuletzt geöffnet und zuletzt gespielt hast; für die Meldung, dass dich jemand überholt hat, merken wir uns deinen letzten Platz. Zugestellt werden die Nachrichten über Apple (Apple Push Notification Service) bzw. Google (Firebase Cloud Messaging; Google Ireland Limited, Irland). Dabei verarbeiten Apple bzw. Google die Kennung deines Handys und den Inhalt der Nachricht, auch in den USA. Auf Android stellt die App die Verbindung zu Firebase erst her, wenn du die Benachrichtigungen einschaltest. Schaltest du sie aus, meldest du dich ab oder löschst du dein Konto, löschen wir die Kennung.</p>
 <h4>7. Fotos</h4>
 <p>Wenn du deinem Werfer ein Foto gibst, wird es verkleinert auf deinem Gerät gespeichert und in Online-Spielen deinem Gegner gezeigt. Lade nur Fotos hoch, an denen du die Rechte hast.</p>
 <h4>8. Schriften und Teilen</h4>
@@ -6428,7 +6430,7 @@ function showTitle() {
   const best = store.get('best', null);
   $('best').textContent = best ? `Dien beste Sieg gegen den Computer: ${best.txt} (2 × ${fmtM(best.leg)} m)` : '';
   exitFree(); if (typeof renderAcctBar === 'function') { emRestore(); renderAcctBar(); }
-  showScreen('scrTitle'); navHome(); if (typeof rejoinShow === 'function') rejoinShow(); if (typeof giftCheck === 'function') giftCheck(4000); if (typeof verShow === 'function') verShow(); if (typeof postCheck === 'function') postCheck(POST.bar > POST.zu ? 0 : 4000);
+  showScreen('scrTitle'); navHome(); if (typeof rejoinShow === 'function') rejoinShow(); if (typeof giftCheck === 'function') giftCheck(4000); if (typeof verShow === 'function') verShow(); if (typeof postCheck === 'function') postCheck(POST.bar > POST.zu ? 0 : 4000); if (typeof pushFrage === 'function') pushFrage();
   if (!G.course) titelBau();
 }
 
@@ -6491,7 +6493,7 @@ const Cloud = {
   async signIn(email, pw) { this.setSess(await this.raw('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password: pw } }, false)); },
   recover(email) { return this.raw('/auth/v1/recover?redirect_to=' + encodeURIComponent(APP_URL), { method: 'POST', body: { email } }, false); },
   setPassword(pw) { return this.req('/auth/v1/user', { method: 'PUT', body: { password: pw } }); },
-  async signOut() { try { await this.raw('/auth/v1/logout', { method: 'POST' }, true); } catch (e) { /* egal */ } this.clear(); },
+  async signOut() { await pushWeg(); try { await this.raw('/auth/v1/logout', { method: 'POST' }, true); } catch (e) { /* egal */ } this.clear(); },
   rpc(fn, args) { return this.req('/rest/v1/rpc/' + fn, { method: 'POST', body: args || {} }); },
   async profile() { const ab = performance.now(), r = await this.req(`/rest/v1/profiles?select=*&id=eq.${this.sess.uid}`), p = Array.isArray(r) ? r[0] || null : null; if (p) p._ab = ab; return p; },   // _ab = losgeschickt um
   patch(fields) { return this.req(`/rest/v1/profiles?id=eq.${this.sess.uid}`, { method: 'PATCH', body: fields, headers: { Prefer: 'return=minimal' } }); },
@@ -6691,6 +6693,74 @@ async function geraetMelden() {
   gerUid = uid;
   try { const g = await geraetInfo(); if (Cloud.sess && Cloud.sess.uid === uid) await Cloud.rpc('geraet_melden', { p_art: g.art, p_version: String(window.FLEU_VER || ''), p_os: g.os, p_modell: g.modell }); } catch (e) { /* Zusatz fehlt oder offline: beim nächsten Start */ }
 }
+// ---- Push-Nachrichten (v18.44): nur in den Apps, nur mit Konto (supabase/push.sql, Plugin FleuPush, Datenschutz 6e) ----
+// Neuigkeiten bekommt nur, wer sie einschaltet: auf der Karte im Hauptmenü (einmal, frühestens am zweiten Spieltag) oder unter „Mein Konto“.
+// Admin-Konten bekommen in der Android-App dazu jeden Kauf mit Kassen-Sound. Gemerkt wird je Konto auf dem Gerät: pushWahl { uid: { news, kauf } }.
+const PUSH = { st: null, busy: null };
+const pushP = () => { const C = window.Capacitor; return inApp() ? capP().FleuPush || (C.isPluginAvailable && C.isPluginAvailable('FleuPush') && C.registerPlugin ? C.registerPlugin('FleuPush') : null) : null; };
+const pushGeht = () => !!(PUSH.st && pushP() && (iosApp() ? PUSH.st.ios : PUSH.st.android));
+const pushKaufGeht = () => pushGeht() && PUSH.st.admin && androidApp();
+const pushWahl = () => Object.assign({ news: null, kauf: null }, store.get('pushWahl', {})[Cloud.uid]);   // null: noch nicht entschieden
+const pushMerk = (uid, x) => { const w = store.get('pushWahl', {}); w[uid] = Object.assign({}, w[uid], x); store.set('pushWahl', w); };
+async function pushWeg() {   // Handy abmelden: zuerst am Gerät, dann am Server
+  const t = store.get('pushTok', ''), P = pushP(); if (!t || !P) return;
+  store.set('pushTok', '');
+  try { await P.aus(); } catch (e) { /* der Server weiß es gleich auch */ }
+  if (Cloud.sess) try { await Cloud.rpc('push_abmelden', { p_token: t }); } catch (e) { /* Google und Apple melden das Handy beim nächsten Senden als unbekannt */ }
+}
+async function pushMelden() {   // einmal je Start und Konto: Was geht, und Token auffrischen
+  const uid = Cloud.uid; if (!uid || !pushP()) return;
+  try { const st = await Cloud.rpc('push_einrichtung'); if (Cloud.uid !== uid) return; PUSH.st = st; } catch (e) { return; }   // offline oder Server kennt es nicht: alles bleibt, wie es ist
+  await pushAbgleich(); pushFrage();
+}
+function pushAbgleich() {   // Gerät und Server auf die Wahl des Spielers bringen. Ergebnis: ok, aus, nein (Handy erlaubt keine Benachrichtigungen), fehler
+  return PUSH.busy = Promise.resolve(PUSH.busy).then(async () => {
+    const uid = Cloud.uid, w = pushWahl(), kauf = pushKaufGeht() && w.kauf !== false, news = pushGeht() && w.news === true;
+    if (!uid) return '';
+    try {
+      if (!kauf && !news) { await pushWeg(); return 'aus'; }
+      const r = await pushP().an(iosApp() ? {} : PUSH.st.android);
+      if (!r || r.status !== 'ok') { pushMerk(uid, { news: false, kauf: false }); await pushWeg(); return 'nein'; }
+      if (Cloud.uid !== uid) { store.set('pushTok', r.token); await pushWeg(); return ''; }
+      store.set('pushTok', r.token);
+      const g = await geraetInfo(); await Cloud.rpc('push_anmelden', { p_token: r.token, p_art: g.art, p_kauf: kauf, p_news: news, p_modell: g.modell });
+      if (Cloud.uid !== uid) { await pushWeg(); return ''; }
+      return 'ok';
+    } catch (e) { return 'fehler'; } finally { pushZeig(); }
+  });
+}
+async function pushSetz(x) {   // vom Spieler ein- oder ausgeschaltet
+  const uid = Cloud.uid, alt = pushWahl(); if (!uid) return false;
+  pushMerk(uid, x); const an = x.news === true || x.kauf === true, r = await pushAbgleich();
+  if (r === 'fehler') { if (an) pushMerk(uid, { news: alt.news, kauf: alt.kauf }); pushZeig(); toast('Hat nicht geklappt', 'Bitte später nochmal versuchen', 2800); }
+  else if (r === 'nein') toast('Benachrichtigungen sind aus', `Erlaube sie in den Einstellungen deines Handys${iosApp() ? ' unter Mitteilungen' : ' unter Apps'} für Fleu herut!`, 4500);
+  return r === 'ok';
+}
+function pushZeig() {   // Schalter unter „Mein Konto“
+  const e = $('acPush'); if (!e) return;
+  const da = pushGeht() && cloudMe(); e.style.display = da ? '' : 'none'; if (!da) { e.innerHTML = ''; return; }
+  const w = pushWahl(), kauf = pushKaufGeht() && w.kauf !== false;
+  e.innerHTML = `<div class="lbl">Benachrichtigungen</div><label class="tog"><input type="checkbox" id="acPushNews" ${w.news === true ? 'checked' : ''}><span>Neuigkeiten aufs Handy <small>(neue Strecken, Einzelmeisterschaft, Aktionen im Spiel und ab und zu eine Erinnerung)</small></span></label>${pushKaufGeht() ? `<label class="tog"><input type="checkbox" id="acPushKauf" ${kauf ? 'checked' : ''}><span>Admin: jeden Kauf melden <small>(mit Kassen-Sound)</small></span></label>${kauf ? '<div class="acbtns"><button class="mini" id="acPushTest">Kassen-Sound testen</button></div>' : ''}` : ''}`;
+  $('acPushNews').onchange = x => { x.target.disabled = true; pushSetz({ news: x.target.checked }); };
+  if ($('acPushKauf')) $('acPushKauf').onchange = x => { x.target.disabled = true; pushSetz({ kauf: x.target.checked }); };
+  if ($('acPushTest')) $('acPushTest').onclick = async x => {
+    x.target.disabled = true; let r = null;
+    try { r = await Cloud.req('/functions/v1/push', { method: 'POST', body: { test: store.get('pushTok', '') } }); } catch (e) { r = e.body; }
+    if (!r || !r.ok) toast('Test ging nicht', String((r && r.fehler) || 'Server nicht erreichbar').slice(0, 120), 4500);
+    x.target.disabled = false;
+  };
+}
+function pushFrage() {   // Karte im Hauptmenü, genau einmal je Konto
+  const uid = Cloud.uid; if (!uid || !cloudMe() || !pushGeht() || pushWahl().news !== null) return;
+  const heute = new Date().toDateString(), erst = store.get('pushErst', ''); if (!erst) { store.set('pushErst', heute); return; }
+  if (erst === heute || !giftFrei() || (window.Net && Net.resumeInfo())) return;
+  $('gpCard').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="#d4202c" stroke="#141414" stroke-width="1.6"/><path d="M12 5.4a4 4 0 0 0-4 4v3.2l-1.4 2.5h10.8L16 12.6V9.4a4 4 0 0 0-4-4zM10.4 17.3a1.7 1.7 0 0 0 3.2 0" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/></svg><h3 id="gpT">Sollen wir dir Bescheid sagen?</h3><p>Wir melden uns auf deinem Handy, wenn es neue Strecken gibt, die Einzelmeisterschaft wieder losgeht, dich dort jemand überholt, eine Aktion läuft oder du länger nicht da warst. Nur ab und zu und nie nachts. Ausschalten kannst du das jederzeit unter „Mein Konto“. <a href="#" id="gpDs" style="color:inherit">Datenschutz</a></p><button id="gpOk">Ja, gern</button><button class="spaeter" id="gpNein">Nein danke</button>`;
+  const zu = () => $('giftPop').classList.remove('on');
+  $('gpOk').onclick = async () => { zu(); if (Cloud.uid === uid && await pushSetz({ news: true })) toast('Alles klar', 'Wir sagen dir Bescheid', 2400); };
+  $('gpNein').onclick = () => { zu(); pushMerk(uid, { news: false }); };
+  $('gpDs').onclick = e => { e.preventDefault(); zu(); openLegal('datenschutz', 'scrTitle'); };   // ohne Antwort: Die Karte kommt beim nächsten Hauptmenü wieder
+  $('giftPop').classList.add('on'); $('gpNein').focus({ preventScroll: true });
+}
 // Nach der Anmeldung: Profil holen – oder das Gerätekonto einmalig hochladen
 let cloudSyncing = null;
 function cloudSync(opts) {
@@ -6706,7 +6776,7 @@ function cloudSync(opts) {
       }
       Cloud.needProfile = !p; Cloud.failT = 0;
       if (p) {
-        applyProfile(p); await cloudLog(); geraetMelden(); spzMelden(); abgleich();
+        applyProfile(p); await cloudLog(); geraetMelden(); spzMelden(); abgleich(); pushMelden();
         Cloud.rpc('claim_daily').then(kl => cloudKl(kl, 'Tagesbonus')).catch(() => {}).then(() => iapPassLoad()).then(() => { if (passOn()) iapBonus(); if (iapOn()) iapRefresh(true); });
         Cloud.rpc('rk_settle_stale').then(n => { if (n) setTimeout(() => cloudRefresh('Wettkampf abgerechnet').catch(() => {}), 800); }).catch(() => {});
         emPayout(); if (emOffenIch() && !emLauf) emSenden();
@@ -6996,6 +7066,7 @@ function cloudKl(kl, why) {
   if (cloudMe()) cloudLog();
 }
 function cloudLoggedOut() {
+  PUSH.st = null; pushWeg();
   iapSetPass(null);
   if (Acct.me && Acct.me.uid) { Acct.me = null; store.set('acct', null); }
   Cloud.needProfile = false; renderAcctBar();
@@ -10945,7 +11016,7 @@ function renderAcct() {
       <div class="acbig">${w ? wPic(w, 'acp') : ''}</div>
       <div><h3>${escH(a.name)}</h3>${myCos().titel ? `<em class="acti">${escH(titelTxt(myCos().titel))}</em>` : ''}<small>${k ? escH(k.name) : 'Ohne Verein'}${w ? ' · Werfer: ' + escH(w.name) : ''}</small>
       <div class="acbal">${klTxt(a.kl)}<span>Kluntje</span></div></div>
-    </div>${cloudMe() ? '<div class="panel" id="acZeit"></div>' : ''}
+    </div>${cloudMe() ? '<div class="panel" id="acZeit"></div><div class="panel" id="acPush" style="display:none"></div>' : ''}
     <div class="panel">
       <div class="lbl">Wettkampf</div>
       ${rkBox()}
@@ -10973,7 +11044,7 @@ function renderAcct() {
       <small class="acnote">${a.uid ? `Konto-Kennung: <b>${escH(a.uid.slice(0, 8))}</b>` : `Geräte-Kennung: <b>${escH(LB_ID)}</b>`} · <a href="#" data-lg2="datenschutz">Datenschutz</a> · <a href="#" data-lg2="loeschen">Löschen ohne App</a></small>
       <div class="acbtns"><button class="mini" id="acEditW">Werfer bearbeiten</button><button class="mini" id="acClubCh">Verein ändern</button><button class="mini warn" id="acDel">${acDel ? 'Wirklich löschen? Alles ist dann weg' + (a.uid && appleUser() && appleNative() ? ' (kurz mit Apple bestätigen)' : '') : 'Konto löschen'}</button></div>
     </div>${a.uid ? cloudBox() : ''}`;
-  bindCloudBox(box); postKnopf(); spzZeig();
+  bindCloudBox(box); postKnopf(); spzZeig(); pushZeig();
   box.querySelectorAll('[data-lg2]').forEach(b => b.onclick = e => { e.preventDefault(); openLegal(b.dataset.lg2, 'scrAcct'); });
   if ($('acUnblk')) $('acUnblk').onclick = e => { e.preventDefault(); unblockAll(); renderAcct(); };
   $('acLb').onchange = e => {
@@ -13173,7 +13244,7 @@ function goBack() {
   let handled = true;
   if (verOffen()) { if (VER.muss) handled = false; else $('upZu').click(); }   // Pflicht-Update: Zurück beendet nur die App
   else if ($('postPop').classList.contains('on')) postZu();
-  else if ($('giftPop').classList.contains('on')) $('gpOk').click();
+  else if ($('giftPop').classList.contains('on')) ($('gpNein') || $('gpOk')).click();   // Zurück ist nie ein Ja zu Benachrichtigungen
   else if (rsOn()) rsClose();
   else if ($('infoPop').classList.contains('on')) $('ipClose').click();
   else if ($('emoPanel').classList.contains('on')) $('emoPanel').classList.remove('on');
