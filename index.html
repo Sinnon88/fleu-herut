@@ -6691,7 +6691,7 @@ function cloudSync(opts) {
       }
       Cloud.needProfile = !p; Cloud.failT = 0;
       if (p) {
-        applyProfile(p); await cloudLog(); geraetMelden();
+        applyProfile(p); await cloudLog(); geraetMelden(); spzMelden();
         Cloud.rpc('claim_daily').then(kl => cloudKl(kl, 'Tagesbonus')).catch(() => {}).then(() => iapPassLoad()).then(() => { if (passOn()) iapBonus(); if (iapOn()) iapRefresh(true); });
         Cloud.rpc('rk_settle_stale').then(n => { if (n) setTimeout(() => cloudRefresh('Wettkampf abgerechnet').catch(() => {}), 800); }).catch(() => {});
         emPayout(); if (emOffenIch() && !emLauf) emSenden();
