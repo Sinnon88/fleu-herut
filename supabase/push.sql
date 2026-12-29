@@ -6,7 +6,7 @@
 --             Testkäufe (Sandbox) melden sich nur, wenn ein Admin selbst gekauft hat.
 -- Neuigkeit:  admin_push_senden (Admin-Menü) oder montags um 18 Uhr von selbst „Neue Woche, neue Strecke“ → Zeile in push_nachrichten → Function.
 -- Erinnerung: Wer drei Tage nicht gespielt hat, bekommt um 18 Uhr ein „Vermisst du uns?“, höchstens einmal in sieben Tagen und nach vier ohne Rückkehr keine mehr.
--- Niemand soll zugespammt werden: an alle höchstens eine Nachricht am Tag und zwei in sieben Tagen (_push_voll), nie nachts. Erinnerungen nur, wenn in den drei Tagen davor nichts an alle ging.
+-- Niemand soll zugespammt werden: an alle höchstens eine Nachricht am Tag und zwei in sieben Tagen (_push_voll), nie nachts. Erinnerungen nur, wenn in den letzten drei Tagen (heute mitgezählt) nichts an alle ging.
 -- Vorher einspielen: spielzeit.sql (daher weiß der Server, wer zuletzt wann gespielt hat).
 -- Die Function glaubt dem Aufruf nichts, sie liest alles selbst aus der Datenbank, und jede Meldung geht nur einmal raus.
 -- Rückbau: select cron.unschedule('push-abends'); drop trigger if exists kauf_push on public.iap_kaeufe; drop function if exists public._kauf_push(), public._push_ruf(jsonb), public._push_abend(),
