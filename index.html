@@ -6011,11 +6011,11 @@ function karteProfil(c, s0, dir, flip) {
 }
 // Wo es umschlägt: dieselben Abschnitte wie die kleine Straße, bei links/rechts genau dort, wo die Neigung durch null geht
 function karteUmschlag(t, P) {
-  const S = roadAhead(t, KARTE_L).secs, out = [];
+  const S = roadAhead(t, KARTE_L).secs.map(x => ({ ...x })), out = [];
   for (let k = 1; k < S.length; k++) {
     let m = S[k].m0; const a = S[k - 1].k[0], b = S[k].k[0];
     if (a !== 'D' && b !== 'D') for (let q = Math.min(KARTE_L, m + 4); q > Math.max(1, m - 40); q--) if (P.tl[q] * P.tl[q - 1] <= 0) { m = q; break; }
-    out.push({ m, k: b });
+    S[k - 1].m1 = S[k].m0 = m; out.push({ m, k: b });   // Pfeile wechseln genau an der Linie
   }
   return { S, out };
 }
