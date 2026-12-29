@@ -1136,6 +1136,7 @@ svg.photo { transform: none !important; }
 .mrow .mini svg { flex: none; width: 16px; height: 16px; }
 .mrow .mini.fb { border-color: #ffd84a; background: #2a2614; }
 #scrTitle .legalnav #bShareApp { font-weight: 800; }
+#titleVer { margin: 6px auto 0; text-align: center; color: rgba(255,255,255,.7); font: 600 11.5px 'DM Sans', sans-serif; }
 @media (min-width: 601px) { .mtile { min-height: 96px; } .mtile span { font-size: 21px; } .mt3 { min-height: 66px; font-size: 15px; } }
 @media (max-width: 360px) { .mtile span { font-size: 16px; } .mt3 { font-size: 12px; } .mrow .mini { font-size: 12px; } }
 </style>
@@ -1241,6 +1242,7 @@ svg.photo { transform: none !important; }
       </div>
       <div class="foot"><img id="bsLogo" alt="Bosselstuuv"><span>Ein Spiel von Bosselstuuv · <a href="https://bosselstuuv.shop" target="_blank" rel="noopener">bosselstuuv.shop</a></span></div>
       <div class="legalnav"><button id="bShareApp">App teilen</button><a href="impressum.html" data-lg="impressum">Impressum</a><a href="datenschutz.html" data-lg="datenschutz">Datenschutz</a><a href="nutzungsbedingungen.html" data-lg="nutzung">Nutzungsbedingungen</a><a href="konto-loeschen.html" data-lg="loeschen">Konto löschen</a></div>
+      <div id="titleVer"></div>
     </div>
   </section>
 
@@ -12818,7 +12820,7 @@ $('bFeedback').onclick = () => openFeedback('scrTitle');
 $('bPauseFb').onclick = () => openFeedback('scrPause');
 
 // ---------------- Start ----------------
-$('titleLogo').innerHTML = GAME_LOGO();
+$('titleLogo').innerHTML = GAME_LOGO(); $('titleVer').textContent = `Version ${String(window.FLEU_VER || '').replace('v', '')}`;
 $('crew').innerHTML = WERFER.map((w, i) => [w, i]).sort(() => Math.random() - 0.5).slice(0, 12).map(([w, i], k) => `<div class="f" style="animation-delay:${(k * 0.17).toFixed(2)}s">${wPic(w, 'crew' + i)}</div>`).join('');
 $('bsLogo').src = BS_LOGO;
 $('sndWave').style.display = Snd.on ? '' : 'none'; $('sndOff').style.display = Snd.on ? 'none' : '';
