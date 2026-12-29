@@ -628,6 +628,10 @@ svg.photo { transform: none !important; }
 .selset { font: 700 12.5px/1.35 'DM Sans', sans-serif; color: #ffd84a; opacity: 1 !important; margin: 6px auto 0 !important; max-width: 560px; }
 .ib.free { font-size: 20px; }
 .ib.free.on { background: #ffd84a; border-color: #ffd84a; }
+.windsp { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.ib.karte { color: #fff; pointer-events: auto; cursor: pointer; } .ib.karte.on { background: #ffd84a; border-color: #ffd84a; color: #141414; } .ib.karte[hidden] { display: none; }
+@media (min-width: 601px) { .windsp { position: relative; } .ib.karte { position: absolute; right: calc(100% + 8px); top: 0; } }   /* am PC neben dem Wind, sonst rutscht die kleine Straße in die Knöpfe */
+@media (max-width: 600px) { .ib.karte { width: 38px; height: 38px; border-radius: 11px; border-width: 1.5px; } }
 .freebar { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; background: rgba(20,20,20,.9); border: 2px solid #ffd84a; border-radius: 22px; padding: 5px 6px 5px 14px; font: 700 13px 'DM Sans', sans-serif; white-space: nowrap; pointer-events: auto; z-index: 32; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
 .freebar.on { display: flex; }
 .freebar button { background: #ffd84a; color: #141414; border: 0; border-radius: 16px; padding: 7px 12px; font: 800 13px 'DM Sans', sans-serif; cursor: pointer; }
@@ -1176,7 +1180,8 @@ svg.photo { transform: none !important; }
     </div>
     <div class="prog" id="prog"><div class="bar"></div><div class="wende" title="Wende"></div><div class="goal"></div><div class="pb g" id="pbG"></div><div class="pb h" id="pbH"></div></div>
     <div class="side">
-      <div class="box wind" title="Wind"><svg viewBox="-20 -20 40 40"><circle r="17" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/><g id="windArrow"><path d="M0 13 L0 -9" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M-6 -4 L0 -12 L6 -4" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg><div class="ws" id="windSpeed">0 m/s</div><div class="wl" id="windLbl">Wind</div></div>
+      <div class="windsp"><div class="box wind" title="Wind"><svg viewBox="-20 -20 40 40"><circle r="17" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/><g id="windArrow"><path d="M0 13 L0 -9" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M-6 -4 L0 -12 L6 -4" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg><div class="ws" id="windSpeed">0 m/s</div><div class="wl" id="windLbl">Wind</div></div>
+      <button class="ib karte" id="bKarte" type="button" aria-label="Gefälle der Straße zeigen" aria-pressed="false" title="Gefälle der Straße zeigen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M2.5 18.5c3.5-1 4.5-3.5 7.5-3.5s4.5 3 11.5 1.5"/><path d="M2.5 13.5c4-1 4.5-4.5 8-4.5s4 3.5 11 2"/><path d="M2.5 8.5c4-.5 5.5-4.5 9-4.5s4 3 10 1.5"/></svg></button></div>
       <button class="box prof rv rv-m" id="roadChip" type="button" aria-label="Straße erklären" title="Die Straße voraus – antippen: genau erklärt"><div id="roadView"></div><i class="rci" aria-hidden="true">i</i></button>
     </div>
     <div class="dock" id="dock">
@@ -4494,7 +4499,7 @@ function artVorbauen() {
 // Deshalb alles Vorgezeichnete neu anlegen. Nur Bilder: Strecke, Physik und Zufall bleiben unberührt.
 function gfxNeu() {
   artVor = null; nebenWeg('art');
-  LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; WETTER.key = ''; WETTER.cv = WETTER.wolke = WETTER.lage = null; SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
+  LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; KARTE.key = ''; WETTER.key = ''; WETTER.cv = WETTER.wolke = WETTER.lage = null; SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
   for (const k in SPFLAG) delete SPFLAG[k];
   BAU.cv.clear(); FIG.cv.clear(); FIG.kontakt = null; FLG.cv.clear(); FLG.licht = FLG.stange = null;
   if (G.course ? G.course.imBau : cv.classList.contains('baut')) { nebenWeg('titel'); LAND.key = ''; artKey = ''; G.course = null; titelBau(); return; }
@@ -4914,6 +4919,7 @@ function draw() {
   }
   if (c.spSlots && c.spSlots.length && typeof spDraw === 'function') { const t = G.teams[G.turn]; spDraw(c, i0, i1, t && t.leg === 2 ? Math.PI : 0, snow); }
   spDrawGround(c, i0, i1);
+  karteZeichnen(c, cam);
   markLabels(c, cam, i0, i1);
   lineAcross(c.start, 'start'); lineAcross(c.wende, 'wende');
   // ---- Schatten
@@ -5976,6 +5982,103 @@ function roadLineTxt(e, m, R) {
   const r = k[0] === 'R' ? 'rechts' : 'links';
   return { ico: k[0], cls: k[0], txt: same ? `Ab ${m} m hängt die Straße ${stark ? 'noch stärker' : 'nur noch leicht'} nach ${r}.` : `Ab ${m} m hängt die Straße ${stark ? 'stark ' : ''}nach ${r} – die Kugel zieht dorthin.` };
 }
+// ---- Gefälle auf der Straße (v18.44): Blau zieht nach links, Orange nach rechts, je kräftiger, desto stärker. Dünne gelbe Linie = hier schlägt es um.
+// Ob und wo der Knopf da ist, steht im Admin-Menü (Seite „Höhenkarte“, supabase/hoehenkarte.sql). Ohne Antwort gilt der letzte bekannte Stand, am Anfang aus.
+// Nur eigene Anzeige, ändert nichts am Wurf. Gilt je Spiel: Umschalten im Admin-Menü wirkt erst ab der nächsten Partie.
+const KARTE = { d: store.get('karteErlaubt', null), t: -1e9, busy: false, an: store.get('karte', false), kurs: null, darf: false, key: '', cv: null, fein: null, a: 0, zeit: 0, los: '', marken: [] };
+const KARTE_L = 360, KARTE_COL = { L: [84, 158, 240], R: [240, 150, 60] };
+async function karteCheck() {
+  if (KARTE.busy || document.hidden || performance.now() - KARTE.t < 600000) return;
+  KARTE.busy = true;
+  try {
+    const d = Cloud.sess ? await Cloud.rpc('hoehenkarte') : await Cloud.raw('/rest/v1/rpc/hoehenkarte', { method: 'POST', body: {} }, false);
+    KARTE.d = d && d.an === true && Array.isArray(d.wo) ? { an: true, wo: d.wo.filter(x => typeof x === 'string') } : null; KARTE.t = performance.now(); store.set('karteErlaubt', KARTE.d);
+  } catch (e) { KARTE.t = performance.now() - 540000; if (e.status === 404) { KARTE.d = null; KARTE.t = performance.now(); } }   // sonst in einer Minute noch einmal
+  finally { KARTE.busy = false; }
+}
+const karteOrt = () => G.tut ? 'uebung' : G.mode === 'solo' ? 'em' : G.mode === 'online' ? (Net.ranked ? 'wettkampf' : 'freunde') : G.mode === 'two' ? 'zwei' : 'cpu';
+function karteDarf() {
+  const c = G.course; if (!c || c.imBau) return false;
+  if (KARTE.kurs !== c) { KARTE.kurs = c; KARTE.darf = !!(KARTE.d && KARTE.d.wo.includes(karteOrt())); KARTE.key = ''; KARTE.a = 0; karteKnopf(); }
+  return KARTE.darf;
+}
+function karteKnopf() { const b = $('bKarte'); b.hidden = !KARTE.darf; b.classList.toggle('on', KARTE.an); b.setAttribute('aria-pressed', KARTE.an); }
+// Quergefälle m Meter voraus, u Meter rechts der Mitte (in Wurfrichtung), über ein paar Meter gemittelt, damit die Farben weich wechseln. + = zieht nach rechts
+function karteProfil(c, s0, dir, flip) {
+  const n = KARTE_L + 1, cr = new Float32Array(n), tl = new Float32Array(n);
+  for (let m = 0; m < n; m++) { let a = 0, b = 0; for (let q = -5; q <= 5; q++) { const i = clamp(Math.round(s0 + dir * (m + q)), 0, c.n - 1); a += c.crown[i]; b += c.tilt[i]; } cr[m] = a / 11; tl[m] = b / 11 * flip; }
+  return { cr, tl };
+}
+// Wo es umschlägt: dieselben Abschnitte wie die kleine Straße, bei links/rechts genau dort, wo die Neigung durch null geht
+function karteUmschlag(t, P) {
+  const S = roadAhead(t, KARTE_L).secs, out = [];
+  for (let k = 1; k < S.length; k++) {
+    let m = S[k].m0; const a = S[k - 1].k[0], b = S[k].k[0];
+    if (a !== 'D' && b !== 'D') for (let q = Math.min(KARTE_L, m + 4); q > Math.max(1, m - 40); q--) if (P.tl[q] * P.tl[q - 1] <= 0) { m = q; break; }
+    out.push({ m, k: b });
+  }
+  return { S, out };
+}
+// Das Farbbild entsteht grob (alle paar Bildpunkte ein Wert) und wird beim Vergrößern von selbst weich. Neu nur, wenn sich Kamera oder Kugel bewegen
+function karteBild(c, cam, t) {
+  const s0 = t.ball.s, dir = t.leg === 1 ? 1 : -1, flip = sideSign(t), key = [cam.x, cam.y, cam.k, cam.a, W, H, DPR, s0, t.leg].join();
+  if (KARTE.key === key && KARTE.kurs === c) return; KARTE.key = key;
+  const los = [s0, t.leg, G.turn].join(); if (KARTE.los !== los || !KARTE.P) { KARTE.los = los; KARTE.P = karteProfil(c, s0, dir, flip); KARTE.oben = $('prog').getBoundingClientRect().bottom - cv.getBoundingClientRect().top + 12; KARTE.U = karteUmschlag(t, KARTE.P); }
+  const P = KARTE.P, Z = Math.max(2, Math.min(5, cam.k * 0.5)), ra = 2, gw = Math.ceil(W / Z) + 2 * ra, gh = Math.ceil(H / Z) + 2 * ra, nah = new Float32Array(gw * gh).fill(1e9), px = new Uint8ClampedArray(gw * gh * 4);
+  const C = Math.cos(cam.a), S = Math.sin(cam.a), schr = (x, y) => { const dx = x - cam.x, dy = y - cam.y; return [W / 2 + (dx * C - dy * S) * cam.k, H / 2 + (dx * S + dy * C) * cam.k]; };
+  const st = Math.max(1, Math.floor(Z / cam.k)), rand = [[], []];
+  for (let m = 0; m <= KARTE_L; m += st) {
+    const i = Math.round(s0 + dir * m); if (i < 0 || i >= c.n) break;
+    const w = c.rw[i], h = c.hs[i], [sx, sy] = schr(c.xs[i], c.ys[i]), R = (w + 0.6) * cam.k + Z * 2;
+    if (sx < -R * 2 || sx > W + R * 2 || sy < -R * 2 || sy > H + R * 2) { if (rand[0].length) { rand[0].push(null); rand[1].push(null); } continue; }
+    const nx = -Math.sin(h + cam.a), ny = Math.cos(h + cam.a), wi = w - 0.32;   // bis an die weiße Randlinie
+    rand[0].push([sx - nx * wi * cam.k, sy - ny * wi * cam.k]); rand[1].push([sx + nx * wi * cam.k, sy + ny * wi * cam.k]);
+    const auf = Math.min(clamp((m + 0.5) / 5, 0, 1), clamp((KARTE_L - m) / 40, 0, 1)), x0 = Math.max(0, Math.floor((sx - R) / Z) + ra), x1 = Math.min(gw - 1, Math.ceil((sx + R) / Z) + ra), y0 = Math.max(0, Math.floor((sy - R) / Z) + ra), y1 = Math.min(gh - 1, Math.ceil((sy + R) / Z) + ra);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const dx = (x - ra + 0.5) * Z - sx, dy = (y - ra + 0.5) * Z - sy, q = dx * dx + dy * dy, j = y * gw + x; if (q >= nah[j]) continue; nah[j] = q;
+      const d = clamp((dx * nx + dy * ny) / cam.k, -w, w), a = P.cr[m] * Math.tanh(d * flip / 0.7) + P.tl[m], v = clamp(Math.abs(a) / 0.034, 0, 1), F = a > 0 ? KARTE_COL.R : KARTE_COL.L, o = j * 4;
+      px[o] = F[0]; px[o + 1] = F[1]; px[o + 2] = F[2]; px[o + 3] = 255 * auf * 0.5 * v * (2 - v);
+    }
+  }
+  const kl = KARTE.fein || (KARTE.fein = document.createElement('canvas')), cv2 = KARTE.cv || (KARTE.cv = document.createElement('canvas')), w2 = Math.round(W * DPR), h2 = Math.round(H * DPR);
+  kl.width = gw; kl.height = gh; kl.getContext('2d').putImageData(new ImageData(px, gw, gh), 0, 0);
+  if (cv2.width !== w2 || cv2.height !== h2) { cv2.width = w2; cv2.height = h2; }
+  const g = cv2.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w2, h2); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.save();
+  g.beginPath(); for (let a = 0; a < rand[0].length;) { if (!rand[0][a]) { a++; continue; } let b = a; while (b < rand[0].length && rand[0][b]) b++; g.moveTo(...rand[0][a]); for (let k = a + 1; k < b; k++) g.lineTo(...rand[0][k]); for (let k = b - 1; k >= a; k--) g.lineTo(...rand[1][k]); g.closePath(); a = b; }
+  g.clip(); g.imageSmoothingEnabled = true; g.drawImage(kl, -ra * Z, -ra * Z, gw * Z, gh * Z); g.restore();
+  // wenige, zarte Pfeile: einer je Reihe, bei „Mitte hoch“ zwei nach außen
+  const pt = (m, u) => { const p = PH.pointAt(c, clamp(s0 + dir * m, 0, c.n - 1), u * flip); return schr(p.x, p.y); }, U = KARTE.U, abst = Math.max(6, 105 / cam.k);
+  g.lineCap = g.lineJoin = 'round';
+  for (let m = abst * 0.55; m < KARTE_L - 20; m += abst) {
+    if (U.out.some(e => Math.abs(e.m - m) < abst * 0.3)) continue;
+    const e = U.S.find(x => m < x.m1) || U.S[U.S.length - 1], w = c.rw[clamp(Math.round(s0 + dir * m), 0, c.n - 1)];
+    for (const u of e.k[0] === 'D' ? [-0.5 * w, 0.5 * w] : [0]) {
+      const r = e.k[0] === 'R' || u > 0 ? 1 : -1, [x, y] = pt(m, u), [x2, y2] = pt(m, u + r); if (x < 0 || x > W || y < 0 || y > H) continue;
+      const g0 = clamp(w * cam.k / 62, 0.45, 1) * (e.k.endsWith('!') ? 8 : 6.5); g.save(); g.translate(x, y); g.rotate(Math.atan2(y2 - y, x2 - x));
+      g.beginPath(); g.moveTo(-g0 * 0.4, -g0); g.lineTo(g0 * 0.5, 0); g.lineTo(-g0 * 0.4, g0); g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = e.k.endsWith('!') ? 2.6 : 2; g.stroke(); g.restore();
+    }
+  }
+  // Umschlag: dünne Linie, daneben am linken Straßenrand die Meter
+  KARTE.marken = [];
+  for (const e of U.out) {
+    if (e.m < 3 || e.m > KARTE_L - 10) continue;
+    const w = c.rw[clamp(Math.round(s0 + dir * e.m), 0, c.n - 1)] - 0.32, a = pt(e.m, -w), b = pt(e.m, w); if (Math.max(a[1], b[1]) < 0 || Math.min(a[1], b[1]) > H) continue;
+    g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.strokeStyle = 'rgba(255,216,74,.8)'; g.lineWidth = 1.8; g.stroke();
+    KARTE.marken.push({ a: a[0] <= b[0] ? a : b, txt: `${Math.round(e.m)} m ${e.k === 'L' ? '←' : e.k === 'R' ? '→' : '↔'}` });
+  }
+  g.font = "400 12px 'Anton', Impact, sans-serif"; g.textBaseline = 'middle'; g.textAlign = 'center'; let vor = null;
+  for (const M of KARTE.marken) {   // rausgezoomt nicht übereinander
+    const b = g.measureText(M.txt).width + 12, x = Math.max(4, M.a[0] - b - 5), y = M.a[1]; if (y < KARTE.oben) continue; if (vor && Math.abs(vor[1] - y) < 22 && Math.abs(vor[0] - x) < b) continue; vor = [x, y];
+    g.beginPath(); if (g.roundRect) g.roundRect(x, y - 10, b, 20, 7); else g.rect(x, y - 10, b, 20); g.fillStyle = 'rgba(20,18,16,.82)'; g.fill(); g.fillStyle = '#ffe07a'; g.fillText(M.txt, x + b / 2, y + 0.5);
+  }
+}
+function karteZeichnen(c, cam) {
+  const darf = karteDarf(), t = G.teams[G.turn], on = darf && KARTE.an && t && !G.throwAnim && ['aim', 'cpu', 'remote'].includes(G.phase), nu = performance.now(), dt = Math.min(100, nu - KARTE.zeit); KARTE.zeit = nu;
+  KARTE.a = on ? Math.min(1, KARTE.a + dt / 260) : 0; if (!KARTE.a) return;   // sanft einblenden, beim Wurf sofort weg
+  karteBild(c, cam, t);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = KARTE.a; ctx.drawImage(KARTE.cv, 0, 0); ctx.restore();
+}
+$('bKarte').onclick = () => { KARTE.an = !KARTE.an; store.set('karte', KARTE.an); karteKnopf(); Snd.tick(); G.lastInput = performance.now(); };
 // Wie weit die eingestellte Kraft ungefähr reicht (wie früher in der Vorschau)
 function reachNow(t) {
   if (!t || !t.human || G.phase !== 'aim' || !G.aim || !(G.aim.pow > 0.05)) return 0;
@@ -6612,7 +6715,7 @@ async function onlinePing() {
   if (document.hidden) return;
   try { ONLINE.last = await Cloud.raw('/rest/v1/rpc/ping', { method: 'POST', body: { p_sid: ONLINE.sid, p_app: inApp(), p_wo: $('hud').classList.contains('on') ? 'spiel' : 'menu' } }, false); }
   catch (e) { ONLINE.last = null; }   // ohne Netz: Anzeige bleibt aus
-  onlineShow(); await verCheck(); giftCheck(55000); postCheck(15000);
+  onlineShow(); karteCheck(); await verCheck(); giftCheck(55000); postCheck(15000);
 }
 // Abmelden, sobald die Seite neu geladen/geschlossen wird oder die App in den Hintergrund geht – sonst zählt ein Neuladen doppelt
 function onlineBye() {
