@@ -6493,7 +6493,7 @@ const Cloud = {
   async signIn(email, pw) { this.setSess(await this.raw('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password: pw } }, false)); },
   recover(email) { return this.raw('/auth/v1/recover?redirect_to=' + encodeURIComponent(APP_URL), { method: 'POST', body: { email } }, false); },
   setPassword(pw) { return this.req('/auth/v1/user', { method: 'PUT', body: { password: pw } }); },
-  async signOut() { try { await this.raw('/auth/v1/logout', { method: 'POST' }, true); } catch (e) { /* egal */ } this.clear(); },
+  async signOut() { await pushWeg(); try { await this.raw('/auth/v1/logout', { method: 'POST' }, true); } catch (e) { /* egal */ } this.clear(); },
   rpc(fn, args) { return this.req('/rest/v1/rpc/' + fn, { method: 'POST', body: args || {} }); },
   async profile() { const r = await this.req(`/rest/v1/profiles?select=*&id=eq.${this.sess.uid}`); return Array.isArray(r) ? r[0] || null : null; },
   patch(fields) { return this.req(`/rest/v1/profiles?id=eq.${this.sess.uid}`, { method: 'PATCH', body: fields, headers: { Prefer: 'return=minimal' } }); },
@@ -6689,6 +6689,55 @@ async function geraetMelden() {
   gerUid = uid;
   try { const g = await geraetInfo(); if (Cloud.sess && Cloud.sess.uid === uid) await Cloud.rpc('geraet_melden', { p_art: g.art, p_version: String(window.FLEU_VER || ''), p_os: g.os, p_modell: g.modell }); } catch (e) { /* Zusatz fehlt oder offline: beim nächsten Start */ }
 }
+// ---- Kauf-Meldung mit Kassen-Sound (v18.44): nur Android-App, nur Admin-Konten (supabase/kauf-push.sql, Plugin FleuPush) ----
+// Kein Admin: push_einrichtung antwortet mit null, dann passiert nichts. Beim Abmelden hört das Handy sofort auf.
+const PUSH = { cfg: null, busy: null };
+const pushP = () => { const C = window.Capacitor; return androidApp() ? capP().FleuPush || (C.isPluginAvailable && C.isPluginAvailable('FleuPush') && C.registerPlugin ? C.registerPlugin('FleuPush') : null) : null; };
+const pushAn = () => !!store.get('pushTok', '');
+async function pushWeg() {   // Handy abmelden: zuerst am Gerät, dann am Server
+  const t = store.get('pushTok', ''), P = pushP(); if (!t || !P) return;
+  try { await P.aus(); } catch (e) { /* der Server weiß es gleich auch */ }
+  if (Cloud.sess) try { await Cloud.rpc('push_abmelden', { p_token: t }); } catch (e) { /* Google meldet das Handy beim nächsten Kauf als unbekannt */ }
+  store.set('pushTok', '');
+}
+function pushMelden(selbst) {   // selbst: Der Admin hat den Schalter angetippt, dann auch nach einem früheren Nein noch einmal fragen
+  if (PUSH.busy) return PUSH.busy;
+  const uid = Cloud.uid, P = pushP(); if (!uid || !P) return Promise.resolve('');
+  PUSH.busy = (async () => {
+    try {
+      const c = await Cloud.rpc('push_einrichtung'); if (Cloud.uid !== uid) return '';
+      PUSH.cfg = c && c.app ? c : null;
+      if (!PUSH.cfg) { await pushWeg(); return ''; }
+      if (!selbst && store.get('pushAus', '') === uid) return 'aus';
+      const r = await P.an(PUSH.cfg);
+      if (!r || r.status !== 'ok') { store.set('pushAus', uid); await pushWeg(); return 'nein'; }
+      store.set('pushTok', r.token);
+      if (Cloud.uid !== uid) { await pushWeg(); return ''; }
+      const g = await geraetInfo(); await Cloud.rpc('push_anmelden', { p_token: r.token, p_modell: g.modell });
+      if (Cloud.uid !== uid) { await pushWeg(); return ''; }
+      store.set('pushAus', ''); return 'ok';
+    } catch (e) { return 'fehler'; } finally { PUSH.busy = null; pushZeig(); }
+  })();
+  return PUSH.busy;
+}
+function pushZeig() {   // Schalter unter „Mein Konto“, nur bei Admins
+  const e = $('acPush'); if (!e) return;
+  e.style.display = PUSH.cfg && cloudMe() ? '' : 'none'; if (!PUSH.cfg) return;
+  const an = pushAn() && store.get('pushAus', '') !== Cloud.uid;
+  e.innerHTML = `<div class="lbl">Admin</div><label class="tog"><input type="checkbox" id="acPushAn" ${an ? 'checked' : ''}><span>Bei jedem Kauf melden <small>(mit Kassen-Sound, nur auf diesem Handy)</small></span></label>${an ? '<div class="acbtns"><button class="mini" id="acPushTest">Testen</button></div>' : ''}`;
+  $('acPushAn').onchange = async x => {
+    if (!x.target.checked) { store.set('pushAus', Cloud.uid); await pushWeg(); pushZeig(); return; }
+    x.target.disabled = true; const r = await pushMelden(true); pushZeig();
+    if (r === 'nein') toast('Benachrichtigungen sind aus', 'Erlaube sie in den Handy-Einstellungen unter Apps, Fleu herut!', 4500);
+    else if (r !== 'ok') toast('Hat nicht geklappt', 'Bitte später nochmal versuchen', 2800);
+  };
+  if ($('acPushTest')) $('acPushTest').onclick = async x => {
+    x.target.disabled = true; let r = null;
+    try { r = await Cloud.req('/functions/v1/kauf-push', { method: 'POST', body: { test: store.get('pushTok', '') } }); } catch (e) { r = e.body; }
+    if (!r || !r.ok) toast('Test ging nicht', String((r && r.fehler) || 'Server nicht erreichbar').slice(0, 120), 4500);
+    x.target.disabled = false;
+  };
+}
 // Nach der Anmeldung: Profil holen – oder das Gerätekonto einmalig hochladen
 let cloudSyncing = null;
 function cloudSync(opts) {
@@ -6704,7 +6753,7 @@ function cloudSync(opts) {
       }
       Cloud.needProfile = !p; Cloud.failT = 0;
       if (p) {
-        applyProfile(p); await cloudLog(); geraetMelden(); spzMelden();
+        applyProfile(p); await cloudLog(); geraetMelden(); spzMelden(); pushMelden();
         Cloud.rpc('claim_daily').then(kl => cloudKl(kl, 'Tagesbonus')).catch(() => {}).then(() => iapPassLoad()).then(() => { if (passOn()) iapBonus(); if (iapOn()) iapRefresh(true); });
         Cloud.rpc('rk_settle_stale').then(n => { if (n) setTimeout(() => cloudRefresh('Wettkampf abgerechnet').catch(() => {}), 800); }).catch(() => {});
         emPayout(); if (emOffenIch() && !emLauf) emSenden();
@@ -6994,6 +7043,7 @@ function cloudKl(kl, why) {
   if (cloudMe()) cloudLog();
 }
 function cloudLoggedOut() {
+  PUSH.cfg = null; pushWeg();
   iapSetPass(null);
   if (Acct.me && Acct.me.uid) { Acct.me = null; store.set('acct', null); }
   Cloud.needProfile = false; renderAcctBar();
@@ -10789,7 +10839,7 @@ function renderAcct() {
       <div class="acbig">${w ? wPic(w, 'acp') : ''}</div>
       <div><h3>${escH(a.name)}</h3>${myCos().titel ? `<em class="acti">${escH(titelTxt(myCos().titel))}</em>` : ''}<small>${k ? escH(k.name) : 'Ohne Verein'}${w ? ' · Werfer: ' + escH(w.name) : ''}</small>
       <div class="acbal">${klTxt(a.kl)}<span>Kluntje</span></div></div>
-    </div>${cloudMe() ? '<div class="panel" id="acZeit"></div>' : ''}
+    </div>${cloudMe() ? '<div class="panel" id="acZeit"></div><div class="panel" id="acPush" style="display:none"></div>' : ''}
     <div class="panel">
       <div class="lbl">Wettkampf</div>
       ${rkBox('m')}${rkBox('f')}
@@ -10817,7 +10867,7 @@ function renderAcct() {
       <small class="acnote">${a.uid ? `Konto-Kennung: <b>${escH(a.uid.slice(0, 8))}</b>` : `Geräte-Kennung: <b>${escH(LB_ID)}</b>`} · <a href="#" data-lg2="datenschutz">Datenschutz</a> · <a href="#" data-lg2="loeschen">Löschen ohne App</a></small>
       <div class="acbtns"><button class="mini" id="acEditW">Werfer bearbeiten</button><button class="mini" id="acClubCh">Verein ändern</button><button class="mini warn" id="acDel">${acDel ? 'Wirklich löschen? Alles ist dann weg' + (a.uid && appleUser() && appleNative() ? ' (kurz mit Apple bestätigen)' : '') : 'Konto löschen'}</button></div>
     </div>${a.uid ? cloudBox() : ''}`;
-  bindCloudBox(box); postKnopf(); spzZeig();
+  bindCloudBox(box); postKnopf(); spzZeig(); pushZeig();
   box.querySelectorAll('[data-lg2]').forEach(b => b.onclick = e => { e.preventDefault(); openLegal(b.dataset.lg2, 'scrAcct'); });
   if ($('acUnblk')) $('acUnblk').onclick = e => { e.preventDefault(); unblockAll(); renderAcct(); };
   $('acLb').onchange = e => {

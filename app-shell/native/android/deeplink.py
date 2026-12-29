@@ -56,3 +56,30 @@ if 'FleuSharePlugin$Provider' not in s:
     s = s[:i] + prov + s[i:]
     open(p, 'w', encoding='utf-8').write(s)
 print('Teilen/Speichern (FleuShare) eingetragen')
+
+# v18.44: Kauf-Meldung mit Kassen-Sound für Admin-Konten – Plugin FleuPush, Dienst FleuPushService, Firebase Cloud Messaging.
+# Ohne google-services.json: Firebase bekommt seine Kennungen erst zur Laufzeit und nur auf Handys der Admins.
+# auto_init aus, damit Firebase bei allen anderen Spielern nichts tut.
+for f in ('FleuPushPlugin.java', 'FleuPushService.java'):
+    shutil.copy('native/android/' + f, 'android/app/src/main/java/shop/bosselstuuv/fleuherut/' + f)
+for ordner, datei in (('raw', 'kasse.ogg'), ('drawable', 'ic_fleu_kasse.xml')):
+    os.makedirs('android/app/src/main/res/' + ordner, exist_ok=True)
+    shutil.copy('native/android/res/' + datei, f'android/app/src/main/res/{ordner}/{datei}')
+s = open(g, encoding='utf-8').read()
+if 'com.google.firebase:firebase-messaging' not in s:
+    s = re.sub(r'(?m)^dependencies \{', 'dependencies {\n    implementation "com.google.firebase:firebase-messaging:26.0.3"', s, count=1)
+    open(g, 'w', encoding='utf-8').write(s)
+s = open(p, encoding='utf-8').read()
+if 'FleuPushService' not in s:
+    dienst = ('        <service android:name=".FleuPushService" android:exported="false">\n'
+              '            <intent-filter>\n'
+              '                <action android:name="com.google.firebase.MESSAGING_EVENT" />\n'
+              '            </intent-filter>\n'
+              '        </service>\n'
+              '        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />\n    ')
+    i = s.rindex('</application>')
+    s = s[:i] + dienst + s[i:]
+    i = s.index('<application')
+    s = s[:i] + '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    ' + s[i:]
+    open(p, 'w', encoding='utf-8').write(s)
+print('Kauf-Meldung (Firebase Cloud Messaging 26.0.3 + FleuPush) eingetragen')
