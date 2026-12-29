@@ -7,7 +7,7 @@
 -- Neuigkeit:  admin_push_senden (Admin-Menü) oder montags um 10 Uhr von selbst „Neue Woche, neue Strecke“ → Zeile in push_nachrichten → Function.
 -- Die Function glaubt dem Aufruf nichts, sie liest alles selbst aus der Datenbank, und jede Meldung geht nur einmal raus.
 -- Rückbau: select cron.unschedule('push-einzelmeisterschaft'); drop trigger if exists kauf_push on public.iap_kaeufe; drop function if exists public._kauf_push(), public._push_ruf(jsonb),
---   public._push_em(), public.push_einrichtung(), public.push_anmelden(text, text, boolean, boolean, text), public.push_abmelden(text), public.admin_push(), public.admin_push_senden(text, text, boolean), public.admin_push_em(boolean);
+--   public._push_em(), public._push_heute(), public.push_einrichtung(), public.push_anmelden(text, text, boolean, boolean, text), public.push_abmelden(text), public.admin_push(), public.admin_push_senden(text, text, boolean), public.admin_push_em(boolean);
 --   drop table if exists public.push_geraete, public.push_gesendet, public.push_nachrichten, public.push_einstellung;
 
 -- Handys, die Meldungen bekommen. news = hat Neuigkeiten eingeschaltet, zustimmung = seit wann (Nachweis der Einwilligung). kauf = nur Admin-Konten.
@@ -102,11 +102,15 @@ drop trigger if exists kauf_push on public.iap_kaeufe;
 create trigger kauf_push after insert on public.iap_kaeufe for each row execute function public._kauf_push();
 
 -- Montags um 10 Uhr deutscher Zeit. pg_cron rechnet in UTC, darum zwei Läufe, von denen nur der passende etwas tut.
+create or replace function public._push_heute() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from push_nachrichten where nur is null and (erstellt at time zone 'Europe/Berlin')::date = (now() at time zone 'Europe/Berlin')::date and not (fertig is not null and n = 0));
+$$;
 create or replace function public._push_em() returns void
 language plpgsql security definer set search_path = public as $$
 declare v_id bigint;
 begin
-  if extract(hour from now() at time zone 'Europe/Berlin') <> 10 or not (select em_auto from push_einstellung) or not exists (select 1 from push_geraete where news) then return; end if;
+  if extract(hour from now() at time zone 'Europe/Berlin') <> 10 or not (select em_auto from push_einstellung) or not exists (select 1 from push_geraete where news) or _push_heute() then return; end if;
   insert into push_nachrichten (art, titel, text, woche)
   values ('em', 'Neue Woche, neue Strecke!', 'Die Einzelmeisterschaft geht wieder los. Dein erster Versuch am Tag ist gratis.', _week())
   on conflict (woche) do nothing returning id into v_id;
@@ -135,7 +139,8 @@ begin
   if v_titel = '' or v_text = '' then raise exception 'Überschrift und Text dürfen nicht leer sein.'; end if;
   if char_length(v_titel) > 50 or char_length(v_text) > 160 then raise exception 'Zu lang: höchstens 50 Zeichen für die Überschrift, 160 für den Text.'; end if;
   perform pg_advisory_xact_lock(hashtext('admin_push_senden'));
-  if p_test is not true and exists (select 1 from push_nachrichten where nur is null and erstellt > now() - interval '10 minutes') then raise exception 'Gerade ging schon eine Nachricht an alle raus. Warte zehn Minuten.'; end if;
+  -- Niemand soll zugespammt werden: an alle höchstens eine Nachricht am Tag, der Montags-Hinweis zählt mit. Kam eine bei niemandem an, zählt sie nicht.
+  if p_test is not true and _push_heute() then raise exception 'Heute ging schon eine Nachricht an alle raus. Mehr als eine am Tag gibt es nicht, damit es niemandem zu viel wird.'; end if;
   if p_test and not exists (select 1 from push_geraete where user_id = auth.uid()) then raise exception 'Auf deinem Handy sind noch keine Benachrichtigungen an. Schalte sie in der App unter „Mein Konto“ ein.'; end if;
   insert into push_nachrichten (art, titel, text, nur, wer) values ('hand', v_titel, v_text, case when p_test then auth.uid() end, auth.uid()) returning id into v_id;
   perform _push_ruf(jsonb_build_object('nachricht', v_id));
@@ -144,7 +149,7 @@ end $$;
 create or replace function public.admin_push_em(p_an boolean) returns void
 language plpgsql security definer set search_path = public as $$ begin perform _admin_pflicht(); update push_einstellung set em_auto = coalesce(p_an, false); end $$;
 
-revoke all on function public._push_ruf(jsonb), public._kauf_push(), public._push_em(), public.push_einrichtung(), public.push_anmelden(text, text, boolean, boolean, text), public.push_abmelden(text),
+revoke all on function public._push_ruf(jsonb), public._kauf_push(), public._push_em(), public._push_heute(), public.push_einrichtung(), public.push_anmelden(text, text, boolean, boolean, text), public.push_abmelden(text),
   public.admin_push(), public.admin_push_senden(text, text, boolean), public.admin_push_em(boolean) from public, anon, authenticated;
 grant execute on function public.push_einrichtung(), public.push_anmelden(text, text, boolean, boolean, text), public.push_abmelden(text),
   public.admin_push(), public.admin_push_senden(text, text, boolean), public.admin_push_em(boolean) to authenticated;
