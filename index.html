@@ -7301,7 +7301,7 @@ function bindClubForm() {
   $('cDel').onclick = () => {
     if (delArm !== clubSel) { delArm = clubSel; renderClubs(); return; }
     const mein = Acct.me && Acct.me.wid; for (const p of MY.players) if (p.id === mein && p.club === clubSel) p.club = null;   // der Konto-Werfer bleibt
-    abgWeg([clubSel, ...[...MY.players, ...(MY.weiser || [])].filter(p => p.club === clubSel && !p.me).map(p => p.id)]);
+    abgWeg([...[...MY.players, ...(MY.weiser || [])].filter(p => p.club === clubSel && !p.me).map(p => p.id), clubSel]);   // Verein zuletzt, sonst bekämen seine Werfer auf anderen Geräten kurz einen neuen
     MY.players = MY.players.filter(p => p.club !== clubSel); MY.clubs = MY.clubs.filter(k => k.id !== clubSel); MY.weiser = (MY.weiser || []).filter(w => w.club !== clubSel); saveWeiser();
     if (Acct.me && Acct.me.club === clubSel) { Acct.me.club = null; Acct.save(); if (cloudMe()) store.set('vereinNeu', Cloud.uid); }   // Konto-Verein: auch im Profil löschen, sonst käme er von dort zurück
     if (MY.activeClub === clubSel) MY.activeClub = null; clubSel = MY.clubs[0] ? MY.clubs[0].id : null; delArm = null; saveMy(); renderClubs();
@@ -9048,14 +9048,16 @@ async function abgLauf(uid) {
 function abgNeues(uid) {
   const a = abgLies(), s = a.k[uid].s, m = abgAlles(a), l = []; let n = 0;
   const fremd = id => s[id] == null && Object.keys(a.k).some(u => u !== uid && a.k[u].s[id] != null);
+  // Stammverein: eine Kennung für alle Konten. Zählt für dieses Konto, wenn er seit dem anderen Konto geändert wurde und der Verein auch hierher gehört
+  const stamm = d => (!d.club || !fremd(d.club)) && !Object.keys(a.k).some(u => u !== uid && s.stamm == null && a.k[u].s.stamm === a.t.stamm);
   const brauch = new Set(); for (const [id, [art, d]] of m) if ((art === 'w' || art === 'b') && !fremd(id)) brauch.add(d.club);
   const rein = x => { if (l.length < 40 && n < 1500000) { l.push(x); n += JSON.stringify(x).length; } };
-  for (const [id, [art, d]] of m) if (s[id] !== a.t[id] && !ABG.nein[id] && (!fremd(id) || (art === 'k' && brauch.has(id)))) rein({ id, art, d, t: a.t[id] });
+  for (const [id, [art, d]] of m) if (s[id] !== a.t[id] && !ABG.nein[id] && (art === 'e' ? stamm(d) : !fremd(id) || (art === 'k' && brauch.has(id)))) rein({ id, art, d, t: a.t[id] });
   for (const id in a.weg) if (s[id] != null && s[id] !== a.weg[id] && !m.has(id)) rein({ id, art: 'k', d: null, t: a.weg[id] });
   return l;
 }
 function abgRein(uid, r, sachen, erstes) {
-  abgMerken(); const a = abgLies(), K = a.k[uid], neu = []; let was = false;
+  abgMerken(); const a = abgLies(), K = a.k[uid], stamm = MY.activeClub; let was = false;
   for (const x of sachen) {
     const t = r.ok && r.ok[x.id]; if (!t) continue;
     if (a.t[x.id] === x.t) a.t[x.id] = t; else if (a.weg[x.id] === x.t) a.weg[x.id] = t;   // sonst: in der Zwischenzeit wieder geändert, geht gleich nochmal raus
@@ -9071,7 +9073,7 @@ function abgRein(uid, r, sachen, erstes) {
     const d = ABG_D[x.art](x.d); delete a.weg[x.id]; a.t[x.id] = x.t; a.h[x.id] = abgSumme(d);
     if (x.art === 'e') { MY.activeClub = d.club; continue; }
     const L = x.art === 'k' ? MY.clubs : x.art === 'w' ? MY.players : MY.weiser, i = L.findIndex(q => q.id === x.id);
-    if (i >= 0) { if (!L[i].me) Object.assign(L[i], d); } else { L.push(Object.assign({ id: x.id }, d)); if (d.club !== undefined) neu.push(L[L.length - 1]); }
+    if (i >= 0) { if (!L[i].me) Object.assign(L[i], d); } else L.push(Object.assign({ id: x.id }, d));
   }
   // Derselbe Verein, auf zwei Geräten getrennt entstanden: zusammenlegen. Nur Vereine von vor dem ersten Abgleich oder aus dem Profil, nie frisch angelegte
   const da = new Set(), nm = k => k.name.trim().toLowerCase();
@@ -9090,11 +9092,12 @@ function abgRein(uid, r, sachen, erstes) {
     MY.clubs = MY.clubs.filter(k => k !== c); delete a.t[c.id]; delete a.h[c.id];
   }
   // Werfer, dessen Verein woanders gelöscht wurde: nicht verlieren, sondern einem anderen Verein geben
-  for (const p of neu) if (!clubById(p.club)) {
+  for (const p of [...MY.players, ...MY.weiser]) if (!p.me && a.t[p.id] && !clubById(p.club)) {   // auch hier erstellte, die noch nicht raus sind
+    was = true;
     if (!MY.clubs.length) MY.clubs.push({ id: uidC('k_'), name: 'Mein Verein', short: 'MVB', c1: '#d4202c', c2: '#ffffff', logo: null, ort: '' });
     p.club = (clubById(MY.activeClub) || MY.clubs[0]).id; a.t[p.id] = Math.max(Date.now(), a.t[p.id] + 1);
   }
-  if (MY.activeClub && !clubById(MY.activeClub)) MY.activeClub = null;
+  if (MY.activeClub && !clubById(MY.activeClub)) MY.activeClub = stamm && clubById(stamm) ? stamm : null;
   K.nr = r.nr;
   if (was) {
     if (![store.set('clubs', MY.clubs), store.set('mywerfer', MY.players), store.set('activeClub', MY.activeClub), store.set('myweiser', MY.weiser)].every(Boolean)) throw new Error('Speicher voll');   // nichts als abgeglichen vermerken
