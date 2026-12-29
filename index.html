@@ -6020,11 +6020,12 @@ function karteUmschlag(t, P) {
   }
   return { S, out };
 }
+const karteLos = t => [t.ball.s, t.leg, G.turn].join();
 // Das Farbbild entsteht grob (alle paar Bildpunkte ein Wert) und wird beim Vergrößern von selbst weich. Neu nur, wenn sich Kamera oder Kugel bewegen
 function karteBild(c, cam, t) {
   const s0 = t.ball.s, dir = t.leg === 1 ? 1 : -1, flip = sideSign(t), key = [cam.x, cam.y, cam.k, cam.a, W, H, DPR, s0, t.leg].join();
   if (KARTE.key === key && KARTE.kurs === c) return; KARTE.key = key;
-  const los = [s0, t.leg, G.turn].join(); if (KARTE.los !== los || !KARTE.P) { KARTE.los = los; KARTE.P = karteProfil(c, s0, dir, flip); KARTE.oben = $('prog').getBoundingClientRect().bottom - cv.getBoundingClientRect().top + 12; KARTE.U = karteUmschlag(t, KARTE.P); }
+  const los = karteLos(t); if (KARTE.los !== los || !KARTE.P) { KARTE.los = los; KARTE.P = karteProfil(c, s0, dir, flip); KARTE.oben = $('prog').getBoundingClientRect().bottom - cv.getBoundingClientRect().top + 12; KARTE.U = karteUmschlag(t, KARTE.P); }
   const P = KARTE.P, Z = Math.max(2, Math.min(5, cam.k * 0.5)), ra = 2, gw = Math.ceil(W / Z) + 2 * ra, gh = Math.ceil(H / Z) + 2 * ra, nah = new Float32Array(gw * gh).fill(1e9), px = new Uint8ClampedArray(gw * gh * 4);
   const C = Math.cos(cam.a), S = Math.sin(cam.a), schr = (x, y) => { const dx = x - cam.x, dy = y - cam.y; return [W / 2 + (dx * C - dy * S) * cam.k, H / 2 + (dx * S + dy * C) * cam.k]; };
   const st = Math.max(1, Math.floor(Z / cam.k)), rand = [[], []];
@@ -6074,10 +6075,11 @@ function karteBild(c, cam, t) {
   }
 }
 function karteZeichnen(c, cam) {
-  const darf = karteDarf(), t = G.teams[G.turn], on = darf && KARTE.an && t && !G.throwAnim && ['aim', 'cpu', 'remote'].includes(G.phase), nu = performance.now(), dt = Math.min(100, nu - KARTE.zeit); KARTE.zeit = nu;
-  KARTE.a = on ? Math.min(1, KARTE.a + dt / 260) : 0; if (!KARTE.a) return;   // sanft einblenden, beim Wurf sofort weg
-  karteBild(c, cam, t);
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = KARTE.a; ctx.drawImage(KARTE.cv, 0, 0); ctx.restore();
+  const darf = karteDarf(), t = G.teams[G.turn], on = darf && KARTE.an && t && !G.throwAnim && ['aim', 'cpu', 'remote'].includes(G.phase), nu = performance.now(), dt = Math.min(60, nu - KARTE.zeit); KARTE.zeit = nu;
+  if (on && KARTE.a && KARTE.los !== karteLos(t)) KARTE.a = 0;   // andere Kugel dran: neu einblenden
+  KARTE.a = clamp(KARTE.a + (on ? dt / 450 : -dt / 700), 0, 1); if (!KARTE.a || !t) return;   // weich ein, beim Wurf und beim Ausschalten weich aus
+  if (on || KARTE.los === karteLos(t)) karteBild(c, cam, t); else { KARTE.a = 0; return; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = KARTE.a * KARTE.a * (3 - 2 * KARTE.a); ctx.drawImage(KARTE.cv, 0, 0); ctx.restore();
 }
 $('bKarte').onclick = () => { KARTE.an = !KARTE.an; store.set('karte', KARTE.an); karteKnopf(); Snd.tick(); G.lastInput = performance.now(); };
 // Wie weit die eingestellte Kraft ungefähr reicht (wie früher in der Vorschau)
