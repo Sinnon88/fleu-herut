@@ -262,7 +262,7 @@ create or replace function public.admin_push_auto(p_was text, p_an boolean) retu
 language plpgsql security definer set search_path = public as $$
 begin
   perform _admin_pflicht();
-  update push_einstellung set em_auto = case when p_was = 'em' then coalesce(p_an, false) else em_auto end, zurueck_auto = case when p_was = 'zurueck' then coalesce(p_an, false) else zurueck_auto end, platz_auto = case when p_was = 'platz' then coalesce(p_an, false) else platz_auto end;
+  update push_einstellung set em_auto = case when p_was = 'em' then coalesce(p_an, false) else em_auto end, zurueck_auto = case when p_was = 'zurueck' then coalesce(p_an, false) else zurueck_auto end, platz_auto = case when p_was = 'platz' then coalesce(p_an, false) else platz_auto end where id;   -- „where“ muss sein: Supabase lehnt Änderungen ohne Bedingung über die Schnittstelle ab
 end $$;
 
 revoke all on function public._push_ruf(jsonb), public._kauf_push(), public._push_abend(), public._push_platz(), public._push_tag(timestamptz), public._push_voll(date), public._push_abwesend(), public.push_einrichtung(), public.push_anmelden(text, text, boolean, boolean, text), public.push_abmelden(text),
