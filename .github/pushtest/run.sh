@@ -14,7 +14,7 @@ sende 1; [ "$(da 1)" = 0 ] && X=1 || X=0; ok "Ohne Admin-Anmeldung bleibt das Ha
 [ "$1" -ge 33 ] && adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 prefs true; adb shell am start -W -n $P/.MainActivity; sleep 10
 sende 2; [ "$(da 2)" -ge 1 ] && X=1 || X=0; ok "App offen: Meldung kommt" $X; adb exec-out screencap -p > out/2-offen.png
-adb shell input keyevent 3; sleep 2; adb shell am kill $P; sleep 2; echo "Prozess nach dem Beenden: $(adb shell pidof $P)"
+adb shell input keyevent 3; sleep 2; sleep 4; adb shell am kill $P; adb shell "kill -9 \$(pidof $P)"; sleep 2; echo "Prozess nach dem Beenden: $(adb shell pidof $P)"
 sende 3; [ "$(da 3)" -ge 1 ] && X=1 || X=0; ok "App zu: Meldung kommt" $X
 adb exec-out screencap -p > out/3-zu.png; adb shell cmd statusbar expand-notifications; sleep 2; adb exec-out screencap -p > out/4-leiste.png; adb shell cmd statusbar collapse
 adb shell dumpsys notification --noredact > out/dump.txt; grep -o "NotificationChannel{mId='\(kaeufe1\|neues1\)'.*" out/dump.txt | head -2 | cut -c1-600

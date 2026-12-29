@@ -27,7 +27,7 @@ public class FleuPushService extends FirebaseMessagingService {
     }
 
     private static Uri ton(Context c) {
-        return Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/" + R.raw.kasse);
+        return Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/raw/kasse");   // über den Namen: Die Nummer kann sich mit jedem Update ändern, der Kanal behält aber die alte Adresse
     }
 
     // Der Kanal für Käufe entsteht erst mit dem ersten Kauf, damit Spieler ihn in den Handy-Einstellungen nie sehen
