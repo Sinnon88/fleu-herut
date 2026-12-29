@@ -676,6 +676,16 @@ svg.photo { transform: none !important; }
 .spzeit { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 10px; } .spzeit b { font: 400 34px/1.1 'Anton', Impact, sans-serif; color: #ffd84a; } .spzeit small { opacity: .75; font: 600 12.5px 'DM Sans'; }
 #acZeit > .lbl { margin-top: 0; } .acrk.drei { grid-template-columns: repeat(3, 1fr); } .acrk.zwei { grid-template-columns: 1fr 1fr; }
 .spztitel { margin: 12px 0 6px; padding: 14px; border-radius: 14px; background: #141414; text-align: center; } .spztitel b { display: block; font: 400 24px/1.15 'Anton', Impact, sans-serif; color: #ffd84a; } .spztitel small { display: block; margin-top: 4px; opacity: .75; font: 600 12.5px 'DM Sans'; }
+/* Errungenschaften (v18.44) */
+.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #141414; border: 4px solid var(--c); color: var(--c); box-sizing: border-box; } .em svg { width: 27px; height: 27px; } .em.st0 { opacity: .65; }
+.ez { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,.08); } .ez:last-child { border: 0; padding-bottom: 0; }
+.ez .t { flex: 1; min-width: 0; } .ez .t b { display: block; font: 700 16px/1.2 'DM Sans'; } .ez .t small { display: block; opacity: .75; font: 500 12.5px/1.3 'DM Sans'; margin: 2px 0 6px; } .ez .t .mini { margin-top: 8px; }
+.eb { height: 7px; border-radius: 9px; background: #0d0d0d; overflow: hidden; } .eb i { display: block; height: 100%; background: #ffd84a; border-radius: 9px; }
+.ez .r { flex: none; width: 84px; text-align: right; font: 700 13px/1.25 'DM Sans'; color: #ffd84a; } .ez .r .kli { width: 18px; height: 18px; vertical-align: -4px; } .ez .r small { display: block; color: #fff; opacity: .7; font: 500 11.5px 'DM Sans'; }
+.ekn { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: #141414; border: 2px solid rgba(255,216,74,.55); border-radius: 14px; padding: 10px 12px; color: #fff; } .ekn b { display: block; font: 400 20px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; } .ekn small { display: block; opacity: .75; font: 500 12.5px 'DM Sans'; }
+.ekn .g { margin-left: auto; display: flex; } .ekn .g .em { width: 38px; height: 38px; border-width: 3px; margin-left: -9px; } .ekn .g .em svg { width: 19px; height: 19px; }
+.eneu { background: #1f1f1f; border: 3px solid #e2b23a; border-radius: 18px; padding: 12px 14px; margin: 14px auto 0; max-width: 520px; box-sizing: border-box; display: flex; gap: 14px; align-items: center; text-align: left; } .eneu .em { width: 60px; height: 60px; } .eneu .em svg { width: 32px; height: 32px; }
+.eneu b { display: block; font: 400 21px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; color: #ffd84a; } .eneu small { display: block; font: 600 13px/1.35 'DM Sans'; } .eneu .kli { width: 18px; height: 18px; vertical-align: -4px; }
 .spzl li { align-items: center; } .spzl li > b { flex: none; } .spzl li > span { flex: 1; min-width: 0; } .spzl span b { display: block; color: inherit; white-space: normal; } .spzl small { display: block; opacity: .7; font: 500 12.5px/1.3 'DM Sans'; }
 .spzmehr { margin-top: 10px; } .spzmehr .aclog b { white-space: normal; text-align: right; } .spzmehr summary { cursor: pointer; padding: 10px 2px; font: 700 15px 'DM Sans'; color: #ffd84a; }
 .acearn, .aclog { list-style: none; margin: 0; padding: 0; }
@@ -1278,6 +1288,15 @@ svg.photo { transform: none !important; }
     </div>
   </section>
 
+  <!-- Errungenschaften -->
+  <section class="screen glass" id="scrErf">
+    <div class="wrap" style="max-width:560px">
+      <h2 class="sech">Errungenschaften</h2>
+      <div id="erfBody"></div>
+      <div class="selbar"><button class="big dark back" id="erfBack" aria-label="Zurück">‹</button></div>
+    </div>
+  </section>
+
   <!-- Shop -->
   <section class="screen glass" id="scrShop">
     <div class="wrap" style="max-width:780px">
@@ -1313,7 +1332,7 @@ svg.photo { transform: none !important; }
 <h4>3. Daten auf deinem Gerät</h4>
 <p>Im Speicher deines Browsers bzw. der App liegen: Einstellungen, deine Vereine und Werfer, eine zufällige Geräte-Kennung sowie – wenn du angemeldet bist – eine Kopie deines Kontos und dein Anmelde-Schlüssel (kein Passwort). Du kannst diese Daten jederzeit löschen (Abmelden, Einstellungen zurücksetzen oder App-Daten löschen).</p>
 <h4>3a. Online-Konto</h4>
-<p>Für dein Online-Konto speichern wir: E-Mail-Adresse, Passwort (nur verschlüsselt als Hash), Spielername, Verein (Name, Kürzel, Farben, kleines Logo), deinen eigenen Werfer (Name, Spruch, Aussehen, Werte, ggf. Foto), ab Version 18.44 auch alle weiteren Vereine, Werfer und Bahnweiser, die du anlegst (mit Ort, Logo und Fotos, damit du sie auf jedem Gerät hast), Kluntje-Stand mit Buchungen, Vereinsheim (gekaufte und ausgerüstete Sachen), Wettkampf-Wertung und Ergebnisse der Einzelmeisterschaft, ab Version 18.44 deine Spielzeit und eigene Spielzahlen (Spiele und Siege je Spielart, Würfe, Meter, weitester Wurf auch je Wetter, Wind und Kugel, dazu Kleinigkeiten wie Würfe in den Graben; je Gerät unter einer zufälligen Kennung, damit sie auf allen Geräten zusammen stimmen) sowie Zeitpunkte von Anmeldung und Änderungen. Spielzeit und Spielzahlen sehen andere Spieler nicht, du findest sie unter „Mein Konto“. Zweck ist die Bereitstellung des Kontos und der Spielfunktionen (Art. 6 Abs. 1 lit. b DSGVO). Dienstleister ist Supabase Inc. (USA) als Auftragsverarbeiter; die Daten liegen in einem Rechenzentrum in Frankfurt am Main (AWS, Region eu-central-1). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung; für mögliche Zugriffe aus den USA gelten die Standardvertragsklauseln der EU-Kommission. E-Mails zum Bestätigen und zum Zurücksetzen des Passworts verschickt in unserem Auftrag der Dienst Resend (Plus Five Five, Inc., USA). Dafür verarbeitet Resend deine E-Mail-Adresse, den Inhalt der E-Mail und die Angabe, ob sie zugestellt wurde; diese Daten werden in den USA gespeichert. Mit Resend besteht ein Vertrag zur Auftragsverarbeitung mit den Standardvertragsklauseln der EU-Kommission.</p>
+<p>Für dein Online-Konto speichern wir: E-Mail-Adresse, Passwort (nur verschlüsselt als Hash), Spielername, Verein (Name, Kürzel, Farben, kleines Logo), deinen eigenen Werfer (Name, Spruch, Aussehen, Werte, ggf. Foto), ab Version 18.44 auch alle weiteren Vereine, Werfer und Bahnweiser, die du anlegst (mit Ort, Logo und Fotos, damit du sie auf jedem Gerät hast), Kluntje-Stand mit Buchungen, Vereinsheim (gekaufte und ausgerüstete Sachen), Wettkampf-Wertung und Ergebnisse der Einzelmeisterschaft, ab Version 18.44 deine Spielzeit und eigene Spielzahlen (Spiele und Siege je Spielart, Würfe, Meter, weitester Wurf auch je Wetter, Wind und Kugel, dazu Kleinigkeiten wie Würfe in den Graben; je Gerät unter einer zufälligen Kennung, damit sie auf allen Geräten zusammen stimmen) und erreichte Errungenschaften mit Zeitpunkt sowie Zeitpunkte von Anmeldung und Änderungen. Spielzeit, Spielzahlen und Errungenschaften sehen andere Spieler nicht (nur einen Titel, wenn du ihn trägst), du findest sie unter „Mein Konto“. Zweck ist die Bereitstellung des Kontos und der Spielfunktionen (Art. 6 Abs. 1 lit. b DSGVO). Dienstleister ist Supabase Inc. (USA) als Auftragsverarbeiter; die Daten liegen in einem Rechenzentrum in Frankfurt am Main (AWS, Region eu-central-1). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung; für mögliche Zugriffe aus den USA gelten die Standardvertragsklauseln der EU-Kommission. E-Mails zum Bestätigen und zum Zurücksetzen des Passworts verschickt in unserem Auftrag der Dienst Resend (Plus Five Five, Inc., USA). Dafür verarbeitet Resend deine E-Mail-Adresse, den Inhalt der E-Mail und die Angabe, ob sie zugestellt wurde; diese Daten werden in den USA gespeichert. Mit Resend besteht ein Vertrag zur Auftragsverarbeitung mit den Standardvertragsklauseln der EU-Kommission.</p>
 <p><b>Anmelden mit Google oder Apple:</b> Statt mit E-Mail und Passwort kannst du dich mit deinem Google-Konto oder – in der iPhone-App – mit deiner Apple-ID anmelden. Die Anmeldung läuft über ein Fenster von Google (Google Ireland Limited, Irland) bzw. Apple (Apple Distribution International Ltd., Irland); dein Passwort dort erfahren wir nicht. Google übermittelt uns eine Konto-Kennung, deine E-Mail-Adresse sowie Name und Profilbild-Adresse deines Google-Kontos. Apple übermittelt eine Kennung und deine E-Mail-Adresse – auf Wunsch eine von Apple erzeugte Weiterleitungsadresse; deinen Namen fragen wir bei Apple nicht ab. Diese Angaben speichert Supabase mit deinem Konto (siehe oben); im Spiel zeigen wir höchstens die E-Mail-Adresse an. Löschst du ein mit Apple angelegtes Konto in der App, bestätigst du das kurz bei Apple, und wir widerrufen die Verbindung der App zu deiner Apple-ID. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Für die Anmeldung selbst gelten zusätzlich die Datenschutzbestimmungen von Google bzw. Apple.</p>
 <h4>3b. Käufe (Kluntje-Pakete, Fleu-Pass)</h4>
 <p>Kaufst du in der App Kluntje oder den Fleu-Pass, läuft die Bezahlung vollständig über Apple (App Store; Apple Distribution International Ltd., Irland) bzw. Google Play (Google Ireland Limited und Google Commerce Limited, Irland). Zahlungsdaten wie Kartennummer, deine Apple-ID oder dein Google-Konto erhalten wir nicht. Damit der Kauf deinem Spiel-Konto zugeordnet werden kann, gibt die App beim Kauf die zufällige Kennung deines Spiel-Kontos an Apple bzw. Google weiter (keine E-Mail-Adresse). Unser Server fragt den Kauf anschließend mit seiner Kauf-Nummer direkt bei Apple (App Store Server API) bzw. Google (Google Play Developer API) ab und schreibt ihn gut; Verlängerungen, Kündigungen und Erstattungen deines Abos teilt Apple unserem Server mit, bei Google gleicht unser Server sie regelmäßig selbst ab. Wir speichern dazu: Kauf-Nummer, Produkt, Zeitpunkt, ob es ein Test- oder echter Kauf war, beim Abo Stufe, Laufzeit und ob es sich verlängert, sowie eine eventuelle Erstattung. Rechtsgrundlage ist die Erfüllung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO). Beim Löschen deines Kontos wird dein Pass gelöscht; die Kaufeinträge bleiben ohne Bezug zu deinem Konto erhalten, soweit wir sie für Abrechnung und Erstattungen brauchen.</p>
@@ -1646,6 +1665,7 @@ svg.photo { transform: none !important; }
       <div class="rs" id="resSub"></div>
       <div class="tbl"><div class="tc r"><b id="resH">0</b><span id="resHn">Heim · Würfe</span></div><div class="tc"><b id="resG">0</b><span id="resGn">Gast · Würfe</span></div></div>
       <div class="facts" id="resFacts"></div>
+      <div id="resErf" role="status"></div>
       <div class="panel" style="margin-top:20px">
         <button class="big" id="bAgain">Nochmal – neue Strecke</button>
         <button class="big dark" id="bHome">Zum Hauptmenü</button>
@@ -6801,7 +6821,7 @@ function cloudSync(opts) {
       Cloud.needProfile = !p; Cloud.failT = 0;
       if (p) {
         applyProfile(p); await cloudLog(); geraetMelden(); spzMelden(); abgleich(); pushMelden();
-        Cloud.rpc('claim_daily').then(kl => cloudKl(kl, 'Tagesbonus')).catch(() => {}).then(() => iapPassLoad()).then(() => { if (passOn()) iapBonus(); if (iapOn()) iapRefresh(true); });
+        Cloud.rpc('claim_daily').then(kl => cloudKl(kl, 'Tagesbonus')).catch(() => {}).then(() => { spzMelden().then(erfPruefen); return iapPassLoad(); }).then(() => { if (passOn()) iapBonus(); if (iapOn()) iapRefresh(true); });
         Cloud.rpc('rk_settle_stale').then(n => { if (n) setTimeout(() => cloudRefresh('Wettkampf abgerechnet').catch(() => {}), 800); }).catch(() => {});
         emPayout(); if (emOffenIch() && !emLauf) emSenden();
       }
@@ -8779,7 +8799,7 @@ function spzTakt() {
 setInterval(spzTakt, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { spzTakt(); spzFest(); } else SPZ.t = performance.now(); });
 window.addEventListener('pagehide', spzFest);
-const spzBald = () => setTimeout(() => spzMelden(), 2500);
+const spzBald = () => { $('resErf').innerHTML = ''; setTimeout(() => spzMelden().then(erfPruefen), 2500); };   // nach jedem Spiel, danach zählt der Server die Errungenschaften
 function spzMelden() {
   if (!cloudMe()) return Promise.resolve();
   if (SPZ.lauf) { SPZ.wieder = 1; return SPZ.lauf; }
@@ -8840,6 +8860,86 @@ function spzHtml() {
       <small class="acnote">Zusammen <b>${spzMeter(m)}</b> geworfen${da ? ` · Konto seit ${tag(da)}` : ''}. Andere Spieler sehen das nicht.</small>`;
 }
 function spzZeig() { const e = $('acZeit'); if (!e || !cloudMe()) return; e.innerHTML = spzHtml(); e.querySelector('details').ontoggle = x => { spzAuf = x.target.open; }; $('spzL').onclick = spzLustig; }
+// ---- Errungenschaften (v18.44) ----
+// Der Server entscheidet: erfolge_pruefen() zählt, bucht Kluntje je Stufe einmal und gibt bei Gold den Titel. Ziele und Kluntje kommen von dort (liste), hier stehen nur Namen, Texte und Bilder.
+// Zahlen vom Gerät (spielzeit_melden) bringen nur Abzeichen und Titel, nie Kluntje.
+const erfRang = n => (RANKS.find(r => r[1] === n) || ['ab ' + n])[0];
+const ERF_L = {
+  tage: ['Dranbleiber', n => `An ${n} Tagen gespielt`, 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M9 15l2 2 4-4'],
+  sieg: ['Wettkampfsieger', n => n > 1 ? `${n} Wettkämpfe gewonnen` : 'Einen Wettkampf gewonnen', 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7'],
+  rang: ['Rangjäger', n => `Rang ${erfRang(n)} erreicht`, 'M12 3l7.5 4.500v9L12 21l-7.5-4.500v-9zM8.5 13.500l3.5-3.5 3.5 3.5'],
+  woche: ['Woche für Woche', n => `Einzelmeisterschaft in ${n > 1 ? n + ' Wochen' : 'einer Woche'} beendet`, 'M6 21V4M6 4h11l-2.5 4L17 12H6'],
+  pc: ['Computer-Schreck', n => `${n} Siege gegen den Computer`, 'M3 4h18v12H3zM8 20h8M12 16v4'],
+  freund: ['Gesellig', n => n > 1 ? `${n} Online-Spiele gegen Freunde` : 'Ein Online-Spiel gegen Freunde', 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 19c.8-3.5 3-5 5.5-5s4.7 1.5 5.5 5M13.5 14.500c3-1.3 7 0 8 4.5'],
+  meister: ['Straßenmeister', n => `Einzelmeisterschaft unter den besten ${n}`, 'M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.600l-5.3 2.9 1.1-6L3.4 9.300l6-.8z'],
+  graben: ['Grabentaucher', n => `${n}-mal im Graben gelandet`, 'M2 8h5l3 9h4l3-9h5M10 13.500c1.3-1 2.7 1 4 0'],
+  kante: ['Kantenküsser', n => `${n}-mal an die Kante geworfen`, 'M4 20h16M4 20v-7h7M19 4l-6 7M13 6v5h5'],
+  pfuetze: ['Pfützenplanscher', n => `${n}-mal durch die Pfütze gerollt`, 'M12 3c2.5 3 4 5 4 7a4 4 0 0 1-8 0c0-2 1.5-4 4-7zM4 18c2.5-2 5 2 8 0s5.5 2 8 0'],
+  loch: ['Schlagloch-Sammler', n => `${n} Schlaglöcher getroffen`, 'M2 11h5l2 5 3-2 3 3 2-6h5M12 4v5M9.5 7l2.5 2.500L14.5 7'],
+  truech: ['Trüch!', n => n > 1 ? `${n}-mal nach hinten geworfen` : 'Einmal nach hinten geworfen', 'M9 7L4 12l5 5M4 12h11a5 5 0 0 1 5 5'],
+  rad: ['Radweg-Rambo', n => `${n}-mal auf dem Radweg gelandet`, 'M6 18.500a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18 18.500a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM6 15l3.5-7H15l3 7M9.5 8l3.5 7H6M14 5.500h2.5'],
+  herut: ['Fleu herut!', n => n > 1 ? `${n} Würfe über 170 m` : 'Ein Wurf über 170 m', 'M14 14.500a5 5 0 1 0 0-9 5 5 0 0 0 0 9zM2 8h4M1.5 12H6M4 16h5M8 20h9'],
+  weit: ['Weitwerfer', n => `Ein Wurf über ${n} m`, 'M3 19C6 7 15 4 20 12M20 12l.5-5M20 12l-5-1.5'],
+  wetter: ['Schietwetter', n => `Bei ${n === 6 ? 'allen 6' : n} Wetterarten über 150 m`, 'M7 14a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.500A3.3 3.3 0 0 1 17 14zM8 17l-1 3M12.5 17l-1 3M17 17l-1 3'],
+  gegen: ['Gegen den Wind', n => `Ein Wurf über ${n} m bei Gegenwind`, 'M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7a2.5 2.5 0 1 1-2.5 2.5'],
+  lauf: ['Nich to stoppen', n => `${n} Siege hintereinander, ohne Wettkampf`, 'M13 2.500L5 13.500h6l-1 8 8-11h-6z'],
+  land: ['Quer durchs Land', n => `${n / 1000} km geworfen, so weit wie bis ${n < 5e4 ? 'Aurich' : n < 1e5 ? 'Wilhelmshaven' : 'München'}`, 'M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
+};
+const ERF_ST = ['', 'Bronze', 'Silber', 'Gold'], ERF_C = ['#6b6b6b', '#c47f42', '#a9b4bf', '#e2b23a'];
+const ERF = { neu: [], uid: null, lauf: null, wieder: 0 };
+const erfStand = () => { const d = cloudMe() && (store.get('erf', {}) || {})[Cloud.uid]; return d && Array.isArray(d.liste) ? d : null; };
+function erfWeg(uid) { const a = store.get('erf', {}) || {}; delete a[uid]; store.set('erf', a); ERF.neu = []; }
+function erfPruefen() {
+  if (!cloudMe()) return Promise.resolve();
+  if (ERF.lauf) { ERF.wieder = 1; return ERF.lauf; }
+  const uid = Cloud.uid; if (ERF.uid !== uid) { ERF.uid = uid; ERF.neu = []; }
+  return ERF.lauf = Cloud.rpc('erfolge_pruefen').then(r => {
+    if (!r || !Array.isArray(r.liste) || Cloud.uid !== uid || !Acct.me) return;
+    const a = store.get('erf', {}) || {}; a[uid] = { werte: r.werte || {}, stufen: r.stufen || {}, liste: r.liste }; store.set('erf', a);
+    if (Array.isArray(r.inv)) { Acct.me.inv = r.inv; Acct.save(); }
+    const neu = (r.neu || []).filter(x => ERF_L[x.id]); ERF.neu.push(...neu);
+    if (neu.some(x => x.kl > 0)) cloudKl(r.kl, neu.length > 1 ? 'Errungenschaften' : 'Errungenschaft');
+    erfZeig(); if ($('scrErf').classList.contains('on')) renderErf(); erfMeldung();
+  }).catch(() => { /* offline oder Server ohne Zusatz: kommt beim nächsten Mal */ }).finally(() => { ERF.lauf = null; if (ERF.wieder) { ERF.wieder = 0; erfPruefen(); } });
+}
+const erfBild = (id, st) => `<span class="em st${st}" style="--c:${ERF_C[st]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ERF_L[id][2]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+// Neues zeigen: nach dem Spiel auf der Ergebnis-Seite, sonst kurz als Meldung. Läuft gerade ein Spiel, wartet es bis danach
+function erfMeldung() {
+  const N = ERF.neu; if ($('scrErf').classList.contains('on')) { ERF.neu = []; return; }   // die Liste zeigt es schon
+  if (!N.length || $('hud').classList.contains('on') || !document.querySelector('.screen.on')) return;
+  ERF.neu = []; const kl = N.reduce((s, x) => s + (x.kl || 0), 0), hoch = N.filter(x => !N.some(y => y.id === x.id && y.stufe > x.stufe));   // zwei Stufen auf einmal: nur die höhere zeigen
+  const name = x => `${ERF_L[x.id][0]} ${ERF_ST[x.stufe]}`;
+  if (!$('scrResult').classList.contains('on')) { toast(hoch.length > 1 ? `${hoch.length} neue Abzeichen` : name(hoch[0]), (kl ? `+${kl} Kluntje · ` : '') + 'Mehr unter „Mein Konto“', 4000); return; }
+  const l = erfStand(), z = x => { const q = l && l.liste.find(y => y.id === x.id); return q ? ERF_L[x.id][1](+q.ziel[x.stufe - 1]) : ''; }, ti = x => { const q = x.stufe === 3 && l && l.liste.find(y => y.id === x.id); return q && q.titel ? `<small>Neuer Titel: ${escH(titelTxt(q.titel))}</small>` : ''; };
+  $('resErf').innerHTML = hoch.slice(0, 3).map(x => { const k = N.filter(y => y.id === x.id).reduce((s, y) => s + (y.kl || 0), 0); return `<div class="eneu">${erfBild(x.id, x.stufe)}<div><b>${escH(name(x))}</b><small>${escH(z(x))}</small>${k ? `<small style="color:#ffd84a">+${k} ${KL_SVG} Kluntje für dich</small>` : ti(x)}</div></div>`; }).join('') + (hoch.length > 3 ? `<small class="acnote">Dazu ${hoch.length - 3} weitere, siehe „Mein Konto“.</small>` : '');
+  Snd.cheer && Snd.cheer();
+}
+function erfZeile(q, d) {   // eine Zeile: das nächste Ziel und wie weit es noch ist
+  const L = ERF_L[q.id], st = Math.min(3, d.stufen[q.id] | 0), w = +d.werte[q.id] || 0, fertig = st >= 3, i = fertig ? 2 : st, n = +q.ziel[i], runter = q.id === 'meister';
+  const teil = fertig ? 1 : runter ? (w > 0 ? Math.min(1, n / w) : 0) : q.id === 'rang' ? (w > 0 ? clamp((w - 750) / (n - 750), 0, 1) : 0) : Math.min(1, w / n);
+  const stand = runter ? (w ? `bester Platz: ${w}` : 'noch kein Platz') : q.id === 'rang' ? (w ? rankOf(w, PLACEMENT).name : 'Einstufung') : ['weit', 'gegen'].includes(q.id) ? `${fmtM(w)} m` : q.id === 'land' ? spzMeter(w) : `${fmtM(Math.min(w, n))} von ${fmtM(n)}`;
+  const lohn = fertig ? 'Geschafft' : +q.kl[i] > 0 ? `+${+q.kl[i]} ${KL_SVG}` : i === 2 && q.titel ? 'Gold + Titel' : ERF_ST[i + 1];
+  const an = q.titel && eqVon('titel') === q.titel, titel = fertig && q.titel && owns(q.titel) ? `<button class="mini" data-et="${escH(q.titel)}">${an ? 'Titel ablegen' : 'Titel tragen'}</button>` : '';
+  return { teil, fertig, html: `<div class="ez">${erfBild(q.id, st)}<div class="t"><b>${escH(L[0])}</b><small>${escH(L[1](n))}</small><div class="eb"><i style="width:${Math.round(teil * 100)}%"></i></div>${titel}</div><div class="r">${lohn}<small>${stand}</small></div></div>` };
+}
+const erfListe = d => d.liste.filter(q => ERF_L[q.id] && Array.isArray(q.ziel) && Array.isArray(q.kl));
+const erfZahl = d => erfListe(d).reduce((s, q) => s + Math.min(3, d.stufen[q.id] | 0), 0);
+function erfZeig() {   // Kasten unter „Mein Konto“
+  const e = $('acErf'), d = erfStand(); if (!e) return; e.style.display = d ? '' : 'none'; if (!d) return;
+  const l = erfListe(d), best = l.filter(q => d.stufen[q.id] > 0).sort((a, b) => d.stufen[b.id] - d.stufen[a.id]).slice(0, 3), nah = l.map(q => erfZeile(q, d)).filter(z => !z.fertig && z.teil > 0).sort((a, b) => b.teil - a.teil).slice(0, 2);
+  e.innerHTML = `<button class="ekn" id="erfAuf"><span><b>Errungenschaften</b><small>${erfZahl(d)} von ${l.length * 3} Stufen geschafft</small></span><span class="g">${best.map(q => erfBild(q.id, d.stufen[q.id])).join('')}</span></button>${nah.length ? `<div class="lbl">Als Nächstes</div>${nah.map(z => z.html).join('')}` : ''}`;
+  $('erfAuf').onclick = openErf;
+}
+function erfKlLi() { const d = erfStand(), k = d ? erfListe(d).flatMap(q => q.kl).filter(x => x > 0) : []; return k.length ? `<li><span>Errungenschaften, je Stufe einmal</span><b>+${Math.min(...k)} bis +${Math.max(...k)}</b></li>` : ''; }
+function openErf() { renderErf(); showScreen('scrErf'); $('scrErf').scrollTop = 0; erfPruefen(); }
+function renderErf() {
+  const d = erfStand(); if (!d) { $('erfBody').innerHTML = '<p class="lbmsg">Lade deine Errungenschaften …</p>'; return; }
+  const l = erfListe(d), mit = l.filter(q => q.kl.some(x => x > 0)), ohne = l.filter(q => !mit.includes(q)), teil = a => a.map(q => erfZeile(q, d).html).join('');
+  $('erfBody').innerHTML = `<p class="lbmsg" style="padding:0">${erfZahl(d)} von ${l.length * 3} Stufen geschafft</p><div class="panel"><div class="lbl" style="margin-top:0">Mit Kluntje</div>${teil(mit)}<small class="acnote">Jede Stufe zahlt einmal. Bei den Tagen zählt die Einzelmeisterschaft nicht mit. Siege gegen den Computer und Spiele gegen Freunde zählen, solange sie Kluntje bringen, also bis zum Tageslimit.</small></div>
+    <div class="panel"><div class="lbl" style="margin-top:0">Abzeichen und Titel</div>${teil(ohne)}<small class="acnote">Mit Gold bekommst du einen Titel, den es im Shop nicht gibt. Gezählt ab Version 18.44, nur Meter, weitester Wurf und Einzelmeisterschaft sind älter.</small></div>`;
+  $('erfBody').querySelectorAll('[data-et]').forEach(b => b.onclick = () => { const id = eqVon('titel') === b.dataset.et ? null : b.dataset.et; ausruesten('titel', id); Snd.tick(); shopEquipSrv('titel', id); renderErf(); });
+}
+$('erfBack').onclick = () => openAcct();
 // ---- kleines Logo für die Liste
 function smallLogo(url, cb) {
   if (!url) { cb(null); return; }
@@ -10202,6 +10302,7 @@ const RAR = {
   leg: { name: 'Legendär', price: 2000, c: '#f0a020' },
   pass: { name: 'Fleu-Pass', price: 0, c: '#d4202c' },
   spons: { name: 'Hauptsponsor', price: 0, c: '#3f9a52' },
+  erf: { name: 'Errungenschaft', price: 0, c: '#e2b23a' },   // nur über Errungenschaften, nie im Verkauf
 };
 const KIND = { skin: 'Kugel-Muster', trail: 'Wurfspur', jubel: 'Schööt-Jubel', titel: 'Titel', flag: 'Vereinsflagge' };
 const SHOP = [
@@ -10386,6 +10487,20 @@ const SHOP = [
   { id: 'f_leuchtturm', kind: 'flag', name: 'Leuchtturmflagge', rar: 'epi', neu: true },
   { id: 'f_krone', kind: 'flag', name: 'Kronenflagge', rar: 'epi', neu: true },
   { id: 'f_flammen', kind: 'flag', name: 'Flammenflagge', rar: 'leg', neu: true },
+  // ---- v18.44: Titel für Gold bei den Errungenschaften (errungenschaften-server.sql), nicht kaufbar
+  { id: 't_e_meister', kind: 'titel', name: 'Straßenmeister', rar: 'erf' },
+  { id: 't_e_graben', kind: 'titel', name: 'Grabentaucher', rar: 'erf' },
+  { id: 't_e_kante', kind: 'titel', name: 'Kantenküsser', rar: 'erf' },
+  { id: 't_e_pfuetze', kind: 'titel', name: 'Pfützenplanscher', rar: 'erf' },
+  { id: 't_e_loch', kind: 'titel', name: 'Schlagloch-Sammler', rar: 'erf' },
+  { id: 't_e_truech', kind: 'titel', name: 'Trüch-Meister', rar: 'erf' },
+  { id: 't_e_rad', kind: 'titel', name: 'Radweg-Rambo', rar: 'erf' },
+  { id: 't_e_herut', kind: 'titel', name: 'Fleu-herut-Maschine', rar: 'erf' },
+  { id: 't_e_weit', kind: 'titel', name: 'Weitwerfer', rar: 'erf' },
+  { id: 't_e_wetter', kind: 'titel', name: 'Allwetter-Boßler', rar: 'erf' },
+  { id: 't_e_gegen', kind: 'titel', name: 'Gegenwind-Held', rar: 'erf' },
+  { id: 't_e_lauf', kind: 'titel', name: 'Nich to stoppen', rar: 'erf' },
+  { id: 't_e_land', kind: 'titel', name: 'Weltenbummler', rar: 'erf' },
 ];
 const shopItem = id => SHOP.find(i => i.id === id);
 const priceOf = it => RAR[it.rar].price;
@@ -10793,7 +10908,7 @@ const shopDeal = id => { if (!rotOk()) return null; for (const k of ['deal', 'da
 const priceNow = it => { const d = shopDeal(it.id); return d && d.preis > 0 && d.preis < priceOf(it) ? d.preis : priceOf(it); };
 function shopToday() {
   if (rotOk()) { const m = a => (a || []).map(z => shopItem(z.id)).filter(Boolean); return { feat: m(shopRot.feat), deal: m(shopRot.deal)[0] || null, daily: m(shopRot.daily) }; }
-  const buyable = SHOP.filter(i => !i.free && i.rar !== 'pass');
+  const buyable = SHOP.filter(i => !i.free && i.rar !== 'pass' && i.rar !== 'erf');
   const feat = [...pickN(buyable.filter(i => i.rar === 'leg'), 2, seedOf('w' + weekKey())), ...pickN(buyable.filter(i => i.rar === 'epi'), 1, seedOf('we' + weekKey()))];
   const daily = pickN(buyable.filter(i => i.rar !== 'leg' && !feat.includes(i)), 6, seedOf('d' + dayKey()));
   return { feat, deal: null, daily };
@@ -11036,7 +11151,7 @@ let acDel = false, acNext = null;
 function openAcct(next) {
   Snd.init(); acDel = false; if (next) acNext = next;
   if (!Cloud.on) { cloudMode = store.get('ccMail', '') ? 'login' : 'signup'; cloudInfo = ''; }
-  renderAcct(); showScreen('scrAcct'); $('scrAcct').scrollTop = 0; spzMelden();
+  renderAcct(); showScreen('scrAcct'); $('scrAcct').scrollTop = 0; spzMelden().then(erfPruefen);
 }
 function renderAcct() {
   const a = Acct.me, box = $('acBody');
@@ -11087,7 +11202,7 @@ function renderAcct() {
       <div class="acbig">${w ? wPic(w, 'acp') : ''}</div>
       <div><h3>${escH(a.name)}</h3>${myCos().titel ? `<em class="acti">${escH(titelTxt(myCos().titel))}</em>` : ''}<small>${k ? escH(k.name) : 'Ohne Verein'}${w ? ' · Werfer: ' + escH(w.name) : ''}</small>
       <div class="acbal">${klTxt(a.kl)}<span>Kluntje</span></div></div>
-    </div>${cloudMe() ? '<div class="panel" id="acZeit"></div><div class="panel" id="acPush" style="display:none"></div>' : ''}
+    </div>${cloudMe() ? '<div class="panel" id="acZeit"></div><div class="panel" id="acErf" style="display:none"></div><div class="panel" id="acPush" style="display:none"></div>' : ''}
     <div class="panel">
       <div class="lbl">Wettkampf</div>
       ${rkBox()}
@@ -11101,7 +11216,7 @@ function renderAcct() {
         <li><span>Wettkampf: Einsatz ${KL.entry}, Sieger bekommt</span><b>${KL.pot}</b></li>
         <li><span>Wettkampf unentschieden: zurück</span><b>${KL.draw}</b></li>
         <li><span>Wettkampf fürs Spielen · Sieg</span><b>+${KL.lohn} · +${KL.lohnW - KL.lohn}</b></li>
-        <li><span>Einzelmeisterschaft: 1 Versuch am Tag gratis, danach Einsatz</span><b>${EM.entry}</b></li>
+        <li><span>Einzelmeisterschaft: 1 Versuch am Tag gratis, danach Einsatz</span><b>${EM.entry}</b></li>${erfKlLi()}
       </ul>
       <small class="acnote">Kurze Strecken bringen etwas weniger, 6 km und die echten Strecken (Bensersiel, Uttel) mehr. Pro Tag gibt’s bis zu ${KL.cap} Kluntje fürs Spielen, das erste Spiel am Tag kommt obendrauf.</small>
       <button class="big dark" id="acShop" style="margin-top:12px">Zum Shop<small>Kugel-Muster, Spuren, Titel${iosApp() ? '' : ' · Kluntje & Fleu-Pass'}</small></button>
@@ -11115,7 +11230,7 @@ function renderAcct() {
       <small class="acnote">${a.uid ? `Konto-Kennung: <b>${escH(a.uid.slice(0, 8))}</b>` : `Geräte-Kennung: <b>${escH(LB_ID)}</b>`} · <a href="#" data-lg2="datenschutz">Datenschutz</a> · <a href="#" data-lg2="loeschen">Löschen ohne App</a></small>
       <div class="acbtns"><button class="mini" id="acEditW">Werfer bearbeiten</button><button class="mini" id="acClubCh">Verein ändern</button><button class="mini warn" id="acDel">${acDel ? 'Wirklich löschen? Alles ist dann weg' + (a.uid && appleUser() && appleNative() ? ' (kurz mit Apple bestätigen)' : '') : 'Konto löschen'}</button></div>
     </div>${a.uid ? cloudBox() : ''}`;
-  bindCloudBox(box); postKnopf(); spzZeig(); pushZeig();
+  bindCloudBox(box); postKnopf(); spzZeig(); erfZeig(); pushZeig();
   box.querySelectorAll('[data-lg2]').forEach(b => b.onclick = e => { e.preventDefault(); openLegal(b.dataset.lg2, 'scrAcct'); });
   if ($('acUnblk')) $('acUnblk').onclick = e => { e.preventDefault(); unblockAll(); renderAcct(); };
   $('acLb').onchange = e => {
@@ -11132,7 +11247,7 @@ function renderAcct() {
       if (!cloudMe()) { toast('Bitte erst anmelden', 'Zum Löschen musst du angemeldet sein', 2800); renderAcct(); return; }
       if (appleUser() && appleNative() && await appleRevoke() === 'canceled') { toast('Löschen abgebrochen', 'Zum Löschen bitte mit Apple bestätigen', 2800); renderAcct(); return; }
       try { await Cloud.rpc('delete_account'); } catch (err) { toast('Löschen hat nicht geklappt', cloudMsg(err), 3200); renderAcct(); return; }
-      spzWeg(a.uid); { const g = abgLies(); delete g.k[a.uid]; for (const id in g.o || {}) if (g.o[id] === a.uid) delete g.o[id]; if (!g.neu) store.set('abgl', g); } Cloud.clear(); PUSH.st = null; pushWeg();
+      spzWeg(a.uid); erfWeg(a.uid); { const g = abgLies(); delete g.k[a.uid]; for (const id in g.o || {}) if (g.o[id] === a.uid) delete g.o[id]; if (!g.neu) store.set('abgl', g); } Cloud.clear(); PUSH.st = null; pushWeg();
     }
     Acct.remove(); toast('Konto gelöscht', 'Alle Daten sind weg. Du kannst jederzeit ein neues anlegen', 3200); showTitle();
   };
@@ -13305,7 +13420,7 @@ requestAnimationFrame(frame);
 // ---------------- Zurück-Taste (Android, Browser, App): bleibt im Spiel ----------------
 // Außerhalb des Hauptmenüs liegt ein Merk-Eintrag im Verlauf. „Zurück“ öffnet im Spiel das Menü,
 // auf Unterseiten geht es eine Seite zurück, im Hauptmenü verlässt man die App.
-const NAV_BACK = { scrAcct: 'acBack', scrClub: 'bClubBack', scrRules: 'bRulesBack', scrSettings: 'bSetBack', scrEM: 'emBack', scrGw: 'gwBack', scrBest: 'lbBack', scrLobby: 'lbyBack', scrLegal: 'lgBack', scrOnline: 'onBack', scrRanked: 'rkBack', scrVote: 'voteBack', scrSelect: 'selBack', scrShop: 'shopBack', scrPlayer: 'pCancel', scrSub: 'subCancel', scrResult: 'bHome', scrFeedback: 'fbBack' };
+const NAV_BACK = { scrAcct: 'acBack', scrErf: 'erfBack', scrClub: 'bClubBack', scrRules: 'bRulesBack', scrSettings: 'bSetBack', scrEM: 'emBack', scrGw: 'gwBack', scrBest: 'lbBack', scrLobby: 'lbyBack', scrLegal: 'lgBack', scrOnline: 'onBack', scrRanked: 'rkBack', scrVote: 'voteBack', scrSelect: 'selBack', scrShop: 'shopBack', scrPlayer: 'pCancel', scrSub: 'subCancel', scrResult: 'bHome', scrFeedback: 'fbBack' };
 let navSkip = false;
 function navGuard() { try { if (!history.state || !history.state.fh) history.pushState({ fh: 1 }, ''); } catch (e) { /* egal */ } }
 function navHome() { try { if (history.state && history.state.fh) { navSkip = true; history.back(); } } catch (e) { /* egal */ } }
