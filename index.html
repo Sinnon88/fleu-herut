@@ -252,7 +252,7 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
   .btnrow .ib { width: 36px; height: 36px; border-radius: 10px; }
   #bZin, #bZout, #bSound, #bSubX { display: none !important; }
   /* Dock unten: Werfer + Steuerung in einer Leiste, mit Home-Indicator-Abstand */
-  .dock { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 7px; padding: 8px 10px calc(8px + var(--sa-b)); background: rgba(16,16,16,.94); border-top: 2px solid rgba(255,255,255,.16); border-radius: 18px 18px 0 0; pointer-events: auto; box-shadow: 0 -6px 18px rgba(0,0,0,.35); }
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 7px; padding: 8px 10px calc(8px + var(--sa-b)); background: #151614; border-top: 2px solid rgba(255,255,255,.16); border-radius: 18px 18px 0 0; pointer-events: auto; box-shadow: 0 -6px 18px rgba(0,0,0,.35); }
   .dock .thrower { position: relative; left: auto; top: auto; right: auto; bottom: auto; max-width: none; border: 0 !important; background: none; padding: 0; gap: 9px; transform: none; }
   .dock .thrower .pic { width: 40px; height: 40px; border-radius: 9px; }
   .dock .thrower .who { font-size: 15px; } .dock .thrower .team-tag { font-size: 9px; }
@@ -5600,6 +5600,17 @@ function tempoZeigen(now, d) {
   if (!T.el) { const e = T.el = document.createElement('div'); e.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99999;background:rgba(0,0,0,.75);color:#fff;font:700 13px sans-serif;padding:4px 9px;border-radius:8px;pointer-events:none;white-space:nowrap'; document.body.append(e); }
   T.el.textContent = `${String(window.FLEU_VER)} · ${Math.round(T.n * 1000 / (now - T.t))} Bilder/s · längste Pause ${Math.round(T.max)} ms`; T.t = now; T.n = T.max = 0;
 }
+// Handy: Das Bedienfeld unten deckt beim Zielen gut ein Viertel des Bildes zu. Darunter nichts zeichnen, das spart Akku (v18.44). Das Feld ist dafür undurchsichtig (.dock).
+// 24 Punkte Zugabe für die runden Ecken. Klappt das Feld beim Wurf ein, steht G.panelTop sofort auf H, dann wird gleich wieder alles gezeichnet.
+const KANTE = { y: 0, H: 0 };
+function kanteMessen() { const r = $('dock').getBoundingClientRect(); KANTE.H = H; KANTE.y = mobileDock() && r.height ? r.top - cv.getBoundingClientRect().top + 24 : H; }
+if (window.ResizeObserver) new ResizeObserver(kanteMessen).observe($('dock'));
+function malen() {
+  if (KANTE.H !== H) kanteMessen();   // Bildschirm gedreht oder Fenster geändert
+  if (G.phase === 'title' || G.phase === 'end' || !(G.panelTop < H) || !(KANTE.y > 0 && KANTE.y < H)) { draw(); return; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(0, 0, cv.width, Math.ceil(KANTE.y * DPR)); ctx.clip();
+  try { draw(); } finally { ctx.restore(); }
+}
 function frame(now) {
   taktStep(now);
   let soll = 1000 / 30; try { titleStep(now); soll = frameGap(now); } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); }
@@ -5618,7 +5629,7 @@ function frame(now) {
     if (cover && G.coverDrawn) return;
     G.coverDrawn = cover;
     autoQStep(now, soll); if (TEMPO) tempoZeigen(now, abstand);   // gezeichnete Bilder zählen: Bei 120 Hz lagen dazwischen leere Takte, dann merkte die Automatik nichts (v18.43)
-    const t0 = performance.now(); draw(); const dms = performance.now() - t0; G.drawMs = G.drawMs ? G.drawMs * 0.9 + dms * 0.1 : dms;
+    const t0 = performance.now(); malen(); const dms = performance.now() - t0; G.drawMs = G.drawMs ? G.drawMs * 0.9 + dms * 0.1 : dms;
     // Ruhige Momente nutzen, um die weite Landschaft vorzuzeichnen: nur, wenn man so weit überhaupt rauszoomen kann (freie Kamera, kleine Fenster), und nie während einer Bewegung.
     // Sonst rechnete das Handy beim Zielen nach jedem Wurf rund 60 Kacheln, die keiner zu sehen bekam (v18.43)
     const c = G.course; if (c && c.land && !G.paused && !G.throwAnim && (G.free || G.baseK * 0.5 / G.zoom < LOWK * 1.1) && now - G.lastInput > 400 && !camBusy() && ['aim', 'intro', 'cpu', 'remote'].includes(G.phase)) landPrefetch(c, G.cam, Math.min(3, 8 - G.drawMs));
