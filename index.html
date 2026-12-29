@@ -3297,19 +3297,6 @@ const ART = (() => {
       if (v % 4 === 1) { g.fillStyle = '#5a3a1a'; g.beginPath(); g.arc(0.22, 0.32, 0.05, 0, TAU); g.fill(); }
     });
   }
-  function cart(E) {
-    return mk(3, 2, PX, g => {
-      g.fillStyle = '#1b1b1b'; for (const [x, y] of [[-0.7, -0.68], [0.7, -0.68], [-0.7, 0.68], [0.7, 0.68]]) { g.beginPath(); g.roundRect(x - 0.2, y - 0.07, 0.4, 0.14, 0.05); g.fill(); }
-      g.fillStyle = '#8a5a34'; g.beginPath(); g.roundRect(-1.05, -0.62, 2.1, 1.24, 0.05); g.fill();
-      g.fillStyle = '#6a4325'; g.fillRect(-0.95, -0.52, 1.9, 1.04);
-      g.fillStyle = '#c8a06a'; g.fillRect(-1.05, -0.62, 2.1, 0.08); g.fillRect(-1.05, 0.54, 2.1, 0.08);
-      const crate = (x, y, col, bottle) => { g.fillStyle = col; g.fillRect(x - 0.38, y - 0.24, 0.76, 0.48); for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) { g.fillStyle = bottle; g.beginPath(); g.arc(x - 0.31 + i * 0.124, y - 0.18 + k * 0.12, 0.045, 0, TAU); g.fill(); g.fillStyle = '#d8b44a'; g.beginPath(); g.arc(x - 0.31 + i * 0.124, y - 0.18 + k * 0.12, 0.02, 0, TAU); g.fill(); } };
-      crate(-0.5, -0.25, '#2e5f2a', '#3a2412'); crate(0.42, -0.25, '#c62a2a', '#3a2412');
-      g.fillStyle = '#e9e4d8'; g.fillRect(-0.85, 0.08, 0.7, 0.38); g.fillStyle = '#2f7fbf'; g.beginPath(); g.arc(0.45, 0.25, 0.2, 0, TAU); g.fill();
-      if (E.snow) { g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(-1, -0.6, 2, 0.3); }
-      g.strokeStyle = '#222'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(1.05, 0); g.lineTo(1.45, 0); g.stroke(); g.beginPath(); g.moveTo(1.45, -0.18); g.lineTo(1.45, 0.18); g.stroke();
-    });
-  }
   function tent(E) {
     return mk(5, 5, PX, g => {
       const s = 1.6, faces = [[[-s, -s], [s, -s]], [[s, -s], [s, s]], [[s, s], [-s, s]], [[-s, s], [-s, -s]]], lit = [0.06, -0.1, -0.18, 0.12];
@@ -3366,7 +3353,7 @@ const ART = (() => {
     S.tractors = yield* je(['#3f7a35', '#b8302a', '#2f6a9a'], c => tractor(c, E));
     S.sheep = yield* je([0, 1, 2], i => sheep(i, E)); S.cows = [0, 1, 2].map(i => cow(i, E));
     S.goose = goose('graze', E); S.gooseUp = goose('up', E); S.gooseFly = goose('fly', E);
-    S.cart = cart(E); S.tent = tent(E); S.nacelle = nacelle();
+    S.tent = tent(E); S.nacelle = nacelle();
     S.people = yield* je([['#d4202c', '#141414'], ['#f4f1ea', '#d4202c'], ['#2f7fbf', '#f2c230'], ['#f2c230', '#2a2a2a'], ['#3f8a3a', '#7b6650'], ['#141414', '#d4202c'], ['#7a1d1d', '#e9e4d8'], ['#1f2f4d', '#2f7fbf'], ['#e86a1c', '#141414'], ['#5b6b3a', '#c9a86a']], ([j, h], i) => person(j, h, i));
     return S;
   }
@@ -4706,7 +4693,7 @@ function* decoBau() {
     }
     else if (t < 0.17 && P && P.kind === 3) { const off = e + 10 + r() * 45, p = PH.pointAt(c, s, side * off); if (free(p.x, p.y, 10)) add({ kind: r() < 0.6 ? 'sheep' : 'cow', x: p.x, y: p.y, pts: Array.from({ length: 4 + Math.floor(r() * 9) }, () => [(r() - 0.5) * 18, (r() - 0.5) * 16, r() * TAU, Math.floor(r() * 3)]) }, s); }
     else if (t < 0.2 && P && (P.kind === 3 || P.kind === 1)) { const off = e + 8 + r() * 40, p = PH.pointAt(c, s, side * off); if (free(p.x, p.y, 10)) add({ kind: 'geese', x: p.x, y: p.y, pts: Array.from({ length: 12 + Math.floor(r() * 30) }, () => [(r() - 0.5) * 22, (r() - 0.5) * 14, r() * TAU, r() * 9]) }, s); }
-    else if (t < 0.215) { const off = c.rw[i] + 0.75, p = PH.pointAt(c, s, side * off); add({ kind: 'fans', x: p.x, y: p.y, h: p.h, side, n: 2 + Math.floor(r() * 4), cart: r() < 0.5, seed: Math.floor(r() * 99) }, s); }
+    else if (t < 0.215) { const off = c.rw[i] + 0.75, p = PH.pointAt(c, s, side * off); add({ kind: 'fans', x: p.x, y: p.y, h: p.h, side, n: 2 + Math.floor(r() * 4), seed: (r(), Math.floor(r() * 99)) }, s); }
     else if (t < 0.228) { // Allee-Abschnitt
       const L = 80 + r() * 160, both = r() < 0.5, v0 = Math.floor(r() * 6);
       for (let q = 0; q < L; q += 9 + r() * 3) { const sq = s + q; if (sq > c.n - 2) break; for (const sd of both ? [-1, 1] : [side]) { const p = PH.pointAt(c, sq, sd * (edgeOf(c, Math.round(sq)) + 2.2)); if (free(p.x, p.y, 3)) add({ kind: 'tree', v: (v0 + (r() < 0.2 ? 1 : 0)) % 6, x: p.x, y: p.y, sz: 1.05 + r() * 0.25 }, sq); } }
@@ -4745,11 +4732,11 @@ function* decoBau() {
     add({ kind: 'drive', s0: f.s0 + 0.5, s1: Math.min(f.s1, f.s0 + 5), side: f.side, d1: null, mat: 'kies' }, f.s0);
     if (r() < 0.45) { const p = PH.pointAt(c, f.s0 + 7 + r() * 6, f.side * (edgeOf(c, Math.round(f.s0)) + 5 + r() * 4)); if (free(p.x, p.y, 3)) add({ kind: 'bales', v: Math.floor(r() * 4), x: p.x, y: p.y, rot: p.h, n: 3 + Math.floor(r() * 5) }, f.s0); }
   }
-  // Start & Wende: Zelt, Fans, Bollerwagen
+  // Start & Wende: Zelt, Fans
   { const p = PH.pointAt(c, c.start - 8, -(edgeOf(c, c.start) + 4)); add({ kind: 'tent', x: p.x, y: p.y, rot: p.h }, c.start - 8); }
   for (const [s, side] of [[c.start - 4, -1], [c.start + 3, 1], [c.wende + 6, -1], [c.wende - 2, 1]]) {
     const p = PH.pointAt(c, s, side * (c.rw[Math.round(s)] + 0.75));
-    add({ kind: 'fans', x: p.x, y: p.y, h: p.h, side, n: 7, cart: true, seed: 7 }, s);
+    add({ kind: 'fans', x: p.x, y: p.y, h: p.h, side, n: 7, seed: 7 }, s);
   }
   // Schilf am Graben, Risse
   yield; c.reeds = [];
@@ -4816,7 +4803,9 @@ function* decoBau() {
   { const dS = c.wende >= c.start ? 1 : -1; c.spSlots.slice().sort((a, b) => (a.s - b.s) * dS).forEach((L, k) => { L.r = k; }); }   // Rang ab dem Start: so ist jeder Partner sicher dabei
   for (const M of [c.mk, c.lt]) if (M) M.trees = M.trees.filter(o => deco.includes(o));
   deco.sort((a, b) => a.s - b.s);
-  c.deco = deco; c.blocks = blocks; if (c.mk) { c.mkAb = performance.now(); mktVor(c); }   // der Markt wird nebenbei gezeichnet, mktDraw holt den Rest nach, falls er vorher ins Bild kommt
+  // Leute (v18.44): Start und Wende, dazwischen nur vereinzelt mit mindestens 500 m Abstand. Erst hier aussortieren, damit der Zufall für alles andere gleich bleibt
+  { let zuletzt = c.start; for (const o of deco.filter(o => o.kind === 'fans' && o.n !== 7).sort((a, b) => a.s - b.s)) { if (o.s - zuletzt < 500 || c.wende - o.s < 500) o.kind = ''; else zuletzt = o.s; } }
+  c.deco = deco.filter(o => o.kind); c.blocks = blocks; if (c.mk) { c.mkAb = performance.now(); mktVor(c); }   // der Markt wird nebenbei gezeichnet, mktDraw holt den Rest nach, falls er vorher ins Bild kommt
   if (c.lt) ltmWarm();
   yield; wegeOrdnen(c); yield; landBuild(c); yield; wegeFrei(c); yield; heckenBau(c); yield; ordnung(c); yield;
   for (const M of [c.mk, c.lt]) if (M) M.trees = M.trees.filter(o => c.deco.includes(o));
@@ -5286,7 +5275,6 @@ function drawDeco(o, sv) {
   } else if (o.kind === 'fans') {
     const sd = o.side || 1;
     ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.h);
-    if (o.cart) sprite(A.cart, -2.2, 0, 0, 1);
     if (figLade()) { ctx.restore(); figFans(o); return; }
     const near = G.throwAnim && G.throwAnim.ball && Math.hypot(G.throwAnim.ball.x - o.x, G.throwAnim.ball.y - o.y) < 30;
     for (let i = 0; i < o.n; i++) {
