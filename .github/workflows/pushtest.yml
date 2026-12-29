@@ -1,0 +1,58 @@
+name: Push-Test (nur Zweig)
+on:
+  push:
+    branches: ['claude/project-thread-v6v93w']
+    paths: ['.github/workflows/pushtest.yml', '.github/pushtest/**', 'app-shell/**']
+permissions:
+  contents: read
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          mkdir -p app-shell/www/sounds app-shell/www/nv
+          cp index.html manifest.webmanifest *.png app-shell/www/; cp sounds/*.ogg app-shell/www/sounds/; cp nv/*.webp app-shell/www/nv/
+      - working-directory: app-shell
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          cp native/android/MainActivity.java android/app/src/main/java/shop/bosselstuuv/fleuherut/MainActivity.java
+          python3 native/android/deeplink.py
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../../app.apk
+          cat app/build/intermediates/merged_manifests/debug/*/AndroidManifest.xml | grep -E 'uses-permission|FleuPush|auto_init'
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: app.apk, retention-days: 3 }
+  emulator:
+    needs: bauen
+    strategy:
+      fail-fast: false
+      matrix: { api: [30, 35] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .github/pushtest/run.sh ${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "fotos-${{ matrix.api }}", path: out, retention-days: 3 }

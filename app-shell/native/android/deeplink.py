@@ -62,7 +62,8 @@ print('Teilen/Speichern (FleuShare) eingetragen')
 # auto_init aus, damit Firebase bei allen anderen nichts tut.
 for f in ('FleuPushPlugin.java', 'FleuPushService.java'):
     shutil.copy('native/android/' + f, 'android/app/src/main/java/shop/bosselstuuv/fleuherut/' + f)
-for ordner, datei in (('raw', 'kasse.ogg'), ('drawable', 'ic_fleu_kasse.xml')):
+BILDER = [('drawable-nodpi', f'push_{n}.webp') for n in ('platz', 'em', 'zurueck', 'hand', 'i_platz', 'i_em', 'i_kugel', 'i_kauf')]
+for ordner, datei in [('raw', 'kasse.ogg'), ('drawable', 'ic_fleu_kasse.xml'), ('drawable', 'ic_fleu_kugel.xml')] + BILDER:
     os.makedirs('android/app/src/main/res/' + ordner, exist_ok=True)
     shutil.copy('native/android/res/' + datei, f'android/app/src/main/res/{ordner}/{datei}')
 s = open(g, encoding='utf-8').read()

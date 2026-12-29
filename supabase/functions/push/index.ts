@@ -6,7 +6,7 @@
 //  b) aus der App, Knopf „Kassen-Sound testen“ in „Mein Konto“: POST { test: '<Token des Handys>' } mit dem Anmelde-Token eines Admin-Kontos
 //
 // Kauf-Meldung: nur an Admin-Konten, mit Produkt, Listenpreis und Store, aber ohne Spielernamen (läuft über Google).
-// Neuigkeiten und Erinnerungen („Vermisst du uns?“, art zurueck): nur an Handys, auf denen der Spieler sie eingeschaltet hat (push_geraete.news).
+// Neuigkeiten und Erinnerungen („Vermisst du uns?“, art zurueck, und „Du wurdest überholt“, art platz): nur an Handys, auf denen der Spieler sie eingeschaltet hat (push_geraete.news).
 // Android bekommt reine Datennachrichten, anzeigen tut sie die App selbst (FleuPushService.java), auch wenn sie zu ist.
 //
 // Secrets: GOOGLE_PLAY_KEY (ist schon da). Das Dienstkonto braucht im Firebase-Projekt die Rolle „Firebase Cloud Messaging API-Administrator“.
@@ -82,11 +82,11 @@ async function appleToken(): Promise<string> {
 }
 
 type Handy = { token: string; art: string };
-type Inhalt = { art: 'kauf' | 'neues'; titel: string; text: string; nr: string };
+type Inhalt = { art: 'kauf' | 'neues'; titel: string; text: string; nr: string; bild: string };   // bild: welches Bild die App dazu zeigt (FleuPushService.java)
 // Ein Handy, das Google oder Apple nicht mehr kennt (App gelöscht), fliegt aus der Liste und zählt nicht als Fehler.
 async function senden(sql: Sql, handys: Handy[], d: Inhalt): Promise<{ n: number; fehl: number; fehler: string }> {
   const [e] = await sql`select projekt from public.push_einstellung`;
-  const gruende = new Map<string, number>(), stunden = d.art === 'kauf' ? 24 : 3;   // Neuigkeiten gehen spätestens um 19 Uhr raus: Wer bis 22 Uhr offline ist, bekommt sie nicht mehr mitten in der Nacht
+  const gruende = new Map<string, number>(), stunden = d.art === 'kauf' ? 24 : d.bild === 'platz' ? 1 : 3;   // Neuigkeiten gehen spätestens um 19 Uhr raus, „überholt“ spätestens um 21 Uhr: Wer bis 22 Uhr offline ist, bekommt sie nicht mehr mitten in der Nacht
   const anmeldung: Record<string, string> = {};
   for (const art of new Set(handys.map((h) => h.art))) {
     try {
@@ -140,7 +140,7 @@ async function kaufMelden(sql: Sql, id: number) {
   let r = { n: 0, fehl: 0, fehler: 'kein Handy angemeldet' };
   try {
     // deno-lint-ignore no-explicit-any
-    if (g.length) r = await senden(sql, g as any, { art: 'kauf', ...meldung(k as any), nr: String(id) });
+    if (g.length) r = await senden(sql, g as any, { art: 'kauf', ...meldung(k as any), nr: String(id), bild: 'kauf' });
   } catch (e) { r = { n: 0, fehl: g.length, fehler: e instanceof Error ? e.message : String(e) }; }
   await sql`update public.push_gesendet set n = ${r.n}, fehler = ${r.fehler || null} where kauf = ${id}`;
   if (r.fehler) console.warn('push Kauf', id, r.fehler);
@@ -151,13 +151,14 @@ async function nachricht(sql: Sql, id: number) {
   const [m] = await sql`update public.push_nachrichten set begonnen = now()
     where id = ${id} and begonnen is null and faellig <= now() and faellig > now() - interval '1 hour' returning titel, text, nur, art`;
   if (!m) return json({ ok: false, fehler: 'unbekannt' }, 404);
-  const g = m.nur ? await sql`select token, art from public.push_geraete where user_id = ${m.nur}`
+  const g = m.art === 'platz' ? await sql`select token, art from public.push_geraete where user_id = ${m.nur} and news`
+    : m.nur ? await sql`select token, art from public.push_geraete where user_id = ${m.nur}`
     : m.art === 'zurueck' ? await sql`select g.token, g.art from public.push_geraete g join public.push_erinnerung e on e.user_id = g.user_id where g.news and e.nachricht = ${id}`
     : await sql`select token, art from public.push_geraete where news`;
   let r = { n: 0, fehl: 0, fehler: '' };
   try {
     // deno-lint-ignore no-explicit-any
-    if (g.length) r = await senden(sql, g as any, { art: 'neues', titel: m.titel, text: m.text, nr: String(id) });
+    if (g.length) r = await senden(sql, g as any, { art: 'neues', titel: m.titel, text: m.text, nr: String(id), bild: m.art });
   } catch (e) { r = { n: 0, fehl: g.length, fehler: e instanceof Error ? e.message : String(e) }; }
   await sql`update public.push_nachrichten set fertig = now(), n = ${r.n}, fehl = ${r.fehl}, fehler = ${r.fehler || null} where id = ${id}`;
   console.log('push Nachricht', id, JSON.stringify(r));
@@ -174,7 +175,7 @@ async function test(sql: Sql, req: Request, token: string) {
     where g.user_id = ${u.id}::uuid and g.token = ${token}`;
   if (!g.length) return json({ ok: false, fehler: 'kein_handy' }, 403);
   // deno-lint-ignore no-explicit-any
-  const r = await senden(sql, g as any, { art: 'kauf', titel: 'Katsching! Das ist ein Test', text: 'So klingt es, wenn jemand etwas kauft', nr: '0' });
+  const r = await senden(sql, g as any, { art: 'kauf', titel: 'Katsching! Das ist ein Test', text: 'So klingt es, wenn jemand etwas kauft', nr: '0', bild: 'kauf' });
   return json({ ok: r.n > 0, fehler: r.fehler || undefined });
 }
 

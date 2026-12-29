@@ -6,13 +6,14 @@
 --             Testkäufe (Sandbox) melden sich nur, wenn ein Admin selbst gekauft hat.
 -- Neuigkeit:  admin_push_senden (Admin-Menü) oder montags um 18 Uhr von selbst „Neue Woche, neue Strecke“ → Zeile in push_nachrichten → Function.
 -- Erinnerung: Wer drei Tage nicht gespielt hat, bekommt um 18 Uhr ein „Vermisst du uns?“, höchstens einmal in sieben Tagen und nach vier ohne Rückkehr keine mehr.
+-- Überholt:   Wer in der Einzelmeisterschaft unter den ersten fünf stand und überholt wurde, erfährt das zwischen 9 und 21 Uhr, höchstens einmal am Tag und zweimal in der Woche.
 -- Niemand soll zugespammt werden: an alle höchstens eine Nachricht am Tag und zwei in sieben Tagen (_push_voll), nie nachts. Erinnerungen nur, wenn in den letzten drei Tagen (heute mitgezählt) nichts an alle ging.
 -- Vorher einspielen: spielzeit.sql (daher weiß der Server, wer zuletzt wann gespielt hat).
 -- Die Function glaubt dem Aufruf nichts, sie liest alles selbst aus der Datenbank, und jede Meldung geht nur einmal raus.
--- Rückbau: select cron.unschedule('push-abends'); drop trigger if exists kauf_push on public.iap_kaeufe; drop function if exists public._kauf_push(), public._push_ruf(jsonb), public._push_abend(),
+-- Rückbau: select cron.unschedule('push-abends'), cron.unschedule('push-ueberholt'); drop trigger if exists kauf_push on public.iap_kaeufe; drop function if exists public._kauf_push(), public._push_ruf(jsonb), public._push_abend(), public._push_platz(),
 --   public._push_tag(timestamptz), public._push_voll(date), public._push_abwesend(), public.push_einrichtung(), public.push_anmelden(text, text, boolean, boolean, text), public.push_abmelden(text), public.admin_push(),
 --   public.admin_push_senden(text, text, boolean, date), public.admin_push_weg(bigint), public.admin_push_auto(text, boolean);
---   drop table if exists public.push_geraete, public.push_gesendet, public.push_erinnerung, public.push_nachrichten, public.push_einstellung;
+--   drop table if exists public.push_geraete, public.push_gesendet, public.push_erinnerung, public.push_platz, public.push_nachrichten, public.push_einstellung;
 
 -- Handys, die Meldungen bekommen. news = hat Neuigkeiten eingeschaltet, zustimmung = seit wann (Nachweis der Einwilligung). kauf = nur Admin-Konten.
 create table if not exists public.push_geraete (
@@ -35,10 +36,10 @@ create table if not exists public.push_gesendet (
 );
 create table if not exists public.push_nachrichten (
   id       bigint generated always as identity primary key,
-  art      text not null check (art in ('hand', 'em', 'zurueck')),
+  art      text not null check (art in ('hand', 'em', 'zurueck', 'platz')),
   titel    text not null check (char_length(titel) between 1 and 50),
   text     text not null check (char_length(text) between 1 and 160),
-  nur      uuid references auth.users(id) on delete cascade,        -- Test: nur an die Handys dieses Admins
+  nur      uuid references auth.users(id) on delete cascade,        -- nur an die Handys dieses Kontos: Test eines Admins oder „überholt“
   woche    text unique,                                             -- em: je Woche höchstens eine
   wer      uuid references auth.users(id) on delete set null,
   erstellt timestamptz not null default now(),
@@ -53,6 +54,14 @@ create table if not exists public.push_erinnerung (
   zahl      int not null default 1,
   nachricht bigint references public.push_nachrichten(id) on delete set null
 );
+-- Zuletzt bekannter Platz in der Einzelmeisterschaft. zahl = Meldungen „überholt“ in dieser Woche, gesendet = die letzte
+create table if not exists public.push_platz (
+  user_id  uuid primary key references auth.users(id) on delete cascade,
+  woche    text not null,
+  platz    int not null,
+  zahl     int not null default 0,
+  gesendet timestamptz
+);
 -- Eine Zeile. projekt, app, schluessel, sender: Kennungen der Android-App bei Firebase (google-services.json: project_id, mobilesdk_app_id, current_key,
 -- project_number). ios erst auf true, wenn die Secrets APNS_KEY und APNS_KEY_ID da sind. Solange beides fehlt, sieht im Spiel niemand etwas davon.
 create table if not exists public.push_einstellung (
@@ -60,15 +69,17 @@ create table if not exists public.push_einstellung (
   projekt text, app text, schluessel text, sender text,
   ios boolean not null default false,
   em_auto boolean not null default true,
-  zurueck_auto boolean not null default true
+  zurueck_auto boolean not null default true,
+  platz_auto boolean not null default true
 );
 insert into public.push_einstellung (id) values (true) on conflict do nothing;
 alter table public.push_geraete enable row level security;
 alter table public.push_gesendet enable row level security;
 alter table public.push_nachrichten enable row level security;
 alter table public.push_erinnerung enable row level security;
+alter table public.push_platz enable row level security;
 alter table public.push_einstellung enable row level security;
-revoke all on public.push_geraete, public.push_gesendet, public.push_erinnerung, public.push_nachrichten, public.push_einstellung from public, anon, authenticated;
+revoke all on public.push_geraete, public.push_gesendet, public.push_erinnerung, public.push_platz, public.push_nachrichten, public.push_einstellung from public, anon, authenticated;
 
 -- ---------- Spiel
 create or replace function public.push_einrichtung() returns jsonb
@@ -133,6 +144,7 @@ language sql stable security definer set search_path = public as $$
   join profiles p on p.id = x.user_id and not p.banned
   left join push_erinnerung e on e.user_id = x.user_id
   where x.zuletzt < now() - interval '3 days'
+    and not exists (select 1 from push_platz q where q.user_id = x.user_id and q.gesendet > now() - interval '3 days')
     and (e.user_id is null or (_push_tag(e.zeit) <= _push_tag(now()) - 7 and (e.zeit <= x.zuletzt or e.zahl < 4)));
 $$;
 -- Jeden Abend um 18 Uhr deutscher Zeit: erst Geplantes, montags sonst die Einzelmeisterschaft, danach die Erinnerungen.
@@ -140,7 +152,7 @@ $$;
 create or replace function public._push_abend() returns void
 language plpgsql security definer set search_path = public as $$
 declare v_id bigint; v_heute date := _push_tag(now()); e push_einstellung; i int;
-  v_titel text[] := array['Vermisst du uns?', 'Hast du Bock zu gewinnen?', 'Moin, lange nicht gesehen!', 'Eine Runde geht immer'];
+  v_titel text[] := array['👋 Vermisst du uns?', '💪 Hast du Bock zu gewinnen?', '🌾 Moin, lange nicht gesehen!', '🎯 Eine Runde geht immer'];
   v_text text[] := array['Deine Kugel setzt schon Staub an. Das erste Spiel am Tag bringt dir 20 Kluntje extra.', 'Dein erster Versuch in der Einzelmeisterschaft ist heute gratis. Zeig den anderen, wie weit du wirfst.',
     'Auf der Straße ist noch Platz für deinen besten Wurf. Komm auf eine Runde vorbei.', 'Such dir einen Gegner im Wettkampf oder wirf in Ruhe gegen den Computer. Fleu herut!'];
 begin
@@ -152,7 +164,7 @@ begin
   end loop;
   if extract(isodow from v_heute) = 1 and e.em_auto and exists (select 1 from push_geraete where news) and not _push_voll(v_heute) then
     insert into push_nachrichten (art, titel, text, woche, faellig)
-    values ('em', 'Neue Woche, neue Strecke!', 'Die Einzelmeisterschaft geht wieder los. Dein erster Versuch am Tag ist gratis.', _week(), now())
+    values ('em', '🏁 Neue Woche, neue Strecke!', 'Die Einzelmeisterschaft geht wieder los. Dein erster Versuch am Tag ist gratis.', _week(), now())
     on conflict (woche) do nothing returning id into v_id;
     if v_id is not null then perform _push_ruf(jsonb_build_object('nachricht', v_id)); end if;
   end if;
@@ -170,13 +182,43 @@ begin
 end $$;
 select cron.schedule('push-abends', '0 16,17 * * *', 'select public._push_abend()');
 
+-- Alle 15 Minuten: Wer von Platz 1 bis 5 abgerutscht ist, erfährt es. Die Plätze sind dieselben wie in der Bestenliste im Spiel (lb_em).
+-- Ging heute schon etwas an alle oder an diesen Spieler raus, bleibt der alte Platz gemerkt und die Meldung kommt am nächsten Tag, falls sie dann noch stimmt.
+create or replace function public._push_platz() returns void
+language plpgsql security definer set search_path = public as $$
+declare w text := _week(); x record; v_id bigint; v_heute date := _push_tag(now()); v_alle boolean;
+begin
+  if extract(hour from now() at time zone 'Europe/Berlin') not between 9 and 20 or not (select platz_auto from push_einstellung) then return; end if;
+  v_alle := exists (select 1 from push_nachrichten where nur is null and art <> 'zurueck' and begonnen is not null and _push_tag(faellig) = v_heute);
+  for x in
+    with rang as (select l.id, rank() over (order by l.t, l.m desc, l.d)::int as platz from lb_em l where l.month = w)
+    select r.id, r.platz, s.platz as alt, coalesce(s.zahl, 0) as zahl, s.gesendet
+    from rang r left join push_platz s on s.user_id = r.id and s.woche = w
+    where exists (select 1 from push_geraete g where g.user_id = r.id and g.news)
+  loop
+    if x.alt between 1 and 5 and x.platz > x.alt and x.zahl < 2 then
+      continue when v_alle or _push_tag(x.gesendet) = v_heute;
+      insert into push_nachrichten (art, titel, text, nur, faellig) values ('platz',
+        case when x.alt = 1 then '🏆 Platz 1 ist weg!' else '🏆 Du wurdest überholt!' end,
+        'Du bist jetzt auf Platz ' || x.platz || ' der Einzelmeisterschaft. Hol dir Platz ' || x.alt || ' zurück!', x.id, now()) returning id into v_id;
+      perform _push_ruf(jsonb_build_object('nachricht', v_id));
+      update push_platz set platz = x.platz, zahl = zahl + 1, gesendet = now() where user_id = x.id;
+    elsif x.alt is distinct from x.platz then
+      insert into push_platz as p (user_id, woche, platz) values (x.id, w, x.platz)
+        on conflict (user_id) do update set platz = excluded.platz, zahl = case when p.woche = excluded.woche then p.zahl else 0 end, woche = excluded.woche;
+    end if;
+  end loop;
+end $$;
+select cron.schedule('push-ueberholt', '*/15 * * * *', 'select public._push_platz()');
+
 -- ---------- Admin-Menü
 create or replace function public.admin_push() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
   perform _admin_pflicht();
   return jsonb_build_object(
-    'bereit', (select jsonb_build_object('android', app is not null, 'ios', ios) from push_einstellung), 'em_auto', (select em_auto from push_einstellung), 'zurueck_auto', (select zurueck_auto from push_einstellung),
+    'bereit', (select jsonb_build_object('android', app is not null, 'ios', ios) from push_einstellung), 'em_auto', (select em_auto from push_einstellung), 'zurueck_auto', (select zurueck_auto from push_einstellung), 'platz_auto', (select platz_auto from push_einstellung),
+    'ueberholt', (select count(*) from push_nachrichten where art = 'platz' and faellig > now() - interval '7 days'),
     'erinnert', (select count(*) from push_erinnerung where zeit > now() - interval '7 days'),
     'tage', (select jsonb_agg(jsonb_build_object('tag', t::date, 'frei', not _push_voll(t::date) and (t::date + time '18:00') at time zone 'Europe/Berlin' > now()) order by t) from generate_series(_push_tag(now()), _push_tag(now()) + 7, interval '1 day') t),
     'sofort', extract(hour from now() at time zone 'Europe/Berlin') between 9 and 18 and not _push_voll(_push_tag(now())),
@@ -184,7 +226,7 @@ begin
     'android', (select count(*) from push_geraete where news and art = 'android'), 'ios', (select count(*) from push_geraete where news and art = 'ios'),
     'meine', (select count(*) from push_geraete where user_id = auth.uid()),
     'liste', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select m.id, m.art, m.titel, m.text, m.nur is not null as test, m.faellig as zeit, m.begonnen is null and m.faellig > now() as geplant, m.begonnen is null and m.faellig < now() - interval '1 hour' as verpasst, m.fertig is not null as fertig, m.n, m.fehl, m.fehler, p.name as von
-      from push_nachrichten m left join profiles p on p.id = m.wer where m.art <> 'zurueck' order by m.id desc limit 30) x));
+      from push_nachrichten m left join profiles p on p.id = m.wer where m.art in ('hand', 'em') order by m.id desc limit 30) x));
 end $$;
 -- p_tag: leer = sofort (nur zwischen 9 und 19 Uhr), sonst an diesem Tag um 18 Uhr. Ein Test geht immer sofort und nur an die eigenen Handys.
 create or replace function public.admin_push_senden(p_titel text, p_text text, p_test boolean, p_tag date default null) returns bigint
@@ -220,10 +262,10 @@ create or replace function public.admin_push_auto(p_was text, p_an boolean) retu
 language plpgsql security definer set search_path = public as $$
 begin
   perform _admin_pflicht();
-  update push_einstellung set em_auto = case when p_was = 'em' then coalesce(p_an, false) else em_auto end, zurueck_auto = case when p_was = 'zurueck' then coalesce(p_an, false) else zurueck_auto end;
+  update push_einstellung set em_auto = case when p_was = 'em' then coalesce(p_an, false) else em_auto end, zurueck_auto = case when p_was = 'zurueck' then coalesce(p_an, false) else zurueck_auto end, platz_auto = case when p_was = 'platz' then coalesce(p_an, false) else platz_auto end;
 end $$;
 
-revoke all on function public._push_ruf(jsonb), public._kauf_push(), public._push_abend(), public._push_tag(timestamptz), public._push_voll(date), public._push_abwesend(), public.push_einrichtung(), public.push_anmelden(text, text, boolean, boolean, text), public.push_abmelden(text),
+revoke all on function public._push_ruf(jsonb), public._kauf_push(), public._push_abend(), public._push_platz(), public._push_tag(timestamptz), public._push_voll(date), public._push_abwesend(), public.push_einrichtung(), public.push_anmelden(text, text, boolean, boolean, text), public.push_abmelden(text),
   public.admin_push(), public.admin_push_senden(text, text, boolean, date), public.admin_push_weg(bigint), public.admin_push_auto(text, boolean) from public, anon, authenticated;
 grant execute on function public.push_einrichtung(), public.push_anmelden(text, text, boolean, boolean, text), public.push_abmelden(text),
   public.admin_push(), public.admin_push_senden(text, text, boolean, date), public.admin_push_weg(bigint), public.admin_push_auto(text, boolean) to authenticated;
