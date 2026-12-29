@@ -653,6 +653,11 @@ svg.photo { transform: none !important; }
 .acbal span:last-child { font: 700 13px 'DM Sans'; opacity: .8; }
 .acrk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
 .acrk div { background: #141414; border-radius: 12px; padding: 8px 4px; } .acrk b { display: block; font: 400 24px/1 'Anton', Impact, sans-serif; } .acrk small { font: 700 10.5px 'DM Sans'; opacity: .75; }
+.spzeit { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 10px; } .spzeit b { font: 400 34px/1.1 'Anton', Impact, sans-serif; color: #ffd84a; } .spzeit small { opacity: .75; font: 600 12.5px 'DM Sans'; }
+#acZeit > .lbl { margin-top: 0; } .acrk.drei { grid-template-columns: repeat(3, 1fr); } .acrk.zwei { grid-template-columns: 1fr 1fr; }
+.spztitel { margin: 12px 0 6px; padding: 14px; border-radius: 14px; background: #141414; text-align: center; } .spztitel b { display: block; font: 400 24px/1.15 'Anton', Impact, sans-serif; color: #ffd84a; } .spztitel small { display: block; margin-top: 4px; opacity: .75; font: 600 12.5px 'DM Sans'; }
+.spzl li { align-items: center; } .spzl li > b { flex: none; } .spzl li > span { flex: 1; min-width: 0; } .spzl span b { display: block; color: inherit; white-space: normal; } .spzl small { display: block; opacity: .7; font: 500 12.5px/1.3 'DM Sans'; }
+.spzmehr { margin-top: 10px; } .spzmehr .aclog b { white-space: normal; text-align: right; } .spzmehr summary { cursor: pointer; padding: 10px 2px; font: 700 15px 'DM Sans'; color: #ffd84a; }
 .acearn, .aclog { list-style: none; margin: 0; padding: 0; }
 .acearn li, .aclog li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.08); font: 600 14px 'DM Sans'; }
 .acearn b, .aclog b { color: #ffd84a; white-space: nowrap; } .aclog b.neg { color: #ff8a80; }
@@ -1289,7 +1294,7 @@ svg.photo { transform: none !important; }
 <h4>3. Daten auf deinem Gerät</h4>
 <p>Im Speicher deines Browsers bzw. der App liegen: Einstellungen, deine Vereine und Werfer, eine zufällige Geräte-Kennung sowie – wenn du angemeldet bist – eine Kopie deines Kontos und dein Anmelde-Schlüssel (kein Passwort). Du kannst diese Daten jederzeit löschen (Abmelden, Einstellungen zurücksetzen oder App-Daten löschen).</p>
 <h4>3a. Online-Konto</h4>
-<p>Für dein Online-Konto speichern wir: E-Mail-Adresse, Passwort (nur verschlüsselt als Hash), Spielername, Verein (Name, Kürzel, Farben, kleines Logo), deinen eigenen Werfer (Name, Spruch, Aussehen, Werte, ggf. Foto), Kluntje-Stand mit Buchungen, Vereinsheim (gekaufte und ausgerüstete Sachen), Wettkampf-Wertung und Ergebnisse der Einzelmeisterschaft sowie Zeitpunkte von Anmeldung und Änderungen. Zweck ist die Bereitstellung des Kontos und der Spielfunktionen (Art. 6 Abs. 1 lit. b DSGVO). Dienstleister ist Supabase Inc. (USA) als Auftragsverarbeiter; die Daten liegen in einem Rechenzentrum in Frankfurt am Main (AWS, Region eu-central-1). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung; für mögliche Zugriffe aus den USA gelten die Standardvertragsklauseln der EU-Kommission. E-Mails zum Bestätigen und zum Zurücksetzen des Passworts verschickt in unserem Auftrag der Dienst Resend (Plus Five Five, Inc., USA). Dafür verarbeitet Resend deine E-Mail-Adresse, den Inhalt der E-Mail und die Angabe, ob sie zugestellt wurde; diese Daten werden in den USA gespeichert. Mit Resend besteht ein Vertrag zur Auftragsverarbeitung mit den Standardvertragsklauseln der EU-Kommission.</p>
+<p>Für dein Online-Konto speichern wir: E-Mail-Adresse, Passwort (nur verschlüsselt als Hash), Spielername, Verein (Name, Kürzel, Farben, kleines Logo), deinen eigenen Werfer (Name, Spruch, Aussehen, Werte, ggf. Foto), Kluntje-Stand mit Buchungen, Vereinsheim (gekaufte und ausgerüstete Sachen), Wettkampf-Wertung und Ergebnisse der Einzelmeisterschaft, ab Version 18.44 deine Spielzeit und eigene Spielzahlen (Spiele und Siege je Spielart, Würfe, Meter, weitester Wurf auch je Wetter, Wind und Kugel, dazu Kleinigkeiten wie Würfe in den Graben; je Gerät unter einer zufälligen Kennung, damit sie auf allen Geräten zusammen stimmen) sowie Zeitpunkte von Anmeldung und Änderungen. Spielzeit und Spielzahlen sehen andere Spieler nicht, du findest sie unter „Mein Konto“. Zweck ist die Bereitstellung des Kontos und der Spielfunktionen (Art. 6 Abs. 1 lit. b DSGVO). Dienstleister ist Supabase Inc. (USA) als Auftragsverarbeiter; die Daten liegen in einem Rechenzentrum in Frankfurt am Main (AWS, Region eu-central-1). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung; für mögliche Zugriffe aus den USA gelten die Standardvertragsklauseln der EU-Kommission. E-Mails zum Bestätigen und zum Zurücksetzen des Passworts verschickt in unserem Auftrag der Dienst Resend (Plus Five Five, Inc., USA). Dafür verarbeitet Resend deine E-Mail-Adresse, den Inhalt der E-Mail und die Angabe, ob sie zugestellt wurde; diese Daten werden in den USA gespeichert. Mit Resend besteht ein Vertrag zur Auftragsverarbeitung mit den Standardvertragsklauseln der EU-Kommission.</p>
 <p><b>Anmelden mit Google oder Apple:</b> Statt mit E-Mail und Passwort kannst du dich mit deinem Google-Konto oder – in der iPhone-App – mit deiner Apple-ID anmelden. Die Anmeldung läuft über ein Fenster von Google (Google Ireland Limited, Irland) bzw. Apple (Apple Distribution International Ltd., Irland); dein Passwort dort erfahren wir nicht. Google übermittelt uns eine Konto-Kennung, deine E-Mail-Adresse sowie Name und Profilbild-Adresse deines Google-Kontos. Apple übermittelt eine Kennung und deine E-Mail-Adresse – auf Wunsch eine von Apple erzeugte Weiterleitungsadresse; deinen Namen fragen wir bei Apple nicht ab. Diese Angaben speichert Supabase mit deinem Konto (siehe oben); im Spiel zeigen wir höchstens die E-Mail-Adresse an. Löschst du ein mit Apple angelegtes Konto in der App, bestätigst du das kurz bei Apple, und wir widerrufen die Verbindung der App zu deiner Apple-ID. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Für die Anmeldung selbst gelten zusätzlich die Datenschutzbestimmungen von Google bzw. Apple.</p>
 <h4>3b. Käufe (Kluntje-Pakete, Fleu-Pass)</h4>
 <p>Kaufst du in der App Kluntje oder den Fleu-Pass, läuft die Bezahlung vollständig über Apple (App Store; Apple Distribution International Ltd., Irland) bzw. Google Play (Google Ireland Limited und Google Commerce Limited, Irland). Zahlungsdaten wie Kartennummer, deine Apple-ID oder dein Google-Konto erhalten wir nicht. Damit der Kauf deinem Spiel-Konto zugeordnet werden kann, gibt die App beim Kauf die zufällige Kennung deines Spiel-Kontos an Apple bzw. Google weiter (keine E-Mail-Adresse). Unser Server fragt den Kauf anschließend mit seiner Kauf-Nummer direkt bei Apple (App Store Server API) bzw. Google (Google Play Developer API) ab und schreibt ihn gut; Verlängerungen, Kündigungen und Erstattungen deines Abos teilt Apple unserem Server mit, bei Google gleicht unser Server sie regelmäßig selbst ab. Wir speichern dazu: Kauf-Nummer, Produkt, Zeitpunkt, ob es ein Test- oder echter Kauf war, beim Abo Stufe, Laufzeit und ob es sich verlängert, sowie eine eventuelle Erstattung. Rechtsgrundlage ist die Erfüllung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO). Beim Löschen deines Kontos wird dein Pass gelöscht; die Kaufeinträge bleiben ohne Bezug zu deinem Konto erhalten, soweit wir sie für Abrechnung und Erstattungen brauchen.</p>
@@ -4068,7 +4073,7 @@ function finishThrow() {
   void big;
   if (schoetEv && msg === schoetEv.big) schoetFx(schoetEv.big, sub, schoetEv.team, hold); else toast(msg, sub, hold - 200);
   cpuReact(team, { gained, patzer: A.patzer, schoet: schoetEv, msg });
-  statThrow(team, A.w, backward ? 0 : gained);
+  statThrow(team, A.w, backward ? 0 : gained); if (isMine(team)) spzWurf(A, backward ? 0 : gained, null, backward);
   G.throwAnim = null; G.phase = 'settle'; G.showW = null;
   updateHUD();
   if (window.Net && Net.live) Net.afterThrow(team);
@@ -6680,7 +6685,7 @@ function cloudSync(opts) {
       }
       Cloud.needProfile = !p; Cloud.failT = 0;
       if (p) {
-        applyProfile(p); await cloudLog(); geraetMelden();
+        applyProfile(p); await cloudLog(); geraetMelden(); spzMelden();
         Cloud.rpc('claim_daily').then(kl => cloudKl(kl, 'Tagesbonus')).catch(() => {}).then(() => iapPassLoad()).then(() => { if (passOn()) iapBonus(); if (iapOn()) iapRefresh(true); });
         Cloud.rpc('rk_settle_stale').then(n => { if (n) setTimeout(() => cloudRefresh('Wettkampf abgerechnet').catch(() => {}), 800); }).catch(() => {});
         emPayout(); if (emOffenIch() && !emLauf) emSenden();
@@ -8570,14 +8575,122 @@ function statThrow(team, w, gained) {
   store.set('stats', MYST);
 }
 function statEnd(st) {
+  if (G.mode === 'two') { spzPlus({ g_zwei: 1 }); spzBald(); }
   if (G.mode !== 'cpu' && G.mode !== 'online') return;
   const me = G.mode === 'online' ? Net.me : 0, won = st.lead === me;
+  if (G.mode === 'cpu') spzPlus({ g_cpu: 1, w_cpu: won ? 1 : 0 }); else if (!Net.ranked) spzPlus({ g_fr: 1, w_fr: won ? 1 : 0 });   // Wettkampf zählt der Server selbst
+  spzLauf(won); spzBald();
   MYST.g++; if (won) MYST.w++;
   if (G.mode === 'online') { MYST.go++; if (won) MYST.wo++; } else { MYST.gc++; if (won) MYST.wc++; }
   const k = G.teams[me].club; if (k) MYST.club = { name: k.name, short: k.short, c1: k.c1, c2: k.c2, logo: k.logo };
   store.set('stats', MYST);
   if (LB.on) setTimeout(() => lbPublish(), 1200);
 }
+// ---- Spielzeit und eigene Zahlen im Konto (v18.44, supabase/spielzeit.sql) ----
+// Jedes Gerät zählt je Konto für sich und meldet immer seinen ganzen Stand, nie nur den Zuwachs: Doppelt oder gar nicht angekommene Meldungen schaden nicht, Spielen ohne Netz zählt mit.
+// Der Server gibt die Summe der anderen Geräte zurück. s = Sekunden im Spiel, n = Würfe, m = Meter, g_… = Spiele und w_… = Siege je Spielart.
+// Alles mit b vorn ist eine Bestweite in Metern (b = überhaupt, b_regen, b_holz …): davon zählt die größte, sonst die Summe. Neue Zahlen brauchen am Server nichts Neues.
+const SPZ = { ger: store.get('spzGer', null), sek: 0, t: performance.now(), uid: null, lauf: null, wieder: 0 };
+if (!/^[0-9a-f]{24}$/.test(SPZ.ger || '')) { SPZ.ger = rndHex(12); store.set('spzGer', SPZ.ger); }
+const SPZ0 = () => ({ s: 0, n: 0, m: 0, b: 0, seit: Date.now() });
+const spzLies = uid => Object.assign(SPZ0(), (store.get('spz', {}) || {})[uid]);
+const spzRk = () => ['m', 'f'].reduce((a, c) => { const r = rkRec(c, true); return { g: a.g + r.w + r.d + r.l, w: a.w + r.w }; }, { g: 0, w: 0 });   // Wettkampf beider Klassen, vom Server
+function spzPlus(p, uid) {   // immer frisch aus dem Speicher: ein zweites Fenster zählt vielleicht mit
+  uid = uid || (cloudMe() ? Cloud.uid : null); if (!uid) return;
+  const alle = store.get('spz', {}) || {}, d = Object.assign(SPZ0(), alle[uid]), rein = q => { for (const k in q) if (q[k] > 0) d[k] = k[0] === 'b' ? Math.max(d[k] || 0, Math.round(q[k] * 10) / 10) : (d[k] || 0) + q[k]; };
+  if (!store.get('spzMit', false) && cloudMe() && uid === Cloud.uid) {   // einmal je Gerät: was es vor 18.44 schon gezählt hat, geht an das erste Konto. Spielzeit und Bedingungen waren nicht dabei, Online-Spiele waren mit dem Wettkampf zusammen gezählt
+    const rk = spzRk(); store.set('spzMit', true);
+    rein({ g_cpu: MYST.gc, w_cpu: MYST.wc, g_fr: MYST.go - rk.g, w_fr: Math.min(MYST.wo - rk.w, MYST.go - rk.g), n: MYST.n, m: MYST.m, b: MYST.best[0] ? MYST.best[0].m : 0 });
+  }
+  rein(p); alle[uid] = d; store.set('spz', alle);
+}
+// Siege hintereinander (Computer und Freunde), der laufende Lauf gilt nur auf diesem Gerät
+function spzLauf(won) {
+  const uid = cloudMe() ? Cloud.uid : null; if (!uid || G.mode === 'online' && Net.ranked) return;
+  const a = store.get('spzLauf', {}) || {}; a[uid] = won ? (a[uid] | 0) + 1 : 0; store.set('spzLauf', a); spzPlus({ b_lauf: a[uid] });
+}
+// ein eigener Wurf mit seinen Bedingungen. Wind: Anteil in Wurfrichtung, ab 3 m/s von hinten oder von vorn
+function spzWurf(A, m, uid, zurueck) {
+  const p = { n: 1, m, b: m }, w = G.windNow, l = w && A.thrower ? w.v * Math.cos(angDiff(w.a, A.thrower.h)) : 0;
+  p['b_' + G.course.weather] = m; p['b_' + A.ballType] = m; if (Math.abs(l) >= 3) p[l > 0 ? 'b_rueck' : 'b_gegen'] = m;
+  // fürs Lustige (k_…). Kürzester Wurf als Bestweite „1000 minus Meter“, damit auch hier das Größte zählt
+  const R = A.res || {}, ev = k => (R.events || []).filter(e => e[0] === k).length, gr = R.side === 'graben' && R.stopAt, rad = gr && onBike(R.stopAt.s, R.stopAt.d);
+  Object.assign(p, { k_n: 1, k_kante: ev('kante'), k_loch: ev('loch'), k_pfuetze: ev('pfuetze'), k_graben: gr && !rad ? 1 : 0, k_rad: rad ? 1 : 0, k_patzer: A.patzer ? 1 : 0, k_truech: zurueck ? 1 : 0, k_herut: m > 170 ? 1 : 0, b_kurz: m > 0 && m < 1000 ? 1000 - m : 0 });
+  spzPlus(p, uid);
+}
+function spzFest() { const n = Math.round(SPZ.sek); SPZ.sek = 0; if (n > 0 && SPZ.uid) spzPlus({ s: n }, SPZ.uid); }
+// Spielzeit = Spiel offen und sichtbar, keine Pause und in den letzten 3 Minuten berührt
+function spzTakt() {
+  const now = performance.now(), dt = Math.min(now - SPZ.t, 10000) / 1000, uid = cloudMe() ? Cloud.uid : null; SPZ.t = now;
+  if (SPZ.uid !== uid) { spzFest(); SPZ.uid = uid; return; }
+  if (uid && !document.hidden && !G.paused && $('hud').classList.contains('on') && now - G.lastInput < 180000) SPZ.sek += dt;
+  else if (SPZ.sek) spzFest();
+  if (SPZ.sek >= 30) spzFest();
+}
+setInterval(spzTakt, 5000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { spzTakt(); spzFest(); } else SPZ.t = performance.now(); });
+window.addEventListener('pagehide', spzFest);
+const spzBald = () => setTimeout(() => spzMelden(), 2500);
+function spzMelden() {
+  if (!cloudMe()) return Promise.resolve();
+  if (SPZ.lauf) { SPZ.wieder = 1; return SPZ.lauf; }
+  spzFest(); spzPlus({});
+  const uid = Cloud.uid, d = spzLies(uid);
+  return SPZ.lauf = Cloud.rpc('spielzeit_melden', { p_geraet: SPZ.ger, p_werte: Object.fromEntries(Object.entries(d).filter(([k, v]) => k !== 'seit' && v > 0).map(([k, v]) => [k, Math.round(v * 10) / 10])) }).then(r => {
+    if (!r || typeof r !== 'object') return;
+    const a = store.get('spzAnd', {}) || {}; a[uid] = r; store.set('spzAnd', a); spzZeig();
+  }).catch(() => { /* offline oder Server ohne Zusatz: eigene Zahlen bleiben auf dem Gerät und gehen später mit */ }).finally(() => { SPZ.lauf = null; if (SPZ.wieder) { SPZ.wieder = 0; spzMelden(); } });
+}
+function spzWeg(uid) { for (const k of ['spz', 'spzAnd', 'spzLauf']) { const a = store.get(k, {}) || {}; delete a[uid]; store.set(k, a); } SPZ.sek = 0; SPZ.uid = null; }
+const spzDauer = s => { const m = Math.floor(s / 60), h = Math.floor(m / 60); return m < 1 ? (s > 0 ? 'unter 1 Min.' : '0 Min.') : (h ? `${h.toLocaleString('de-DE')} Std. ` : '') + (h && !(m % 60) ? '' : `${m % 60} Min.`); };
+// eigener Stand und die anderen Geräte zusammen
+function spzStand() {
+  const uid = Cloud.uid, d = spzLies(uid), r = (store.get('spzAnd', {}) || {})[uid] || {};
+  return { d, r, z: k => { const a = +d[k] || 0, b = r.werte && +r.werte[k] || 0; return k[0] === 'b' ? Math.max(a, b) : a + b; } };
+}
+const spzMeter = m => m < 10000 ? fmtM(m) + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
+// Lustiges: Schlüssel, Name, Erklärung, Titel, wie oft je Wurf ungefähr üblich ist
+const SPZ_L = [
+  ['k_graben', 'Grabentaucher', 'im Graben gelandet', 'Amtlich geprüfter Grabentaucher', 0.25], ['k_kante', 'Kantenküsser', 'an der Kante abgeprallt', 'Kantenküsser vom Dienst', 0.3],
+  ['k_pfuetze', 'Pfützenplanscher', 'durch eine Pfütze gerollt', 'Pfützenplanscher mit Seepferdchen', 0.03], ['k_loch', 'Schlagloch-Sammler', 'ein Schlagloch getroffen', 'Schlagloch-Beauftragter der Gemeinde', 0.03],
+  ['k_truech', 'Trüch!', 'Kugel ging nach hinten los', 'Meister im Rückwärtswerfen', 0.01], ['k_patzer', 'Patzer', 'Wurf völlig vergeigt', 'Hauptsache, dat maakt Spaaß', 0.08],
+  ['k_rad', 'Radweg-Rambo', 'auf dem Radweg gelandet', 'Schrecken aller Radfahrer', 0.05], ['k_herut', 'Fleu herut!', 'über 170 m geworfen', 'Fleu-herut-Maschine', 0.05]];
+function spzTitel(z) {
+  const n = z('k_n'); if (n < 20) return ['Noch in der Einarbeitung', `Noch ${20 - n} ${n === 19 ? 'Wurf' : 'Würfe'}, dann gibt’s deinen Titel.`];
+  let best = 1, t = 'Grundsolider Straßenboßler'; for (const x of SPZ_L) { const q = z(x[0]) / n / x[4]; if (z(x[0]) >= 3 && q > best) { best = q; t = x[3]; } }
+  if (z('b_lauf') / 4 > best) t = 'Nich to stoppen';
+  return [t, 'Dein Titel, ändert sich mit deinen Würfen.'];
+}
+function spzStrecke(m) {   // Luftlinie, gerundet
+  const x = [[650, 'von Emden bis München'], [62, 'von Emden bis Wilhelmshaven'], [24, 'von Bensersiel bis Aurich'], [4, 'von Esens bis Bensersiel']].find(q => m >= q[0] * 1000);
+  if (!x) return m > 0 ? `Noch ${spzMeter(4000 - m)}, dann hast du von Esens bis Bensersiel geworfen.` : 'Noch keinen Meter geworfen.';
+  const n = Math.floor(m / x[0] / 1000); return `Das ist ${n === 1 ? 'einmal' : fmtM(n) + '-mal'} ${x[1]}, Luftlinie.`;
+}
+function spzLustig() {
+  const { z } = spzStand(), [t, u] = spzTitel(z), kurz = z('b_kurz') ? 1000 - z('b_kurz') : 0, zeile = (n, e, w) => `<li><span><b>${n}</b><small>${e}</small></span><b>${w}</b></li>`;
+  infoOpen(`<h3>Weitere Statistiken</h3><div class="spztitel"><b>${t}</b><small>${u}</small></div><ul class="aclog spzl">${SPZ_L.map(([k, n, e]) => zeile(n, e, fmtM(z(k)) + '-mal')).join('')}
+    ${zeile('Kürzester Wurf', 'dein peinlichster Wurf', kurz ? (kurz < 10 ? (Math.round(kurz * 10) / 10).toLocaleString('de-DE') : fmtM(kurz)) + ' m' : '–')}
+    ${zeile('Bester Lauf', 'Siege hintereinander, ohne Wettkampf', fmtM(z('b_lauf')))}
+    ${zeile('Quer durchs Land', spzStrecke(z('m')), spzMeter(z('m')))}</ul><small class="acnote">Gezählt ab Version 18.44, nur die Meter sind älter.</small>`);
+}
+let spzAuf = false;
+function spzHtml() {
+  const { d, r, z } = spzStand(), rk = spzRk(), m = z('m'), tag = t => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' });
+  const seit = Math.min(d.seit, Date.parse(r.seit) || Infinity), da = Cloud.prof && Date.parse(Cloud.prof.created_at);
+  const arten = [['Gegen den Computer', z('g_cpu'), z('w_cpu')], ['Online gegen Freunde', z('g_fr'), z('w_fr')], ['Wettkampf', rk.g, rk.w], ['Zu zweit an einem Gerät', z('g_zwei')], ['Einzelmeisterschaft', z('g_em')]];
+  const sum = i => arten.reduce((a, x) => a + (x[i] || 0), 0), weit = k => z(k) > 0 ? fmtM(z(k)) + ' m' : '–', feld = (t, w) => `<div><b>${w}</b><small>${t}</small></div>`;
+  const reihe = (t, l, c) => `<div class="lbl">${t}</div><div class="acrk ${c}">${l.map(([k, n]) => feld(n, weit(k))).join('')}</div>`;
+  return `<div class="lbl">Deine Spielzeit</div><div class="spzeit"><b>${spzDauer(z('s') + SPZ.sek)}</b><small>gezählt seit ${tag(seit)}</small></div>
+      <div class="acrk">${feld('Spiele', fmtM(sum(1)))}${feld('Siege', fmtM(sum(2)))}${feld('Würfe', fmtM(z('n')))}${feld('Weitester Wurf', weit('b'))}</div>
+      <details class="spzmehr"${spzAuf ? ' open' : ''}><summary>Mehr Zahlen</summary>
+      <ul class="aclog">${arten.map(([t, g, w]) => `<li><span>${t}</span><b>${fmtM(g)} ${g === 1 ? 'Spiel' : 'Spiele'}${w == null ? '' : ` · ${fmtM(w)} ${w === 1 ? 'Sieg' : 'Siege'}`}</b></li>`).join('')}</ul>
+      ${reihe('Weitester Wurf bei …', ['sonne', 'wolken', 'regen', 'schnee', 'nebel', 'frost'].map(k => ['b_' + k, WEATHER[k].name]), 'drei')}
+      ${reihe('… und mit', [['b_rueck', 'Rückenwind'], ['b_gegen', 'Gegenwind'], ['b_gummi', 'Gummikugel'], ['b_holz', 'Holzkugel']], 'zwei')}
+      <small class="acnote">Wetter, Wind und Kugel zählen seit ${tag(seit)}. Wind zählt ab 3 m/s.</small></details>
+      <button class="mini" id="spzL">Weitere Statistiken</button>
+      <small class="acnote">Zusammen <b>${spzMeter(m)}</b> geworfen${da ? ` · Konto seit ${tag(da)}` : ''}. Andere Spieler sehen das nicht.</small>`;
+}
+function spzZeig() { const e = $('acZeit'); if (!e || !cloudMe()) return; e.innerHTML = spzHtml(); e.querySelector('details').ontoggle = x => { spzAuf = x.target.open; }; $('spzL').onclick = spzLustig; }
 // ---- kleines Logo für die Liste
 function smallLogo(url, cb) {
   if (!url) { cb(null); return; }
@@ -9572,6 +9685,7 @@ async function startEM(weiter) {
 // Wurf ist liegen geblieben (Einzel): Meldung, Ziel prüfen, weiter
 function soloFinish(A, team, res, backward, uRaw) {
   const c = G.course, gained = backward ? 0 : uRaw - A.uBefore, over = team.ball.s - c.wende, done = !backward && over >= 0;
+  if (!G.tut) spzWurf(A, gained, G.emUid, backward);
   if (G.emLog && !G.tut && G.emLog.l.length < 300) G.emLog.l.push([Math.round(gained * 10) / 10, Math.round((Date.now() - G.emLog.t0) / 1000), String(res.side || '')]);   // Wurfliste für die Prüfung beim Gewinnspiel
   if (gained > team.longest) team.longest = gained;
   const where = (res.side === 'strasse' ? 'auf der Straße' : res.side === 'graben' ? (onBike(res.stopAt.s, res.stopAt.d) ? 'auf dem Radweg' : 'im Graben') : 'im Grünstreifen') + (res.back > 0.3 ? ` · ${(Math.round(res.back * 10) / 10).toLocaleString('de-DE')} m zurückgerollt – zählt ab dem weitesten Punkt` : '');
@@ -9594,7 +9708,7 @@ function emErgebnis() {
   const o = G.emErg = { m: G.emMonth || emMonth(), t: f.t, mm: f.m, liste: G.emLog, uid }; emMerken(uid, o); return o;
 }
 function emEnd() {
-  G.phase = 'end';
+  G.phase = 'end'; spzPlus({ g_em: 1 }, G.emUid); spzBald();
   const t = G.teams[0], f = G.final, m = G.emMonth || emMonth(), me = !G.emUid || Cloud.uid === G.emUid ? emMine(m) : null, w = curWerfer(t);   // me fehlt, wenn man sich inzwischen abgemeldet hat
   const better = !!me && (!me.best || f.t < me.best.t || (f.t === me.best.t && f.m > me.best.m));
   if (better) { me.best = { t: f.t, m: f.m, d: today() }; Acct.save(); emList = null; }
@@ -10579,7 +10693,7 @@ let acDel = false, acNext = null;
 function openAcct(next) {
   Snd.init(); acDel = false; if (next) acNext = next;
   if (!Cloud.on) { cloudMode = store.get('ccMail', '') ? 'login' : 'signup'; cloudInfo = ''; }
-  renderAcct(); showScreen('scrAcct'); $('scrAcct').scrollTop = 0;
+  renderAcct(); showScreen('scrAcct'); $('scrAcct').scrollTop = 0; spzMelden();
 }
 function renderAcct() {
   const a = Acct.me, box = $('acBody');
@@ -10630,7 +10744,7 @@ function renderAcct() {
       <div class="acbig">${w ? wPic(w, 'acp') : ''}</div>
       <div><h3>${escH(a.name)}</h3>${myCos().titel ? `<em class="acti">${escH(titelTxt(myCos().titel))}</em>` : ''}<small>${k ? escH(k.name) : 'Ohne Verein'}${w ? ' · Werfer: ' + escH(w.name) : ''}</small>
       <div class="acbal">${klTxt(a.kl)}<span>Kluntje</span></div></div>
-    </div>
+    </div>${cloudMe() ? '<div class="panel" id="acZeit"></div>' : ''}
     <div class="panel">
       <div class="lbl">Wettkampf</div>
       ${rkBox('m')}${rkBox('f')}
@@ -10658,7 +10772,7 @@ function renderAcct() {
       <small class="acnote">${a.uid ? `Konto-Kennung: <b>${escH(a.uid.slice(0, 8))}</b>` : `Geräte-Kennung: <b>${escH(LB_ID)}</b>`} · <a href="#" data-lg2="datenschutz">Datenschutz</a> · <a href="#" data-lg2="loeschen">Löschen ohne App</a></small>
       <div class="acbtns"><button class="mini" id="acEditW">Werfer bearbeiten</button><button class="mini" id="acClubCh">Verein ändern</button><button class="mini warn" id="acDel">${acDel ? 'Wirklich löschen? Alles ist dann weg' + (a.uid && appleUser() && appleNative() ? ' (kurz mit Apple bestätigen)' : '') : 'Konto löschen'}</button></div>
     </div>${a.uid ? cloudBox() : ''}`;
-  bindCloudBox(box); postKnopf();
+  bindCloudBox(box); postKnopf(); spzZeig();
   box.querySelectorAll('[data-lg2]').forEach(b => b.onclick = e => { e.preventDefault(); openLegal(b.dataset.lg2, 'scrAcct'); });
   if ($('acUnblk')) $('acUnblk').onclick = e => { e.preventDefault(); unblockAll(); renderAcct(); };
   $('acLb').onchange = e => {
@@ -10675,7 +10789,7 @@ function renderAcct() {
       if (!cloudMe()) { toast('Bitte erst anmelden', 'Zum Löschen musst du angemeldet sein', 2800); renderAcct(); return; }
       if (appleUser() && appleNative() && await appleRevoke() === 'canceled') { toast('Löschen abgebrochen', 'Zum Löschen bitte mit Apple bestätigen', 2800); renderAcct(); return; }
       try { await Cloud.rpc('delete_account'); } catch (err) { toast('Löschen hat nicht geklappt', cloudMsg(err), 3200); renderAcct(); return; }
-      Cloud.clear();
+      spzWeg(a.uid); Cloud.clear();
     }
     Acct.remove(); toast('Konto gelöscht', 'Alle Daten sind weg. Du kannst jederzeit ein neues anlegen', 3200); showTitle();
   };
