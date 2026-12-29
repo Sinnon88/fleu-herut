@@ -16,7 +16,8 @@ revoke all on public.hoehenkarten from public, anon, authenticated;
 
 create or replace function public.hoehenkarte() returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('an', stand = 'an' or (stand = 'test' and _admin()), 'wo', to_jsonb(wo)) from hoehenkarten
+  select jsonb_build_object('an', stand = 'an' or (stand = 'test' and _admin()), 'wo', to_jsonb(wo))
+    || case when stand = 'test' and _admin() then '{"test": true}'::jsonb else '{}'::jsonb end from hoehenkarten   -- test: gilt nur für dieses Konto, nicht für das Gerät
 $$;
 
 create or replace function public.admin_hoehenkarte() returns jsonb

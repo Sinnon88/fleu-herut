@@ -5985,21 +5985,22 @@ function roadLineTxt(e, m, R) {
 // ---- Gefälle auf der Straße (v18.44): Blau zieht nach links, Orange nach rechts, je kräftiger, desto stärker. Dünne gelbe Linie = hier schlägt es um.
 // Ob und wo der Knopf da ist, steht im Admin-Menü (Seite „Höhenkarte“, supabase/hoehenkarte.sql). Ohne Antwort gilt der letzte bekannte Stand, am Anfang aus.
 // Nur eigene Anzeige, ändert nichts am Wurf. Gilt je Spiel: Umschalten im Admin-Menü wirkt erst ab der nächsten Partie.
-const KARTE = { d: store.get('karteErlaubt', null), t: -1e9, busy: false, an: store.get('karte', false), kurs: null, darf: false, key: '', cv: null, fein: null, a: 0, zeit: 0, los: '', marken: [] };
+const KARTE = { d: store.get('karteErlaubt', null), t: -1e9, uid: '', busy: false, an: store.get('karte', false), kurs: null, darf: false, key: '', cv: null, fein: null, a: 0, zeit: 0, los: '', marken: [] };
 const KARTE_L = 360, KARTE_COL = { L: [84, 158, 240], R: [240, 150, 60] };
+const karteUid = () => Cloud.sess ? Cloud.sess.uid : '';
 async function karteCheck() {
-  if (KARTE.busy || document.hidden || performance.now() - KARTE.t < 600000) return;
-  KARTE.busy = true;
+  const uid = karteUid(); if (KARTE.busy || document.hidden || (performance.now() - KARTE.t < 600000 && uid === KARTE.uid)) return;   // nach An- oder Abmelden gleich neu fragen
+  KARTE.busy = true; KARTE.uid = uid;
   try {
     const d = Cloud.sess ? await Cloud.rpc('hoehenkarte') : await Cloud.raw('/rest/v1/rpc/hoehenkarte', { method: 'POST', body: {} }, false);
-    KARTE.d = d && d.an === true && Array.isArray(d.wo) ? { an: true, wo: d.wo.filter(x => typeof x === 'string') } : null; KARTE.t = performance.now(); store.set('karteErlaubt', KARTE.d);
+    KARTE.d = d && d.an === true && Array.isArray(d.wo) ? { an: true, wo: d.wo.filter(x => typeof x === 'string'), nur: d.test === true ? uid : null } : null; KARTE.t = performance.now(); store.set('karteErlaubt', KARTE.d);
   } catch (e) { KARTE.t = performance.now() - 540000; if (e.status === 404) { KARTE.d = null; KARTE.t = performance.now(); } }   // sonst in einer Minute noch einmal
   finally { KARTE.busy = false; }
 }
 const karteOrt = () => G.tut ? 'uebung' : G.mode === 'solo' ? 'em' : G.mode === 'online' ? (Net.ranked ? 'wettkampf' : 'freunde') : G.mode === 'two' ? 'zwei' : 'cpu';
 function karteDarf() {
   const c = G.course; if (!c || c.imBau) return false;
-  if (KARTE.kurs !== c) { KARTE.kurs = c; KARTE.darf = !!(KARTE.d && KARTE.d.wo.includes(karteOrt())); KARTE.key = ''; KARTE.a = 0; karteKnopf(); }
+  if (KARTE.kurs !== c) { KARTE.kurs = c; KARTE.darf = !!(KARTE.d && KARTE.d.wo.includes(karteOrt()) && (KARTE.d.nur == null || KARTE.d.nur === karteUid())); KARTE.key = ''; KARTE.P = null; KARTE.a = 0; karteKnopf(); }
   return KARTE.darf;
 }
 function karteKnopf() { const b = $('bKarte'); b.hidden = !KARTE.darf; b.classList.toggle('on', KARTE.an); b.setAttribute('aria-pressed', KARTE.an); }
