@@ -1,0 +1,20 @@
+# Kurzer Rundgang (Normalfall): was wirklich am iPhone hängt, dazu Karten, Gebäude und Hauptsponsoren.
+# Aktion  Wert  Foto  Warten      („-“ = nichts; Warten: siehe simtest.sh)
+info - 01-start +1
+sound - - +0
+click bSettings 02-einstellungen +1
+shopTab 0 08-shop-angebote +1
+apple - 17b-mit-apple-anmelden +1
+bens - 27-bensersiel +1
+wurf - 27b-nach-dem-wurf +1
+quit - - +0
+karte 12:1500:sonne:start 40-karte-start-banner +1
+karte 12:1500:sonne:markt 41-edeka-markt +1
+karte 12:1500:sonne:turm 42-nv-leuchtturm +1
+karte 12:1500:sonne:hof 43-hof-an-der-strasse +1
+karte 27:2000:regen:weit 44-zufallsstrecke-von-oben +1
+karte 27:2000:regen:haus 45-haus-an-der-strasse +1
+karte 58:1000:schnee:markt 46-edeka-markt-schnee +1
+karteZu - - +0
+done - - +0
+share - 30-teilen 6

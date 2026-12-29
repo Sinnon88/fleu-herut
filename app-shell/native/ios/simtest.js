@@ -152,6 +152,19 @@
       if (on().includes('scrSelect')) { await tap($('bRand'), 300); await tap($('bGo'), 2500); }
       const G = F().G; log('SPIEL zu zweit', on(), JSON.stringify({ phase: G.phase, teams: G.teams.map(t => !!t.human) }));
     },
+    // Ein Wurf bis zum Stillstand der Kugel
+    async wurf() {
+      const G = F().G, t0 = Date.now(), t = G.teams[G.turn], n0 = t.throws; while (!humanThrow() && Date.now() - t0 < 30000) await sleep(300);
+      while ((t.throws === n0 || G.throwAnim) && Date.now() - t0 < 60000) await sleep(300);
+      log('WURF', JSON.stringify({ gezaehlt: t.throws > n0, stand: Math.round(t.hist[t.hist.length - 1] || 0), sek: Math.round((Date.now() - t0) / 1000) }));
+      if (t.throws === n0) log('MANGEL Wurf kam nicht an');
+    },
+    // Karten, Gebäude, Hauptsponsoren: „seed:Länge:Wetter:Ort“ (simtest-karten.js)
+    async karte(arg) {
+      bg = null; window.__speed = 1; const r = await window.SimKarten.zeig(arg);
+      log('KARTE', arg, JSON.stringify(r)); for (const m of r.mangel) log('MANGEL Karte', arg, m);
+    },
+    async karteZu() { window.SimKarten.zu(); await sleep(500); log('SEITE karteZu →', on()); },
     async throw1() { if (humanThrow()) log('WURF'); else log('WURF nicht dran', F().G.phase); },
     async pause() { try { F().goBack(); } catch (e) { /* egal */ } await sleep(700); log('SEITE pause →', on()); },
     async quit() { await tap($('bQuit'), 1200); log('SEITE quit →', on()); },
