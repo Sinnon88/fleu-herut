@@ -8697,7 +8697,7 @@ function lbLoad() {
   $('lbList').innerHTML = '<p class="lbmsg">Lade Bestenliste …</p>';
   const fail = e => { if (nr === lbNr) $('lbList').innerHTML = `<p class="lbmsg err">${escH(cloudMsg(e))}</p>`; };
   if (lbTab === 'rk') { const c = lbCls; srvRkList(c).then(rows => { lbRows.rk[c] = rows; renderBest(); }).catch(fail); }
-  else { const m = lbMon; srvEmList(m).then(rows => { lbRows.em[m] = rows; renderBest(); }).catch(fail); }
+  else { const m = lbMon; emPreiseLaden(() => { if (lbTab === 'em' && $('scrBest').classList.contains('on')) renderBest(); }); srvEmList(m).then(rows => { lbRows.em[m] = rows; renderBest(); }).catch(fail); }
   if (cloudMe()) emSyncMine().then(() => { if ($('scrBest').classList.contains('on')) renderBest(); }).catch(() => {});
 }
 function lbMyPlace() {   // eigener Platz in der gerade gezeigten Liste (wie dort sortiert und ohne Blockierte)
@@ -8728,7 +8728,7 @@ function renderBest() {
   if ($('lbUnblk')) $('lbUnblk').onclick = e => { e.preventDefault(); unblockAll(); renderBest(); };
   if ($('lbAcct')) $('lbAcct').onclick = () => openAcct();
   if (a && a.uid && a.lbOff) $('lbMe').innerHTML += '<p class="lbmsg">Du hast dich in deinem Konto aus den Bestenlisten ausgeblendet.</p>';
-  $('lbNote').textContent = lbTab === 'rk' ? `${CLS[lbCls].name}: Rang nach Wertung – Bronze, Silber, Gold, Platin, Diamant, Champion (je I–III) und Boßelkönig. Die ersten ${PLACEMENT} Wettkämpfe sind Einstufungsspiele.` : `Gewertet: wenigste Würfe bis übers Ziel, bei Gleichstand die meisten Meter übers Ziel. Preise nach Wochenende (Sonntag 24 Uhr): ${EM.prizes.slice(0, 3).join(' / ')} Kluntje für Platz 1–3, ${EM.prizes[3]} für Platz 4–10, ${EM.part} für alle anderen im Ziel.`;
+  $('lbNote').textContent = lbTab === 'rk' ? `${CLS[lbCls].name}: Rang nach Wertung – Bronze, Silber, Gold, Platin, Diamant, Champion (je I–III) und Boßelkönig. Die ersten ${PLACEMENT} Wettkämpfe sind Einstufungsspiele.` : `Gewertet: wenigste Würfe bis übers Ziel, bei Gleichstand die meisten Meter übers Ziel. Preise nach Wochenende (Sonntag 24 Uhr): ${emStufen(lbMon).map(([a, b, n]) => `${n} Kluntje für Platz ${a === b ? a : `${a}–${b}`}`).join(', ')}, ${emPrize(0, lbMon)} für alle anderen im Ziel.`;
   $('lbNote').textContent += ' Namen antippen: Wertung, Einzelmeisterschaft, Melden oder Blockieren.';
   // Liste
   if (lbTab === 'rk') {
@@ -8739,7 +8739,7 @@ function renderBest() {
     bindLbActs($('lbList'), renderBest);
   } else {
     const L = lbRows.em[lbMon]; if (!L) return;
-    $('lbList').innerHTML = L.length ? lbZeilen(L.filter(r => !isBlocked(r.id)).sort(emSort), (r, i) => `<div class="lbr${r.id === myLbId() ? ' me' : ''}">${lbPlace(i)}${lbBadge(r.k)}<div class="lbt"><b${r.gd ? ' class="gdn" title="Fleu-Pass Plus"' : ''}>${escH(r.nm)}${r.ti ? ` <i class="lbti">${escH(r.ti)}</i>` : ''}</b><small>${r.k ? escH(r.k.n) + ' · ' : ''}${escH(r.wn || '')}${i < 10 ? ` <span class="lbprize">${lbMon === emMonth() ? 'aktuell ' : '+'}${emPrize(i + 1)} Kluntje</span>` : ''}</small></div><span class="lbv">${r.t}<small>Würfe · ${fmtM(r.m)} m</small></span>${lbActs(r, 'Bestenliste Einzelmeisterschaft ' + emName(lbMon))}</div>`) : `<p class="lbmsg">In ${emName(lbMon)} ist noch keiner im Ziel.</p>`;
+    $('lbList').innerHTML = L.length ? lbZeilen(L.filter(r => !isBlocked(r.id)).sort(emSort), (r, i) => `<div class="lbr${r.id === myLbId() ? ' me' : ''}">${lbPlace(i)}${lbBadge(r.k)}<div class="lbt"><b${r.gd ? ' class="gdn" title="Fleu-Pass Plus"' : ''}>${escH(r.nm)}${r.ti ? ` <i class="lbti">${escH(r.ti)}</i>` : ''}</b><small>${r.k ? escH(r.k.n) + ' · ' : ''}${escH(r.wn || '')}${i < emPreise(lbMon).preise.length ? ` <span class="lbprize">${lbMon === emMonth() ? 'aktuell ' : '+'}${emPrize(i + 1, lbMon)} Kluntje</span>` : ''}</small></div><span class="lbv">${r.t}<small>Würfe · ${fmtM(r.m)} m</small></span>${lbActs(r, 'Bestenliste Einzelmeisterschaft ' + emName(lbMon))}</div>`) : `<p class="lbmsg">In ${emName(lbMon)} ist noch keiner im Ziel.</p>`;
     bindLbActs($('lbList'), renderBest);
   }
 }
@@ -9458,7 +9458,7 @@ const LOOK_OK = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 const emSort = (a, b) => a.t - b.t || b.m - a.m || a.u - b.u;
 
 // ---------------- Einzelmeisterschaft ----------------
-const EM = { leg: 2000, prizes: [200, 100, 50, 25, 25, 25, 25, 25, 25, 25], part: 5, entry: 10 };   // jede Woche (Mo–So, deutsche Zeit)
+const EM = { leg: 2000, entry: 10 };   // jede Woche (Mo–So, deutsche Zeit)
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 // Einzelmeisterschaft läuft wöchentlich: Kennung = ISO-Woche nach deutscher Zeit, z. B. „2026-W49“ (so rechnet auch der Server)
 const emWeekOf = d => {
@@ -9486,7 +9486,20 @@ function emEndTxt(m) {   // laufende Woche: bis wann noch; ältere Wochen: Endst
   return `Läuft noch bis <b>So ${sun.getUTCDate()}.${sun.getUTCMonth() + 1}., 23:59 Uhr</b> · ${d >= 1 ? `noch ${d} ${d === 1 ? 'Tag' : 'Tage'}` : `noch ${h} Std.`}`;
 }
 const emName = m => { if (!/W/.test(m)) return `${MONATE[+m.slice(5) - 1]} ${m.slice(0, 4)}`; const a = emMonday(m), b = new Date(a.getTime() + 6 * 864e5), f = x => `${x.getUTCDate()}.${x.getUTCMonth() + 1}.`; return `KW ${+m.slice(6)} (${f(a)}–${f(b)})`; };
-const emPrize = place => place >= 1 && place <= EM.prizes.length ? EM.prizes[place - 1] : EM.part;
+// Preise je Startwoche kommen vom Server, damit die App genau das zeigt, was ausgezahlt wird. Hier steht nur, was vorher schon galt.
+const EMP = { l: store.get('emPreise', null), t: -1e9, alt: { ab: '', preise: [200, 100, 50, 25, 25, 25, 25, 25, 25, 25], rest: 5 } };
+const emPreise = m => (Array.isArray(EMP.l) ? EMP.l : []).reduce((b, x) => x && Array.isArray(x.preise) && x.preise.length && String(x.ab) <= m && String(x.ab) > b.ab ? x : b, EMP.alt);
+const emPrize = (place, m) => { const p = emPreise(m); return place >= 1 && place <= p.preise.length ? +p.preise[place - 1] : +p.rest; };
+function emStufen(m) {   // gleiche Preise zusammengefasst: [erster Platz, letzter Platz, Kluntje]
+  const out = []; emPreise(m).preise.forEach((n, i) => { const v = out[out.length - 1]; if (v && v[2] === +n) v[1] = i + 1; else out.push([i + 1, i + 1, +n]); });
+  return out;
+}
+async function emPreiseLaden(fertig) {   // höchstens alle 10 Minuten; ohne Antwort gilt der letzte bekannte Stand
+  if (performance.now() - EMP.t < 600000) return;
+  const vor = EMP.t; EMP.t = performance.now();
+  try { const l = await Cloud.raw('/rest/v1/rpc/em_preise_liste', { method: 'POST', body: {} }, false); if (Array.isArray(l)) { EMP.l = l; store.set('emPreise', l); fertig(); } }
+  catch (e) { if (e.status !== 404) EMP.t = vor; }
+}
 function emSeed(m) { let h = 2166136261; for (const ch of 'fleu-em-' + m) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function emSetup(m) {
   const r = rng(emSeed(m) ^ 0xa5a5), mo = /W/.test(m) ? emMonday(m).getUTCMonth() + 1 : +m.slice(5);
@@ -9502,7 +9515,7 @@ function openEM() {
   if (!cloudMe()) { openAcct('em'); toast(Acct.me ? 'Erst online anmelden' : 'Erst ein Konto', 'Die Einzelmeisterschaft läuft über den Server – dafür brauchst du ein Online-Konto', 3400); return; }
   showScreen('scrEM'); $('scrEM').scrollTop = 0; G.phase = 'title';
   if (GW.d && GW.uid !== Cloud.uid) { GW.d = null; GW.da = false; }   // Stand eines anderen Kontos
-  renderEM(); emLoad(); gwLoad();
+  renderEM(); emLoad(); gwLoad(); emPreiseLaden(() => { if ($('scrEM').classList.contains('on')) renderEM(); });
   if (!GW.da) setTimeout(() => { if (!GW.da) { GW.da = true; if ($('scrEM').classList.contains('on')) renderEM(); } }, 3000);   // ohne Antwort normal weiter
   if (emOffenIch() && !emLauf) emSenden();   // Ergebnis von vorhin, zum Beispiel nach dem Verlassen direkt nach dem Ziel
   emSyncMine().then(() => { if ($('scrEM').classList.contains('on')) renderEM(); }).catch(() => {});
@@ -9518,7 +9531,7 @@ function renderEM() {
       <div class="emfacts">${EM.leg / 1000} km bis zum Ziel · ${WEATHER[s.weather].name} · ${wn} · ${s.time} Uhr</div></div></div>
     <div class="embest">${me.best ? `Deine Bestleistung: <b>${me.best.t} Würfe</b> · <b>${fmtM(me.best.m)} m</b> übers Ziel` : 'Noch kein Versuch in dieser Woche.'}</div>
     <small class="acnote">Gewertet wird: wenigste Würfe bis übers Ziel – bei Gleichstand zählen die Meter übers Ziel. Es zählt dein bester Versuch der Woche (Montag bis Sonntag 24 Uhr). Jeden Tag ${passOn() && IAP.pass.stufe === 2 ? 'sind mit deinem Fleu-Pass Plus zwei Versuche' : 'ist ein Versuch'} gratis, jeder weitere kostet ${EM.entry} Kluntje Einsatz.${me.tries ? ` Deine Versuche diese Woche: ${me.tries}.` : ''}</small>`;
-  $('emPrizes').innerHTML = [[1, 'Platz 1'], [2, 'Platz 2'], [3, 'Platz 3'], [4, 'Platz 4 bis 10'], [11, 'Jeder, der ins Ziel kommt']].map(([p, t]) => `<li><span>${t}</span><b>${klTxt(emPrize(p))}</b></li>`).join('');
+  $('emPrizes').innerHTML = [...emStufen(m).map(([a, b, n]) => [a === b ? `Platz ${a}` : `Platz ${a} bis ${b}`, n]), ['Jeder, der ins Ziel kommt', emPrize(0, m)]].map(([t, n]) => `<li><span>${t}</span><b>${klTxt(n)}</b></li>`).join('');
   const free = emFree(), gf = gwFrei();
   if (gwLaeuft()) $('emInfo').querySelector('.acnote').textContent = `Gewertet wird: wenigste Würfe bis übers Ziel – bei Gleichstand zählen die Meter übers Ziel. Es zählt dein bester Versuch der Woche (Montag bis Sonntag 24 Uhr). In dieser Woche hat jeder ${GW.d.gratis} Gratisversuche am Tag, nur die zählen fürs Gewinnspiel.${GW.d.extra ? ` Weitere Versuche für ${EM.entry} Kluntje${passOn() && IAP.pass.stufe === 2 ? ' und der aus deinem Fleu-Pass Plus' : ''} zählen nur für die Einzelmeisterschaft.` : ' Mehr Versuche gibt es in dieser Woche für niemanden.'}${me.tries ? ` Deine Versuche diese Woche: ${me.tries}.` : ''}`;
   renderGwPanel();
