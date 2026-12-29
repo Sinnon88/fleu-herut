@@ -66,7 +66,7 @@ final class FleuTafel {
         } else if ("zurueck".equals(bild)) {
             kopf(c, "LUST AUF EINE RUNDE?");
             zeile(c, 0, "+", "Erstes Spiel am Tag", "20 Kluntje", true);
-            zeile(c, 1, "1", "Einzelmeisterschaft", "400 Kluntje", false);
+            zeile(c, 1, "1", "Wochensieg", "400 Kluntje", false);
             zeile(c, 2, "!", "Die Straße ist frei", "", false);
         } else {
             kopf(c, "NEUIGKEITEN");
@@ -105,7 +105,7 @@ final class FleuTafel {
         p.setColor(rot ? ROT : GRAU);
         c.drawRoundRect(44, y, 980, y + 118, 22, 22, p);
         schrift(c, links, 112, y + 88, 82, rot ? WEISS : GELB, anton, Paint.Align.CENTER, 110);
-        schrift(c, t, 188, y + 78, 54, WEISS, dm, Paint.Align.LEFT, rechts.isEmpty() ? 752 : 490);
+        schrift(c, t, 188, y + 78, 54, WEISS, dm, Paint.Align.LEFT, rechts.isEmpty() ? 752 : 475);
         if (!rechts.isEmpty()) schrift(c, rechts, 940, y + 80, 58, rot ? WEISS : GELB, anton, Paint.Align.RIGHT, 260);
     }
 
