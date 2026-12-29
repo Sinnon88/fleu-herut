@@ -17,9 +17,9 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
 
-// v18.44: Meldung mit Kassen-Sound bei jedem Kauf, nur für Handys mit angemeldetem Admin-Konto.
-// Firebase startet nie von selbst: Die Kennungen gibt der Server nur Admin-Konten, erst „an“ meldet das Handy bei Google an.
-// Bei allen anderen Spielern bleibt Firebase aus, und es kommt keine Frage nach Benachrichtigungen.
+// v18.44: Push-Nachrichten – Neuigkeiten für Spieler, die sie einschalten, und für Admin-Konten jeder Kauf mit Kassen-Sound.
+// Firebase startet nie von selbst: Erst „an“ meldet das Handy bei Google an. Wer nichts einschaltet, wird nichts gefragt,
+// und von diesem Handy geht nichts an Firebase. Gleiche Schnittstelle wie auf dem iPhone (FleuPushPlugin in native/ios/patch.py).
 @CapacitorPlugin(name = "FleuPush", permissions = @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "meldung"))
 public class FleuPushPlugin extends Plugin {
 
@@ -55,7 +55,6 @@ public class FleuPushPlugin extends Plugin {
         }
         try {
             if (!firebase(getContext())) { call.reject("Kennungen fehlen", "args"); return; }
-            FleuPushService.kanal(getContext());
             FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> {
                 if (!t.isSuccessful() || t.getResult() == null) {
                     call.reject(t.getException() != null ? String.valueOf(t.getException().getMessage()) : "kein Token", "token"); return;

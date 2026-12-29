@@ -57,9 +57,9 @@ if 'FleuSharePlugin$Provider' not in s:
     open(p, 'w', encoding='utf-8').write(s)
 print('Teilen/Speichern (FleuShare) eingetragen')
 
-# v18.44: Kauf-Meldung mit Kassen-Sound für Admin-Konten – Plugin FleuPush, Dienst FleuPushService, Firebase Cloud Messaging.
-# Ohne google-services.json: Firebase bekommt seine Kennungen erst zur Laufzeit und nur auf Handys der Admins.
-# auto_init aus, damit Firebase bei allen anderen Spielern nichts tut.
+# v18.44: Push-Nachrichten – Plugin FleuPush, Dienst FleuPushService, Firebase Cloud Messaging.
+# Ohne google-services.json: Die Kennungen kommen zur Laufzeit vom Server, und erst, wenn jemand Benachrichtigungen einschaltet.
+# auto_init aus, damit Firebase bei allen anderen nichts tut.
 for f in ('FleuPushPlugin.java', 'FleuPushService.java'):
     shutil.copy('native/android/' + f, 'android/app/src/main/java/shop/bosselstuuv/fleuherut/' + f)
 for ordner, datei in (('raw', 'kasse.ogg'), ('drawable', 'ic_fleu_kasse.xml')):
@@ -82,4 +82,4 @@ if 'FleuPushService' not in s:
     i = s.index('<application')
     s = s[:i] + '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    ' + s[i:]
     open(p, 'w', encoding='utf-8').write(s)
-print('Kauf-Meldung (Firebase Cloud Messaging 26.0.3 + FleuPush) eingetragen')
+print('Push-Nachrichten (Firebase Cloud Messaging 26.0.3 + FleuPush) eingetragen')

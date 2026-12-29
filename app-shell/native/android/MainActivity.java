@@ -15,7 +15,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(FleuStorePlugin.class);   // v18.30: Käufe über Google Play (Kluntje-Pakete, Fleu-Pass)
         registerPlugin(FleuSharePlugin.class);   // v18.31: Ergebnis teilen / Bild speichern
-        registerPlugin(FleuPushPlugin.class);    // v18.44: Kauf-Meldung mit Kassen-Sound für Admin-Konten
+        registerPlugin(FleuPushPlugin.class);    // v18.44: Push-Nachrichten (Neuigkeiten, Kauf-Meldung für Admins)
         super.onCreate(savedInstanceState);
         if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
         // v18.18: Schriftgröße des Handys nicht auf die Spiel-Oberfläche anwenden (sonst rutschen Anzeigen übereinander)

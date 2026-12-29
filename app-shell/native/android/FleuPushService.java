@@ -15,10 +15,10 @@ import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 import java.util.Map;
 
-// v18.44: nimmt die Kauf-Meldung an und zeigt sie mit Kassen-Sound, auch wenn die App zu ist (siehe FleuPushPlugin).
+// v18.44: nimmt Push-Nachrichten an und zeigt sie, auch wenn die App zu ist: Käufe mit Kassen-Sound, Neuigkeiten mit dem Ton des Handys (siehe FleuPushPlugin).
 public class FleuPushService extends FirebaseMessagingService {
     // Ton und Wichtigkeit eines Kanals sind nach dem Anlegen fest: für einen anderen Ton eine neue Kennung nehmen
-    static final String KANAL = "kaeufe1";
+    static final String KAUF = "kaeufe1", NEUES = "neues1";
 
     @Override
     public void onCreate() {
@@ -30,11 +30,13 @@ public class FleuPushService extends FirebaseMessagingService {
         return Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/" + R.raw.kasse);
     }
 
-    static void kanal(Context c) {
+    // Der Kanal für Käufe entsteht erst mit dem ersten Kauf, damit Spieler ihn in den Handy-Einstellungen nie sehen
+    static void kanal(Context c, boolean kauf) {
         if (Build.VERSION.SDK_INT < 26) return;
-        NotificationChannel k = new NotificationChannel(KANAL, "Käufe im Shop", NotificationManager.IMPORTANCE_HIGH);
-        k.setDescription("Nur für Admins: meldet jeden Kauf mit Kassen-Sound");
-        k.setSound(ton(c), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        NotificationChannel k = new NotificationChannel(kauf ? KAUF : NEUES, kauf ? "Käufe im Shop" : "Neuigkeiten",
+            kauf ? NotificationManager.IMPORTANCE_HIGH : NotificationManager.IMPORTANCE_DEFAULT);
+        if (kauf) k.setSound(ton(c), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        else k.setDescription("Neue Strecken, Start der Einzelmeisterschaft und Aktionen");
         c.getSystemService(NotificationManager.class).createNotificationChannel(k);
     }
 
@@ -43,15 +45,18 @@ public class FleuPushService extends FirebaseMessagingService {
         Map<String, String> d = m.getData();
         String titel = d.get("titel");
         if (titel == null || !FleuPushPlugin.prefs(this).getBoolean("an", false)) return;
-        kanal(this);
+        boolean kauf = "kauf".equals(d.get("art"));
+        kanal(this, kauf);
         Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(this, KANAL)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, kauf ? KAUF : NEUES)
             .setSmallIcon(R.drawable.ic_fleu_kasse).setColor(0xFFD4202C)
             .setContentTitle(titel).setContentText(d.get("text"))
-            .setSound(ton(this)).setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(d.get("text")))
+            .setPriority(kauf ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        if (kauf) b.setSound(ton(this)); else b.setDefaults(NotificationCompat.DEFAULT_SOUND);   // zählt nur bis Android 7
         int nr = 0;
         try { nr = Integer.parseInt(String.valueOf(d.get("nr"))); } catch (NumberFormatException e) { /* 0 */ }
-        try { NotificationManagerCompat.from(this).notify("kauf", nr, b.build()); } catch (SecurityException e) { /* Benachrichtigungen verboten */ }
+        try { NotificationManagerCompat.from(this).notify(kauf ? "kauf" : "neues", nr, b.build()); } catch (SecurityException e) { /* Benachrichtigungen verboten */ }
     }
 }
