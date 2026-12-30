@@ -3922,6 +3922,7 @@ function throwMods(team, w, follow) {
     if (sk === 'holz' && team.leg === 2) { m.vMul *= 1.03; m.sig *= 0.9; }
   }
   void c;
+  if (G.mode === 'cpu' && G.diff === 0 && w.id.startsWith('hs_')) m.vMul *= 0.92;   // Sponsoren-Mannschaft auf „Lütt“: so weit wie die anderen Gegner dort
   return m;
 }
 function spread(w, pow, human) {
@@ -11651,16 +11652,16 @@ const HAUPT = [{
   flaechen: ['feld', 'bande', 'anhaenger'], bau: 'markt', dach: 'gross', bis: '2027-12-31',
   team: {
     club: { name: 'Team EDEKA Janssen', short: 'EDJ', c1: '#003399', c2: '#ffcc00', ort: 'Schortens', logo: 'data:image/webp;base64,UklGRjIDAABXRUJQVlA4TCYDAAAvv8AwEM/BoG0jSVn+1A7P28mUBsMASNvI/8emIxtQhW3bNvLo/P/fuBEAgFAOk+3NnFR/aOsNvaKfeWtssu3RVlzm+/Y7z9yY8kGWyq6qXKGEqYAUh7Uz0jWCc9ZGWvq+3z3L7r9+RBUYTNabukw1c+eHhQ6mAAb8+vm35N7ta1kbbExj9lq3lMxpFzBZOSdz+fohWyzXvq9tNTWgRCpfm6IJxKw9boHL2gTC3LxXPh+QVg6bUghIQOhNAOnatrVtQ5aQq9X5VVJ2Um9RESHLcP6HZuSJXsvjR0T/J4COSCGEkCANh1sQqm6WQDe1Uus9y0YbsHVTDX+1DEWlDeC6Fi2TShvMa2n5JbUBXVeTlWFjYF8OVypjn7/mML9ObeaLiIYL20t4w2C+GeS2RhENl5YXj0HtvVi0JBJ6pUwY2Em5YhSRMpYYraBAz58dCdUFQXRpxW3qzOWGMXbT6QfHH19AfOSHEpQGxCI+GANjchTF8EVXn2K0/M2iq08xMuUxU119UkTSFp1vKIAMfOUJbD5y+1uwG+mC4vud29lWg8IiHTEasO51DYfPQ2/cYZUjRrz38zpNuWA66CDfMR56Y/hGPnrTsIOCfqH8E7rdv3WeKQu3/wvc5/oy2YZv+zofKfq66nyDb1TiNTv388/++AWBPPtQ2KkrebH7/hcjp7/5ziv+hB53OnPeNGTd65jxAL0RR2+Mn9f3jbrI7xl47+f1fgP0piEC8UGZjzzbYpqvm2ZZlqVpmuZbzdrTNE3zPE+z9jRP0yzLfvNtcMe4vojQKxP0zGVchJZ/fSTGTYLGLw+i8w0Fmn9+EvdtvFcr9yNCyy+OohKGeC/ibdw/voD4yA+FMXZjZYzdbM66fh25G2BPCaqvm50cIriKI6E6IcTwJfBFaPHZRglaQdEmLebnDVg/SosiEtry4mHlvZtVrYgmC4t5CW9wuvFyY20UEX3ZzPw1h/l1auw1EdGksSG+FCskNWq6mqw8iFpjpmtBdlFrxHQtqP1ZLjRaeqHEOt9IqHrRLPeyaV12e1Mr2vxzKKSg9ZWig1dKKXKoahdPf+l4BA==' },
-    werfer: [   // Reihenfolge = Wurffolge, der Fünfte sitzt auf der Bank; v18.33: auf Wunsch des Sponsors mehr Dampf (Fahrt), Starter liegen damit bewusst über 100 Punkten
-      { id: 'hs_edj1', name: 'StullenHeiko', role: 'Chef vun de Frischetheke', quote: '„Eerst ’n Stulle, denn de Kugel!“', st: { fahrt: 5, praez: 3, konst: 4, drall: 'F', dstr: 2, spez: 'koenig' },
+    werfer: [   // Reihenfolge = Wurffolge, der Fünfte sitzt auf der Bank; v18.44: Starter kosten zusammen 99 Punkte (31 + 25 + 23 + 20), im selben Budget wie alle anderen
+      { id: 'hs_edj1', name: 'StullenHeiko', role: 'Chef vun de Frischetheke', quote: '„Eerst ’n Stulle, denn de Kugel!“', st: { fahrt: 4, praez: 3, konst: 4, drall: 'F', dstr: 2, spez: 'koenig' },
         look: { skin: '#f0c2a0', hair: 'short', hairColor: '#5b3a22', stubble: true, shirt: '#1f4fb0', akz: '#ffcc00', collar: 'trikot', num: '1', mouth: 'grin', neck: 'thick' } },
-      { id: 'hs_edj2', name: 'Juni Runder', role: 'Nimmt jede Kurve rund', quote: '„Rund mutt dat lopen!“', st: { fahrt: 4, praez: 4, konst: 3, drall: 'FD', dstr: 4, spez: 'kurve' },
+      { id: 'hs_edj2', name: 'Juni Runder', role: 'Nimmt jede Kurve rund', quote: '„Rund mutt dat lopen!“', st: { fahrt: 3, praez: 4, konst: 3, drall: 'FD', dstr: 4, spez: 'kurve' },
         look: { skin: '#f6d2b8', hair: 'ponytail', hairColor: '#b8733a', shirt: '#1f4fb0', akz: '#ffcc00', collar: 'trikot', num: '6', mouth: 'smile', freckles: true, headband: true } },
-      { id: 'hs_edj3', name: 'Icetea', role: 'Kommt direkt ut de Köhlregal', quote: '„Immer schön köhl blieven.“', st: { fahrt: 4, praez: 3, konst: 4, drall: 'D', dstr: 3, spez: 'kalt' },
+      { id: 'hs_edj3', name: 'Icetea', role: 'Kommt direkt ut de Köhlregal', quote: '„Immer schön köhl blieven.“', st: { fahrt: 3, praez: 3, konst: 4, drall: 'D', dstr: 3, spez: 'kalt' },
         look: { skin: '#e8b48f', hair: 'curly', hairColor: '#2a2a2a', shirt: '#1f4fb0', akz: '#ffcc00', collar: 'trikot', num: '4', mouth: 'smirk' } },
       { id: 'hs_edj4', name: 'janssenhslse', role: 'Genau as de Waag an de Kass', quote: '„Passt op ’t Gramm.“', st: { fahrt: 2, praez: 5, konst: 5, drall: 'D', dstr: 3, spez: 'uhrwerk' },
         look: { skin: '#f3cbaa', hair: 'short', hairColor: '#c79a4a', glasses: 'square', shirt: '#1f4fb0', akz: '#ffcc00', collar: 'trikot', num: '8', mouth: 'calm' } },
-      { id: 'hs_edj5', name: 'NoSkill', role: 'Van wegen! Lehrt mit elke Smeet', quote: '„Ik warm mi blots op.“', st: { fahrt: 4, praez: 2, konst: 2, drall: 'FD', dstr: 5, spez: 'lernend' },
+      { id: 'hs_edj5', name: 'NoSkill', role: 'Van wegen! Lehrt mit elke Smeet', quote: '„Ik warm mi blots op.“', st: { fahrt: 3, praez: 2, konst: 2, drall: 'FD', dstr: 5, spez: 'lernend' },
         look: { skin: '#f2c4a0', hair: 'wild', hairColor: '#7a4a28', shirt: '#1f4fb0', akz: '#ffcc00', collar: 'trikot', num: '0', mouth: 'open', cheeks: true } },
     ],
   },
