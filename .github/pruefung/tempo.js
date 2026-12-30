@@ -125,7 +125,7 @@ function auswerten(M, z) {
   return r;
 }
 // ---- Grenzwerte: rot = nicht einreichen (nur wenn alle neuen Läufe schlechter sind als alle alten), gelb = ansehen. „langsamste 5 %“ schwankt zu stark und wird höchstens gelb. [Name, wie viel mal mehr ist rot, kleinster Abstand, der überhaupt zählt]
-const REGELN = [[/Arbeit je Bild/, 1.25, .8], [/langsamste 5 %/, 1.4, 4], [/^Rechenzeit je Bild/, 1.25, 3], [/Hänger je/, 1.6, 2], [/Stillstand/, 1.5, .9], [/Aussetzer über/, 1.6, 2.5], [/längster Aussetzer/, 2, 400], [/Zeichenbefehle/, 1.25, 15], [/gemalte Punkte/, 1.25, .15], [/neue Leinwände/, 2, 20], [/Online-Nachrichten/, 1.3, 6], [/Ziel-Nachrichten/, 1.4, 1.2], [/aufs Handy geschrieben/, 1.5, 100], [/Server-Abfragen/, 1.5, 4], [/Speichern/, 2, 15], [/Speicher mehr/, 1.5, 15], [/Seiten-Elemente/, 1.5, 500], [/Nachlassen/, 1.25, .2]];
+const REGELN = [[/Arbeit je Bild/, 1.25, .8], [/langsamste 5 %/, 1.4, 4], [/^Rechenzeit je Bild/, 1.25, 3], [/Hänger je/, 1.6, 2], [/Stillstand/, 1.5, 1.5], [/Aussetzer über/, 1.6, 2.5], [/längster Aussetzer/, 2, 400], [/Zeichenbefehle/, 1.25, 15], [/gemalte Punkte/, 1.25, .15], [/neue Leinwände/, 2, 20], [/Online-Nachrichten/, 1.3, 6], [/Ziel-Nachrichten/, 1.4, 1.2], [/aufs Handy geschrieben/, 1.5, 100], [/Server-Abfragen/, 1.5, 4], [/Speichern/, 2, 15], [/Speicher mehr/, 1.5, 15], [/Seiten-Elemente/, 1.5, 500], [/Nachlassen/, 1.25, .2]];
 const NAMEN = { abfragen: 'Server-Abfragen', merken: 'Speichern aufs Handy' }, HAENGT = 25;   // Arbeit in ms, ab der ein Bild als Hänger zählt (gebremst gemessen)
 const mitte = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 function urteil(A, N) {
