@@ -7,6 +7,11 @@
 3. **Lang im iPhone-Simulator**: einmal direkt vor dem Einreichen, Umfang „lang“. Drei Geräte, alle Seiten, Einführung, ganze Partie.
 
 Nach dem Zusammenführen auf main läuft der kurze Test nur, wenn genau dieser Stand noch nicht bestanden hat.
+**Sparmodus, sobald das Repository privat ist** (dann kosten die Minuten Geld, vorher ändert sich nichts):
+- Ohne Mac läuft von selbst nur die Größe gross, dazu alle 120 Strecken. Alle drei Größen: Actions → Spiel-Prüfung ohne Mac → Run workflow.
+- „kurz“ im iPhone-Simulator nimmt nur das große iPhone, „lang“ weiter alle drei Geräte.
+- Nach dem Zusammenführen auf main startet kein iPhone-Test von selbst. Fehlt er noch, steht eine Warnung im Lauf.
+
 Bekommt GitHub keinen freien Mac, fordert „Mac nochmal anfordern“ von selbst neue an.
 
 - Schritte: `app-shell/native/ios/simtest-kurz.txt` und `simtest-lang.txt`, beide Prüfungen lesen dieselben Dateien.
