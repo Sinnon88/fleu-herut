@@ -55,7 +55,8 @@ begin
   perform _admin_pflicht();
   return (with p as (
       select o.spiel_id, case when jsonb_typeof(o.bericht_heim->'liste') = 'array' then o.bericht_heim->'liste' when jsonb_typeof(o.bericht_gast->'liste') = 'array' then o.bericht_gast->'liste' end as l
-        from online_spiele o where o.erstellt > now() - least(greatest(coalesce(p_tage, 30), 1), 365) * interval '1 day'),
+        from online_spiele o where o.erstellt > now() - least(greatest(coalesce(p_tage, 30), 1), 365) * interval '1 day'
+        order by o.erstellt desc limit 500),   -- höchstens die neuesten 500 Partien, damit der Server wenig zu tun hat
     w as (select p.spiel_id, e->>'w' as name, (e->>'m')::numeric as m, e->>'wo' as wo, coalesce(e->>'ev', '') as ev from p cross join lateral jsonb_array_elements(p.l) e
            where p.l is not null and jsonb_typeof(e->'m') = 'number' and coalesce(e->>'wo', '') not in ('verfallen', 'unmoeglich')),
     v as (select w.*, avg(m) over (partition by spiel_id) as schnitt from w)
