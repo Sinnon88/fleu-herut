@@ -79,7 +79,7 @@ tr[data-info] > td { background: #f2f4ef; padding: 16px; } tr[data-info] .felder
 #login { min-height: 100vh; display: grid; place-content: center; justify-items: center; padding: 20px; background: linear-gradient(rgba(14, 18, 12, .62), rgba(14, 18, 12, .62)), url(admin-bilder/kopf.webp) 60% 50% / cover; } #login .marke svg { width: 250px; display: block; } #login h1 { color: #fff; font-size: 26px; } #login .karte { display: grid; gap: 14px; margin-top: 16px; width: min(400px, 90vw); }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 12px; padding: 12px 18px; display: none; gap: 14px; align-items: center; z-index: 9; max-width: 90vw; box-shadow: 0 6px 24px rgba(0, 0, 0, .3); } #toast.an { display: flex; } #toast.fehler { background: var(--red2); } #toast button { background: none; color: #fff; border-color: #fff; }
 .post { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 18px; } .postliste { display: grid; gap: 6px; max-height: 70vh; overflow: auto; padding: 3px; } .postliste button { justify-content: flex-start; text-align: left; font-weight: 500; padding: 9px 12px; } .postliste button.an { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--red); } .postliste button > span { flex: 1; } .postliste small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .postliste i { font-style: normal; background: var(--red); color: #fff; border-radius: 99px; padding: 0 8px; font-size: 13px; line-height: 22px; font-weight: 700; }
-.blasen { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; min-height: 90px; overflow: auto; margin: 14px 0; } .blasen div { max-width: 78%; align-self: flex-start; background: #ecefe8; border-radius: 14px 14px 14px 4px; padding: 9px 13px; white-space: pre-wrap; overflow-wrap: anywhere; } .blasen div.wir { align-self: flex-end; background: #1f4f86; color: #fff; border-radius: 14px 14px 4px 14px; } .blasen small { display: block; font-size: 13px; } .blasen .wir small { color: #dbe7f4; }
+.ruzahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; } .ruzahl div { background: #ecefe8; border-radius: 12px; padding: 10px 14px; } .ruzahl b { display: block; font-size: 26px; line-height: 1.1; } #ruForm small { display: block; } #poAlle { width: 100%; margin-bottom: 14px; } .rund { border-top: 1px solid var(--line); padding: 10px 0; } .rund p { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; } .rund small { display: block; } .rund button { margin-top: 6px; } .blasen { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; min-height: 90px; overflow: auto; margin: 14px 0; } .blasen div { max-width: 78%; align-self: flex-start; background: #ecefe8; border-radius: 14px 14px 14px 4px; padding: 9px 13px; white-space: pre-wrap; overflow-wrap: anywhere; } .blasen div.wir { align-self: flex-end; background: #1f4f86; color: #fff; border-radius: 14px 14px 4px 14px; } .blasen small { display: block; font-size: 13px; } .blasen .wir small { color: #dbe7f4; }
 @media (max-width: 1000px) { .post { grid-template-columns: minmax(0, 1fr); } .postliste { max-height: 34vh; } }
 .team { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 8px; }
 [hidden] { display: none !important; }
@@ -460,7 +460,7 @@ const SEITEN = {
   sponsoren: ['Sponsoren', () => `${kopf('sponsoren', 'Sponsoren', 'Tipp ein Bild an, um dieses Teil im Spiel an- oder auszuschalten.')}<div style="margin-top:22px">${sponsoren().map(spKarte).join('')}</div><p style="margin-top:14px"><button data-neu="sponsor:">${ic('plus')}Weiteren Sponsor anlegen</button></p><h2>Entwürfe</h2>${entwuerfe(e => e.bereich.startsWith('sponsor:'), 'Noch keine Entwürfe.')}${formular()}`],
   spieler: ['Spieler', () => `${kopf('spieler', 'Spieler', 'Suchen, filtern, Kluntje schenken, umbenennen oder sperren.')}<div id="spUeber"></div><form id="spForm" class="zeile" style="margin-top:22px"><input id="spQ" style="max-width:380px" placeholder="Name, Verein oder ganze E-Mail" value="${esc(P.q)}" aria-label="Spieler suchen"><button class="rot">Suchen</button></form><div id="spFilter" hidden></div><div id="spListe" style="margin-top:16px"></div>`, spielerSeite],
   meldungen: ['Meldungen', () => `${kopf('meldungen', 'Meldungen', 'Feedback aus dem Spiel, gemeldete Spieler, auffällige Ergebnisse und wartende Preise.')}<label class="inl" style="margin-top:18px"><input type="checkbox" id="mAlle" ${mAlle ? 'checked' : ''}> Auch erledigte zeigen</label><div id="mListe"></div>`, meldungSeite],
-  post: ['Nachrichten', () => `${kopf('post', 'Nachrichten', 'Schreib einem Spieler. Die Nachricht ploppt bei ihm im Spiel auf und er kann antworten.')}<div class="post"><div><form id="poForm" class="zeile" style="flex-wrap:nowrap"><input id="poQ" type="search" placeholder="Spieler oder Verein" aria-label="Spieler suchen"><button>Suchen</button></form><div id="poTreffer"></div><h2 style="margin-top:20px">Unterhaltungen</h2><div class="postliste" id="poListe"></div></div><div class="karte" id="poRaum"></div></div>`, postSeite],
+  post: ['Nachrichten', () => `${kopf('post', 'Nachrichten', 'Schreib einem Spieler oder allen auf einmal. Die Nachricht ploppt im Spiel auf und man kann antworten.')}<div class="post"><div><button id="poAlle" hidden>${ic('spieler')}An alle schreiben</button><form id="poForm" class="zeile" style="flex-wrap:nowrap"><input id="poQ" type="search" placeholder="Spieler oder Verein" aria-label="Spieler suchen"><button>Suchen</button></form><div id="poTreffer"></div><h2 style="margin-top:20px">Unterhaltungen</h2><div class="postliste" id="poListe"></div></div><div class="karte" id="poRaum"></div></div>`, postSeite],
   zahlen: ['Zahlen', () => `${kopf('zahlen', 'Zahlen', 'Wie viele spielen, was gekauft wird und was beliebt ist.')}<div class="wahl" style="margin-top:18px">${[7, 30, 90].map(t => `<button class="klein ${zTage === t ? 'an' : ''}" data-tage="${t}">${t} Tage</button>`).join('')}</div><div id="zListe"></div>`, zahlenSeite],
   gewinnspiel: ['Gewinnspiel', () => `${kopf('gewinnspiel', 'Gewinnspiel', 'Vereine nachtragen, die Rangliste prüfen und den Endstand bestätigen.')}<div id="gwInhalt"><p class="leise" style="margin-top:18px">Wird geladen …</p></div>`, gwSeite],
   version: ['App-Version', () => `${kopf('version', 'App-Version', 'Wähle, welche Fassung im Browser läuft, und weise Spieler der Apps auf ein Update hin.')}<div id="webInhalt"></div><h2>Apps: auf ein Update hinweisen</h2><p class="leise">Gilt für die Apps ab Version 18.40. Welche Fassung dort läuft, bestimmen Google und Apple mit ihrer Freigabe.</p><div id="vsInhalt" style="margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:18px;align-items:start"><p class="leise">Wird geladen …</p></div>`, versionSeite],
@@ -628,9 +628,9 @@ async function spielerInfo(p, Z) {
 
 // ---------- Nachrichten an Spieler ----------
 // offen: ungelesene Antworten, null solange der Server die Nachrichten nicht kennt (dann fehlt die Seite). text: angefangene Texte je Spieler.
-const PO = { offen: null, id: null, name: '', liste: [], text: {}, letzte: '' };
+const PO = { offen: null, id: null, name: '', liste: [], text: {}, letzte: '', alle: false, rund: null, neu: { text: '', tage: '7', unter: '', karte: null } };
 const postOffen = async () => { try { const n = await rpc('admin_post_offen'), mehr = PO.offen != null && n > PO.offen, neu = n !== PO.offen; PO.offen = n; if (neu && D && !$('rahmen').hidden) leiste(); return mehr; } catch (e) { if (e.status === 404) PO.offen = null; return false; } };
-const zurPost = (id, name) => { PO.id = id; PO.name = name; seite = 'post'; auf = null; vorschauZu(); zeichnen(); scrollTo(0, 0); };
+const zurPost = (id, name) => { PO.id = id; PO.name = name; PO.alle = false; seite = 'post'; auf = null; vorschauZu(); zeichnen(); scrollTo(0, 0); };
 async function postSeite() {
   $('poForm').onsubmit = ev => { ev.preventDefault(); tu(async () => {
     const q = $('poQ').value.trim(), T = $('poTreffer'); if (!q) { T.innerHTML = ''; return; }
@@ -638,7 +638,9 @@ async function postSeite() {
     T.innerHTML = l.length ? `<div class="postliste" style="margin-top:8px;max-height:34vh">${l.map((p, i) => `<button data-wahl="${i}"><span><b>${esc(p.name)}</b><small>${esc(p.verein || 'Ohne Verein')}</small></span></button>`).join('')}</div>` : '<p class="leise">Kein Spieler gefunden.</p>';
     T.querySelectorAll('[data-wahl]').forEach(b => { b.onclick = () => { const p = l[+b.dataset.wahl]; T.innerHTML = ''; $('poQ').value = ''; tu(() => postWahl(p.id, p.name)); }; });
   }); };
-  await postListe(); await postWahl(PO.id, PO.name);
+  try { PO.rund = await rpc('admin_rundruf_zahl', { p_unter: '' }); } catch (e) { if (e.status !== 404) throw e; PO.rund = null; PO.alle = false; }   // 404: Server kennt „an alle“ noch nicht
+  if ($('poAlle')) { $('poAlle').hidden = !PO.rund; $('poAlle').onclick = () => tu(async () => { await postAlle(); await postListe(); }); }
+  await postListe(); await (PO.alle ? postAlle() : postWahl(PO.id, PO.name));
 }
 async function postListe() {
   PO.liste = await rpc('admin_post'); const L = $('poListe'); if (!L) return;
@@ -646,7 +648,7 @@ async function postListe() {
   L.querySelectorAll('[data-u]').forEach(b => { b.onclick = () => { const x = PO.liste[+b.dataset.u]; tu(() => postWahl(x.spieler, x.name)); }; });
 }
 async function postWahl(id, name) {   // Unterhaltung öffnen
-  PO.id = id; PO.name = name; PO.letzte = ''; const R = $('poRaum'); if (!R) return;
+  PO.id = id; PO.name = name; PO.letzte = ''; PO.alle = false; if ($('poAlle')) $('poAlle').classList.remove('rot'); const R = $('poRaum'); if (!R) return;
   if (!id) { R.innerHTML = `<div class="leer">${ic('post')}<span>Such links einen Spieler oder öffne eine Unterhaltung.</span></div>`; return; }
   R.innerHTML = `<div class="zeile breit"><h2 style="margin:0">${esc(name)}</h2><span class="zeile"><button class="klein" id="poZu">Zum Spieler</button><button class="still" id="poWeg" hidden>${ic('weg')}Unterhaltung löschen</button></span></div><div class="blasen" id="poBlasen" role="log" aria-label="Unterhaltung"></div><form id="poNeu"><label>Nachricht<textarea id="poText" rows="3" maxlength="500" placeholder="Moin ${esc(name)}, …"></textarea></label><div class="zeile breit" style="margin-top:10px"><small>Der Spieler sieht „Bosselstuuv“ als Absender. Ältere App-Versionen zeigen die Nachricht erst nach dem Update.</small><button class="rot">Senden</button></div></form>`;
   $('poText').value = PO.text[id] || ''; $('poText').oninput = ev => { PO.text[id] = ev.target.value; };
@@ -663,11 +665,46 @@ async function postVerlauf() {
   B.innerHTML = l.length ? l.map(x => `<div class="${x.team ? 'wir' : ''}">${esc(x.text)}<small>${x.team ? `${esc(x.von || 'Admin')} · ` : ''}${zeit(x.zeit)}${x.team ? (x.gelesen ? ' · gelesen' : ' · noch nicht gelesen') : ''}</small></div>`).join('') : '<p class="leise">Noch keine Nachrichten mit diesem Spieler.</p>';
   if (unten) B.scrollTop = B.scrollHeight;
 }
+// ---------- Eine Nachricht an alle ----------
+// Der Entwurf bleibt in PO.neu stehen. Senden braucht zwei Klicks, jede Änderung am Text setzt die Rückfrage zurück.
+const KARTE = 'Bitte aktualisiere die App im Store, es gibt eine neue Version!', sp = n => n === 1 ? '1 Spieler' : zahl(n) + ' Spieler';
+async function postAlle() {
+  PO.alle = true; PO.id = null; PO.name = ''; PO.letzte = ''; const R = $('poRaum'), N = PO.neu, z = PO.rund; if (!R) return; $('poAlle').classList.add('rot');
+  R.innerHTML = `<h2 style="margin:0">An alle schreiben</h2>
+    <div class="ruzahl"><div><b>${zahl(z.sofort)}</b><small>sehen sie beim nächsten Öffnen</small></div><div><b>${zahl(z.alt)}</b><small>erst nach dem Update ihrer App</small></div><div><b>${zahl(z.alle)}</b><small>Konten insgesamt</small></div></div>
+    <form id="ruForm"><label>Nachricht<textarea id="ruText" rows="4" maxlength="500" placeholder="Moin zusammen, …"></textarea></label>
+    <div class="felder" style="margin-top:10px"><label>Wer bekommt sie?<select id="ruWer"><option value="">Alle Spieler</option><option value="1">Nur wer eine ältere App hat</option></select></label><label id="ruVerF">Älter als Version<input id="ruVer" maxlength="8" placeholder="z. B. 18.43" autocomplete="off"></label><label>Wie lange zeigen?<select id="ruTage"><option value="1">1 Tag</option><option value="3">3 Tage</option><option value="7">7 Tage</option><option value="14">14 Tage</option><option value="30">30 Tage</option></select></label></div>
+    <small id="ruHin"></small>
+    <label class="inl" style="margin-top:14px"><input type="checkbox" id="ruKarte"> Dazu 1 Kluntje mit Hinweis an die ${zahl(z.alt)} ohne neue App</label><small>Apps mit 18.37 und 18.38 zeigen Geschenke groß im Hauptmenü, samt diesem Satz. Noch ältere zeigen nichts davon.</small>
+    <label id="ruKarteF" style="margin-top:8px">Satz auf der Geschenk-Karte<input id="ruKarteT" maxlength="80"></label>
+    <div class="zeile breit" style="margin-top:14px"><button type="button" id="ruTest">Erst nur an mich</button><button class="rot" id="ruOk">An alle senden</button></div></form>
+    <div id="ruListe"></div>`;
+  const F = id => $('ru' + id), ok = F('Ok'), titel = () => F('Wer').value ? 'Nur an ältere Apps senden' : 'An alle senden', ruhig = () => { delete ok.dataset.sicher; ok.textContent = titel(); };
+  F('Text').value = N.text; F('Tage').value = N.tage; F('Ver').value = N.unter || ''; F('Wer').value = N.unter == null || N.unter === '' ? '' : '1'; F('Karte').checked = N.karte != null; F('KarteT').value = N.karte || KARTE;
+  const stand = () => { N.text = F('Text').value; N.tage = F('Tage').value; N.unter = F('Wer').value ? F('Ver').value.trim() : ''; N.karte = F('Karte').checked ? F('KarteT').value : null;
+    F('VerF').hidden = !F('Wer').value; F('KarteF').hidden = !F('Karte').checked;
+    F('Hin').textContent = F('Wer').value ? 'Geht an Konten, deren App zuletzt eine ältere Version gemeldet hat. Nach dem Update verschwindet sie von selbst.' : 'Auch wer erst später aktualisiert, sieht sie noch, solange sie läuft. Der Absender ist „Bosselstuuv“, antworten kann jeder.'; ruhig(); };
+  stand(); $('ruForm').oninput = stand; $('ruForm').onchange = stand;
+  F('Test').onclick = () => tu(async () => { if (!N.text.trim()) throw new Error('Schreib erst eine Nachricht.'); await rpc('admin_post_senden', { p_id: Konto.s.uid, p_text: N.text }); await postListe(); toast('Nur an dich geschickt. Öffne das Spiel mit deinem Konto, dann siehst du sie.'); });
+  $('ruForm').onsubmit = ev => { ev.preventDefault(); tu(async () => {
+    if (!N.text.trim()) throw new Error('Schreib erst eine Nachricht.'); if (F('Wer').value && !vsZahl(N.unter)) throw new Error('Schreib die Version so: 18.43'); if (N.karte != null && !N.karte.trim()) throw new Error('Auf der Geschenk-Karte fehlt der Satz.');
+    if (ok.dataset.sicher !== '1') { const wie = JSON.stringify(N), g = await rpc('admin_rundruf_zahl', { p_unter: N.unter }); if (JSON.stringify(N) !== wie) return; if (!g.ziel && N.karte == null) throw new Error('Mit dieser Auswahl bekommt sie niemand.');
+      ok.dataset.sicher = '1'; ok.textContent = `Wirklich an ${sp(g.ziel)} senden${N.karte != null ? `, dazu ${zahl(g.alt)} Kluntje` : ''}?`; return; }
+    const g = await rpc('admin_rundruf_senden', { p_text: N.text, p_tage: +N.tage, p_unter: N.unter, p_karte: N.karte || '' });
+    PO.neu = { text: '', tage: '7', unter: '', karte: null }; await postAlle(); toast(`Ist raus an ${sp(g.n)}${g.karten ? `, dazu ${zahl(g.karten)} Geschenk-Karten` : ''}.`); }); };
+  await rundListe();
+}
+async function rundListe() {
+  const l = await rpc('admin_rundrufe'), L = $('ruListe'); if (!L) return; if (L.querySelector('[data-sicher]')) return;
+  L.innerHTML = l.length ? `<h2 style="margin-top:22px">Schon verschickt</h2>${l.map(x => `<div class="rund"><p>${esc(x.text)}</p><small>${esc(x.von || 'Admin')} · ${zeit(x.zeit)} · ${x.unter ? `Apps unter ${esc(x.unter)}` : 'alle'} · <b>${zahl(x.gelesen)} von ${zahl(x.anzahl)} gelesen</b>${x.karten ? ` · ${zahl(x.karten)} Geschenk-Karten` : ''} · ${x.gestoppt ? 'zurückgeholt' : x.laeuft ? `läuft bis ${zeit(x.bis)}` : 'abgelaufen'}</small>${x.laeuft && !x.gestoppt ? `<button class="klein" data-stopp="${x.id}">Zurückholen</button>` : ''}</div>`).join('')}` : '';
+  L.querySelectorAll('[data-stopp]').forEach(b => { b.onclick = () => { if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.textContent = 'Wirklich? Wer sie noch nicht gelesen hat, bekommt sie dann nicht mehr'; return; }
+    tu(async () => { await rpc('admin_rundruf_stopp', { p_id: +b.dataset.stopp }); delete b.dataset.sicher; await rundListe(); toast('Zurückgeholt.'); }); }; });
+}
 // Offenes Menü: alle 15 Sekunden nach Antworten sehen. Der angefangene Text bleibt stehen, weil nur Verlauf und Liste neu gezeichnet werden.
 setInterval(async () => {
   if (!D || document.hidden || laeuft || $('rahmen').hidden) return;
   const mehr = await postOffen(); if (mehr && seite !== 'post') toast('Neue Antwort von einem Spieler.', false, 'Ansehen', () => { seite = 'post'; auf = null; vorschauZu(); zeichnen(); });
-  if (seite === 'post' && PO.offen != null) try { if (PO.id) await postVerlauf(); await postListe(); } catch (e) { /* beim nächsten Mal */ }
+  if (seite === 'post' && PO.offen != null) try { if (PO.id) await postVerlauf(); else if (PO.alle) await rundListe(); await postListe(); } catch (e) { /* beim nächsten Mal */ }
 }, 15000);
 
 // ---------- App-Version: Update-Hinweis und Mindestversion ----------
