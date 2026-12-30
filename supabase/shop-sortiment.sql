@@ -106,7 +106,7 @@ end $$;
 
 -- ---------- Bescheid sagen
 alter table public.push_nachrichten drop constraint if exists push_nachrichten_art_check;
-alter table public.push_nachrichten add constraint push_nachrichten_art_check check (art in ('hand', 'em', 'zurueck', 'platz', 'shop'));
+alter table public.push_nachrichten add constraint push_nachrichten_art_check check (art in ('hand', 'em', 'zurueck', 'platz', 'verein', 'shop'));
 -- pg_cron rechnet in UTC, darum zwei Läufe, von denen nur der passende etwas tut. Was die ganze Woche dran ist, wird nur einmal gemeldet.
 create or replace function public._push_shop() returns void
 language plpgsql security definer set search_path = public as $$
