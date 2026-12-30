@@ -14093,10 +14093,9 @@ const NEU = (() => {
     ['fjubel', 'Jubel mit der Figur', [['trikot', 'Trikot schwenken', 'leg'], ['zeigen', 'Shirt hoch: „Moin!“', 'epi'], ['knie', 'Auf die Knie', 'epi'], ['gitarre', 'Kraber-Gitarre', 'epi'], ['sprung', 'Luftsprung', 'gew'], ['flieger', 'Flieger', 'gew']]],
     ['jubel', 'Schööt-Jubel', [['regen', 'Boßelregen', 'gew'], ['schafe', 'Schafherde', 'sel'], ['trecker', 'Trecker-Parade', 'epi'], ['licht', 'Lichtshow', 'epi'], ['flut', 'Sturmflut', 'leg'], ['drachenboot', 'Drachenboot', 'leg']]],
     ['klang', 'Schööt-Musik', [['techno', 'Techno', 'epi'], ['hardstyle', 'Hardstyle', 'leg'], ['shanty', 'Ostfriesen-Shanty', 'epi'], ['shantystyle', 'Shanty-Hardstyle', 'leg']]],
-    ['abwurf', 'Sahnewurf-Effekt', [['staub', 'Staubwolke', 'gew'], ['wasser', 'Platsch', 'sel'], ['moewen', 'Möwen fliegen auf', 'epi'], ['blitz', 'Blitzschlag', 'leg']]],
     ['schild', 'Namensschild', [['klinker', 'Klinker', 'gew'], ['fliesen', 'Friesenfliesen', 'sel'], ['watt', 'Abend am Watt', 'epi'], ['nordlicht', 'Nordlicht', 'epi'], ['gold', 'Blattgold', 'leg']]],
   ];
-  const PRE = { skin: 'n_k_', trail: 'n_s_', fjubel: 'n_f_', jubel: 'n_j_', klang: 'n_l_', abwurf: 'n_a_', schild: 'n_n_' }, kurz = id => id ? id.slice(4) : null;
+  const PRE = { skin: 'n_k_', trail: 'n_s_', fjubel: 'n_f_', jubel: 'n_j_', klang: 'n_l_', schild: 'n_n_' }, kurz = id => id ? id.slice(4) : null;
   for (const [k, n, I] of L) { KIND[k] = KIND[k] || n; I.forEach(([id, name, rar]) => SHOP.push({ id: PRE[k] + id, kind: k, name, rar, free: true, probe: true })); }
 
   // ---- Kugeln und Spuren
@@ -14131,7 +14130,7 @@ const NEU = (() => {
   }
 
   // ---- Wahl des Spielers
-  const cosAlt = myCos; myCos = () => Object.assign(cosAlt(), { fjubel: eqVon('fjubel'), klang: eqVon('klang'), abwurf: eqVon('abwurf'), schild: eqVon('schild') });
+  const cosAlt = myCos; myCos = () => Object.assign(cosAlt(), { fjubel: eqVon('fjubel'), klang: eqVon('klang'), schild: eqVon('schild') });
   let klangJetzt = null; const jubelAlt = jubelFx, wegAlt = fxClear, jingle = Snd.schoet;
   const letzter = t => { const A = G.throwAnim; return A && A.team === t ? A.w : t.werfer[Math.max(0, t.idx - 1) % t.werfer.length]; };
   jubelFx = ti => { jubelAlt(ti); const t = G.teams[ti]; if (!t) return; if (t.fjubel) figJubel(kurz(t.fjubel), letzter(t).look); klangJetzt = kurz(t.klang); };
@@ -14140,17 +14139,14 @@ const NEU = (() => {
   // ---- Schööt-Musik
   const LADE = {}; let musik = null;
   const klangLaden = n => { if (!Snd.ctx || !n) return Promise.resolve(false); const k = 'schoeoet_' + n; if (Snd.S && Snd.S[k]) return Promise.resolve(true); return LADE[n] || (LADE[n] = (async () => { const apple = /^Apple/.test(navigator.vendor || ''); for (const x of apple ? ['.mp3', '.ogg'] : ['.ogg', '.mp3']) { try { const r = await fetch(ORT + 'sounds/' + k + x); if (!r.ok) continue; const ab = await r.arrayBuffer(); const b = await new Promise((ja, nein) => { const p = Snd.ctx.decodeAudioData(ab, ja, nein); if (p && p.catch) p.catch(nein); }); (Snd.S || (Snd.S = {}))[k] = b; return true; } catch (e) { /* anderes Format */ } } delete LADE[n]; return false; })()); };
-  const musikAus = () => { if (musik) { const m = musik; musik = null; try { const t = Snd.ctx.currentTime; m.g.gain.setValueAtTime(m.g.gain.value, t); m.g.gain.linearRampToValueAtTime(0.0001, t + 0.25); m.s.stop(t + 0.3); } catch (e) { /* schon zu Ende */ } } };
-  const spielMusik = n => { musikAus(); const k = 'schoeoet_' + n; if (!Snd.has(k)) return false; const m = Snd.smp(k, { vol: 0.5 }); if (!m) return false; musik = m; Snd.duck(Snd.S[k].duration); return true; };
-  Snd.schoet = function () { const k = klangJetzt; klangJetzt = null; if (k && spielMusik(k)) return; jingle.call(this); };
+  const musikAus = () => { if (musik) { const m = musik; musik = null; try { const t = Snd.ctx.currentTime; m.g.gain.setValueAtTime(m.g.gain.value, t); m.g.gain.linearRampToValueAtTime(0.0001, t + 0.9); m.s.stop(t + 1); } catch (e) { /* schon zu Ende */ } } };
+  const musikLeise = () => { if (!musik || musik.leise) return; musik.leise = true; const t = Snd.ctx.currentTime, g = musik.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.16, t + 0.7); };   // läuft unter dem nächsten Wurf leise zu Ende, nie abgeschnitten
+  const spielMusik = n => { musikAus(); const k = 'schoeoet_' + n; if (!Snd.has(k)) return false; const m = Snd.smp(k, { vol: 0.5 }); if (!m) return false; musik = m; m.s.onended = () => { if (musik === m) musik = null; }; Snd.duck(Snd.S[k].duration); return true; };
+  Snd.schoet = function () { const k = klangJetzt; klangJetzt = null; if (k && spielMusik(k)) return; musikLeise(); jingle.call(this); };
 
-  // ---- Sahnewurf: ohne Patzer und mindestens 65 % von dem, was dieser Werfer auf glatter, gerader Straße höchstens schafft, nie unter 100 m
-  const weit = A => Math.abs(PH.progress(G.course, A.res.final.s, A.team.leg) - A.uBefore), kann = w => PH.rollDist(PH.vMax(gs(w).fahrt), 1);
-  const sahne = A => !A.patzer && (A.note === 'Sahnewurf!' || weit(A) >= Math.max(100, SAHNE * kann(A.w))), SAHNE = 0.65;
-  let immer = false; const wurfAlt = doThrow, spurAlt = ballTrail;
-  doThrow = (...a) => { wurfAlt(...a); const A = G.throwAnim, t = A && A.team; if (!A) return; A.sahne = immer || sahne(A); if (t.fjubel) vor(A.w.look, kurz(t.fjubel)).catch(() => {}); if (t.klang) klangLaden(kurz(t.klang)); };
-  const ruf = () => { const e = document.createElement('div'); e.textContent = 'Sahnewurf!'; e.className = 'sahneruf'; document.body.append(e); setTimeout(() => e.remove(), 1500); };
-  ballTrail = A => { spurAlt(A); if (!A.sahne || !A.ball || !A.team.abwurf) return; if (A.abT == null) { A.abT = G.t; ruf(); } const t = G.t - A.abT; if (t > KU.AZEIT) return; ctx.save(); ctx.translate(A.start.x, A.start.y); ctx.rotate(-G.cam.a); const s = 1.15 / G.cam.k; ctx.scale(s, s); KU.ABW[kurz(A.team.abwurf)](ctx, t); ctx.restore(); };
+  // ---- Beim Wurf: Figur vorrechnen, Musik vom letzten Schööt leiser weiterlaufen lassen
+  const wurfAlt = doThrow;
+  doThrow = (...a) => { wurfAlt(...a); const A = G.throwAnim, t = A && A.team; musikLeise(); if (!A) return; if (t.fjubel) vor(A.w.look, kurz(t.fjubel)).catch(() => {}); if (t.klang) klangLaden(kurz(t.klang)); };
 
   // ---- Namensschild: ein fertiges Bild als Hintergrund, kostet beim Spielen nichts
   const SB = {}; const schildBild = (id, w = 360, h = 92) => { const k = id + w; if (!SB[k]) { const c = document.createElement('canvas'), d = 2; c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d); KU.SCHILD[id](g, w, h, 1.6); g.fillStyle = `rgba(10,14,24,${id === 'fliesen' ? 0.42 : 0.16})`; g.fillRect(0, 0, w, h); SB[k] = `url(${c.toDataURL('image/jpeg', 0.9)})`; } return SB[k]; };
@@ -14164,7 +14160,7 @@ const NEU = (() => {
     if (it.kind === 'schild') KU.SCHILD[n](c, W, H, 1.6);
     else if (it.kind === 'klang') { c.fillStyle = '#d4202c'; c.beginPath(); c.arc(W / 2, H / 2, W * 0.34, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(W * 0.42, H * 0.34); c.lineTo(W * 0.68, H / 2); c.lineTo(W * 0.42, H * 0.66); c.fill(); }
     else if (it.kind === 'fjubel') { const look = eigen(), s = satz(look, n), i = { trikot: 3, sprung: 4, flieger: 3 }[n] || 0; c.fillStyle = '#5f8a42'; c.fillRect(0, 0, W, H); Promise.all([blatt(n), blatt('kopf')].map(b => b.da)).then(() => { const T = FT[n][i], m = Math.min(H * 0.92 / T[3], W * 0.95 / T[2]); figMalen(c, s, i, W / 2 - (T[4] + T[2] / 2) * m, H * 0.96 - (T[5] + T[3]) * m, m); }).catch(() => {}); }
-    else { c.fillStyle = '#64686d'; c.fillRect(0, 0, W, H); if (it.kind === 'jubel') { c.fillStyle = '#4d7a34'; c.fillRect(0, 0, W * 0.25, H); c.fillRect(W * 0.75, 0, W * 0.25, H); c.save(); c.scale(W / 390, W / 390); c.translate(0, -390 * 0.42); KU.JUB[n](c, 390, 390 * 1.42, 2.2); c.restore(); } else { c.translate(W / 2, H / 2); c.scale(W / 190, W / 190); KU.ABW[n](c, 0.42); } }
+    else { c.fillStyle = '#64686d'; c.fillRect(0, 0, W, H); if (it.kind === 'jubel') { c.fillStyle = '#4d7a34'; c.fillRect(0, 0, W * 0.25, H); c.fillRect(W * 0.75, 0, W * 0.25, H); c.save(); c.scale(W / 390, W / 390); c.translate(0, -390 * 0.42); KU.JUB[n](c, 390, 390 * 1.42, 2.2); c.restore(); } }
     return cv;
   };
   const shopAlt = shopTap; shopTap = id => { zeig(id); return shopAlt(id); };
@@ -14172,7 +14168,6 @@ const NEU = (() => {
 
   // ---- Testmenü
   const css = document.createElement('style'); css.textContent = `.mitschild{background-size:cover!important;background-position:center!important}.mitschild .tname,.mitschild .tsub{color:#fff;opacity:1;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000,0 0 6px #000}
-.sahneruf{position:fixed;left:0;right:0;top:24%;z-index:62;pointer-events:none;text-align:center;font:400 clamp(40px,12vw,84px)/1 Anton,Impact,sans-serif;color:#ffd84a;-webkit-text-stroke:2px #141414;text-shadow:0 4px 0 #141414;animation:sfxPop .5s cubic-bezier(.2,1.7,.4,1) both}
 #nTest{position:fixed;right:0;top:50%;z-index:9000;min-height:48px;padding:0 14px;border:2px solid #141414;border-right:0;border-radius:12px 0 0 12px;background:#ffd84a;color:#141414;font:800 15px/1 'DM Sans',sans-serif}
 #nBlatt{position:fixed;left:0;right:0;top:0;bottom:0;z-index:58;background:#161718;color:#f4ead8;display:none;flex-direction:column;font:500 15px/1.4 'DM Sans',sans-serif}#nBlatt.an{display:flex}#nBlatt header{padding:calc(12px + env(safe-area-inset-top)) 14px 10px;background:#d4202c;color:#fff;display:flex;gap:10px;align-items:center}#nBlatt h2{font:400 24px/1.1 Anton,Impact,sans-serif;margin:0;flex:1}#nBlatt h3{font:400 20px/1.1 Anton,Impact,sans-serif;margin:20px 0 8px}#nBlatt p{margin:0 0 8px;color:#cfc6b6;font-size:14px}
 #nBlatt .r{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 30px}#nBlatt button{font:800 15px/1.2 'DM Sans',sans-serif;min-height:46px;border-radius:10px;border:0;padding:8px 14px;color:#161718;background:#f4ead8}#nBlatt .tun{display:grid;grid-template-columns:1fr 1fr;gap:8px}#nBlatt .tun .rot{background:#d4202c;color:#fff}
@@ -14184,12 +14179,12 @@ const NEU = (() => {
   function malen() {
     const y = bl.querySelector('.r') ? bl.querySelector('.r').scrollTop : 0, sch = kurz(eqVon('schild')), zl = (i, n, w, ich) => `<div class="lbr ${ich ? 'me' + (sch ? ' s' : '') : ''}" ${ich && sch ? 'data-s="1"' : ''}><span class="lbn">${i}</span><div class="lbt"><b>${n}</b><small>Beispiel</small></div><span class="lbv">${w}<small>Wertung</small></span></div>`;
     bl.innerHTML = `<header><h2>Neue Sachen testen</h2><button data-t="zu">Schließen</button></header><div class="r"><p>Antippen legt es an, nochmal antippen nimmt es wieder ab. Das Konto auf deinem Handy bleibt dabei unberührt.</p>
-      <div class="tun"><button class="rot" data-t="spiel">${imSpiel() ? 'Weiterspielen' : 'Testspiel starten'}</button><button class="rot" data-t="schoet">Schööt jetzt zeigen</button><button data-t="immer" class="${immer ? 'an' : ''}" style="grid-column:1/-1">Jeder Wurf ein Sahnewurf: ${immer ? 'An' : 'Aus'}</button></div>
-      ${L.map(([k, n, I]) => `<h3>${n}</h3>${k === 'abwurf' ? '<p>Kommt nur beim Sahnewurf: kein Patzer und richtig weit für diesen Werfer.</p>' : ''}<div class="g ${k === 'schild' ? 'w' : ''}">${I.map(([id, name]) => `<button data-i="${PRE[k] + id}" class="${eqVon(k) === PRE[k] + id ? 'an' : ''}" aria-pressed="${eqVon(k) === PRE[k] + id}"><span></span>${name}</button>`).join('')}</div>`).join('')}
+      <div class="tun"><button class="rot" data-t="spiel">${imSpiel() ? 'Weiterspielen' : 'Testspiel starten'}</button><button class="rot" data-t="schoet">Schööt jetzt zeigen</button></div>
+      ${L.map(([k, n, I]) => `<h3>${n}</h3>${k === 'fjubel' ? '<p>Kommt, wenn du selbst einen Schööt machst: Dein Werfer jubelt groß unten im Bild. Mit „Schööt jetzt zeigen“ siehst du es sofort.</p>' : ''}<div class="g ${k === 'schild' ? 'w' : ''}">${I.map(([id, name]) => `<button data-i="${PRE[k] + id}" class="${eqVon(k) === PRE[k] + id ? 'an' : ''}" aria-pressed="${eqVon(k) === PRE[k] + id}"><span></span>${name}</button>`).join('')}</div>`).join('')}
       <h3>So steht es in der Bestenliste</h3>${zl(1, 'Fenna', 1312)}${zl(2, 'Du', 1287, true)}${zl(3, 'Hinnerk', 1244)}</div>`;
     bl.querySelectorAll('[data-s]').forEach(e => { e.style.backgroundImage = schildBild(sch); });
     bl.querySelectorAll('[data-i]').forEach(b => { const it = shopItem(b.dataset.i); b.firstChild.append(shopPreview(it, 80)); b.onclick = () => { const an2 = eqVon(it.kind) === it.id; ausruesten(it.kind, an2 ? null : it.id); if (!an2) { if (it.kind === 'jubel') jubelPlay(it.id); else zeig(it.id); } else { fxClear(); } if (G.teams && G.teams[0]) { Object.assign(G.teams[0], myCos()); if (imSpiel()) updateHUD(); } malen(); }; });
-    bl.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'zu') zu(); if (t === 'immer') { immer = !immer; malen(); } if (t === 'spiel') { const w = imSpiel(); zu(); if (!w) testspiel(); else G.paused = false; } if (t === 'schoet') { const w = imSpiel(); zu(); if (w) G.paused = false; else testspiel(); const los = () => { const T = G.teams[0]; const f = kurz(T.fjubel), look = letzter(T).look; Snd.init(); Promise.all([klangLaden(kurz(T.klang)), f ? vor(look, f).catch(() => {}) : 0]).then(() => { $('banner').classList.remove('show'); schoetFx('Schööt!', 'So sieht dein Schööt aus', 0, 3600); }); }; setTimeout(los, w ? 60 : 1900); } });
+    bl.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'zu') zu(); if (t === 'spiel') { const w = imSpiel(); zu(); if (!w) testspiel(); else G.paused = false; } if (t === 'schoet') { const w = imSpiel(); zu(); if (w) G.paused = false; else testspiel(); const los = () => { const T = G.teams[0]; const f = kurz(T.fjubel), look = letzter(T).look; Snd.init(); Promise.all([klangLaden(kurz(T.klang)), f ? vor(look, f).catch(() => {}) : 0]).then(() => { $('banner').classList.remove('show'); schoetFx('Schööt!', 'So sieht dein Schööt aus', 0, 3600); }); }; setTimeout(los, w ? 60 : 1900); } });
     bl.querySelector('.r').scrollTop = y;
   }
   function testspiel() {
@@ -14197,7 +14192,7 @@ const NEU = (() => {
     const wz = [bwObj(BW_BUILTIN[0])], rs = randomSquad([]), W = a => a.map(i => WERFER[i]), T = { start: W(rs.start), bank: W(rs.bank), club: cpuClub(), weiser: wz }; newTeams(T, Object.assign({}, T, { club: cpuClub() })); startMatch(1 + Math.floor(Math.random() * 1e6));
   }
   knopf.onclick = auf;
-  return { auf, zu, malen, testspiel, figJubel, vor, sahne, weit, kann, satz, SATZ, immer: v => { immer = v; } };
+  return { auf, zu, malen, testspiel, figJubel, vor, satz, SATZ, musik: () => musik };
 })();
 
 }
