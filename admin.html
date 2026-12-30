@@ -977,11 +977,11 @@ async function ptKader(art, x, d, W) {
   const B = await ptKatalog(), aus = [];
   for (const t of art === 'em' ? [0] : [0, 1]) {
     const k = Array.isArray(d.kader) ? d.kader[t] : null, da = new Map(), werfer = [], namen = new Set();
-    if (k && Array.isArray(k.w)) for (const o of k.w.slice(0, 14)) da.set(String(o.n), o.st);
+    if (k && Array.isArray(k.w)) for (const o of k.w.slice(0, 14)) if (o && o.st && typeof o.st === 'object') da.set(String(o.n || ''), o.st);   // Angaben kommen vom Gerät der Spieler, nie ungeprüft ausgeben
     if (art === 'em' && d.wuerfe && d.wuerfe.st) da.set(String(d.wuerfe.w || ''), d.wuerfe.st);
     for (const n of [...W.filter(w => w.t === t).map(w => w.name), ...da.keys()]) namen.add(n);
     for (const n of namen) { const fest = B.werfer[n], ei = (d.eigene || []).find(e => e.seite === t && e.name === n), roh = da.get(n) || (fest ? fest.st : ei && ei.st); werfer.push({ n, st: roh ? await ptWerte(roh) : null, look: fest ? fest.look : ei && ei.look, photo: ei && ei.photo, heute: !da.has(n) && !fest && !!ei }); }
-    aus.push({ werfer, bw: k && Array.isArray(k.b) ? k.b.slice(0, 3) : null });
+    aus.push({ werfer, bw: k && Array.isArray(k.b) ? k.b.filter(b => b && typeof b === 'object').slice(0, 3).map(b => ({ n: String(b.n || ''), s: String(b.s || ''), a: String(b.a || '') })) : null });
   }
   return aus;
 }
