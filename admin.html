@@ -351,7 +351,7 @@ async function einlesen(txt) {   // Entwürfe von Claude: eine JSON-Datei mit ei
 }
 
 // ---------- Formular ----------
-const KIND = { skin: 'Kugeln', trail: 'Wurfspuren', jubel: 'Jubel', titel: 'Titel', flag: 'Flaggen' }, RAR = { gew: 'Gewöhnlich', sel: 'Selten', epi: 'Episch', leg: 'Legendär' };
+const KIND = { skin: 'Kugeln', trail: 'Wurfspuren', jubel: 'Jubel', titel: 'Titel', flag: 'Flaggen', klang: 'Schööt-Musik', schild: 'Namensschilder' }, RAR = { gew: 'Gewöhnlich', sel: 'Selten', epi: 'Episch', leg: 'Legendär' };
 const FL = { feld: 'Feldlogo', bande: 'Banner an Start und Wende', wende: 'Pavillons und Fahnen', anhaenger: 'Anhänger', ballen: 'Siloballen' };
 let shopFach = 'feat', shopArt = 'skin';
 function formular() {
@@ -514,7 +514,7 @@ async function logosHolen(l) {
   if (offen.length) { try { const r = await rpc('admin_logos', { p_ids: offen }); offen.forEach(id => LOGOS.set(id, r[id] || null)); } catch (e) { return; } }
   document.querySelectorAll('#spListe [data-logo]').forEach(e => { const p = l.find(x => x.id === e.dataset.logo), k = LOGOS.get(e.dataset.logo); if (p && k) e.innerHTML = wappen(k, p.verein, 'k'); });
 }
-const ARTEN = { skin: 'Kugel', trail: 'Wurfspur', jubel: 'Schööt-Jubel', titel: 'Titel', flag: 'Vereinsflagge' }, RUND = { sieg: 'Gewonnen', nieder: 'Verloren', remis: 'Unentschieden' };
+const ARTEN = { skin: 'Kugel', trail: 'Wurfspur', jubel: 'Schööt-Jubel', titel: 'Titel', flag: 'Vereinsflagge', klang: 'Schööt-Musik', schild: 'Namensschild' }, RUND = { sieg: 'Gewonnen', nieder: 'Verloren', remis: 'Unentschieden' };
 const anteil = (n, von) => `${zahl(n)} von ${zahl(von)} gewonnen`;
 function spielerMehr(m) {   // Verein, Werfer, Spiele, Ausrüstung
   if (!m) return '';
