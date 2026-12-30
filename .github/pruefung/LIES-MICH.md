@@ -20,3 +20,12 @@ Bekommt GitHub keinen freien Mac, fordert „Mac nochmal anfordern“ von selbst
 - Auf dem eigenen Rechner: `bash app-shell/native/ios/simtest-packen.sh`, dann
   `node .github/pruefung/rundgang.js webkit gross kurz` oder `node .github/pruefung/strecken.js 0 30`.
 - WebKit unter Linux ist nicht das echte Safari: Tempo, Apple-Anmeldung, Teilen und Käufe zeigt nur der Mac.
+
+## Auf echten Handys messen
+
+`handytest.html` (nirgends verlinkt) im Browser des Handys öffnen: Das Spiel spielt von selbst, ohne Konto und ohne Server.
+- **Vergleich** (4 Minuten): neue gegen alte Fassung auf demselben Handy, z. B. `handytest.html?neu=18.442&alt=18.43`.
+- **Stresstest** (10 Minuten): lässt das Spiel mit der Zeit nach, wächst der Speicher, stürzt es ab?
+- „An Bosselstuuv senden“ legt die Werte in der Tabelle `feedback` ab (Text beginnt mit `HANDYTEST`).
+- Gemessen wird im Browser, nicht in der Store-App. Die Technik ist dieselbe, das Tempo kann leicht abweichen.
+- Die Seite selbst prüft „Handytest-Seite“ (`handytest-probe.js`) mit absichtlich eingebauten Fehlern.
