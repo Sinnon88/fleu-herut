@@ -6672,9 +6672,11 @@ function onlineShow() {
   if (r && r.n) e.innerHTML = `<i></i><b>${r.n}</b> Spieler online${r.spiel ? ` · ${r.spiel} ${r.spiel === 1 ? 'spielt' : 'spielen'} gerade` : ''}`;
 }
 async function onlinePing() {
-  if (document.hidden) return;
-  try { ONLINE.last = await Cloud.raw('/rest/v1/rpc/ping', { method: 'POST', body: { p_sid: ONLINE.sid, p_app: inApp(), p_wo: $('hud').classList.contains('on') ? 'spiel' : 'menu' } }, false); }
+  if (document.hidden || ONLINE.busy) return;   // antwortet der Server nicht, keine zweite Anfrage daneben stellen: Das belastet ihn nur weiter (v18.44)
+  const ab = window.AbortController ? new AbortController() : null, t = setTimeout(() => { if (ab) ab.abort(); ONLINE.busy = false; }, 30000); ONLINE.busy = true;
+  try { ONLINE.last = await Cloud.raw('/rest/v1/rpc/ping', { signal: ab ? ab.signal : undefined, method: 'POST', body: { p_sid: ONLINE.sid, p_app: inApp(), p_wo: $('hud').classList.contains('on') ? 'spiel' : 'menu' } }, false); }
   catch (e) { ONLINE.last = null; }   // ohne Netz: Anzeige bleibt aus
+  finally { clearTimeout(t); ONLINE.busy = false; }
   onlineShow(); karteCheck(); await verCheck(); giftCheck(55000); postCheck(15000);
 }
 // Abmelden, sobald die Seite neu geladen/geschlossen wird oder die App in den Hintergrund geht – sonst zählt ein Neuladen doppelt
