@@ -142,7 +142,9 @@ async function wach() { try { return await navigator.wakeLock.request('screen');
 const akku = async () => { try { return Math.round((await navigator.getBattery()).level * 100); } catch (e) { return null; } };
 const speicher = w => { const m = w.performance.memory; return m ? m.usedJSHeapSize / 1e6 : null; };
 async function geraet() {
-  const ua = navigator.userAgent, an = /Android\s([\d.]+)/.exec(ua), ios = /(iPhone|iPad).*OS\s([\d_]+)/.exec(ua); let modell = '', os = an ? 'Android ' + an[1] : ios ? `${ios[1]} iOS ${ios[2].replace(/_/g, '.')}` : APFEL ? 'iPad' : navigator.platform || '';
+  const ua = navigator.userAgent, an = /Android\s([\d.]+)/.exec(ua), ios = /(iPhone|iPad).*?OS\s([\d_]+)/.exec(ua); let modell = '';
+  const saf = (/Version\/([\d.]+)/.exec(ua) || [])[1] || '', iv = ios ? ios[2].replace(/_/g, '.') : '',   // ab iOS 26 steht im iPhone-Kennzeichen immer 18, die echte Nummer nur bei Version/
+    os = an ? 'Android ' + an[1] : APFEL ? `${ios ? ios[1] : 'iPad'} iOS ${parseFloat(saf) > (parseFloat(iv) || 0) ? saf : iv}` : navigator.platform || '';
   try { const h = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']); modell = h.model || ''; if (an && h.platformVersion) os = 'Android ' + h.platformVersion.replace(/(\.0)+$/, ''); } catch (e) { /* iPhone verrät es nicht */ }
   return [$('name').value.trim(), modell, os, `${screen.width}×${screen.height}@${Math.round(devicePixelRatio * 100) / 100}`].filter(Boolean).join(' · ');
 }
