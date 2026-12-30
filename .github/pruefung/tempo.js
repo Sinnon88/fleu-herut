@@ -70,7 +70,7 @@ const kennzahl = async h => { const m = Object.fromEntries((await h.cdp.send('Pe
 async function fingerWurf(h, n) {
   const T = (type, pts) => h.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
   await h.p.evaluate(() => { window.__finger = true; });
-  if (n % 2) { const r = n % 4 === 1 ? 1 : -1; await T('touchStart', [[180, 260]]); await T('touchStart', [[180, 260], [180, 380]]); for (let i = 1; i <= 12; i++) { await T('touchMove', [[180, 260 - r * i * 3], [180, 380 + r * i * 3]]); await schlaf(16); } await T('touchEnd', []); await schlaf(200); }
+  if (n % 2) { const r = n % 4 === 1 ? 1 : -1; await T('touchStart', [[180, 260]]); await T('touchStart', [[180, 260], [180, 380]]); for (let i = 1; i <= 12; i++) { await T('touchMove', [[180, 260 - r * i * 3], [180, 380 + r * i * 3]]); await schlaf(16); } await T('touchEnd', []); await schlaf(200); await h.ev(`setZoom(${r > 0 ? 4.16 : 1.66})`); }   // danach gleicher Zoom in beiden Fassungen: Liegt die Sprechblase unter den Fingern, zoomt 18.43 gar nicht, und näher dran füllt alles mehr Bildpunkte
   const z = [-14, 10, 4, -8, 16][n % 5]; // freie Stelle suchen: Auf der Sprechblase des Bahnweisers nimmt das Feld keinen Finger an
   const frei = await h.p.evaluate(() => [[180, 300], [180, 400], [110, 340], [250, 340], [180, 460], [110, 220], [250, 220], [180, 200]].filter(([x, y]) => { const e = document.elementFromPoint(x, y); return e && e.id === 'world'; }));
   let X = 180, Y = 300; for (const [x, y] of frei) { X = x; Y = y; await T('touchStart', [[X, Y]]); if (await h.ev('!!drag')) break; await T('touchEnd', []); await schlaf(150); }   // Blase kann dazwischen aufgehen. Nimmt keine Stelle den Finger an, zählt der Versuch als „ohne Wirkung“
@@ -130,13 +130,13 @@ function auswerten(M, z) {
 const REGELN = [[/Arbeit je Bild/, 1.25, .8], [/langsamste 5 %/, 1.4, 4], [/^Rechenzeit je Bild/, 1.25, 3], [/Hänger je/, 1.6, 2], [/Stillstand/, 1.5, 1.5], [/Aussetzer über/, 1.6, 2.5], [/längster Aussetzer/, 2, 400], [/Zeichenbefehle/, 1.25, 15], [/gemalte Punkte/, 1.25, .15], [/neue Leinwände/, 2, 20], [/Online-Nachrichten/, 1.3, 6], [/Ziel-Nachrichten/, 1.4, 1.2], [/aufs Handy geschrieben/, 1.5, 100], [/Server-Abfragen/, 1.5, 4], [/Speichern/, 2, 15], [/Speicher mehr/, 1.5, 15], [/Seiten-Elemente/, 1.5, 500], [/Nachlassen/, 1.25, .2]];
 const NAMEN = { abfragen: 'Server-Abfragen', merken: 'Speichern aufs Handy' }, HAENGT = 25;   // Arbeit in ms, ab der ein Bild als Hänger zählt (gebremst gemessen)
 const mitte = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; };
-function urteil(A, N) {
+function urteil(A, N, szene) {   // auto: Wie viel gemalt wird, hängt dort davon ab, welche Schärfe die Automatik wählt, deshalb höchstens gelb. Arbeitszeit, Hänger und Aussetzer bleiben rot
   const Z = [], namen = [...new Set([...A, ...N].flatMap(r => Object.keys(r)))].filter(k => k !== 'fehlertext');
   for (const k of namen) { const a = A.map(r => r[k]).filter(x => x != null), n = N.map(r => r[k]).filter(x => x != null); if (!a.length || !n.length) continue; const ma = mitte(a), mn = mitte(n); let u = '';
     if (k === 'Fehler') u = Math.max(...n) > Math.max(...a) ? 'rot' : ''; else if (k === 'Finger ohne Wirkung') u = mn > ma + 1 ? 'rot' : Math.max(...n) > Math.max(...a) ? 'gelb' : '';
     else if (/Zeichenbefehle/.test(k) && mn < ma * .6) u = 'gelb';   // malt plötzlich viel weniger: fehlt etwas auf dem Bild?
     else if (/Bilder\/s/.test(k)) u = mn < ma * .75 && Math.max(...n) < Math.min(...a) ? 'rot' : '';
-    else { const R = REGELN.find(r => r[0].test(k)); if (R) { const viel = mn > ma * R[1] && mn - ma > R[2]; u = viel && Math.min(...n) > Math.max(...a) && !/langsamste/.test(k) ? 'rot' : viel || (mn > ma * (1 + (R[1] - 1) / 2) && mn - ma > R[2]) ? 'gelb' : ''; } }
+    else { const R = REGELN.find(r => r[0].test(k)); if (R) { const viel = mn > ma * R[1] && mn - ma > R[2]; u = viel && Math.min(...n) > Math.max(...a) && !/langsamste/.test(k) && !(szene === 'auto' && /gemalte Punkte/.test(k)) ? 'rot' : viel || (mn > ma * (1 + (R[1] - 1) / 2) && mn - ma > R[2]) ? 'gelb' : ''; } }
     Z.push({ k, alt: ma, neu: mn, u, a, n }); }
   return Z;
 }
@@ -153,7 +153,7 @@ async function main() {
     };
     // Ab vier Kernen laufen alt und neu gleichzeitig: halbe Zeit, und eine Schwankung des Rechners trifft beide
     for (let i = 0; i < paare; i++) { const F = i % 2 ? ['neu', 'alt'] : ['alt', 'neu']; if (ZUGLEICH) await Promise.all(F.map(w => einer(w, i))); else for (const w of F) await einer(w, i); }
-    const Z = E.alt.length && E.neu.length ? urteil(E.alt, E.neu) : [], R = Z.filter(z => z.u === 'rot'), Y = Z.filter(z => z.u === 'gelb'); if (R.length || abbruch) rot++;
+    const Z = E.alt.length && E.neu.length ? urteil(E.alt, E.neu, szene) : [], R = Z.filter(z => z.u === 'rot'), Y = Z.filter(z => z.u === 'gelb'); if (R.length || abbruch) rot++;
     const kopf = abbruch ? `NICHT MESSBAR: ${abbruch}` : R.length ? 'ROT: nicht einreichen' : Y.length || wackel ? 'GELB: bitte ansehen' : 'GRÜN', bild = { rot: '🔴', gelb: '🟡', '': '' };
     const zeig = Z.filter(z => z.u || /Arbeit je Bild|Hänger je|Aussetzer|Rechenzeit je Bild|Nachrichten|geschrieben|Wuerfe/.test(z.k));
     const md = [`## ${szene}: ${kopf}`, `v${A.name} gegen v${N.name}, je ${paare} Läufe, ${BREMSE}-fach gebremst`, '', `| | v${A.name} | v${N.name} | |`, '|---|---|---|---|', ...zeig.map(z => `| ${z.k} | ${zahl(z.alt)} | ${zahl(z.neu)} | ${bild[z.u]} |`), '', ...(wackel ? ['- ' + wackel] : []), ...[...new Set(E.neu.flatMap(r => r.fehlertext))].map(f => '- Fehler: ' + f)].join('\n') + '\n';
