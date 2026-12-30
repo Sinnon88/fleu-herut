@@ -236,9 +236,9 @@ create or replace function public._push_verein() returns void
 language plpgsql security definer set search_path = public as $$
 declare w text := _week(); x record; v_id bigint; v_heute date := _push_tag(now()); v_alle boolean; v_montag boolean := extract(isodow from _push_tag(now())) = 1; v_neu text; v_text text; v_ende text;
 begin
+  delete from push_verein_an where zeit < now() - interval '30 days';   -- immer, auch wenn ausgeschaltet oder gerade kein Gewinnspiel läuft
   if extract(hour from now() at time zone 'Europe/Berlin') not between 9 and 20 or not (select verein_auto from push_einstellung)
     or not exists (select 1 from gw_aktionen where month = w and an) then return; end if;
-  delete from push_verein_an where zeit < now() - interval '30 days';
   v_alle := exists (select 1 from push_nachrichten where nur is null and art not in ('zurueck', 'verein') and _push_tag(faellig) = v_heute and (begonnen is not null or faellig > now()));
   select v.ort || case when v.name <> '' then ' „' || v.name || '“' else '' end into v_neu from _gw_rang(w) r join gw_vereine v on v.id = r.verein where r.platz = 1 order by r.verein limit 1;
   for x in select r.verein, r.platz, coalesce(s.erster, false) as erster, coalesce(s.zahl, 0) as zahl, s.gesendet
