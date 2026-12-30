@@ -21,8 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: chromium, proben: 'gleich,langsam,fehler,stress,lahm' }
-          - { browser: webkit, proben: 'langsam,fehler' }   # WebKit ohne Grafikkarte schwankt zu stark für „gleich“ und „stress“
+          - { browser: chromium, proben: 'gleich,langsam,fehler,gefangen,steht,stress,lahm' }
+          - { browser: webkit, proben: 'langsam,fehler,gefangen' }   # WebKit ohne Grafikkarte schwankt zu stark für „gleich“ und „stress“
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
