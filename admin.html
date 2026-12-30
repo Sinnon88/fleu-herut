@@ -902,7 +902,7 @@ function gwWuerfe(w) {
 }
 // Versuch nachrechnen: Das Spiel wirft mit den mitgeschriebenen Eingaben (ab v18.44) noch einmal. Dieselbe Eingabe ergibt immer denselben Wurf.
 const gwEingaben = p => p.t != null && p.wuerfe && Array.isArray(p.wuerfe.e) && p.wuerfe.e.length ? p.wuerfe : null;
-const gwSchluessel = p => `${p.konto}|${p.t}|${p.m}|${gwEingaben(p) ? p.wuerfe.e.length : 0}`;
+const gwSchluessel = p => { let h = 0; const x = gwEingaben(p) ? JSON.stringify([(gwEigen() || {}).strecke, p.wuerfe]) : ''; for (let i = 0; i < x.length; i++) h = h * 31 + x.charCodeAt(i) | 0; return `${p.konto}|${p.t}|${p.m}|${x.length}|${h}`; };
 function gwUrteil(p, e) {   // e = Ergebnis von emPruefen
   const l = p.wuerfe.l || [], n = i => (Array.isArray(l[i]) ? +l[i][0] || 0 : 0), i = e.weiten.findIndex((x, k) => Math.abs(x - n(k)) > 0.15), txt = [];
   if (!e.werte) txt.push('Der Werfer hat Werte, die im Spiel nicht möglich sind.');
