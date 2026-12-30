@@ -900,7 +900,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
 @media (max-width: 700px) { .tti { font-size: 9px; } }
 .lbmsg a { color: #9fd0ff; }
 /* ---------- v17.4: Handy-Spielansicht aufgeräumt ---------- */
-.bwbub.on { pointer-events: auto; cursor: pointer; }
+.bwbub.on :is(.bwx, .bwmore) { pointer-events: auto; cursor: pointer; }
 @media (max-width: 600px) {
   /* Knöpfe als Spalte am linken Rand – oben rechts bleibt Platz für Wind & Querprofil */
   .btnrow { left: 6px; right: auto; top: calc(84px + var(--sa-t)); bottom: auto; flex-direction: column; gap: 6px; }
@@ -4280,8 +4280,13 @@ for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, e => {
   const ids = [...ptrs.keys()];   // kein Finger mehr auf dem Bildschirm: Übriggebliebene kurz danach streichen
   setTimeout(() => { if (ids.some(id => ptrs.has(id))) ptrReset(); }, 60);
 }, { capture: true, passive: true });
+// Die Sprechblase des Bahnweisers liegt beim Zielen oft mitten im Bild: Der Finger geht durch sie hindurch aufs Feld, sonst fiel das Zielen dort aus.
+// Kurz antippen blendet sie weiter aus (v18.44)
+let blaseTipp = null;
+cv.addEventListener('click', e => { const t = blaseTipp; blaseTipp = null; if (t && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) bwWeg(); });
 cv.addEventListener('pointerdown', e => {
   Snd.init();
+  { const b = $('bwBub'), q = b.classList.contains('on') && b.getBoundingClientRect(); blaseTipp = q && e.isPrimary && e.clientX > q.left && e.clientX < q.right && e.clientY > q.top && e.clientY < q.bottom ? { x: e.clientX, y: e.clientY } : null; }
   if (e.isPrimary && ptrs.size) ptrReset();   // erster Finger: es kann kein anderer mehr liegen
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* manche Browser mögen das nicht */ }
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -6667,9 +6672,11 @@ function onlineShow() {
   if (r && r.n) e.innerHTML = `<i></i><b>${r.n}</b> Spieler online${r.spiel ? ` · ${r.spiel} ${r.spiel === 1 ? 'spielt' : 'spielen'} gerade` : ''}`;
 }
 async function onlinePing() {
-  if (document.hidden) return;
-  try { ONLINE.last = await Cloud.raw('/rest/v1/rpc/ping', { method: 'POST', body: { p_sid: ONLINE.sid, p_app: inApp(), p_wo: $('hud').classList.contains('on') ? 'spiel' : 'menu' } }, false); }
+  if (document.hidden || ONLINE.busy) return;   // antwortet der Server nicht, keine zweite Anfrage daneben stellen: Das belastet ihn nur weiter (v18.44)
+  const ab = window.AbortController ? new AbortController() : null, t = setTimeout(() => { if (ab) ab.abort(); ONLINE.busy = false; }, 30000); ONLINE.busy = true;
+  try { ONLINE.last = await Cloud.raw('/rest/v1/rpc/ping', { signal: ab ? ab.signal : undefined, method: 'POST', body: { p_sid: ONLINE.sid, p_app: inApp(), p_wo: $('hud').classList.contains('on') ? 'spiel' : 'menu' } }, false); }
   catch (e) { ONLINE.last = null; }   // ohne Netz: Anzeige bleibt aus
+  finally { clearTimeout(t); ONLINE.busy = false; }
   onlineShow(); karteCheck(); await verCheck(); giftCheck(55000); postCheck(15000);
 }
 // Abmelden, sobald die Seite neu geladen/geschlossen wird oder die App in den Hintergrund geht – sonst zählt ein Neuladen doppelt
@@ -9658,7 +9665,8 @@ function bwFrame() {
 $('bwX').addEventListener('pointerdown', e => e.stopPropagation());
 $('bwX').onclick = e => { e.stopPropagation(); if (G.bw) G.bwTipOff = G.bw.key + '|' + G.bw.team; bwHide(); };   // nur für diesen Wurf
 // ganze Blase antippen = weg (für diesen Wurf) – wichtig auf dem Handy
-$('bwBub').addEventListener('click', e => { e.stopPropagation(); if (e.target.closest && e.target.closest('.bwmore')) { rsOpen(); return; } if (G.bw) G.bwTipOff = G.bw.key + '|' + G.bw.team; bwHide(); });
+$('bwBub').addEventListener('click', e => { e.stopPropagation(); if (e.target.closest && e.target.closest('.bwmore')) { rsOpen(); return; } bwWeg(); });
+function bwWeg() { if (G.bw) G.bwTipOff = G.bw.key + '|' + G.bw.team; bwHide(); }
 // Figur auf der Straße: Signaljacke, Fahne mit Vereinswappen, Kescher
 // Im Nebel steht der Bahnweiser samt Zielring vor den Schwaden, sonst sieht man beim Zielen nicht, wohin er zeigt
 const weiserVorn = () => G.course.weather === 'nebel' && !!G.set.weatherFx;
