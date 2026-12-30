@@ -7,8 +7,8 @@
 -- p_karte: Wer noch keine App ab 18.40 benutzt hat, kann Nachrichten nicht sehen. 18.37 und 18.38 zeigen aber Geschenke mit Grund
 -- als Karte im Hauptmenü. Auf Wunsch bekommen diese Konten darum 1 Kluntje mit dem Hinweis als Grund.
 -- In den Unterhaltungen im Admin-Menü taucht ein Spieler erst auf, wenn er antwortet.
--- Rückbau: delete from nachrichten where rundruf is not null; admin-nachrichten.sql einspielen; Funktionen admin_rundruf*, _rundruf_gilt
---          und _version_n löschen; alter table nachrichten drop column rundruf; drop table rundrufe.
+-- Rückbau: delete from nachrichten where rundruf is not null; admin-nachrichten.sql einspielen; Funktionen admin_rundruf*, _rundruf_gilt,
+--          _app_unter und _version_n löschen; alter table nachrichten drop column rundruf; drop table rundrufe.
 begin;
 drop function if exists public.admin_rundruf_senden(text, int, text);
 create table if not exists public.rundrufe (
@@ -31,10 +31,14 @@ create index if not exists nachrichten_rundruf on public.nachrichten (rundruf) w
 create or replace function public._version_n(p text) returns int language sql immutable set search_path = public as $$
   select case when trim(p) ~ '^v?\d{1,3}\.\d{1,3}$' then split_part(ltrim(trim(p), 'v'), '.', 1)::int * 1000 + split_part(trim(p), '.', 2)::int end
 $$;
+-- Ist die zuletzt benutzte App des Kontos älter? Je Konto gibt es eine Zeile für Android und eine fürs iPhone, es zählt die neuere Meldung.
+create or replace function public._app_unter(p_spieler uuid, p_unter int) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select _version_n(k.version) from konto_geraet k where k.user_id = p_spieler and k.art <> 'browser' order by k.zeit desc limit 1) < p_unter, false)
+$$;
 create or replace function public._rundruf_gilt(p_id bigint, p_spieler uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from rundrufe r where r.id = p_id and r.bis > now() and (r.unter = ''
-    or exists (select 1 from konto_geraet k where k.user_id = p_spieler and k.art <> 'browser' and _version_n(k.version) < _version_n(r.unter))))
+  select exists (select 1 from rundrufe r where r.id = p_id and r.bis > now() and (r.unter = '' or _app_unter(p_spieler, _version_n(r.unter))))
 $$;
 
 -- ---------- Spiel: wie bisher, nur ohne abgelaufene Nachrichten an alle ----------
@@ -77,7 +81,7 @@ declare v int := _version_n(p_unter);
 begin
   perform _admin_pflicht();
   return (with t as (select p.id, exists (select 1 from konto_geraet k where k.user_id = p.id) as neu,
-                            exists (select 1 from konto_geraet k where k.user_id = p.id and k.art <> 'browser' and _version_n(k.version) < v) as unter,
+                            _app_unter(p.id, v) as unter,
                             exists (select 1 from auth.sessions s where s.user_id = p.id and greatest(s.created_at, s.refreshed_at at time zone 'utc') > now() - interval '7 days') as da
                        from profiles p where not p.banned)
     select jsonb_build_object('alle', count(*), 'sofort', count(*) filter (where neu), 'alt', count(*) filter (where not neu), 'alt_aktiv', count(*) filter (where not neu and da),
@@ -101,8 +105,7 @@ begin
   delete from rundrufe where zeit < now() - interval '12 months';
   insert into rundrufe(text, wer, bis, unter) values (v, auth.uid(), now() + make_interval(days => p_tage), u) returning id into v_id;
   insert into nachrichten(spieler, vom_team, wer, text, rundruf)
-    select p.id, true, auth.uid(), v, v_id from profiles p where not p.banned and (u = ''
-       or exists (select 1 from konto_geraet k where k.user_id = p.id and k.art <> 'browser' and _version_n(k.version) < _version_n(u)));
+    select p.id, true, auth.uid(), v, v_id from profiles p where not p.banned and (u = '' or _app_unter(p.id, _version_n(u)));
   get diagnostics n = row_count;
   if k <> '' then
     for x in select p.id from profiles p where not p.banned and not exists (select 1 from konto_geraet g where g.user_id = p.id) order by p.id loop
@@ -140,7 +143,7 @@ end $$;
 
 do $$ declare r record; begin
   for r in select p.oid::regprocedure as f, p.proname as n from pg_proc p where p.pronamespace = 'public'::regnamespace
-             and p.proname in ('_version_n', '_rundruf_gilt', 'post_neu', 'post_verlauf', 'post_gelesen', 'admin_post', 'admin_rundruf_zahl', 'admin_rundruf_senden', 'admin_rundrufe', 'admin_rundruf_stopp') loop
+             and p.proname in ('_version_n', '_app_unter', '_rundruf_gilt', 'post_neu', 'post_verlauf', 'post_gelesen', 'admin_post', 'admin_rundruf_zahl', 'admin_rundruf_senden', 'admin_rundrufe', 'admin_rundruf_stopp') loop
     execute format('revoke all on function %s from public, anon, authenticated', r.f);
     if left(r.n, 1) <> '_' then execute format('grant execute on function %s to authenticated', r.f); end if;
   end loop;
