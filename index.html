@@ -4968,6 +4968,19 @@ function bodenKachel(c, cam, tx, ty) {
   } finally { ctx = ctx0; G.cam = cam0; W = W0; H = H0; G.camHint = hint; TEXPPM = tp; }
   return { cv: q, fertig, karte: !(LAND.basis && LAND.basis.offen), neu: performance.now() };   // karte: die grobe Karte war beim Zeichnen schon komplett
 }
+// Lohnt es, eine Bodenkachel nachzuzeichnen, der beim ersten Mal scharfes Land in der Ferne fehlte? Erst das Land fertig zeichnen (kleine Schritte je Bild), dann die
+// Kachel genau einmal. Vorher (18.43) wurde sie dafür alle 200 ms komplett neu gemalt und meist wieder weggeworfen: Auf dem Handy war weit herausgezoomt in über der
+// Hälfte der Bilder eine Kachel dran, es ruckelte mit 20 bis 30 Bildern je Sekunde (v18.44)
+function bodenReif(c, cam, t, tx, ty) {
+  if (!t.karte && !(LAND.basis && LAND.basis.offen)) return true;   // die grobe Karte ist inzwischen da
+  const S = BOD.S, m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (tx + 0.5) * S / m, v = (ty + 0.5) * S / m, z = { x: u * ca + v * sa, y: -u * sa + v * ca, a: cam.a, k: cam.k }, W0 = W, H0 = H, hint = G.camHint;
+  try {
+    W = H = S / DPR; G.camHint = PH.project(c, z.x, z.y, hint || 0).i; const C = landCorners(z); if (!c.land || !landNeedFar(c, C)) return true;
+    const b = landBucket(z.k), fehlt = landVisible(z, bbOf(C), b.TS).filter(([x, y]) => { const l = LAND.tiles.get(landKey(b, x, y, false)) || LAND.tiles.get(landKey(b, x, y, true)); return !l || l.alt; });
+    if (fehlt.length) landStep(c, fehlt.map(([x, y]) => [b, x, y, 0, false]), 2);
+    return !fehlt.length;   // eben fertig geworden: gezeichnet wird im nächsten Bild, damit nicht beides zusammenkommt
+  } finally { W = W0; H = H0; G.camHint = hint; }
+}
 function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild da und ist gezeichnet
   const S = BOD.S, B = BOD; bodenGilt(); B.gebaut = false;
   B.still = B.pk === cam.k && B.pa === cam.a ? B.still + 1 : 0; B.pk = cam.k; B.pa = cam.a;
@@ -4986,7 +4999,7 @@ function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild d
     if (fehlt.length) return false;
   } else {   // Ruhe: Kacheln mit grober Karte am Rand scharf nachzeichnen, sonst die nächste Reihe vorbereiten
     const alt = da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
-    if (alt) { const t = alt[2], n = bodenKachel(c, cam, alt[0], alt[1]); if (n.fertig || n.karte && !t.karte) { n.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], n); alt[2] = n; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
+    if (alt && !bodenReif(c, cam, alt[2], alt[0], alt[1])) { /* das Land dafür entsteht noch */ } else if (alt) { const t = alt[2], n = bodenKachel(c, cam, alt[0], alt[1]); if (n.fertig || n.karte && !t.karte) { n.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], n); alt[2] = n; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
     else if (B.pu != null) {
       const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [];
       if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
@@ -5020,6 +5033,14 @@ function bodenLegen(satz, L) {   // zeichnet im Maß der Welt; ein halber Bildpu
   for (const [tx, ty] of L) { const t = satz.T.get(tx + '|' + ty); ctx.drawImage(t.cv, tx * S - 0.5, ty * S - 0.5, S + 1, S + 1); }
   ctx.restore(); return true;
 }
+// Reichen die Kacheln beim Zoomen oder Schwenken noch nicht, liegt für ein paar Bilder die grobe Karte darunter. Vorher entstanden bis zu fünf Kacheln in einem einzigen
+// Bild (oder der ganze Boden wurde live gezeichnet), das waren am Handy die Hänger von 75 bis 190 ms beim Rauszoomen (v18.44)
+const grobDa = c => !!(c.land && LAND.basis && !LAND.basis.offen);
+function bodenGrob(c, cam) {
+  const bb = bbOf(landCorners(cam)); ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = PAL.meadow; ctx.fillRect(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]);
+  for (const [k] of LAND.basis) { const t = LAND.tiles.get(k); if (!t || t.x0 > bb[2] || t.y0 > bb[3] || t.x0 + t.b.TS < bb[0] || t.y0 + t.b.TS < bb[1]) continue; const z = t.b.TS + 2 * t.pad; ctx.drawImage(t.cv, 0, 0, z * t.b.ppm, z * t.b.ppm, t.x0 - t.pad, t.y0 - t.pad, z, z); }
+  ctx.restore();
+}
 function bodenBewegt(c, cam) {
   const B = BOD, t0 = performance.now(), T = G.camT || cam; bodenGilt();
   const weg = Math.hypot(cam.x - (B.x ?? cam.x), cam.y - (B.y ?? cam.y)) * cam.k, dk = (T.k || cam.k) - cam.k || cam.k - (B.mk || cam.k); B.x = cam.x; B.y = cam.y; B.mk = cam.k;
@@ -5033,14 +5054,17 @@ function bodenBewegt(c, cam) {
   for (const [x, y] of L) { const k = x + '|' + y, t = B.T.get(k); if (t) { B.T.delete(k); B.T.set(k, t); } }   // zuletzt gebraucht ans Ende
   const A = B.alt && fehlt.length ? bodenIm(cam, B.alt.k, B.alt.a) : null, reicht = A && A.every(([x, y]) => B.alt.T.has(x + '|' + y));   // der vorige Satz füllt das Bild noch
   if (!B.gebaut && fehlt.length && weg < 200) {   // rast die Kamera quer über die Strecke, lohnt es nicht
-    const alle = !reicht && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < 3 && performance.now() - t0 < 4); n++) { const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
+    const alle = !reicht && !grobDa(c) && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < (G.throwAnim ? 1 : 3) && performance.now() - t0 < 4); n++) { const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
   } else if (!B.gebaut && !fehlt.length) {   // Kacheln, denen beim Zeichnen noch scharfes Land in der Ferne fehlte, nach und nach erneuern
     const q = L.find(([x, y]) => { const t = B.T.get(x + '|' + y); return !t.fertig && t0 - t.neu > 300; });
-    if (q) { const k = q[0] + '|' + q[1], t = B.T.get(k), n = bodenKachel(c, B, q[0], q[1]); if (n.fertig || n.karte && !t.karte) { B.T.set(k, n); if (B.frei.length < 6) B.frei.push(t.cv); } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
+    if (q && bodenReif(c, B, B.T.get(q[0] + '|' + q[1]), q[0], q[1])) { const k = q[0] + '|' + q[1], t = B.T.get(k), n = bodenKachel(c, B, q[0], q[1]); if (n.fertig || n.karte && !t.karte) { B.T.set(k, n); if (B.frei.length < 6) B.frei.push(t.cv); } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
   }
   B.gebaut = false; B.max = L.length + 8; bodenKappen(B.max);
   if (!fehlt.length) { if (B.alt) { bodenWeg(B.alt.T); B.alt = null; } return bodenLegen(B, L); }
-  return !!reicht && bodenLegen(B.alt, A);
+  if (reicht) return bodenLegen(B.alt, A);
+  if (!grobDa(c)) return false;
+  bodenGrob(c, cam); if (A) bodenLegen(B.alt, A.filter(([x, y]) => B.alt.T.has(x + '|' + y)));
+  return bodenLegen(B, L.filter(([x, y]) => B.T.has(x + '|' + y)));
 }
 const GLANZ = [[0, 0.25], [0.08, 0.25], [0.18, 0.25], [0.3, 0.25]];
 function strassenGlanz(c) { return [-1, 1].map(sg => { const n = c.n, R = new Float32Array(n), Q = new Int8Array(n); for (let i = 0; i < n; i++) R[i] = clamp(-(c.crown[i] * sg + c.tilt[i]) * 18, -0.5, 0.5); for (let i = 0; i < n; i++) { let v = 0, m = 0; for (let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) { v += R[j]; m++; } Q[i] = Math.round(v / m * 16); } return Q; }); }
@@ -5594,8 +5618,9 @@ function kanteMessen() { const r = $('dock').getBoundingClientRect(); KANTE.H = 
 if (window.ResizeObserver) new ResizeObserver(kanteMessen).observe($('dock'));
 function malen() {
   if (KANTE.H !== H) kanteMessen();   // Bildschirm gedreht oder Fenster geändert
-  if (G.phase === 'title' || G.phase === 'end' || !(G.panelTop < H) || !(KANTE.y > 0 && KANTE.y < H)) { draw(); return; }
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(0, 0, cv.width, Math.ceil(KANTE.y * DPR)); ctx.clip();
+  if (G.phase === 'title' || G.phase === 'end' || G.throwAnim || !(G.panelTop < H) || !(KANTE.y > 0 && KANTE.y < H)) { draw(); return; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#141414'; ctx.fillRect(0, 0, cv.width, cv.height);   // einmal alles deckend füllen (Farbe des Bedienfelds): sonst muss der Grafikchip wegen des Ausschnitts erst das ganze vorige Bild übernehmen. Beim Wurf ohne Ausschnitt
+  ctx.beginPath(); ctx.rect(0, 0, cv.width, Math.ceil(KANTE.y * DPR)); ctx.clip();
   try { draw(); } finally { ctx.restore(); }
 }
 function frame(now) {
@@ -13365,7 +13390,7 @@ function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Z
     const k = landKey(b, tx, ty, full), da = LAND.tiles.get(k); if (da && !da.alt || LAND.sperre.get(k) > t0) continue;
     let job = LAND.jobs.get(k);
     if (!job) {
-      if (LAND.jobs.size >= 4) { const old = [...LAND.jobs.keys()].find(q => !want.has(q)); if (!old) continue; LAND.jobs.delete(old); }   // halbfertige Kachel, die keiner mehr braucht
+      if (LAND.jobs.size >= 24) { const old = [...LAND.jobs.keys()].find(q => !want.has(q)); if (!old) continue; LAND.jobs.delete(old); }   // halbfertige Kachel, die gerade keiner braucht. Bei nur 4 Plätzen warfen sich die Bodenkacheln der weiten Sicht gegenseitig die Arbeit weg (v18.44)
       job = { T: {} }; job.it = landTileGen(c, b, tx, ty, job.T, full); LAND.jobs.set(k, job);
     }
     while (performance.now() - t0 < budget) {
