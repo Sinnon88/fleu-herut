@@ -5275,7 +5275,7 @@ function drawDeco(o, sv) {
     }
     ctx.restore();
   } else if (o.kind === 'bales') { for (let j = 0; j < o.n; j++) { const q = baleAt(o, j); sprite(A.bales[o.v], q.x, q.y, o.rot, 1); } }
-  else if (o.kind === 'tractor') { if (!gefaehrt('tr', o.x, o.y, o.rot, 3.4)) sprite(A.tractors[o.v], o.x, o.y, o.rot, 1); }
+  else if (o.kind === 'tractor') { if (!gefaehrt('tr', o.x, o.y, o.rot, 3.4, 0, 'd' + Math.round(o.s))) sprite(A.tractors[o.v], o.x, o.y, o.rot, 1); }
   else if (o.kind === 'tent') sprite(A.tent, o.x, o.y, o.rot, 1.3);
 }
 function drawGeeseFlying(o, sv) {
@@ -11595,7 +11595,7 @@ function spDrawObjects(c, i0, i1, sv) {   // Anhänger, Siloballen, Wende-Pavill
     ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.h);
     ctx.globalAlpha = shA; ctx.fillStyle = '#000'; ctx.save(); ctx.rotate(-t.h); ctx.translate(sv.x * 2.2, sv.y * 2.2); ctx.rotate(t.h); ctx.fillRect(-4.2, -1.3, 13.5, 2.6); ctx.restore(); ctx.globalAlpha = 1;
     const cv = spArt(sp, 'plane'); ctx.restore();
-    if (bannerZug(t.x, t.y, t.h, cv, t)) { const l = 7.2; gefaehrt(t.k % 2 ? 'tg' : 'tr', t.x + Math.cos(t.h) * l, t.y + Math.sin(t.h) * l, t.h, 3.4); continue; }
+    if (!t.wer) t.wer = 'p' + t.k; const zg = () => gefaehrt(t.k % 2 ? 'tg' : 'tr', t.x + Math.cos(t.h) * 7.2, t.y + Math.sin(t.h) * 7.2, t.h, 3.4, 0, t.wer), weg = bauBild('an') && zugWeg(t.h); if (weg) zg(); if (bannerZug(t.x, t.y, t.h, cv, t)) { if (!weg) zg(); continue; }
     ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.h); ctx.drawImage(cv, -3.8, -1.25, 7.6, 2.5); sprite(A.tractors[t.k % A.tractors.length], 7.6, 0, 0, 1);
     ctx.restore();
   }
@@ -11997,7 +11997,7 @@ const BAU = {
 const bauKalt = () => { const w = G.course.weather; return w === 'schnee' || w === 'frost'; };
 function bauLade(name) {
   let e = BAU.img.get(name);
-  if (!e) { const im = new Image(); e = { im, ok: false, t: performance.now() }; BAU.img.set(name, e); im.onload = () => bildDa(im, () => { e.ok = true; bauFertigGeladen(name); }); im.onerror = () => { e.t = -1e9; setTimeout(() => BAU.img.delete(name), 20000); bauFertigGeladen(name); }; im.src = 'nv/l-' + name + '.webp';
+  if (!e) { const im = new Image(); e = { im, ok: false, t: performance.now() }; BAU.img.set(name, e); im.onload = () => bildDa(im, () => { e.ok = true; bauFertigGeladen(name); }); im.onerror = () => { e.t = -1e9; setTimeout(() => BAU.img.delete(name), 20000); bauFertigGeladen(name); }; im.src = 'nv/l-' + name + (ACKR[name] ? '2' : '') + '.webp';
     if (name[0] === 'o') setTimeout(() => { if (!e.ok && BAU.img.get(name) === e) neben('dorf', (function* () { dorfNeu(G.course); })(), () => true, () => {}); }, 4100); }   // lädt zu lange: fertige Kacheln mit dem alten Bild nachholen
   return e.ok ? e.im : null;
 }
@@ -12465,7 +12465,7 @@ function zufahrtFrei(c, sd) {   // an Zufahrten wächst nichts
 const ACK = {
   pf: { b: 3, v: 2.4, ringe: 5, r: 5, nach: 4.6, eng: 1 }, gr: { b: 5.2, v: 3.3, ringe: 2, r: 5.2, nach: 4.6 }, dr: { b: 6, v: 3, ringe: 2, r: 5.4, nach: 3.8 }, fa: { b: 11.4, v: 3, ringe: 1, r: 5.9, nach: 9.9, eng: 1 },
   mw: { b: 8.6, v: 3.6, ringe: 2, r: 5.2, nach: 2, eng: 1, erst: 1 }, md: { b: 7.5, v: 2.1, ringe: 2, r: 4.6, nach: -4.4, eng: 1, erst: 1 }, hk: { b: 6, v: 2.2, ringe: 2, r: 5.2, nach: -2.7, eng: 1, erst: 1 } };
-const ACKBLATT = { tr: 10, tg: 10, gr: 8, fa: 8, an: 8, pf: 8, dr: 8, mw: 8, md: 8, hk: 8, wa: 8 }, ACKTEILE = { pf: ['tr', 'pf'], gr: ['tg', 'gr'], dr: ['tg', 'dr'], fa: ['tr', 'fa'], mw: ['tr', 'mw'], md: ['md', 'tg', 'wa'], hk: ['hk', 'tg', 'wa'] };
+const ACKBLATT = { tr: 10, tg: 10, gr: 8, fa: 8, an: 8, pf: 8, dr: 8, mw: 8, md: 8, hk: 8, wa: 8 }, ACKR = { tr: 32, tg: 32, fa: 32, wa: 32, an: 64 }, ACKTEILE = { pf: ['tr', 'pf'], gr: ['tg', 'gr'], dr: ['tg', 'dr'], fa: ['tr', 'fa'], mw: ['tr', 'mw'], md: ['md', 'tg', 'wa'], hk: ['hk', 'tg', 'wa'] };
 function hindernisse(c) {   // was auf dem Feld im Weg steht: [x, y, Abstand, Station]
   if (c.hart) return c.hart; const hart = c.hart = [];
   for (const o of c.deco) if (o.x != null) hart.push([o.x, o.y, o.kind === 'mill' ? 16 : o.kind === 'farm' ? 40 : o.kind === 'house' ? 14 : o.kind === 'cow' || o.kind === 'sheep' || o.kind === 'geese' ? 13 : 3 * (o.sz || 1), o.s]);
@@ -12552,10 +12552,25 @@ function ackerWeg(c, a) {   // Fahrweg und dazu die bearbeiteten Streifen (bahn)
 const wegW = (a, t) => { const [p, q, f] = wegSuche(a.weg, 't', clamp(t, 0, a.T)); return p.w + (q.w - p.w) * f; };
 const wegOrt = (a, w, seit) => { const [p, q, f] = wegSuche(a.weg, 'w', w), h = Math.atan2(q.y - p.y, q.x - p.x), z = typeof seit === 'function' ? seit(w) : seit || 0; return { x: p.x + (q.x - p.x) * f - Math.sin(h) * z, y: p.y + (q.y - p.y) * f + Math.cos(h) * z, h }; };
 
-const RUCK = {};   // zuletzt gezeigte Blickrichtung je Gefährt: an der Grenze zwischen zwei Bildern nicht hin und her springen
-function gefaehrt(name, x, y, h, b, z, wer) {   // 16 Blickrichtungen, der Rest wird gedreht. z = Stellung (Räder, Lenkung, Gerät angehoben)
-  const B = bauBild(name); if (!B) return false; const n = ACKBLATT[name], w = h + G.cam.a, roh = -w / (TAU / 16), alt = wer && RUCK[wer + name], i = alt != null && Math.abs(((roh - alt) % 16 + 24) % 16 - 8) < 0.7 ? alt : Math.round(roh), f = ((i % 16) + 16) % 16 + 16 * (z || 0), im = bauKlein(20) ? B.lo : B.cv, q = im.width / n; if (wer) RUCK[wer + name] = i;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(-G.cam.a); ctx.rotate(w + i * TAU / 16); ctx.drawImage(im, (f % n) * q, Math.floor(f / n) * q, q, q, -b, -b, 2 * b, 2 * b); ctx.restore(); return true;
+const RUCK = {};   // zuletzt gezeigtes Bild je Gefährt: { i Blickrichtung, z Stellung, t zuletzt gezeichnet, alt, ab } – beim Wechsel wird kurz übergeblendet, damit nichts springt
+let RUCKCV = null;
+function gefaehrt(name, x, y, h, b, z, wer) {   // 16 Blickrichtungen (ACKR: mehr), der Rest wird gedreht. z = Stellung (Räder, Lenkung, Gerät angehoben). Liefert, wohin das Bild „oben“ zeigt
+  const B = bauBild(name); if (!B) return null; const n = ACKBLATT[name], N = ACKR[name] || 16, w = h + G.cam.a, roh = -w / (TAU / N), jetzt = performance.now(), im = bauKlein(20) ? B.lo : B.cv, q = im.width / n, S = wer && (RUCK[wer + name] || (RUCK[wer + name] = { t: -1e9 })); z = z || 0;
+  const weit = (p, r) => ((p - r) % N + N * 1.5) % N - N / 2, rad = v => (name === 'tr' || name === 'tg') && v < 3; let i = Math.round(roh), a = 1;
+  if (S) {
+    const frisch = jetzt - S.t < 250; if (frisch && Math.abs(weit(roh, S.i)) < 0.6) i = S.i;   // an der Grenze zwischen zwei Bildern nicht hin und her
+    if (!frisch || Math.abs(weit(i, S.i)) > 2) S.alt = null; else if (i !== S.i || (z !== S.z && !(rad(z) && rad(S.z)))) { S.alt = { i: S.i, z: S.z }; S.ab = jetzt; }
+    S.i = i; S.z = z; S.t = jetzt; if (S.alt) { a = (jetzt - S.ab) / (N > 40 ? 120 : N > 16 ? 180 : 240); if (a >= 1) { a = 1; S.alt = null; } }
+  }
+  const teil = (g, i, z) => { const f = ((i % N) + N) % N + N * z; g.rotate(w + i * TAU / N); g.drawImage(im, (f % n) * q, Math.floor(f / n) * q, q, q, -b, -b, 2 * b, 2 * b); }, oben = i => { const d = w + i * TAU / N; return [Math.sin(d), -Math.cos(d)]; };
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-G.cam.a);
+  if (a === 1) teil(ctx, i, z);
+  else {   // beide Bilder auf einem Hilfsbild anteilig mischen: direkt übereinander würde der Schatten flackern
+    const m = Math.min(400, Math.ceil(Math.min(q, 2 * b * G.cam.k * DPR) * 1.15)), k = m / (2.3 * b), cv = RUCKCV || (RUCKCV = document.createElement('canvas')); if (cv.width < m) cv.width = cv.height = m; const g = cv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, m, m); for (const [j, v, al] of [[S.alt.i, S.alt.z, 1 - a], [i, z, a]]) { g.setTransform(k, 0, 0, k, m / 2, m / 2); g.globalAlpha = al; g.globalCompositeOperation = 'lighter'; teil(g, j, v); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    ctx.drawImage(cv, 0, 0, m, m, -1.15 * b, -1.15 * b, 2.3 * b, 2.3 * b);
+  }
+  ctx.restore(); const o = oben(i); if (a < 1) { const p = oben(S.alt.i); o[0] += (p[0] - o[0]) * (1 - a); o[1] += (p[1] - o[1]) * (1 - a); } return o;
 }
 const winkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 function schlepper(a, w, farbe, wer, seit) {   // Hinterachse auf dem Weg, Vorderräder schlagen in der Kurve ein
@@ -12590,7 +12605,7 @@ function ackerFahrt(c, i0, i1) {
     if (!ackerNah(a, i0, i1)) continue; const t = G.t || 0, w = Math.min(wegW(a, t + a.t0), a.W - 4.5), A = ACK[a.art], faehrt = w < a.W - 4.6, wj = w - A.nach, an = faehrt && a.bahn.find(b => wj >= b.w0 - 1 && wj <= b.w1 + 0.5), wer = 'a' + a.nr, ab = (p, h, l) => [p.x - Math.cos(h) * l, p.y - Math.sin(h) * l];
     const staub = (farbe, ort, breit) => { if (!an || c.weather === 'regen' || c.weather === 'frost' || G.set.qual === 'spar' || G.cam.k <= 3) return; ctx.fillStyle = farbe; for (let n = 0; n < 7; n++) { const u = Math.max(0, t) * 0.55 + n / 7, f = u % 1, b = wegOrt(a, w - ort - f * 4.5), h = b.h, s = Math.sin(n * 2.4 + Math.floor(u) * 1.7) * breit; ctx.globalAlpha = 0.17 * (1 - f) * Math.min(1, f * 6); ctx.beginPath(); ctx.arc(b.x - Math.sin(h) * s, b.y + Math.cos(h) * s, 0.45 + f * 1.3, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; };
     const zug = (name, farbe, z, wa, seit) => {   // Schlepper mit Anhänger: der Anhänger läuft auf dem Weg hinterher. seit = seitlich versetzt neben dem Häcksler
-      const S = schlepper(a, wa, farbe, wer + 'z', seit), k = { x: S.p.x - Math.cos(S.h) * 0.9, y: S.p.y - Math.sin(S.h) * 0.9 }, r = wegOrt(a, wa - 6.4, seit), g = Math.atan2(k.y - r.y, k.x - r.x), l = name === 'wa' ? 5.2 : 4.6; gefaehrt(name, k.x - Math.cos(g) * l, k.y - Math.sin(g) * l, g, name === 'wa' ? 5.4 : 7, z, wer); S.zeig(); };
+      const S = schlepper(a, wa, farbe, wer + 'z', seit), k = { x: S.p.x - Math.cos(S.h) * 0.9, y: S.p.y - Math.sin(S.h) * 0.9 }, r = wegOrt(a, wa - 6.4, seit), g = Math.atan2(k.y - r.y, k.x - r.x), l = name === 'wa' ? 5.2 : 4.6, weg = zugWeg(g); if (weg) S.zeig(); gefaehrt(name, k.x - Math.cos(g) * l, k.y - Math.sin(g) * l, g, name === 'wa' ? 5.4 : 7, z, wer); if (!weg) S.zeig(); };
     if (a.art === 'fa') zug('fa', 'tr', 0, w, 0);
     else if (a.art === 'md' || a.art === 'hk') {
       const p = wegOrt(a, w), h = p.h; if (a.art === 'md') { staub('#d9c48a', 5, 1.6); gefaehrt('md', ...ab(p, h, 0.8), h, 6.6, an ? Math.floor(t * 7) % 3 : 3, wer); }
@@ -12615,9 +12630,16 @@ const BANNERPAUSE = 120;
 function bannerKlein(cv, px) {   // passend verkleinertes Bild, sonst flimmert die Schrift beim Fahren
   let k = cv; while (k.width > px * 2 && k.width > 60) { if (!k.halb) { const h = k.halb = document.createElement('canvas'); h.width = Math.ceil(k.width / 2); h.height = Math.ceil(k.height / 2); const g = h.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(k, 0, 0, h.width, h.height); } k = k.halb; } return k;
 }
+function planeLeer(cv) {   // Grundfarbe der Plane, einmal je Bild gelesen
+  if (cv.grund) return cv.grund; try { const p = document.createElement('canvas'); p.width = p.height = 1; const g = p.getContext('2d'); g.drawImage(cv, cv.width * 0.035, cv.height * 0.12, 2, 2, 0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; cv.grund = `rgb(${d[0]},${d[1]},${d[2]})`; } catch (e) { cv.grund = '#f2f2ee'; } return cv.grund;
+}
+const zugWeg = h => Math.sin(h + G.cam.a) < -0.25;   // fährt vom Betrachter weg: dann steht der Anhänger vor dem Schlepper und wird zuletzt gezeichnet
 function bannerZug(x, y, h, cv, o) {   // Anhänger mit Banner, Ort = Mitte der Ladefläche. o merkt sich die Leserichtung: Fährt er genau vom Werfer weg, würde die Schrift sonst dauernd umspringen
-  if (!gefaehrt('an', x, y, h, 5.2, 0, o.wer)) return false; const w = h + G.cam.a, q = Math.cos(w), f = o.kopf = o.kopf == null || Math.abs(q) > 0.35 ? q < 0 : o.kopf;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(-G.cam.a); ctx.translate(0, -1.12); ctx.rotate(w + (f ? Math.PI : 0)); ctx.drawImage(bannerKlein(cv, 7.56 * G.cam.k * DPR), -3.78, -1.2, 7.56, 2.4);
+  const O = gefaehrt('an', x, y, h, 5.2, 0, o.wer); if (!O) return false; const w = h + G.cam.a, q = Math.cos(w), vor = o.kopf, f = o.kopf = vor == null || Math.abs(q) > 0.35 ? q < 0 : vor, jetzt = performance.now();
+  if (vor != null && vor !== f) o.kopfAb = jetzt; const bl = o.kopfAb ? clamp((jetzt - o.kopfAb) / 700, 0, 1) : 1;   // Leserichtung wechselt: Schrift blendet aus und andersherum wieder ein, die Plane selbst bleibt liegen
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-G.cam.a); ctx.translate(O[0] * 1.134, O[1] * 1.134); ctx.rotate(w + (f ? Math.PI : 0));   // Mitte des Dachs: sitzt am gezeigten Bild des Anhängers, sonst steht die Plane über
+  if (bl < 0.5) ctx.rotate(Math.PI); ctx.drawImage(bannerKlein(cv, 7.56 * G.cam.k * DPR), -3.78, -1.2, 7.56, 2.4); if (bl < 0.5) ctx.rotate(-Math.PI);
+  if (bl < 1) { const al = ctx.globalAlpha; ctx.globalAlpha = al * (1 - Math.abs(bl * 2 - 1)); ctx.fillStyle = planeLeer(cv); ctx.fillRect(-3.65, -1.07, 7.3, 2.14); ctx.globalAlpha = al; }
   ctx.fillStyle = 'rgba(0,0,0,.07)'; for (let q = -2.6; q < 3.6; q += 1.27) ctx.fillRect(q, -1.2, 0.09, 2.4); ctx.strokeStyle = 'rgba(20,20,20,.45)'; ctx.lineWidth = 0.05; ctx.strokeRect(-3.78, -1.2, 7.56, 2.4); ctx.restore(); return true;
 }
 function btStart(c, sofort) {   // freies Stück am Feldrand suchen, möglichst da, wo gerade geworfen wird
@@ -12642,7 +12664,7 @@ function bannerFahrt(c) {
   if (!c.bt) { if (t < c.btN) return; if (G.phase !== 'fly' && btStart(c)) c.btN = t + BANNERPAUSE; else { c.btN = t + 8; return; } }
   const a = c.bt, z = t - a.t0; if (z < 0 || z > a.T) { c.bt = null; return; }
   const w = wegW(a, Math.min(z, a.T - 0.01)), al = clamp(Math.min(w, a.W - w) / 7, 0, 1), S = schlepper(a, Math.min(w, a.W - 5), 'tg', 'b'), k = { x: S.p.x - Math.cos(S.h) * 0.9, y: S.p.y - Math.sin(S.h) * 0.9 }, r = w > 7.5 ? wegOrt(a, Math.min(w, a.W - 5) - 7.4) : { x: k.x - Math.cos(S.h), y: k.y - Math.sin(S.h) }, g = Math.atan2(k.y - r.y, k.x - r.x);
-  ctx.save(); ctx.globalAlpha = al; bannerZug(k.x - Math.cos(g) * 4.9, k.y - Math.sin(g) * 4.9, g, spArt(a.sp, 'plane'), a); S.zeig(); ctx.restore();
+  ctx.save(); ctx.globalAlpha = al; const weg = zugWeg(g); if (weg) S.zeig(); bannerZug(k.x - Math.cos(g) * 4.9, k.y - Math.sin(g) * 4.9, g, spArt(a.sp, 'plane'), a); if (!weg) S.zeig(); ctx.restore();
 }
 // ---- Gebäude „Leuchtturm“ (NV-Versicherungen, v18.34)
 // 3D-Modell, schräg von oben vorgerendert – je ein Bildsatz für beide Wurfrichtungen, damit der Turm immer vom Werfer weg nach oben ragt.
