@@ -46,7 +46,7 @@ function messer() {
   const M = window.__M, G = window.__fleu.G; let f0 = G.fpsN || 0, vor = 0, wurf = null, t1 = 0;
   const raf = Object.getPrototypeOf(window).requestAnimationFrame || window.requestAnimationFrame;
   const takt = () => { raf.call(window, takt); const n = performance.now(), A = G.throwAnim; if (A !== wurf) { wurf = A; if (A) { t1 = n; if (M.an) M.n.alle = (M.n.alle || 0) + 1; } }
-    if ((G.fpsN || 0) === f0) return; f0 = G.fpsN; const d = n - vor; vor = n; const w = M.arbeit, c = M.bef, u = M.pkt; M.arbeit = M.bef = M.pkt = 0; if (!M.an) return;
+    if ((G.fpsN || 0) === f0) return; f0 = G.fpsN; M.letzt = n; const d = n - vor; vor = n; const w = M.arbeit, c = M.bef, u = M.pkt; M.arbeit = M.bef = M.pkt = 0; if (!M.an) return;
     const ph = A ? (n - t1 < 800 ? 'abwurf' : 'rollen') : G.phase === 'aim' ? (window.__finger ? 'zielen' : 'ruhe') : 'sonst'; M.L.push([ph, d, w, n, c, u]); };
   raf.call(window, takt);
 }
@@ -72,8 +72,9 @@ async function fingerWurf(h, n) {
   await h.p.evaluate(() => { window.__finger = true; });
   if (n % 2) { const r = n % 4 === 1 ? 1 : -1; await T('touchStart', [[180, 260]]); await T('touchStart', [[180, 260], [180, 380]]); for (let i = 1; i <= 12; i++) { await T('touchMove', [[180, 260 - r * i * 3], [180, 380 + r * i * 3]]); await schlaf(16); } await T('touchEnd', []); await schlaf(200); }
   const z = [-14, 10, 4, -8, 16][n % 5]; // freie Stelle suchen: Auf der Sprechblase des Bahnweisers nimmt das Feld keinen Finger an
-  const [X, Y] = await h.p.evaluate(() => [[180, 300], [180, 400], [110, 340], [250, 340], [180, 460], [110, 220], [250, 220], [180, 200]].find(([x, y]) => { const e = document.elementFromPoint(x, y); return e && e.id === 'world'; }) || [180, 300]);
-  await T('touchStart', [[X, Y]]);
+  const frei = await h.p.evaluate(() => [[180, 300], [180, 400], [110, 340], [250, 340], [180, 460], [110, 220], [250, 220], [180, 200]].filter(([x, y]) => { const e = document.elementFromPoint(x, y); return e && e.id === 'world'; }));
+  let X = 180, Y = 300; for (const [x, y] of frei) { X = x; Y = y; await T('touchStart', [[X, Y]]); if (await h.ev('!!drag')) break; await T('touchEnd', []); await schlaf(150); }   // Blase kann dazwischen aufgehen. Nimmt keine Stelle den Finger an, zählt der Versuch als „ohne Wirkung“
+  if (!frei.length) await T('touchStart', [[X, Y]]);
   for (let i = 1; i <= 45; i++) { await T('touchMove', [[X + z * Math.sin(i / 9), Y + Math.min(100, i * 4)]]); await schlaf(16); }
   await T('touchEnd', []); let gut = false; for (let i = 0; i < 15 && !gut; i++) { await schlaf(100); gut = await h.ev('!!(G.aim && G.aim.set)'); } await h.p.evaluate(() => { window.__finger = false; });
   if (gut) await h.ev('throwNow()'); return gut;
@@ -104,7 +105,8 @@ async function lauf(szene, S, GEGNER, saat) {
     }
     if (szene === 'netz') throw new Error(riss ? `Partie steht ${Math.round((Date.now() - riss) / 1000)} s nach stillem Abriss noch` : 'zu wenig gespielt');
     if (process.env.FOTO) await h.p.screenshot({ path: path.join(OUT, `${szene}-${S.name}-${saat}.png`) });
-    await h.p.evaluate(() => { window.__M.an = false; }); const k1 = await kennzahl(h); await h.cdp.send('HeapProfiler.collectGarbage'); const k2 = await kennzahl(h), M = await h.p.evaluate(() => ({ L: window.__M.L, n: window.__M.n, lang: window.__M.lang, fehler: window.__M.fehler })); M.n.grund = h.p.post.grund - post0.grund; M.n.ziel = h.p.post.aim - post0.aim;
+    const steht = await h.p.evaluate(() => { window.__M.an = false; return performance.now() - (window.__M.letzt || 0); }); const k1 = await kennzahl(h); await h.cdp.send('HeapProfiler.collectGarbage'); const k2 = await kennzahl(h), M = await h.p.evaluate(() => ({ L: window.__M.L, n: window.__M.n, lang: window.__M.lang, fehler: window.__M.fehler })); M.n.grund = h.p.post.grund - post0.grund; M.n.ziel = h.p.post.aim - post0.aim;
+    if (steht > 2000) throw new Error(`Bild steht seit ${(steht / 1000).toFixed(1)} s`);   // sonst wäre ein Einfrieren am Ende unsichtbar, weil nur fertige Bilder zählen
     const alle = M.n.alle || 0; if (n < 2 || alle < 3) throw new Error(`zu wenig gespielt (${n} eigene, ${alle} Würfe gesamt)`);
     return auswerten(M, { sek: (Date.now() - t0) / 1000, w: n, taub, task: (k1.TaskDuration - k0.TaskDuration) * 1000, heap: (k2.JSHeapUsedSize - k0.JSHeapUsedSize) / 1e6, dom: k2.Nodes - k0.Nodes });
   } finally { await b.close(); if (gb) await gb.close(); }

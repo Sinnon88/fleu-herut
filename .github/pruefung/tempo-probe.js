@@ -10,6 +10,7 @@ const PROBEN = {
   finger: ['wurf', 'cv.addEventListener("pointermove", e => { if (performance.now() > 15000) e.stopImmediatePropagation(); }, true);', /Finger ohne Wirkung|Finger geht nicht|zu wenig gespielt/],
   zeichnen: ['wurf', '{ const d = draw; draw = () => { d(); if (G.throwAnim) null.x; }; }', /^Fehler$/],
   stocken: ['wurf', 'setInterval(() => { if (G.teams.length) __w(400); }, 9000);' + warte, /Aussetzer|Stillstand/],
+  einfrieren: ['wurf', 'setTimeout(() => { window.requestAnimationFrame = () => 0; }, 45000);', /Bild steht|Stillstand|zu wenig gespielt/],
   speichern: ['online', 'setInterval(() => { if (Net.live) localStorage.setItem("probe", "x".repeat(20000)); }, 400);', /geschrieben|Speichern/],
   fehler: ['wurf', 'setInterval(() => { if (G.teams.length) null.x; }, 4000);', /^Fehler$/],
   leck: ['wurf', '{ const d = draw, L = []; draw = () => { d(); L.push(new Array(9000).fill(1.5)); }; }', /Speicher mehr/],
