@@ -12567,7 +12567,7 @@ function gefaehrt(name, x, y, h, b, z, wer) {   // 16 Blickrichtungen (ACKR: meh
   ctx.save(); ctx.translate(x, y); ctx.rotate(-G.cam.a);
   if (a === 1) teil(ctx, i, z);
   else {   // beide Bilder auf einem Hilfsbild anteilig mischen: direkt übereinander würde der Schatten flackern
-    const m = Math.min(400, Math.ceil(Math.min(q, 2 * b * G.cam.k * DPR) * 1.15)), k = m / (2.3 * b), cv = RUCKCV || (RUCKCV = document.createElement('canvas')); if (cv.width < m) cv.width = cv.height = m; const g = cv.getContext('2d');
+    const m = Math.min(400, Math.ceil(Math.min(q, 2 * b * G.cam.k * DPR) * 1.15)), k = m / (2.3 * b), cv = RUCKCV || (RUCKCV = document.createElement('canvas')); if (cv.width < m || cv.height < m) cv.width = cv.height = m; const g = cv.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, m, m); for (const [j, v, al] of [[S.alt.i, S.alt.z, 1 - a], [i, z, a]]) { g.setTransform(k, 0, 0, k, m / 2, m / 2); g.globalAlpha = al; g.globalCompositeOperation = 'lighter'; teil(g, j, v); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     ctx.drawImage(cv, 0, 0, m, m, -1.15 * b, -1.15 * b, 2.3 * b, 2.3 * b);
   }
