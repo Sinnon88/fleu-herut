@@ -14,6 +14,7 @@ const PROBEN = {
   speichern: ['online', 'setInterval(() => { if (Net.live) localStorage.setItem("probe", "x".repeat(20000)); }, 400);', /geschrieben|Speichern/],
   fehler: ['wurf', 'setInterval(() => { if (G.teams.length) null.x; }, 4000);', /^Fehler$/],
   leck: ['wurf', '{ const d = draw, L = []; draw = () => { d(); L.push(new Array(9000).fill(1.5)); }; }', /Speicher mehr/],
+  abfragen: ['wurf', 'setInterval(() => { fetch(SUPA.url + "/rest/v1/rpc/probe").catch(() => {}); }, 3000);', /Server-Abfragen/],
   nachrichten: ['online', 'setInterval(() => { if (Net.live) Net.ping(); }, 400);', /Online-Nachrichten/],
 };
 let schlecht = 0;
