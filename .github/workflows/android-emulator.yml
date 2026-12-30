@@ -59,3 +59,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "android-fotos-${{ matrix.api }}", path: out, retention-days: 3 }
+      - name: Fotos klein ins Protokoll
+        if: always()
+        run: |
+          pip install -q pillow
+          python3 - <<'PY'
+          from PIL import Image; import glob, base64, io, os
+          for f in sorted(glob.glob('out/*.png')):
+              try:
+                  im = Image.open(f).convert('RGB'); im.thumbnail((360, 800)); b = io.BytesIO(); im.save(b, 'JPEG', quality=60); print('FOTO', os.path.basename(f), base64.b64encode(b.getvalue()).decode())
+              except Exception as e: print('kein Foto', f, e)
+          PY
