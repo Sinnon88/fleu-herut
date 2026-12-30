@@ -1,4 +1,5 @@
 -- Shop: festes Sortiment und Merkliste (für 18.44, erst einspielen, wenn 18.44 in beiden Stores ist)
+-- ERST die Function „push“ neu einspielen: Die alte Fassung schickt die Shop-Meldung auch an Handys, auf denen nur Kauf-Meldungen eingeschaltet sind (Admins).
 -- Voraussetzung: shop-v18.31.sql, admin-menue (admin_plan, _shop_rot_mit), push.sql. Kann beliebig oft laufen und bricht ab, wenn am Server ein anderer Stand liegt.
 --
 -- Regel:     Gewöhnliches ist immer zum normalen Preis zu haben. Seltenes, Episches und Legendäres nur, solange es dran ist (Diese Woche, Knaller, Nur heute).

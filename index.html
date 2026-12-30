@@ -11137,7 +11137,7 @@ async function shopMerkLoad() {
 }
 const shopOn = () => $('scrShop').classList.contains('on');
 function openShop(tab) {
-  Snd.init(); shopZu(); shopTab = tab || shopTab; shopArt = null; if (iosApp() && !iapOn() && shopTab === 'pass') shopTab = 'heute'; if (shopTab === 'pass') iapRefresh();
+  Snd.init(); shopZu(); shopTab = { angebote: 'heute', spind: 'meins' }[tab] || tab || shopTab; shopArt = null; if (iosApp() && !iapOn() && shopTab === 'pass') shopTab = 'heute'; if (shopTab === 'pass') iapRefresh();
   shopOhne = false; showScreen('scrShop'); $('scrShop').scrollTop = 0; renderShop();
   const neu = () => { if (shopOn() && shopTab !== 'pass' && !shopBusy) { renderShop(); if (shopAuf) shopZeig(shopAuf, true); } };
   const reRot = () => shopRotLoad().then(ch => { if (ch || shopOhne) neu(); });
