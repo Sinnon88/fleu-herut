@@ -9147,7 +9147,9 @@ function logoRund(im) {
 }
 function resultCard(cb) {
   const W2 = 1080, H2 = 1350, c = document.createElement('canvas'); c.width = W2; c.height = H2; const g = c.getContext('2d');
-  const st = G.final || standingNow(), me = G.mode === 'online' ? Net.me : 0;
+  const solo = G.mode === 'solo';   // Einzelmeisterschaft: ein Werfer allein, das Ergebnis hat keinen Sieger, sondern Würfe (t) und Meter übers Ziel (m)
+  const st = G.final || standingNow(), me = G.mode === 'online' ? Net.me : 0, wer = solo ? [0] : [0, 1], einz = solo ? curWerfer(G.teams[0]).name : '';
+  const label = i => solo && !G.teams[i].club ? einz : teamLabel(i);   // ohne Verein steht der Werfer groß da statt „Heim“
   const won = st.lead === me && G.mode !== 'two', lost = st.lead >= 0 && st.lead !== me && G.mode !== 'two';
   const gold = '#ffd84a', rot = '#d4202c';
   const FT = z => `${z}px Anton, Impact, sans-serif`, FD = (z, w) => `${w || 700} ${z}px 'DM Sans', Arial, sans-serif`;
@@ -9165,28 +9167,30 @@ function resultCard(cb) {
     const l = g.createRadialGradient(W2 / 2, 400, 20, W2 / 2, 400, 560); l.addColorStop(0, lost ? 'rgba(255,255,255,.12)' : 'rgba(255,200,60,.22)'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, W2, 1000); }
   txt('FLEU HERUT!', W2 / 2, 132, FT, 92, '#fff', 900, { sp: 2 });
   feld(W2 / 2 - 165, 158, 330, 50, 25, rot); txt('DAT BOSSEL-SPILL', W2 / 2, 194, FT, 29, '#fff', 300, { sp: 2 });
-  const big = st.lead < 0 ? 'GLIEK OP!' : G.mode === 'two' ? teamLabel(st.lead).toUpperCase() : won ? 'WUNNEN!' : 'VERLOREN!';
+  const big = solo ? 'IM ZIEL!' : st.lead < 0 ? 'GLIEK OP!' : G.mode === 'two' ? teamLabel(st.lead).toUpperCase() : won ? 'WUNNEN!' : 'VERLOREN!';
   g.save(); g.translate(W2 / 2, 410); g.rotate(-0.045); txt(big, 0, 0, FT, 178, lost ? '#fff' : gold, 940, { rand: 20, min: 62 }); g.restore();
-  txt(st.lead < 0 ? 'Unentschieden' : `${G.mode === 'two' ? 'gewinnt' : teamLabel(st.lead) + ' vorn'} mit ${st.schoet ? st.schoet + ' Schööt und ' : ''}${fmtMeter(st.meter)} m`, W2 / 2, 500, z => FD(z, 700), 42, '#fff', 960);
-  const drawn = [null, null]; let pending = 2; const weiter = () => { if (--pending === 0) finish(); };
-  [0, 1].forEach(i => { const u = G.teams[i].club && G.teams[i].club.logo; if (!u) { weiter(); return; } const im = new Image(); im.onload = () => { try { drawn[i] = logoRund(im); } catch (e) { /* dann mit Kürzel */ } weiter(); }; im.onerror = weiter; im.src = /^bosselstuuv$/i.test(teamLabel(i).trim()) ? BS_LOGO : u; });
+  txt(solo ? `Einzelmeisterschaft ${emName(G.emMonth || emMonth())}` : st.lead < 0 ? 'Unentschieden' : `${G.mode === 'two' ? 'gewinnt' : teamLabel(st.lead) + ' vorn'} mit ${st.schoet ? st.schoet + ' Schööt und ' : ''}${fmtMeter(st.meter)} m`, W2 / 2, 500, z => FD(z, 700), 42, '#fff', 960);
+  const drawn = [null, null]; let pending = wer.length; const weiter = () => { if (--pending === 0) finish(); };
+  wer.forEach(i => { const u = G.teams[i].club && G.teams[i].club.logo; if (!u) { weiter(); return; } const im = new Image(); im.onload = () => { try { drawn[i] = logoRund(im); } catch (e) { /* dann mit Kürzel */ } weiter(); }; im.onerror = weiter; im.src = /^bosselstuuv$/i.test(teamLabel(i).trim()) ? BS_LOGO : u; });
   function finish() {
     const Y = 556, HH = 448;
-    let nz = 50; g.font = FT(nz); for (const i of [0, 1]) nz = Math.min(nz, 50 * 410 / g.measureText(teamLabel(i)).width); nz = Math.max(30, Math.floor(nz));   // beide Namen gleich groß
-    [0, 1].forEach(i => {
-      const x = i ? 790 : 290, t = G.teams[i], k = t.club, sieg = i === st.lead, im = drawn[i], cy = Y + 112, rr = 78;
-      feld(x - 230, Y, 460, HH, 34, sieg ? 'rgba(255,216,74,.10)' : 'rgba(255,255,255,.06)', sieg ? gold : 'rgba(255,255,255,.22)', sieg ? 7 : 3);
+    let nz = 50; g.font = FT(nz); for (const i of wer) nz = Math.min(nz, 50 * (solo ? 860 : 410) / g.measureText(label(i)).width); nz = Math.max(30, Math.floor(nz));   // beide Namen gleich groß
+    wer.forEach(i => {
+      const x = solo ? W2 / 2 : i ? 790 : 290, t = G.teams[i], k = t.club, sieg = solo || i === st.lead, im = drawn[i], cy = Y + 112, rr = 78;
+      feld(solo ? 60 : x - 230, Y, solo ? 960 : 460, HH, 34, sieg ? 'rgba(255,216,74,.10)' : 'rgba(255,255,255,.06)', sieg ? gold : 'rgba(255,255,255,.22)', sieg ? 7 : 3);
       // Wappen immer im selben Kreis, Logo ganz und unverzerrt darin
       g.beginPath(); g.arc(x, cy, rr, 0, TAU); g.fillStyle = im ? im.bg : k ? k.c1 : (i ? '#3d3d40' : rot); g.fill(); g.strokeStyle = im ? 'rgba(255,255,255,.35)' : '#fff'; g.lineWidth = 6; g.stroke();
       if (im) { const z = im.voll ? 1.8 * rr / Math.max(im.w, im.h) : Math.min(2 * rr / Math.hypot(im.w, im.h), 1.74 * rr / Math.max(im.w, im.h)); g.save(); g.beginPath(); g.arc(x, cy, rr - 3, 0, TAU); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(im.im, im.x, im.y, im.w, im.h, x - im.w * z / 2, cy - im.h * z / 2, im.w * z, im.h * z); g.restore(); }
-      else txt((k ? k.short || k.name : teamLabel(i)).slice(0, 3).toUpperCase(), x, cy + 21, FT, 56, k ? k.c2 || '#fff' : '#fff', 124);
-      txt(teamLabel(i), x, Y + 258, FT, nz, '#fff', 414, { min: 30 });
-      txt(teamSub(i), x, Y + 298, z => FD(z, 600), 28, 'rgba(255,255,255,.72)', 410, { min: 22 });
-      txt(String(t.throws), x, Y + 390, FT, 78, sieg ? gold : '#fff', 200); txt(t.throws === 1 ? 'WURF' : 'WÜRFE', x, Y + 421, z => FD(z, 700), 21, 'rgba(255,255,255,.62)', 200, { sp: 3 });
+      else txt((k ? k.short || k.name : label(i)).slice(0, 3).toUpperCase(), x, cy + 21, FT, 56, k ? k.c2 || '#fff' : '#fff', 124);
+      txt(label(i), x, Y + 258, FT, nz, '#fff', solo ? 880 : 414, { min: 30 });
+      txt(solo ? (k ? einz : 'Einzelwerfer') : teamSub(i), x, Y + 298, z => FD(z, 600), 28, 'rgba(255,255,255,.72)', 410, { min: 22 });
+      const zahl = (z, wort, zx, max) => { txt(z, zx, Y + 390, FT, 78, sieg ? gold : '#fff', max); txt(wort, zx, Y + 421, z => FD(z, 700), 21, 'rgba(255,255,255,.62)', max, { sp: 3 }); };
+      if (solo) { zahl(String(st.t), st.t === 1 ? 'WURF' : 'WÜRFE', 320, 400); zahl(fmtM(st.m), 'METER ÜBERS ZIEL', 760, 400); }
+      else zahl(String(t.throws), t.throws === 1 ? 'WURF' : 'WÜRFE', x, 200);
     });
     // Strecke, Wetter und weitester Wurf in einer Zeile mit drei Feldern
-    const far = Math.max(G.teams[0].longest, G.teams[1].longest);
-    [['STRECKE', strTxt(G.course.leg)], ['WETTER', WEATHER[G.course.weather].name], ['WEITESTER WURF', fmtM(far) + ' m']].forEach(([a, b], n) => { const x = 60 + 160 + n * 320; if (n) { g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x - 161, 1040, 2, 78); } txt(a, x, 1062, z => FD(z, 700), 22, 'rgba(255,255,255,.6)', 290, { sp: 2 }); txt(b, x, 1112, z => FD(z, 800), 38, '#fff', 290); });
+    const far = Math.max(...wer.map(i => G.teams[i].longest));
+    [['STRECKE', solo ? `${EM.leg / 1000} km` : strTxt(G.course.leg)], ['WETTER', WEATHER[G.course.weather].name], ['WEITESTER WURF', fmtM(far) + ' m']].forEach(([a, b], n) => { const x = 60 + 160 + n * 320; if (n) { g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x - 161, 1040, 2, 78); } txt(a, x, 1062, z => FD(z, 700), 22, 'rgba(255,255,255,.6)', 290, { sp: 2 }); txt(b, x, 1112, z => FD(z, 800), 38, '#fff', 290); });
     g.fillStyle = rot; g.fillRect(0, H2 - 180, W2, 180); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, H2 - 180, W2, 5);
     txt('SPIEL MIT – KOSTENLOS', W2 / 2, H2 - 92, FT, 60, '#fff', 960, { sp: 1 });
     txt(APP_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), W2 / 2, H2 - 38, z => FD(z, 700), 36, '#fff', 960);
