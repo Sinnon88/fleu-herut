@@ -4,7 +4,8 @@ P=shop.bosselstuuv.fleuherut; mkdir -p out
 adb wait-for-device; adb install -r app.apk; adb logcat -c
 adb shell am start -W -n $P/.MainActivity | tee out/start.txt; sleep 15
 verbinden(){ PID=$(adb shell pidof $P | tr -d '\r'); adb forward --remove-all; adb forward tcp:9222 localabstract:webview_devtools_remote_$PID; }
-verbinden; F=0; node .github/androidtest/rund.js 1 || F=1
+adb shell pidof $P; adb shell ps -A | grep -iE 'webview|sandbox' ; verbinden; F=0; node .github/androidtest/rund.js 1 || F=1
+echo '--- nach Teil 1'; adb shell pidof $P; adb shell ps -A | grep -iE 'webview|sandbox'; adb logcat -d | grep -iE 'lowmemorykiller|am_kill|Killing|died|RenderProcess|crash|SIG[A-Z]+|tombstone|Fatal signal|libc |DEBUG  |OutOfMemory|ANR in' | tail -40
 adb shell input keyevent 3; sleep 6; adb shell am start -n $P/.MainActivity; sleep 5; verbinden; node .github/androidtest/rund.js 2 || F=1
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity; sleep 12; verbinden; node .github/androidtest/rund.js 3 || F=1
 adb exec-out screencap -p > out/ende.png

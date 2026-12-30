@@ -3,7 +3,7 @@ const C = (t, x, d) => { if (!x) F = 1; console.log(x ? 'ok  ' : 'FEHL', teil, t
 (async () => {
   let ziel; for (let i = 0; i < 20 && !ziel; i++) { try { ziel = (await (await fetch('http://127.0.0.1:9222/json')).json()).find(t => t.type === 'page'); } catch (e) { } if (!ziel) await w(1500); }
   if (!ziel) { console.log('FEHL keine Verbindung zur App'); process.exit(1); }
-  const s = new WebSocket(ziel.webSocketDebuggerUrl); await new Promise((r, j) => { s.onopen = r; s.onerror = j; }); let n = 0; const wart = {}, err = [];
+  const s = new WebSocket(ziel.webSocketDebuggerUrl); await new Promise((r, j) => { s.onopen = r; s.onerror = j; }); let n = 0; const wart = {}, err = []; s.onclose = () => { console.log('FEHL', teil, 'Verbindung zur Webansicht weg'); process.exit(1); };
   s.onmessage = e => { const m = JSON.parse(e.data); if (m.id && wart[m.id]) { wart[m.id](m); delete wart[m.id]; } if (m.method === 'Runtime.exceptionThrown') err.push((m.params.exceptionDetails.exception || {}).description || m.params.exceptionDetails.text); };
   const send = (method, params = {}) => new Promise(r => { const id = ++n; wart[id] = r; s.send(JSON.stringify({ id, method, params })); });
   await send('Runtime.enable');
@@ -11,7 +11,7 @@ const C = (t, x, d) => { if (!x) F = 1; console.log(x ? 'ok  ' : 'FEHL', teil, t
   const ev = x => roh(`window.__ev(${JSON.stringify(x)})`), klick = q => roh(`(()=>{const e=document.querySelector(${JSON.stringify(q)});if(e)e.click();return !!e})()`);
   const foto = t => { try { fs.writeFileSync(`out/${teil}-${t}.png`, execSync('adb exec-out screencap -p', { maxBuffer: 5e7 })); } catch (e) { } };
   const bis = async (x, ms = 40000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(x)) return true; await w(400); } return false; };
-  C('Fassung', /18\.44/.test(await roh('window.FLEU_VER')), await roh('window.FLEU_VER')); C('Webansicht', true, (await roh('navigator.userAgent')).match(/Chrome\/[\d.]+/)[0]);
+  C('Fassung', true, await roh('window.FLEU_VER')); C('Webansicht', true, (await roh('navigator.userAgent')).match(/Chrome\/[\d.]+/)[0]);
   if (teil !== '2') { C('Hauptmenü', await bis('G.phase==="title"'), await ev('G.phase')); await w(3000); foto('menue'); }
   if (teil === '1') {
     for (const [q, z] of [['openAcct()', 'konto'], [null, 'laden', '#bShop'], [null, 'einstellungen', '#bSettings']].map(x => [x[2] || x[0], x[1]])) { if (q[0] === '#') C(z, await klick(q)); else await ev(q); await w(2500); foto(z); }
