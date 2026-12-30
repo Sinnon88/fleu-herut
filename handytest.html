@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Handytest: misst auf einem echten Handy, wie flüssig das Spiel läuft. Nirgends verlinkt, nur für Tammo, Malte und Tester.
+     Das Spiel läuft in einem Rahmen auf dieser Seite und spielt von selbst. Konto, Einstellungen und Server sind abgeklemmt, es entstehen keine echten Spieldaten.
+     Vergleich:  handytest.html?neu=18.442&alt=18.43   (ohne Angabe: die neueste Fassung gegen die letzte in versionen/liste.json)
+     Ergänzt .github/pruefung/tempo.js (Vergleich am Rechner, ohne echtes Handy). Selbstprüfung: node .github/pruefung/handytest-probe.js -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#141414">
+<title>Fleu herut! – Handytest</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #141414; color: #fff; font: 17px/1.5 system-ui, sans-serif; }
+main { max-width: 560px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom)); }
+h1 { font-size: 28px; line-height: 1.15; margin: 0 0 8px; } h2 { font-size: 20px; margin: 28px 0 8px; }
+p { margin: 0 0 14px; } .leise { color: #b9b4aa; font-size: 15px; }
+label { display: block; font-size: 15px; color: #d8d3c8; margin: 12px 0 4px; }
+select, input { width: 100%; font: inherit; padding: 11px 12px; border-radius: 8px; border: 1px solid #57534b; background: #242220; color: #fff; }
+button { display: block; width: 100%; min-height: 50px; margin: 14px 0 0; padding: 10px 16px; font: 600 17px/1.3 system-ui, sans-serif; border: 1px solid #57534b; border-radius: 8px; background: #242220; color: #fff; cursor: pointer; }
+button.rot { background: #d4202c; border-color: #d4202c; } button:disabled { opacity: .5; }
+:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 8px 4px; border-bottom: 1px solid #3a3733; vertical-align: top; } th:first-child, td:first-child { text-align: left; } th { color: #b9b4aa; font-weight: 600; }
+.urteil { font-size: 20px; line-height: 1.35; font-weight: 700; padding: 14px 16px; border-radius: 8px; background: #2b2926; } .gut { background: #1f5c34; } .mittel { background: #6b4d00; } .schlecht { background: #9e1620; }
+#lauf { position: fixed; inset: 0; background: #141414; display: none; } #lauf iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#leiste { position: absolute; left: 0; right: 0; top: 0; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; background: #141414; display: flex; gap: 10px; align-items: center; font-size: 14px; line-height: 1.3; } #leiste span { flex: 1; } #leiste button { width: auto; min-height: 40px; margin: 0; padding: 6px 14px; font-size: 15px; }
+#deckel { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<main id="start">
+  <h1>Handytest</h1>
+  <p>Das Spiel spielt hier von selbst und misst dabei, wie flüssig es auf diesem Handy läuft. Dein Konto und deine Kluntje bleiben unberührt.</p>
+  <p class="leise">Bitte Stromsparmodus aus, Akku über 30 %, andere Apps zu. Während der Messung das Handy liegen lassen.</p>
+  <div id="abbruch" class="urteil schlecht" hidden></div>
+  <label for="neu">Diese Fassung messen</label><select id="neu"></select>
+  <label for="alt">Vergleichen mit</label><select id="alt"></select>
+  <label for="name" id="nameText">Handy (z. B. „Samsung A14“)</label><input id="name" maxlength="40" autocomplete="off">
+  <button class="rot" id="bVergleich">Vergleich starten, etwa 4 Minuten</button>
+  <button id="bStress">Stresstest starten, etwa 10 Minuten</button>
+  <p class="leise" style="margin-top:14px">Der Vergleich zeigt, ob die neue Fassung langsamer ist. Der Stresstest zeigt, ob das Spiel mit der Zeit nachlässt, wenn das Handy warm wird.</p>
+</main>
+<main id="ergebnis" hidden>
+  <h1>Ergebnis</h1>
+  <p class="leise" id="wo"></p>
+  <div id="urteil" class="urteil"></div>
+  <h2>Messwerte</h2>
+  <div id="werte"></div>
+  <button class="rot" id="bSenden">An Bosselstuuv senden</button>
+  <button id="bKopie">Ergebnis kopieren</button>
+  <button id="bNochmal">Neue Messung</button>
+  <p id="stat" role="status" style="margin-top:14px"></p>
+  <p class="leise">Gesendet werden Messwerte, Handymodell, Betriebssystem und Bildschirmgröße. Erst wenn du auf „senden“ tippst.</p>
+</main>
+<div id="lauf"><div id="deckel"></div><div id="leiste"><span id="stand">Lade …</span><button id="bAus">Abbrechen</button></div></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), schlaf = ms => new Promise(r => setTimeout(r, ms)), Q = new URLSearchParams(location.search);
+const SUPA = { url: 'https://viumdieisapdmcgwribj.supabase.co', key: 'sb_publishable_WiUbYTXuzmnWjtt9E2VbTA_JeA2DInb' };
+const SEK = +Q.get('sek') || 45, STRESS = +Q.get('stress') || 600, STOER = window.__stoer || '';   // __stoer: absichtlicher Fehler der Selbstprüfung
+const gut = v => /^\d{1,3}\.\d{1,3}$/.test(v || ''), merk = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* geht auch ohne */ } }, lies = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const APFEL = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;   // das iPad gibt sich als Mac aus
+let ab = false, sparen = false, rahmen = null, letzter = null, gestoert = false;
+
+// ---------- Fassungen zur Auswahl
+const quelle = {};
+async function holen(v) {   // '' = neueste
+  if (quelle[v]) return quelle[v];
+  const r = await fetch(v ? `versionen/${v}/index.html` : 'index.html', { cache: 'no-store' }); if (!r.ok) throw new Error(`Fassung ${v || 'neueste'} nicht gefunden`);
+  const s = await r.text(); if (s.split('window.__draw = draw;').length !== 2) throw new Error(`Fassung ${v || 'neueste'} lässt sich nicht messen`); return quelle[v] = s;
+}
+async function auswahl() {
+  let L = []; try { L = (await (await fetch('versionen/liste.json', { cache: 'no-store' })).json()).map(x => x.v).filter(gut); } catch (e) { /* nur die neueste */ }
+  for (const k of ['neu', 'alt']) if (gut(Q.get(k)) && !L.includes(Q.get(k))) L.unshift(Q.get(k));
+  $('neu').innerHTML = '<option value="">Neueste Fassung</option>' + L.map(v => `<option>${v}</option>`).join(''); $('alt').innerHTML = L.map(v => `<option>${v}</option>`).join('');
+  let hier = ''; try { hier = (/FLEU_VER = "v([\d.]+)"/.exec(await holen('')) || [])[1] || ''; $('neu').options[0].textContent = `Neueste Fassung (${hier})`; } catch (e) { /* bleibt */ }
+  if (gut(Q.get('neu'))) $('neu').value = Q.get('neu'); $('alt').value = gut(Q.get('alt')) ? Q.get('alt') : L.find(v => v !== hier) || L[0] || '';
+}
+
+// ---------- läuft im Spiel, vor allem anderen: Speicher und Server abklemmen
+function vorher() {
+  const M = new Map(), L = { getItem: k => M.has(String(k)) ? M.get(String(k)) : null, setItem: (k, v) => { M.set(String(k), String(v)); }, removeItem: k => { M.delete(String(k)); }, clear: () => M.clear(), key: i => [...M.keys()][i] ?? null, get length() { return M.size; } };
+  Object.defineProperty(window, 'localStorage', { value: L, configurable: true });
+  const f0 = window.fetch.bind(window); window.fetch = (u, o) => new URL(typeof u === 'string' ? u : u.url || String(u), location.href).origin === location.origin ? f0(u, o) : Promise.reject(new TypeError('Failed to fetch'));
+  navigator.sendBeacon = () => true; window.WebSocket = class { constructor() { throw new Error('Handytest: ohne Server'); } };
+  window.__F = []; addEventListener('error', e => { if (e.message) window.__F.push(e.message); }); addEventListener('unhandledrejection', e => window.__F.push('Promise ' + (e.reason && e.reason.message || e.reason)));
+  const ce = console.error; console.error = (...a) => { const t = a.map(x => x && x.message || String(x)).join(' '); if (/^Fleu herut!/.test(t) && !/Failed to fetch/.test(t)) window.__F.push(t.slice(12)); ce.apply(console, a); };   // Fehler beim Zeichnen fängt das Spiel selbst ab
+  let z = 11; Math.random = () => { z = (z * 16807) % 2147483647; return z / 2147483647; };   // beide Fassungen spielen dasselbe
+}
+// Läuft im Spiel (über __ev, mit den inneren Namen): jedes gezeichnete Bild mitschreiben
+const MESSER = `(() => { const R = window.__R = { an: false, L: [], ms: 0, weg: 0 }; { const d = draw; draw = () => { const a = performance.now(); try { d(); } finally { R.ms = performance.now() - a; } }; }
+  cv.addEventListener('contextlost', () => { R.weg++; }); let f0 = G.fpsN || 0, vor = 0, art = '';
+  const stand = () => G.throwAnim ? 'wurf' : G.phase === 'aim' && window.__zielt ? 'ziel' : 'ruhe';
+  document.addEventListener('visibilitychange', () => { art = ''; });   // Lücke, weil das Handy gesperrt war, zählt nicht. Alles andere zählt, auch lange Hänger
+  const takt = () => { requestAnimationFrame(takt); const k = stand(); if ((G.fpsN || 0) === f0) { if (k !== art) art = ''; return; } f0 = G.fpsN; const n = performance.now(), d = n - vor; vor = n;
+    if (R.an && k === art) R.L.push([k, d, R.ms]); art = k; }; requestAnimationFrame(takt); })()`;
+const PARTIE = (wetter, saat, fest) => `(() => { AutoQ.off = ${fest}; Object.assign(G, { mode: 'cpu', weather: '${wetter}', time: 11, wind: 'maessig', leg: 1500, zielM: 150, diff: 1, help: 1 });
+  const rs = randomSquad([]), X = a => a.map(i => WERFER[i]), T = { start: X(rs.start), bank: X(rs.bank), club: cpuClub(), weiser: [bwObj(BW_BUILTIN[0])] };
+  newTeams(T, Object.assign({}, T, { club: cpuClub() })); startMatch(${saat}); G.paused = false; })()`;
+
+async function laden(v) {
+  if (rahmen) rahmen.remove(); let s = await holen(v);
+  s = s.replace(/<script[^>]*>(?:(?!<\/script>)[\s\S])*?version\.js(?:(?!<\/script>)[\s\S])*?<\\?\/script>(?:'\);<\/script>)?/, '').replace('"serviceWorker" in navigator', 'false')
+    .replace('<meta charset="utf-8">', m => m + `<script>(${vorher})();<\/script>`).replace('window.__draw = draw;', m => m + '\nwindow.__ev = s => eval(s);\n' + STOER);
+  const f = rahmen = document.createElement('iframe'); f.title = 'Spiel'; f.allow = 'autoplay'; $('lauf').prepend(f);
+  const d = f.contentDocument; d.open(); d.write(s); d.close(); const t0 = Date.now();
+  while (!(f.contentWindow.__ev && f.contentWindow.__fleu)) { if (Date.now() - t0 > 45000) throw new Error('Spiel startet nicht'); await schlaf(100); }
+  await schlaf(1500); const w = f.contentWindow; w.__ev(MESSER); return w;
+}
+// Wie ein Mensch: eine gute Sekunde zielen (die Kraftanzeige bewegt sich), dann werfen
+async function wurf(w) {
+  w.__zielt = true; const t0 = performance.now(); let zu = 0;
+  while (performance.now() - t0 < 1300) { if (w.__ev('G.phase !== "aim" || !G.aim')) break; w.__ev(`G.lastInput = performance.now(); G.aim.pow = ${(.75 + .1 * Math.sin(zu / 9)).toFixed(3)}; G.aim.set = G.aim.active = true; nudge(${zu++ % 40 < 20 ? .0015 : -.0015})`); await new Promise(r => w.requestAnimationFrame(r)); }
+  w.__zielt = false; w.__ev('throwNow()'); await schlaf(300); return w.__ev('!!G.throwAnim');
+}
+async function spielen(w, sek, wetter, fest, melden) {
+  const t0 = Date.now(); let n = 0, saat = 12, nr = 0, fehl = 0, takt = t0; w.__ev(PARTIE(wetter[0], saat, fest)); await schlaf(2500); w.__R.L.length = 0; w.__R.an = true; const m0 = Date.now();
+  while (Date.now() - m0 < sek * 1000 && !ab) {
+    const [ph, ich, fliegt] = w.__ev('[G.phase, !!(G.teams[G.turn] && G.teams[G.turn].human), !!G.throwAnim]');
+    if (ph === 'end') { w.__R.an = false; w.__ev(PARTIE(wetter[++nr % wetter.length], ++saat, fest)); await schlaf(2000); w.__R.an = true; continue; }
+    if (ph === 'aim' && ich && !fliegt) { await schlaf(700); if (await wurf(w)) { n++; fehl = 0; } else if (++fehl > 6) throw new Error('Werfen geht nicht mehr'); }
+    if (melden && Date.now() - takt > 1000) { takt = Date.now(); melden((takt - m0) / 1000, w); } await schlaf(120);
+  }
+  w.__R.an = false; return { n, L: w.__R.L, F: w.__F, weg: w.__R.weg, q: w.__ev('AutoQ.f') };
+}
+
+// ---------- Auswertung. „Hänger“: Bild kam mehr als 50 ms nach dem vorigen (drei Bilder bei 60 je Sekunde), das sieht man
+const qu = (a, p) => a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))] : 0, sum = a => a.reduce((x, y) => x + y, 0);
+function rechnen(L) {
+  const r = {}; for (const k of ['wurf', 'ziel']) { const A = L.filter(l => l[0] === k), d = A.map(l => l[1]), s = sum(d) / 1000 || 1; r[k] = { bilder: A.length, fps: A.length / s, haenger: d.filter(x => x > 50).length * 60 / s, pause: Math.max(0, ...d), ms: qu(A.map(l => l[2]), .5), ms95: qu(A.map(l => l[2]), .95) }; } return r;
+}
+const mitte = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+const Z = (x, n = 0) => x.toFixed(n).replace('.', ',');
+const fluessig = r => r.wurf.fps < 35 || r.wurf.haenger > 25 ? 2 : r.wurf.fps < 50 || r.wurf.haenger > 6 ? 1 : 0, STUFE = ['gut', 'mittel', 'schlecht'], TEXT = ['läuft flüssig', 'ruckelt etwas', 'ruckelt deutlich'];
+function vergleich(E) {   // Reihenfolge neu/alt/alt/neu: Aufwärmen trifft beide gleich. Schlechter nur, wenn beide Läufe schlechter sind als beide alten
+  const m = (k, a, b) => mitte(E[k].map(r => r[a][b])), schl = (a, b, f, min, hoch) => { const n = E.neu.map(r => r[a][b]), o = E.alt.map(r => r[a][b]), mn = mitte(n), mo = mitte(o); return hoch ? mn < mo * f && mo - mn > min && Math.max(...n) < Math.min(...o) : mn > mo * f && mn - mo > min && Math.min(...n) > Math.max(...o); };
+  const wo = []; for (const [a, t] of [['wurf', 'beim Wurf'], ['ziel', 'beim Zielen']]) { if (schl(a, 'fps', .9, 3, true)) wo.push('weniger Bilder ' + t); if (schl(a, 'haenger', 1.5, 4)) wo.push('mehr Hänger ' + t); if (schl(a, 'ms', 1.25, .8)) wo.push('mehr Rechenarbeit ' + t); }
+  return { wo, m };
+}
+
+// ---------- Ablauf
+async function wach() { try { return await navigator.wakeLock.request('screen'); } catch (e) { return null; } }
+const akku = async () => { try { return Math.round((await navigator.getBattery()).level * 100); } catch (e) { return null; } };
+const speicher = w => { const m = w.performance.memory; return m ? m.usedJSHeapSize / 1e6 : null; };
+async function geraet() {
+  const ua = navigator.userAgent, an = /Android\s([\d.]+)/.exec(ua), ios = /(iPhone|iPad).*?OS\s([\d_]+)/.exec(ua); let modell = '';
+  const saf = (/Version\/([\d.]+)/.exec(ua) || [])[1] || '', iv = ios ? ios[2].replace(/_/g, '.') : '',   // ab iOS 26 steht im iPhone-Kennzeichen immer 18, die echte Nummer nur bei Version/
+    os = an ? 'Android ' + an[1] : APFEL ? `${ios ? ios[1] : 'iPad'} iOS ${parseFloat(saf) > (parseFloat(iv) || 0) ? saf : iv}` : navigator.platform || '';
+  try { const h = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']); modell = h.model || ''; if (an && h.platformVersion) os = 'Android ' + h.platformVersion.replace(/(\.0)+$/, ''); } catch (e) { /* iPhone verrät es nicht */ }
+  return [$('name').value.trim(), modell, os, `${screen.width}×${screen.height}@${Math.round(devicePixelRatio * 100) / 100}`].filter(Boolean).join(' · ');
+}
+// Im Stromsparmodus zeigt das iPhone nur 30 Bilder je Sekunde, dann sähe jede Fassung ruckelig aus. Gemessen auf der leeren Seite, bevor das Spiel lädt
+async function gebremst() { const d = [], bild = () => new Promise(requestAnimationFrame); let v = await bild(); for (let i = 0; i < 40; i++) { const n = await bild(); d.push(n - v); v = n; } return mitte(d) > 28; }
+async function starten(stress) {
+  if (APFEL && !$('name').value.trim()) { $('abbruch').textContent = 'Bitte trag unten dein Modell ein, zum Beispiel „iPhone 13“. Das iPhone verrät es der Seite nicht.'; $('abbruch').hidden = false; $('name').focus(); return; }
+  $('abbruch').hidden = true; ab = gestoert = false; sparen = await gebremst(); const neu = $('neu').value, alt = $('alt').value; merk('fleu_handyname', $('name').value.trim()); $('start').hidden = true; $('lauf').style.display = 'block'; $('stand').textContent = 'Lade …';
+  const W = await wach(), a0 = await akku(), sicht = () => { if (document.hidden) gestoert = true; }; document.addEventListener('visibilitychange', sicht);
+  const name = v => (/FLEU_VER = "v([\d.]+)"/.exec(quelle[v]) || [])[1] + (v && !quelle[v].includes(`"v${v}"`) ? ` (${v})` : '');
+  try {
+    const E = { neu: [], alt: [] }, F = new Set(); let weg = 0;
+    if (stress) {
+      const w = await laden(neu), nm = name(neu), min = [], s0 = speicher(w); let ab0 = 0;
+      const punkt = w => { const L = w.__R.L.slice(ab0); ab0 = w.__R.L.length; const r = rechnen(L); if (r.wurf.bilder > 30) min.push([r.wurf.fps, r.wurf.haenger, r.wurf.ms, speicher(w)]); };
+      let bis = 60; const r = await spielen(w, STRESS, ['wolken', 'regen', 'schnee', 'nebel', 'sonne'], false, (s, w) => {
+        $('stand').textContent = `Stresstest ${nm}: ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} von ${Math.round(STRESS / 60)} Minuten`;
+        if (s >= bis * Math.min(1, STRESS / 600)) { bis += 60; punkt(w); merk('fleu_handytest', { v: nm, min: Math.round(s / 6) / 10, zeit: Date.now() }); } });
+      merk('fleu_handytest', null); if (ab) return zurueck(); punkt(w); const s1 = speicher(w); r.F.forEach(f => F.add(f));
+      zeigStress({ v: nm, r: rechnen(r.L), n: r.n, min, s0, s1, weg: r.weg, q: r.q, F: [...F], akku: [a0, await akku()], dev: await geraet() });
+    } else {
+      if (neu === alt) throw new Error('Bitte zwei verschiedene Fassungen wählen');
+      const plan = ['neu', 'alt', 'alt', 'neu'], v = { neu, alt };
+      for (let i = 0; i < 4 && !ab; i++) {
+        const w = await laden(v[plan[i]]), nm = name(v[plan[i]]);
+        const r = await spielen(w, SEK, [i < 2 ? 'wolken' : 'regen'], true, s => { $('stand').textContent = `Runde ${i + 1} von 4, Fassung ${nm}, noch ${Math.max(0, Math.round(SEK - s))} s`; });
+        if (ab) break; E[plan[i]].push(rechnen(r.L)); if (plan[i] === 'neu') r.F.forEach(f => F.add(f)); weg += r.weg;
+      }
+      if (ab) return zurueck(); zeigVergleich({ neu: name(neu), alt: name(alt), E, F: [...F], weg, dev: await geraet() });
+    }
+  } catch (e) { $('abbruch').textContent = `Messung abgebrochen: ${e.message}`; $('abbruch').hidden = false; merk('fleu_handytest', null); zurueck(); }
+  finally { document.removeEventListener('visibilitychange', sicht); if (rahmen) rahmen.remove(); rahmen = null; $('lauf').style.display = 'none'; if (W) W.release().catch(() => {}); }
+}
+function zurueck() { $('ergebnis').hidden = true; $('start').hidden = false; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function zeigen(stufe, satz, kopf, zeilen, dev, text) {
+  if (gestoert) { satz += ' Achtung: Das Handy war zwischendurch gesperrt oder in einer anderen App. Bitte wiederholen.'; text += '\nGESTÖRT: App war im Hintergrund'; }
+  if (sparen) { satz += ' Achtung: Das Handy zeigt gerade nur 30 Bilder pro Sekunde, wahrscheinlich ist der Stromsparmodus an. Bitte ausschalten und wiederholen.'; text = text.replace('\n', '\nSTROMSPAREN: nur 30 Bilder/s möglich\n'); }
+  $('urteil').className = 'urteil ' + STUFE[stufe]; $('urteil').textContent = satz; $('wo').textContent = dev; $('stat').textContent = ''; $('bSenden').disabled = false;
+  $('werte').innerHTML = `<table><tr>${kopf.map(k => `<th>${esc(k)}</th>`).join('')}</tr>${zeilen.map(z => `<tr>${z.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
+  letzter = { text: text.slice(0, 1000), dev }; $('ergebnis').hidden = false; scrollTo(0, 0);
+}
+const ZEILEN = [['wurf', 'fps', 'Bilder pro Sekunde beim Wurf', 0], ['wurf', 'haenger', 'Hänger pro Minute beim Wurf', 1], ['wurf', 'pause', 'Längster Hänger beim Wurf (ms)', 0], ['wurf', 'ms', 'Rechenzeit je Bild beim Wurf (ms)', 1], ['ziel', 'fps', 'Bilder pro Sekunde beim Zielen', 0], ['ziel', 'haenger', 'Hänger pro Minute beim Zielen', 1], ['ziel', 'ms', 'Rechenzeit je Bild beim Zielen (ms)', 1]];
+function zeigVergleich(o) {
+  const { wo, m } = vergleich(o.E), f = fluessig({ wurf: { fps: m('neu', 'wurf', 'fps'), haenger: m('neu', 'wurf', 'haenger') } }), stufe = wo.length || o.F.length || o.weg ? 2 : f;
+  const satz = (wo.length ? `Version ${o.neu} ist hier langsamer als ${o.alt}: ${wo.join(', ')}.` : `Version ${o.neu} ist hier nicht langsamer als ${o.alt}. Sie ${TEXT[f]}.`) + (o.F.length ? ' Dabei gab es Fehler im Spiel.' : '') + (o.weg ? ' Das Handy hat den Grafikspeicher verloren.' : '');
+  const Zl = ZEILEN.map(([a, b, t, n]) => [t, Z(m('neu', a, b), n), Z(m('alt', a, b), n)]), roh = k => o.E[k].map(r => ['wurf', 'ziel'].map(a => ['fps', 'haenger', 'pause', 'ms', 'ms95'].map(b => Math.round(r[a][b] * 10) / 10).join('/')).join(' ')).join(' | ');
+  zeigen(stufe, satz, ['', o.neu, o.alt], Zl, o.dev, `HANDYTEST Vergleich ${o.neu} gegen ${o.alt}\n${o.dev}\n${satz}\nJe Lauf: Wurf, Zielen (Bilder/s / Hänger je min / längste Pause / ms / ms95)\nneu ${roh('neu')}\nalt ${roh('alt')}${o.F.length ? '\nFehler: ' + o.F.slice(0, 3).join('; ').slice(0, 250) : ''}`);
+}
+function zeigStress(o) {
+  const n = Math.max(1, Math.floor(o.min.length / 3)), A = o.min.slice(0, n), B = o.min.slice(-n), f0 = A.length ? mitte(A.map(x => x[0])) : 0, f1 = B.length ? mitte(B.map(x => x[0])) : 0, lahm = o.min.length >= 3 && f1 < f0 * .85, mehr = o.s0 != null ? o.s1 - o.s0 : null, leck = mehr != null && mehr > 120, f = fluessig(o.r);
+  const satz = `Version ${o.v} ${TEXT[f]}${lahm ? ` und lässt mit der Zeit nach (von ${Z(f0)} auf ${Z(f1)} Bilder pro Sekunde)` : ' und bleibt über die ganze Zeit gleich schnell'}.` + (leck ? ` Der Speicher wächst um ${Z(mehr)} MB.` : '') + (o.q < 1 ? ' Das Spiel hat selbst die Schärfe gesenkt, um mitzukommen.' : '') + (o.F.length ? ' Dabei gab es Fehler im Spiel.' : '') + (o.weg ? ' Das Handy hat den Grafikspeicher verloren.' : '');
+  const Zl = [...ZEILEN.map(([a, b, t, k]) => [t, Z(o.r[a][b], k)]), ['Würfe von selbst', o.n], ['Bilder/s am Anfang und am Ende', `${Z(f0)} → ${Z(f1)}`]]; if (mehr != null) Zl.push(['Speicher mehr (MB)', Z(mehr)]); if (o.akku[0] != null && o.akku[1] != null) Zl.push(['Akku', `${o.akku[0]} → ${o.akku[1]} %`]); Zl.push(['Schärfe am Ende', Z(o.q * 100) + ' %']);
+  zeigen(lahm || leck || o.F.length || o.weg ? 2 : f, satz, ['', o.v], Zl, o.dev, `HANDYTEST Stress ${o.v}, ${Math.round(STRESS / 60)} min\n${o.dev}\n${satz}\nWurf ${Z(o.r.wurf.fps)} Bilder/s, ${Z(o.r.wurf.haenger, 1)} Hänger/min, Zielen ${Z(o.r.ziel.fps)}/${Z(o.r.ziel.haenger, 1)}\nJe Minute Bilder/s: ${o.min.map(x => Z(x[0])).join(' ')}\nJe Minute ms: ${o.min.map(x => Z(x[2], 1)).join(' ')}\nSpeicher MB: ${o.min.map(x => x[3] == null ? '-' : Z(x[3])).join(' ')}\nAkku ${o.akku.map(x => x ?? '-').join('-')}, Schärfe ${o.q}${o.F.length ? '\nFehler: ' + o.F.slice(0, 3).join('; ').slice(0, 250) : ''}`);
+}
+
+$('bVergleich').onclick = () => starten(false); $('bStress').onclick = () => starten(true); $('bNochmal').onclick = zurueck; $('bAus').onclick = () => { ab = true; merk('fleu_handytest', null); };
+$('bKopie').onclick = async () => { try { await navigator.clipboard.writeText(letzter.text); $('stat').textContent = 'Kopiert.'; } catch (e) { $('stat').textContent = letzter.text; } };
+$('bSenden').onclick = async () => {   // derselbe Weg wie „Feedback“ im Spiel: landet in der Tabelle feedback
+  $('bSenden').disabled = true; $('stat').textContent = 'Sende …';
+  try {
+    const r = await fetch(SUPA.url + '/rest/v1/rpc/send_feedback', { method: 'POST', headers: { apikey: SUPA.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_kind: 'fehler', p_text: letzter.text, p_email: null, p_app: 'Handytest Browser', p_build: '', p_device: letzter.dev.slice(0, 160), p_mode: 'Handytest' }) });
+    if (!r.ok) throw 0; $('stat').textContent = 'Gesendet. Danke!';
+  } catch (e) { $('bSenden').disabled = false; $('stat').textContent = 'Senden hat nicht geklappt. Bitte „Ergebnis kopieren“ und uns schicken.'; }
+};
+if (APFEL) $('nameText').textContent = 'Dein Modell, z. B. „iPhone 13“ (Einstellungen, Allgemein, Info)';
+$('name').value = lies('fleu_handyname') || '';
+{ const x = lies('fleu_handytest'); if (x) { $('abbruch').textContent = `Der letzte Stresstest (${x.v}) ist nach etwa ${Z(x.min, 1)} Minuten abgerissen. Hast du ihn nicht selbst geschlossen, ist das Spiel wahrscheinlich abgestürzt.`; $('abbruch').hidden = false; merk('fleu_handytest', null); } }
+auswahl().then(() => { window.__bereit = true; });
+</script>
+</body>
+</html>
