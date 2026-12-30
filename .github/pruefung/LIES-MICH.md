@@ -31,3 +31,13 @@ Läuft von selbst bei jeder Änderung am Spiel auf einem Zweig. Die neue Fassung
 - `tempo-probe.js` prüft die Messung selbst: Jeder absichtlich eingebaute Fehler muss auffallen, alt gegen alt darf nicht rot sein. Läuft bei jeder Änderung an der Messung.
 - Wird ein Ruckler gemeldet, den die Messung nicht sah: zuerst eine Szene oder Probe ergänzen, die ihn zeigt, dann beheben.
 - **Sieht sie nicht**: Grafikchip und echte Auflösung, Wärme, Energiesparen, echte App-Hülle, echtes iPhone, volle Konten mit vielen Fotos. Dafür gibt es den Test auf echten Handys.
+
+## Auf echten Handys messen
+
+`handytest.html` (nirgends verlinkt) im Browser des Handys öffnen: Das Spiel spielt von selbst, ohne Konto und ohne Server.
+- **Vergleich** (4 Minuten): neue gegen alte Fassung auf demselben Handy, z. B. `handytest.html?neu=18.442&alt=18.43`.
+- **Stresstest** (10 Minuten): lässt das Spiel mit der Zeit nach, wächst der Speicher, stürzt es ab?
+- „An Bosselstuuv senden“ legt die Werte in der Tabelle `feedback` ab (Text beginnt mit `HANDYTEST`).
+- iPhone: Modell von Hand eintragen (Safari verrät es nicht). Stromsparmodus begrenzt auf 30 Bilder je Sekunde, die Seite warnt davor.
+- Gemessen wird im Browser, nicht in der Store-App. Die Technik ist dieselbe, das Tempo kann leicht abweichen.
+- Die Seite selbst prüft „Handytest-Seite“ (`handytest-probe.js`) mit absichtlich eingebauten Fehlern.

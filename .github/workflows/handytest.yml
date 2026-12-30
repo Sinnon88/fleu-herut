@@ -1,0 +1,44 @@
+name: Handytest-Seite
+
+# Prüft handytest.html selbst (die Messseite für echte Handys): Findet sie eingebaute Fehler, und läuft sie auch in WebKit, der Technik hinter Safari?
+# Den Vergleich zweier Fassungen am Rechner macht „Tempo-Vergleich“.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['handytest.html', '.github/pruefung/handytest-probe.js', '.github/workflows/handytest.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: handytest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, proben: 'gleich,langsam,fehler,stress,lahm' }
+          - { browser: webkit, proben: 'langsam,fehler' }   # WebKit ohne Grafikkarte schwankt zu stark für „gleich“ und „stress“
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Browser holen
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix .github/pruefung "playwright@1.63.0"
+          npx --prefix .github/pruefung playwright install --with-deps ${{ matrix.browser }}
+      - run: node .github/pruefung/handytest-probe.js ${{ matrix.browser }} ${{ matrix.proben }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: handytest-${{ matrix.browser }}
+          path: out/handytest
+          if-no-files-found: ignore
+          retention-days: 7
