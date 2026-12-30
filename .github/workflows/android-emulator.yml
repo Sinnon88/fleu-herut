@@ -35,7 +35,7 @@ jobs:
     needs: bauen
     strategy:
       fail-fast: false
-      matrix: { api: [30, 35] }
+      matrix: { api: [30, 34, 35] }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
