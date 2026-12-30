@@ -1,6 +1,8 @@
 // Tempo-Vergleich: spielt die neue Fassung gegen die alte und wird rot, wenn die neue langsamer ist.
 //   node tempo.js ALT NEU [szene,szene] [paare] [bremse]      ALT/NEU: „18.43“ (aus versionen/) oder Pfad zu einem Ordner mit index.html
-// Szenen: wurf (gegen den Computer, Finger zielt und zoomt), haupt (dasselbe mit Markt und Leuchtturm), online (Partie zu zweit), dauer (10 Minuten am Stück).
+// Szenen: wurf (gegen den Computer, Finger zielt und zoomt), haupt (dasselbe am Markt und am Leuchtturm), online (Partie zu zweit), dauer (10 Minuten am Stück),
+//   auto (langsames Handy mit eingeschalteter Schärfe-Automatik: die Automatik darf selbst keine Aussetzer machen),
+//   netz (nur die neue Fassung: Die Verbindung reißt still ab, die Partie muss von selbst weitergehen).
 // Gemessen wird an einem gebremsten, nachgestellten Handy, abwechselnd alt/neu/neu/alt, damit Schwankungen des Rechners beide gleich treffen.
 // Der Server des Spiels ist gesperrt, es entstehen keine echten Daten. Ergebnis: out/tempo/SZENE.json und .md
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
@@ -48,7 +50,7 @@ function messer() {
     const ph = A ? (n - t1 < 800 ? 'abwurf' : 'rollen') : G.phase === 'aim' ? (window.__finger ? 'zielen' : 'ruhe') : 'sonst'; M.L.push([ph, d, w, n, c, u]); };
   raf.call(window, takt);
 }
-const START = o => `(() => { AutoQ.off = true; Object.assign(G, { datum: 1228, mode: 'cpu', weather: '${o.wetter}', time: 11, wind: 'maessig', leg: 1500, zielM: 150, diff: 1, help: 1 });
+const START = o => `(() => { AutoQ.off = ${!o.auto}; Object.assign(G, { datum: 1228, mode: 'cpu', weather: '${o.wetter}', time: 11, wind: 'maessig', leg: 1500, zielM: 150, diff: 1, help: 1 });
   const rs = randomSquad([]), X = a => a.map(i => WERFER[i]), T = { start: X(rs.start), bank: X(rs.bank), club: cpuClub(), weiser: [bwObj(BW_BUILTIN[0])] };
   const neu = s => { newTeams(T, Object.assign({}, T, { club: cpuClub() })); startMatch(s); };
   ${o.haupt ? `for (const h of HAUPT) { h.aus = false; h.teile = null; hsLaden(h); } let s = ${o.saat}; neu(s); while (!(G.course.mk && G.course.lt) && s < ${o.saat} + 12) neu(++s);
@@ -58,8 +60,8 @@ async function handy(b, S, o) {
   const cx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: DICHTE, isMobile: true, hasTouch: true, serviceWorkers: 'block', locale: 'de-DE' }), p = await cx.newPage();
   p.post = { aim: 0, wurf: 0, grund: 0 }; await p.addInitScript(vorher, o.saat);
   await p.route(u => u.hostname !== 'localhost', r => r.abort());
-  if (o.draht) await p.routeWebSocket(/realtime/, w => { const L = o.draht; L.add(w); w.onClose(() => L.delete(w)); w.onMessage(t => { let m; try { m = JSON.parse(t); } catch (e) { return; } const art = m.event === 'broadcast' && m.payload && m.payload.payload ? m.payload.payload.t : 'takt'; p.post[art === 'aim' ? 'aim' : ['throw', 'state', 'start', 'sub', 'skip'].includes(art) ? 'wurf' : 'grund']++;
-    if (m.event === 'broadcast') { const s = JSON.stringify({ topic: m.topic, event: 'broadcast', payload: m.payload, ref: null }); for (const x of L) if (x !== w) x.send(s); } else w.send(JSON.stringify({ topic: m.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: m.ref })); }); });
+  if (o.draht) await p.routeWebSocket(/realtime/, w => { const L = o.draht; L.add(w); w.onClose(() => L.delete(w)); w.onMessage(t => { if (w.tot) return; let m; try { m = JSON.parse(t); } catch (e) { return; } const art = m.event === 'broadcast' && m.payload && m.payload.payload ? m.payload.payload.t : 'takt'; p.post[art === 'aim' ? 'aim' : ['throw', 'state', 'start', 'sub', 'skip'].includes(art) ? 'wurf' : 'grund']++;
+    if (m.event === 'broadcast') { const s = JSON.stringify({ topic: m.topic, event: 'broadcast', payload: m.payload, ref: null }); for (const x of L) if (x !== w && !x.tot) x.send(s); } else w.send(JSON.stringify({ topic: m.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: m.ref })); }); });
   await p.goto(S.url); await p.waitForFunction(() => window.__ev && window.__fleu, null, { timeout: 60000 }); await schlaf(1500); await p.evaluate(messer);
   const cdp = await cx.newCDPSession(p); await cdp.send('Performance.enable'); return { p, cdp, cx, ev: s => p.evaluate(s => window.__ev(s), s) };
 }
@@ -69,33 +71,38 @@ async function fingerWurf(h, n) {
   const T = (type, pts) => h.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
   await h.p.evaluate(() => { window.__finger = true; });
   if (n % 2) { const r = n % 4 === 1 ? 1 : -1; await T('touchStart', [[180, 260]]); await T('touchStart', [[180, 260], [180, 380]]); for (let i = 1; i <= 12; i++) { await T('touchMove', [[180, 260 - r * i * 3], [180, 380 + r * i * 3]]); await schlaf(16); } await T('touchEnd', []); await schlaf(200); }
-  const z = [-14, 10, 4, -8, 16][n % 5]; await T('touchStart', [[180, 300]]);
-  for (let i = 1; i <= 45; i++) { await T('touchMove', [[180 + z * Math.sin(i / 9), 300 + Math.min(100, i * 4)]]); await schlaf(16); }
+  const z = [-14, 10, 4, -8, 16][n % 5]; // freie Stelle suchen: Auf der Sprechblase des Bahnweisers nimmt das Feld keinen Finger an
+  const [X, Y] = await h.p.evaluate(() => [[180, 300], [180, 400], [110, 340], [250, 340], [180, 460], [110, 220], [250, 220], [180, 200]].find(([x, y]) => { const e = document.elementFromPoint(x, y); return e && e.id === 'world'; }) || [180, 300]);
+  await T('touchStart', [[X, Y]]);
+  for (let i = 1; i <= 45; i++) { await T('touchMove', [[X + z * Math.sin(i / 9), Y + Math.min(100, i * 4)]]); await schlaf(16); }
   await T('touchEnd', []); let gut = false; for (let i = 0; i < 15 && !gut; i++) { await schlaf(100); gut = await h.ev('!!(G.aim && G.aim.set)'); } await h.p.evaluate(() => { window.__finger = false; });
   if (gut) await h.ev('throwNow()'); return gut;
 }
 
 async function lauf(szene, S, GEGNER, saat) {
-  const b = await chromium.launch({ args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] }), draht = szene === 'online' ? new Set() : null;
+  const b = await chromium.launch({ args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] }), draht = ['online', 'netz'].includes(szene) ? new Set() : null;
   let g = null, gb = null;
   try {
-    const h = await handy(b, S, { saat, draht }), sek = szene === 'dauer' ? DAUER : SEK;
+    const h = await handy(b, S, { saat, draht }), sek = szene === 'dauer' ? DAUER : szene === 'netz' ? 150 : SEK;
     if (draht) {   // Gegner: immer die alte Fassung, ungebremst, in einem eigenen Browser
       gb = await chromium.launch(); g = await handy(gb, GEGNER, { saat: saat + 1, draht }); await h.ev(`AutoQ.off = true; { const o = Net.send; Net.send = function (m) { if (m.t === 'start') m.seed = ${saat}; return o.call(this, m); }; } openOnline(); G.leg = 1500; G.weather = 'wolken'; Net.host()`);
       await h.p.waitForFunction(() => /^[A-Z]{4}\d$/.test(document.getElementById('onCodeBig').textContent), null, { timeout: 15000 }); const code = await h.p.textContent('#onCodeBig');
       await g.ev(`openOnline(); Net.join("${code}")`); for (const x of [h, g]) await x.p.waitForFunction(() => { const e = document.querySelector('.screen.on'); return e && e.id === 'scrSelect'; }, null, { timeout: 25000 });
       for (const x of [h, g]) { await x.p.evaluate(() => document.getElementById('bRand').click()); await schlaf(400); await x.p.evaluate(() => document.getElementById('bGo').click()); }
       for (const x of [h, g]) await x.p.waitForFunction(() => window.__ev('Net.live'), null, { timeout: 25000 });
-    } else await h.ev(START({ wetter: szene === 'haupt' ? 'sonne' : 'wolken', saat: szene === 'haupt' ? 27 : 12, haupt: szene === 'haupt' && (saat % 2 ? 'lt' : 'mk') }));
-    await schlaf(2500); if (+BREMSE > 1) await h.cdp.send('Emulation.setCPUThrottlingRate', { rate: +BREMSE });
+    } else await h.ev(START({ wetter: szene === 'haupt' ? 'sonne' : 'wolken', saat: szene === 'haupt' ? 27 : 12, haupt: szene === 'haupt' && (saat % 2 ? 'lt' : 'mk'), auto: szene === 'auto' }));
+    await schlaf(2500); const bremse = +BREMSE * (szene === 'auto' ? 2 : 1); if (bremse > 1) await h.cdp.send('Emulation.setCPUThrottlingRate', { rate: bremse });
     await h.cdp.send('HeapProfiler.collectGarbage'); const k0 = await kennzahl(h); await h.p.evaluate(() => { const M = window.__M; M.L.length = 0; M.n = {}; M.arbeit = 0; M.an = true; });
-    const t0 = Date.now(), post0 = { ...h.p.post }; let n = 0, leer = 0, seit = 0, taub = 0;
+    const t0 = Date.now(), post0 = { ...h.p.post }; let riss = 0, vorRiss = 0, n = 0, leer = 0, seit = 0, taub = 0;
     while (Date.now() - t0 < sek * 1000) {
+      if (szene === 'netz') { const w = await h.ev('G.teams[0].throws + G.teams[1].throws');   // Leitung bleibt scheinbar offen, es kommt nur nichts mehr an, wie beim Wechsel von WLAN zu Mobilfunk
+        if (!riss && w >= 2) { riss = Date.now(); vorRiss = w; for (const x of [...draht]) { x.tot = true; draht.delete(x); } } else if (riss && w >= vorRiss + 3 && w === await g.ev('G.teams[0].throws + G.teams[1].throws')) return { weiter: (Date.now() - riss) / 1000 }; }
       if (g && await g.ev('(() => { const t = G.teams[G.turn]; if (G.phase !== "aim" || !t || !t.human || !G.aim) return 0; if (!window.__z) { window.__z = 1; Object.assign(G.aim, { pow: .8, active: true, set: true }); return 0; } window.__z = 0; throwNow(); return 1; })()')) await schlaf(200);
       const st = await h.ev('[G.phase, !!(G.teams[G.turn] && G.teams[G.turn].human), !!G.throwAnim]'); if (st[0] === 'end') { if (szene !== 'dauer') break; await h.ev(START({ wetter: 'wolken', saat: 12 + n })); await schlaf(1500); continue; }
       if (st[0] === 'aim' && st[1] && !st[2]) { if (!seit) seit = Date.now(); else if (Date.now() - seit > 900) { seit = 0; if (await fingerWurf(h, n)) { n++; leer = 0; } else { taub++; if (++leer > 3) throw new Error('Zielen mit dem Finger geht nicht mehr'); } } } else seit = 0;
       await schlaf(100);
     }
+    if (szene === 'netz') throw new Error(riss ? `Partie steht ${Math.round((Date.now() - riss) / 1000)} s nach stillem Abriss noch` : 'zu wenig gespielt');
     if (process.env.FOTO) await h.p.screenshot({ path: path.join(OUT, `${szene}-${S.name}-${saat}.png`) });
     await h.p.evaluate(() => { window.__M.an = false; }); const k1 = await kennzahl(h); await h.cdp.send('HeapProfiler.collectGarbage'); const k2 = await kennzahl(h), M = await h.p.evaluate(() => ({ L: window.__M.L, n: window.__M.n, lang: window.__M.lang, fehler: window.__M.fehler })); M.n.grund = h.p.post.grund - post0.grund; M.n.ziel = h.p.post.aim - post0.aim;
     const alle = M.n.alle || 0; if (n < 2 || alle < 3) throw new Error(`zu wenig gespielt (${n} eigene, ${alle} Würfe gesamt)`);
@@ -135,6 +142,8 @@ const zahl = x => Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFi
 async function main() {
   fs.mkdirSync(OUT, { recursive: true }); const A = await seite(ALT, false), N = await seite(NEU, true); let rot = 0;
   for (const szene of SZENEN.split(',')) {
+    if (szene === 'netz') { let t = '', gut = false; for (let v = 0; v < 2 && !gut; v++) try { t = `geht nach ${Math.round((await lauf(szene, N, N, 11 + v)).weiter)} s weiter`; gut = true; } catch (e) { t = e.message.split('\n')[0]; console.log('   netz: ' + t); }
+      const md = `## netz: ${gut ? 'GRÜN' : 'ROT: nicht einreichen'}\nv${N.name} nach stillem Verbindungsabriss: ${t}\n`; if (!gut) { rot++; console.log('::error::netz: ' + t); } console.log('\n' + md); fs.writeFileSync(path.join(OUT, 'netz.md'), md); fs.writeFileSync(path.join(OUT, 'netz.json'), JSON.stringify({ szene, neu: N.name, kopf: gut ? 'GRÜN' : 'ROT', Z: [], t })); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n'); continue; }
     const E = { alt: [], neu: [] }, paare = szene === 'dauer' ? 1 : +PAARE; let abbruch = '', wackel = '';
     const einer = async (w, i) => {
       let r = null; for (let v = 0; v < 2 && !r; v++) try { r = await lauf(szene, w === 'alt' ? A : N, A, 11 + i * 7); } catch (e) { console.log(`   ${w}: ${e.message.split('\n')[0]}`); if (!v) wackel = `${w === 'alt' ? 'Alte' : 'Neue'} Fassung brauchte einen zweiten Anlauf: ${e.message.split('\n')[0]}`; else abbruch = `${w === 'alt' ? 'Alte' : 'Neue'} Fassung: ${e.message.split('\n')[0]}`; }

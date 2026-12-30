@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        szene: ${{ fromJSON(github.event_name == 'push' && '["wurf", "haupt", "online"]' || '["wurf", "haupt", "online", "dauer"]') }}
+        szene: ${{ fromJSON(github.event_name == 'push' && '["wurf", "haupt", "auto", "online", "netz"]' || '["wurf", "haupt", "auto", "online", "netz", "dauer"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
