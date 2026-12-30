@@ -39,7 +39,7 @@ function vorher(saat) {
   for (const k of ['fill', 'stroke', 'drawImage', 'fillRect', 'fillText', 'clip', 'createPattern', 'getImageData', 'createRadialGradient', 'createLinearGradient', 'putImageData']) { const o = P[k]; P[k] = function (...a) { zahl(k); M.bef++; if (M.an && (k === 'drawImage' || k === 'fillRect') && this.canvas.id === 'world') { const T = this.getTransform(), w = k === 'fillRect' ? a[2] : a.length > 5 ? a[7] : a.length > 3 ? a[3] : a[0].width, h = k === 'fillRect' ? a[3] : a.length > 5 ? a[8] : a.length > 3 ? a[4] : a[0].height; M.pkt += Math.min(this.canvas.width * this.canvas.height, Math.abs(w * h * (T.a * T.d - T.b * T.c)) || 0); } return o.apply(this, a); }; }
   const ce = document.createElement.bind(document); document.createElement = (n, o) => { if (String(n).toLowerCase() === 'canvas') zahl('leinwand'); return ce(n, o); };
   const si = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { zahl('merken'); if (M.an) M.n.menge = (M.n.menge || 0) + String(v).length; return si.call(this, k, v); };
-  const fe = window.fetch; window.fetch = (...a) => { zahl('abfragen'); return fe(...a); };
+  const fe = window.fetch; window.fetch = (...a) => { if (/supabase/.test(String((a[0] && a[0].url) || a[0]))) zahl('abfragen'); return fe(...a); };   // nur Server-Abfragen: Töne lädt das Spiel auch mit fetch, je nach Rechner mal vor, mal nach dem Start der Messung
 }
 // ---- läuft in der Seite, sobald das Spiel da ist: je gezeichnetem Bild Phase, Abstand, Arbeitszeit
 function messer() {
