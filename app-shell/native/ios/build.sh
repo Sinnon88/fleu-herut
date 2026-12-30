@@ -77,6 +77,10 @@ check_ipa() {   # signiert, mit App-Kennung und richtigem Team?
   if [ -f "$ENT" ] && grep -q applesignin "$ENT" && ! grep -q applesignin "$T/ent.xml"; then
     echo "::warning::In der signierten App fehlt die Berechtigung „Mit Apple anmelden“."; return 1
   fi
+  # ohne diese Berechtigung gibt Apple kein Push-Token heraus (v18.44). Weg B lässt Xcode sie bei Apple für die App-Kennung einschalten.
+  if [ "$(plutil -extract aps-environment raw "$T/ent.xml" 2>/dev/null)" != production ]; then
+    echo "::warning::In der signierten App fehlt die Berechtigung für Push-Nachrichten."; [ "${PUSH_EGAL:-}" = 1 ] || return 1
+  fi
   # ohne diese Texte stürzt die App bei „Foto aufnehmen“ bzw. „Bild sichern“ ab (Apple-Ablehnung 12.12.2026)
   local k
   for k in NSCameraUsageDescription NSPhotoLibraryUsageDescription NSPhotoLibraryAddUsageDescription; do
@@ -89,7 +93,7 @@ ok=0
 if archive unsigned && export_ipa && check_ipa; then ok=1
 else
   echo "::warning::Weg A (Archiv ohne Signatur) hat nicht geklappt – versuche Weg B (Archiv mit automatischer Signierung)."
-  if archive signed && export_ipa && check_ipa; then ok=1; fi
+  if archive signed && export_ipa && PUSH_EGAL=1 check_ipa; then ok=1; fi
 fi
 [ "$ok" = 1 ] || { echo "::error::Signieren/Exportieren fehlgeschlagen (Log oben)."; exit 1; }
 

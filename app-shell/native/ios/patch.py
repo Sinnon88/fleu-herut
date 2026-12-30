@@ -74,6 +74,7 @@ import WebKit
 import AuthenticationServices
 import CryptoKit
 import StoreKit
+import UserNotifications
 
 /// „Mit Apple anmelden“ (v18.28, Bosselstuuv): zeigt das Apple-Fenster des Systems und gibt dem Spiel
 /// den Anmelde-Schlüssel (identityToken) und den Einmal-Code (authorizationCode) zurück.
@@ -424,6 +425,44 @@ public class FleuGeraetPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+/// Push-Nachrichten (v18.44, Bosselstuuv): Neuigkeiten für Spieler, die sie einschalten. Erst „an“ fragt nach der Erlaubnis
+/// und holt das Token bei Apple. Kein Firebase auf dem iPhone, unser Server schickt direkt über Apple. Der AppDelegate reicht das Token weiter.
+@objc(FleuPushPlugin)
+public class FleuPushPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "FleuPushPlugin"
+    public let jsName = "FleuPush"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "an", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "aus", returnType: CAPPluginReturnPromise)
+    ]
+    private static var wartet: CAPPluginCall?
+
+    @objc func an(_ call: CAPPluginCall) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ja, _ in
+            DispatchQueue.main.async {
+                if !ja { call.resolve(["status": "nein"]); return }
+                FleuPushPlugin.wartet?.reject("abgebrochen", "canceled")
+                FleuPushPlugin.wartet = call
+                UIApplication.shared.registerForRemoteNotifications()
+            }
+        }
+    }
+
+    @objc func aus(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            UIApplication.shared.unregisterForRemoteNotifications()
+            call.resolve()
+        }
+    }
+
+    static func fertig(_ token: Data?, _ fehler: Error?) {
+        guard let call = wartet else { return }
+        wartet = nil
+        if let t = token { call.resolve(["status": "ok", "token": t.map { String(format: "%02x", $0) }.joined()]) }
+        else { call.reject(fehler?.localizedDescription ?? "kein Token", "token") }
+    }
+}
+
 /// Webansicht mit weitergereichten Rändern (v18.27) und eigenen Plugins (Apple-Anmeldung v18.28, Käufe v18.29, Teilen v18.31, Bosselstuuv)
 class FleuBridgeViewController: CAPBridgeViewController {
     private var lastInsets = UIEdgeInsets(top: -1, left: -1, bottom: -1, right: -1)
@@ -436,6 +475,7 @@ class FleuBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FleuStorePlugin())
         bridge?.registerPluginInstance(FleuSharePlugin())
         bridge?.registerPluginInstance(FleuGeraetPlugin())
+        bridge?.registerPluginInstance(FleuPushPlugin())
     }
 
     override func viewDidLayoutSubviews() {
@@ -477,6 +517,23 @@ if os.path.exists(CAPVIEW) and 'CAPBridgeViewController()' in open(CAPVIEW, enco
 else:
     print('Ränder: CapacitorView.swift nicht im erwarteten Zustand – unverändert')
 
+# Push (v18.44): Apple gibt das Token nur dem AppDelegate
+DELEGATE = 'ios/App/App/AppDelegate.swift'
+s = open(DELEGATE, encoding='utf-8').read()
+if 'didRegisterForRemoteNotificationsWithDeviceToken' not in s:
+    i = s.rindex('}')
+    s = s[:i] + '''
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        FleuPushPlugin.fertig(deviceToken, nil)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        FleuPushPlugin.fertig(nil, error)
+    }
+''' + s[i:]
+    open(DELEGATE, 'w', encoding='utf-8').write(s)
+    print('Push: AppDelegate ergänzt')
+
 # „Mit Apple anmelden“ braucht die Berechtigung com.apple.developer.applesignin (Datei App.entitlements,
 # im Projekt als CODE_SIGN_ENTITLEMENTS eingetragen). Swift im Sprachstand 5 (Plugin-Aufrufe kommen aus
 # Capacitors Hintergrund-Warteschlange und springen selbst auf den Haupt-Thread).
@@ -492,6 +549,7 @@ for pbx in glob.glob('ios/App/*.xcodeproj/project.pbxproj'):
             try: e = plistlib.load(f)
             except Exception: e = {}
     e[APPLE] = ['Default']
+    e['aps-environment'] = 'development'   # Push (v18.44): so will es Xcode, beim Export für den Store wird daraus „production“ (build.sh prüft das)
     with open(ent, 'wb') as f:
         plistlib.dump(e, f)
     print('Berechtigungen:', ent, '=', e)

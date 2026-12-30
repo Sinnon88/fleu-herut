@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kugel mit Fahrtstreifen für die Statusleiste (Android nimmt nur die Form, nicht die Farbe) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M15,5 a7,7 0 1,0 0.01,0 z M15,8.4 a1.1,1.1 0 1,1 -0.01,0 z M12.4,11 a1.1,1.1 0 1,1 -0.01,0 z M17.6,11 a1.1,1.1 0 1,1 -0.01,0 z M15,13.6 a1.1,1.1 0 1,1 -0.01,0 z" android:fillColor="#FFFFFFFF" android:fillType="evenOdd" />
+    <path android:pathData="M1.5,8.5 h4.5 M0.9,12 h4.6 M1.5,15.5 h4.5" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" />
+</vector>
