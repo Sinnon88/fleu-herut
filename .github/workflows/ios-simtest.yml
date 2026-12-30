@@ -4,6 +4,8 @@ name: iPhone-Simulator-Test
 # Der lange (drei Geräte, alle Seiten, Einführung, ganze Partie) läuft einmal direkt vor dem Einreichen: Umfang „lang“ wählen.
 # Nach dem Zusammenführen auf main startet er nur, wenn genau dieser Stand noch nicht bestanden hat.
 # Vieles prüft vorher schon „Spiel-Prüfung ohne Mac“ (spiel-pruefung.yml).
+# Sparmodus: Ist das Repository privat, kostet jede Mac-Minute Geld. Dann nimmt „kurz“ nur das große iPhone, und nach dem Zusammenführen
+# auf main startet kein Test von selbst. „lang“ bleibt bei drei Geräten. Öffentlich bleibt alles wie gehabt.
 on:
   workflow_dispatch:
     inputs:
@@ -39,6 +41,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           UMFANG: ${{ inputs.umfang || 'kurz' }}
+          PRIVAT: ${{ github.event.repository.private }}
         run: |
           # Fingerabdruck von allem, was in der App landet: gleicher Inhalt = gleicher Stand, egal auf welchem Zweig
           STAND=$(git ls-tree HEAD index.html nv sounds app-shell | sha256sum | cut -c1-16)
@@ -46,10 +49,11 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             N=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=simtest-bestanden-$STAND" -q '[.artifacts[]|select(.expired|not)]|length' || echo 0)
             [ "${N:-0}" -gt 0 ] && NOETIG=nein
+            [ "$PRIVAT" = true ] && [ "$NOETIG" = ja ] && NOETIG=spar
           fi
-          if [ "$UMFANG" = lang ]; then G='["gross","klein","ipad"]'; else G='["gross","ipad"]'; fi
+          if [ "$UMFANG" = lang ]; then G='["gross","klein","ipad"]'; elif [ "$PRIVAT" = true ]; then G='["gross"]'; else G='["gross","ipad"]'; fi
           { echo "geraete=$G"; echo "umfang=$UMFANG"; echo "stand=$STAND"; echo "noetig=$NOETIG"; } >> "$GITHUB_OUTPUT"
-          if [ "$NOETIG" = ja ]; then echo "Rundgang: $UMFANG · Stand $STAND"; else echo "Stand $STAND hat schon bestanden, kein neuer Test nötig"; fi | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$NOETIG" = ja ]; then echo "Rundgang: $UMFANG · Stand $STAND"; elif [ "$NOETIG" = spar ]; then echo "::warning::Stand $STAND ist noch nicht im iPhone-Simulator geprüft. Sparmodus: bitte von Hand starten."; else echo "Stand $STAND hat schon bestanden, kein neuer Test nötig"; fi | tee -a "$GITHUB_STEP_SUMMARY"
 
   test:
     needs: plan
@@ -125,7 +129,7 @@ jobs:
           name: iphone-simulator-test-${{ matrix.geraet }}
           path: out/simtest
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: ${{ github.event.repository.private && 5 || 14 }}
 
   bestanden:   # merkt sich den Stand, damit er nach dem Zusammenführen nicht noch einmal läuft
     needs: [plan, test]
