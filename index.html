@@ -11164,7 +11164,7 @@ function renderShop() {
   } else if (shopTab === 'alle' && !shopArt) {
     B.innerHTML = `${konto}<p class="shinfo"><b>Immer da · je ${RAR.gew.price} Kluntje</b>Seltenes, Episches und Legendäres gibt es nur, wenn es unter „Heute“ dran ist.</p>` + Object.keys(SHKIND).map(k => {
       const l = SHOP.filter(i => i.kind === k && immerDa(i)), n = shAlle(k).length;
-      return `<div class="shead"><b>${SHKIND[k]}</b><button class="shlink" data-sa="${k}" aria-label="Alle ${SHKIND[k]} ansehen">alle ${n} ›</button></div><div class="shr">${l.filter(i => !owns(i.id)).concat(l.filter(i => owns(i.id))).map(i => itemCard(i, 66)).join('')}<button class="shk mehr" data-sa="${k}">alle ${n} ›</button></div>`;
+      return `<div class="shead"><b>${SHKIND[k]}</b><button class="shlink" data-sa="${k}" aria-label="Alle ${SHKIND[k]} ansehen">alle ${n} ›</button></div><div class="shr hscroll">${l.filter(i => !owns(i.id)).concat(l.filter(i => owns(i.id))).map(i => itemCard(i, 66)).join('')}<button class="shk mehr" data-sa="${k}">alle ${n} ›</button></div>`;
     }).join('');
   } else if (shopTab === 'alle') {
     const G4 = (r, t, l) => l.length ? `<div class="shrar r-${r}"><i></i>${RAR[r].name}<span>${t}</span></div><div class="sh4">${shVorn(l).map(i => itemCard(i, 60)).join('')}</div>` : '', art = SHOP.filter(i => i.kind === shopArt && spDa(i));
