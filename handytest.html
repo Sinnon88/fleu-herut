@@ -86,7 +86,7 @@ function vorher() {
   const f0 = window.fetch.bind(window); window.fetch = (u, o) => new URL(typeof u === 'string' ? u : u.url || String(u), location.href).origin === location.origin ? f0(u, o) : Promise.reject(new TypeError('Failed to fetch'));
   navigator.sendBeacon = () => true; window.WebSocket = class { constructor() { throw new Error('Handytest: ohne Server'); } };
   window.__F = []; addEventListener('error', e => { if (e.message) window.__F.push(e.message); }); addEventListener('unhandledrejection', e => window.__F.push('Promise ' + (e.reason && e.reason.message || e.reason)));
-  const ce = console.error; console.error = (...a) => { const t = a.map(x => x && x.message || String(x)).join(' '); if (/^Fleu herut!/.test(t) && !/Failed to fetch/.test(t)) window.__F.push(t.slice(13)); ce.apply(console, a); };   // Fehler beim Zeichnen fängt das Spiel selbst ab
+  const ce = console.error; console.error = (...a) => { const t = a.map(x => x && x.message || String(x)).join(' '); if (/^Fleu herut!/.test(t) && !/Failed to fetch/.test(t)) window.__F.push(t.slice(12)); ce.apply(console, a); };   // Fehler beim Zeichnen fängt das Spiel selbst ab
   let z = 11; Math.random = () => { z = (z * 16807) % 2147483647; return z / 2147483647; };   // beide Fassungen spielen dasselbe
 }
 // Läuft im Spiel (über __ev, mit den inneren Namen): jedes gezeichnete Bild mitschreiben
