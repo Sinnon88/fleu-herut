@@ -60,10 +60,9 @@ print('Teilen/Speichern (FleuShare) eingetragen')
 # v18.44: Push-Nachrichten – Plugin FleuPush, Dienst FleuPushService, Firebase Cloud Messaging.
 # Ohne google-services.json: Die Kennungen kommen zur Laufzeit vom Server, und erst, wenn jemand Benachrichtigungen einschaltet.
 # auto_init aus, damit Firebase bei allen anderen nichts tut.
-for f in ('FleuPushPlugin.java', 'FleuPushService.java'):
+for f in ('FleuPushPlugin.java', 'FleuPushService.java', 'FleuTafel.java'):
     shutil.copy('native/android/' + f, 'android/app/src/main/java/shop/bosselstuuv/fleuherut/' + f)
-BILDER = [('drawable-nodpi', f'push_{n}.webp') for n in ('platz', 'em', 'zurueck', 'hand', 'i_platz', 'i_em', 'i_kugel', 'i_kauf')]
-for ordner, datei in [('raw', 'kasse.ogg'), ('drawable', 'ic_fleu_kasse.xml'), ('drawable', 'ic_fleu_kugel.xml')] + BILDER:
+for ordner, datei in [('raw', 'kasse.ogg'), ('drawable', 'ic_fleu_kasse.xml'), ('drawable', 'ic_fleu_kugel.xml'), ('font', 'fleu_anton.ttf'), ('font', 'fleu_dm.ttf')]:
     os.makedirs('android/app/src/main/res/' + ordner, exist_ok=True)
     shutil.copy('native/android/res/' + datei, f'android/app/src/main/res/{ordner}/{datei}')
 s = open(g, encoding='utf-8').read()
