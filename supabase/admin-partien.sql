@@ -35,8 +35,8 @@ create or replace function public.admin_partie(p_art text, p_id text) returns js
 language plpgsql stable security definer set search_path = public as $$
 begin
   perform _admin_pflicht();
-  if p_art = 'em' then   -- die Spalte wuerfe gibt es dort noch nicht, dann bleibt sie leer
-    return (select jsonb_build_object('strecke', e.month, 'wuerfe', to_jsonb(e)->'wuerfe') from em_results e where e.user_id::text = split_part(p_id, '|', 1) and e.month = split_part(p_id, '|', 2));
+  if p_art = 'em' then   -- Wurfliste erst ab Version 18.44, und nur wenn sie zum besten Ergebnis gehört
+    return (select jsonb_build_object('strecke', e.month, 'wuerfe', case when jsonb_typeof(e.wuerfe->'l') = 'array' and jsonb_array_length(e.wuerfe->'l') = e.t and abs(e.m - (e.wuerfe->>'m')::numeric) < 0.06 then e.wuerfe end) from em_results e where e.user_id::text = split_part(p_id, '|', 1) and e.month = split_part(p_id, '|', 2));
   end if;
   if p_art = 'gw' then
     return (select jsonb_build_object('strecke', coalesce(a.strecke, v.month), 'wuerfe', v.wuerfe)
