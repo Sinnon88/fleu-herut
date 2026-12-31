@@ -1,0 +1,979 @@
+=== AENDERUNGEN (git diff 12edd96..851e0d6, index.html) ===
+diff --git a/index.html b/index.html
+index ddd0169..b2d7eac 100644
+--- a/index.html
++++ b/index.html
+@@ -15,7 +15,7 @@
+ <link rel="apple-touch-icon" href="apple-touch-icon.png">
+ <link rel="icon" type="image/png" href="icon-192.png">
+ <script>/* Ersatz für ältere Android-Geräte: roundRect gibt es dort erst ab Chrome 99 */ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(Math.abs(+(Array.isArray(r) ? r[0] : r) || 0), Math.abs(w) / 2, Math.abs(h) / 2); if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; } this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };</script>
+-<script>window.FLEU_APP = "202612302256"; window.FLEU_VER = "v18.44"; if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
++<script>window.FLEU_APP = "202612310303"; window.FLEU_VER = "v18.44"; if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+ <style>
+ @font-face{font-family:'Anton';src:url(data:font/woff2;base64,GEKUERZT) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+ @font-face{font-family:'DM Sans';src:url(data:font/woff2;base64,GEKUERZT) format('woff2');font-weight:100 1000;font-style:normal;font-display:swap}
+@@ -808,36 +808,63 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
+ /* ---------- v16: Shop ---------- */
+ .big.shop { background: #9b4fe0 linear-gradient(135deg, #9b4fe0, #2f8fd8); }
+ .shophead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+-.shophead .sech { text-align: left; }
+ .shead { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 2px 8px; }
+ .shead b { font: 400 22px 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+ .shead span { font: 700 12.5px 'DM Sans'; opacity: .75; }
++/* v18.44: neuer Shop – Heute (Schaufenster), Alle Artikel (Reihen), Meins, Pass. Karten .shk, Farbe nach Seltenheit .r-… */
+ .sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+-.sgrid.feat { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+-.sitem { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px 8px; border-radius: 16px; border: 3px solid var(--rc); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rc) 55%, #1a1a1a) 0%, #161616 75%); color: #fff; cursor: pointer; text-align: center; min-height: 170px; box-shadow: 0 5px 0 rgba(0,0,0,.35); transition: transform .12s; }
+-.sitem:hover { transform: translateY(-2px); }
+-.sitem.big { min-height: 220px; }
+-.sitem b { font: 400 17px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; margin-top: 4px; }
+-.sitem small { font: 700 11px 'DM Sans'; opacity: .8; }
+-.sitem .spv { display: grid; place-items: center; min-height: 80px; } .sitem.big .spv { min-height: 114px; }
+-.sitem .spv.none { font: 400 40px 'Anton'; opacity: .5; }
+-.sitem .sprice { margin-top: auto; padding-top: 6px; }
+-.sitem .sprice em { font: 800 13px 'DM Sans'; font-style: normal; background: #fff; color: #141414; border-radius: 999px; padding: 3px 10px; display: inline-block; }
+-.sitem.arm { border-color: #ffd84a; } .sitem.arm .sprice em { background: #ffd84a; }
+-.sitem.arm.poor { border-color: #ff6b6b; } .sitem.arm.poor .sprice em { background: #ff6b6b; color: #fff; }
+-.sitem.eq::after { content: '✓'; position: absolute; top: 6px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: #3fae4a; color: #fff; font: 800 15px/24px 'DM Sans'; }
+-.sitem.mini { min-height: 130px; }
+-/* v18.31: Plaketten, Rabatt, Knaller des Tages */
+-.sitem .sbad { position: absolute; top: 7px; left: 8px; z-index: 1; font: 800 11px/1 'DM Sans'; padding: 4px 8px; border-radius: 999px; background: #3fae4a; color: #fff; letter-spacing: .05em; text-transform: uppercase; }
+-.sitem .sbad.rab { left: auto; right: 8px; background: #d4202c; }
+-.sitem .sprice s { position: relative; display: inline-block; opacity: .6; margin-right: 6px; transform: scale(.85); text-decoration: none; }
+-.sitem .sprice s::after { content: ''; position: absolute; left: 4%; right: 4%; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: #d4202c; transform: rotate(-14deg); }
+-.sitem.knaller { --rc: #ffd84a; min-height: 230px; background: radial-gradient(circle at 50% 30%, #6a4a08 0%, #1a1408 75%); animation: knall 2.2s ease-in-out infinite; }
+-.sitem.knaller .sbad.rab { font-size: 15px; padding: 6px 11px; }
+-.sitem.knaller b { font-size: 22px; }
+-@keyframes knall { 0%, 100% { box-shadow: 0 5px 0 rgba(0,0,0,.35), 0 0 0 0 rgba(255,216,74,.0); } 50% { box-shadow: 0 5px 0 rgba(0,0,0,.35), 0 0 26px 4px rgba(255,216,74,.55); } }
+-.sgrid.knall { grid-template-columns: 1fr; }
+-.sgrid.feat { grid-template-columns: repeat(3, 1fr); }
++#scrShop { background: #17181b; }
++.screen #shopWrap { max-width: 780px; padding-top: 0; }
++.shtop { position: sticky; top: 0; z-index: 5; margin: 0 -16px; padding: calc(12px + var(--sa-t)) 16px 10px; background: #17181b; }
++.shophead .sech { text-align: left; flex: 1; min-width: 0; margin: 0; font-size: 32px; line-height: 1.1; }
++.shzu { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 13px; border: 2px solid rgba(255,255,255,.35); background: #2a2b2f; color: #fff; cursor: pointer; }
++.shzu svg { width: 24px; height: 24px; }
++#shopBal { display: flex; align-items: center; gap: 5px; } #shopBal i { width: 28px; height: 28px; border-radius: 50%; background: #3fae4a; color: #fff; font: 800 20px/27px 'DM Sans'; font-style: normal; text-align: center; }
++.shtabs { display: flex; gap: 4px; margin-top: 10px; padding: 4px; border-radius: 14px; background: #26272b; }
++.shtabs button { flex: 1 1 auto; min-height: 40px; padding: 4px; border: 0; border-radius: 11px; background: none; color: #c9cbd0; font: 700 14px 'DM Sans'; white-space: nowrap; cursor: pointer; }
++.shtabs button.on { background: #fff; color: #141414; }
++.shtabs.art { padding: 0; gap: 6px; background: none; } .shtabs.art button { flex: 1 1 0; padding: 7px 0 6px; background: #26272b; font-size: 12px; } .shtabs.art button.on { background: #fff; }
++.shtabs svg { display: block; width: 22px; height: 22px; margin: 0 auto 2px; }
++.shinfo { margin: 6px 0 0; padding: 10px 13px; border-radius: 14px; background: #26272b; color: #e4e5e8; font: 600 13.5px/1.35 'DM Sans'; } .shinfo b { display: block; color: #fff; font: 400 17px/1.25 'Anton', Impact, sans-serif; text-transform: uppercase; }
++.shlink { border: 0; padding: 8px 0 8px 12px; margin: -8px 0; background: none; color: #ffd84a; font: 700 14px 'DM Sans'; cursor: pointer; }
++.r-gew { --c: #7d8a96; --c1: #8f9ba6; --c2: #4b545d; } .r-sel { --c: #2f8fd8; --c1: #46a0e2; --c2: #1d4f78; } .r-epi { --c: #9b4fe0; --c1: #a965e6; --c2: #562f7c; } .r-leg { --c: #f0a020; --c1: #f2ab3c; --c2: #85601d; }
++.r-pass { --c: #d4202c; --c1: #dd4450; --c2: #6e161d; } .r-spons { --c: #3f9a52; --c1: #54a866; --c2: #25562f; } .r-erf { --c: #e2b23a; --c1: #cfa030; --c2: #6d5316; } .r-aus { --c: #55575c; --c1: #55575c; --c2: #2c2d31; }
++.shk { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 0; min-height: 138px; padding: 7px 5px 9px; overflow: hidden; border: 0; border-radius: 16px; background: var(--c) linear-gradient(170deg, var(--c1), var(--c2)); color: #fff; text-align: center; cursor: pointer; transition: transform .12s; }
++.shk:active { transform: scale(.97); } .shk:focus-visible, .shhero:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
++.shk .tx { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; min-width: 0; }
++.shk b { font: 400 15px/1.08 'Anton', Impact, sans-serif; text-transform: uppercase; text-shadow: 0 1px 2px rgba(0,0,0,.4); overflow-wrap: anywhere; }
++.shk .klv b { font: 800 14px/1.2 'DM Sans'; text-shadow: none; text-transform: none; overflow-wrap: normal; }
++.shk .hab { font: 800 12.5px/1.5 'DM Sans'; color: #b9f3c0; } .shk .kw { font: 700 11.5px/1.25 'DM Sans'; color: #b4b6bd; }
++.sha { position: relative; flex: none; display: block; width: var(--w); height: var(--w); pointer-events: none; } .sha canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
++.sha.none { font: 400 38px/70px 'Anton'; opacity: .6; }
++.sbad { position: absolute; z-index: 1; top: 7px; left: 7px; padding: 4px 7px; border-radius: 8px; background: #3fae4a; color: #fff; font: 800 11px/1 'DM Sans'; } .sbad.rab { left: auto; right: 7px; background: #d4202c; font-size: 12px; } .sbad.gem { background: #ffd84a; color: #141414; }
++.shp { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 6px; } .shp s { color: inherit; opacity: .75; font: 700 12.5px 'DM Sans'; }
++.shk.zu { background: #232428; box-shadow: 0 0 0 1.5px var(--c) inset; } .shk.zu .sha { opacity: .5; } .shk.zu b { color: #cfd1d6; }
++.shk .gl { position: absolute; right: 5px; top: 5px; width: 22px; height: 22px; color: #a9abb2; } .shk .gl.an { color: #ffd84a; }
++.shk.eq::after { content: '✓'; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: #3fae4a; font: 800 14px/22px 'DM Sans'; }
++.shg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } .shg .shk { grid-column: span 2; min-height: 142px; } .shg.tag .shk { min-height: 112px; }
++.shg .shk.breit { grid-column: span 3; } .shg .shk.solo { grid-column: span 6; }
++.shg .shk.breit, .shg .shk.solo { flex-direction: row; justify-content: flex-start; gap: 4px; min-height: 92px; text-align: left; } .shg .breit .tx, .shg .solo .tx { align-items: flex-start; flex: 1; width: auto; padding-top: 22px; } .shg .breit .shp, .shg .solo .shp { justify-content: flex-start; } .shg .solo b { font-size: 22px; }
++.shr { display: flex; gap: 9px; margin: 0 -16px; padding: 0 16px 2px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x pan-y; scrollbar-width: none; } .shr::-webkit-scrollbar { display: none; } .shr .shk { flex: 0 0 106px; min-height: 124px; }
++.shr .shk.mehr { background: #26272b; justify-content: center; color: #ffd84a; font: 700 14px 'DM Sans'; }
++.sh4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .sh4 .shk { min-height: 114px; padding: 5px 3px 7px; border-radius: 13px; } .sh4 .shk b { font-size: 12.5px; } .sh4 .shk .klv { font-size: 12px; padding: 1px 7px 1px 4px; } .sh4 .shk .klv b { font-size: 12px; } .sh4 .klv .kli { width: 14px; height: 14px; } .sh4 .shp s { display: none; } .sh4 .sbad { top: 4px; left: 4px; padding: 3px 5px; font-size: 10px; } .sh4 .sbad.rab { left: auto; right: 4px; }
++.shrar { display: flex; align-items: center; gap: 8px; margin: 16px 2px 8px; font: 800 14.5px 'DM Sans'; } .shrar i { flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--c); } .shrar span { color: #b8bac0; font-weight: 600; }
++.shhero { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; width: 100%; min-height: 172px; margin-top: 2px; padding: 14px 170px 14px 16px; overflow: hidden; border: 0; border-radius: 20px; color: #fff; text-align: left; cursor: pointer; background: #d4202c repeating-conic-gradient(from 0deg at 76% 50%, rgba(255,255,255,.13) 0 9deg, rgba(255,255,255,0) 9deg 18deg); background: repeating-conic-gradient(from 0deg at 76% 50%, rgba(255,255,255,.13) 0 9deg, rgba(255,255,255,0) 9deg 18deg), linear-gradient(115deg, #d4202c, #f0a020); }
++.shhero .k { padding: 6px 9px; border-radius: 8px; background: #141414; font: 800 12.5px/1 'DM Sans'; white-space: nowrap; } .shhero > b { font: 400 34px/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
++.shhero .sha { position: absolute; right: 8px; top: 50%; margin-top: calc(var(--w) / -2); } .shhero .sbad.rab { top: auto; bottom: 12px; right: 12px; padding: 8px 10px; background: #141414; font: 400 24px/1 'Anton', Impact, sans-serif; transform: rotate(-6deg); }
++/* Große Ansicht */
++.shsheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 55; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.62); } .shsheet.on { display: flex; }
++.shsheet > div { position: relative; width: min(520px, 100%); max-height: calc(100% - 24px - var(--sa-t)); box-sizing: border-box; overflow: hidden auto; padding: 18px 18px calc(22px + var(--sa-b)); border-radius: 28px 28px 0 0; color: #fff; text-align: center; background: #17181b linear-gradient(180deg, var(--c2), #17181b 78%); animation: shauf .22s ease-out; }
++@keyframes shauf { from { transform: translateY(60px); opacity: .3; } }
++.shsheet .ray { position: absolute; left: 0; right: 0; top: 0; height: 330px; pointer-events: none; opacity: .5; background: repeating-conic-gradient(from 0deg at 50% 50%, var(--c1) 0 9deg, rgba(0,0,0,0) 9deg 18deg); -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,.6) 15%, rgba(0,0,0,0) 66%); mask-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,.6) 15%, rgba(0,0,0,0) 66%); }
++.shsheet .sha { margin: 6px auto 8px; } .shsheet .x { position: absolute; z-index: 2; right: 14px; top: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; font: 700 20px 'DM Sans'; cursor: pointer; }
++.shsheet .pill { position: relative; display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--c); color: #fff; font: 800 13px/1 'DM Sans'; } .shsheet .r-leg .pill, .r-leg .pill, .r-erf .pill { color: #141414; }
++.shsheet h3 { position: relative; margin: 8px 0 6px; font: 400 40px/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; } .shsheet p { position: relative; max-width: 400px; margin: 0 auto 14px; color: #e2e2e4; font: 600 14.5px/1.4 'DM Sans'; } .shsheet p.kl { margin: 10px auto 0; font-size: 13.5px; }
++.shcta { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; padding: 10px 16px; border: 0; border-radius: 16px; background: #ffd84a; color: #141414; font: 400 23px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; cursor: pointer; } .shcta:disabled { background: #44464c; color: #d2d3d7; cursor: default; } .shcta svg.gg { width: 26px; height: 26px; } .shcta.zwei { margin-top: 9px; min-height: 48px; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; }
++#shopBody .shead { margin: 13px 2px 7px; } .shg.tag .shk:not(.solo) .shp s { display: none; } .shk.tt .sha { margin: auto 0; }
++@media (min-width: 700px) { .shr .shk.mehr { display: none; } .shhero { min-height: 220px; padding-right: 270px; } .shhero > b { font-size: 46px; } .shr { flex-wrap: wrap; } .sh4 { grid-template-columns: repeat(6, 1fr); } .shsheet { align-items: center; } .shsheet > div { border-radius: 28px; } }
++@media (max-width: 350px) { .shtabs button { font-size: 12.5px; } .shtabs.art button { font-size: 10.5px; } .sh4 { grid-template-columns: repeat(3, 1fr); } .shg .shk.breit { flex-wrap: wrap; justify-content: center; text-align: center; } .shg .breit .tx { flex-basis: 100%; align-items: center; padding-top: 0; } .shg .breit .shp { justify-content: center; } .shhero { padding-right: 140px; } .shhero > b { font-size: 25px; } }
++@media (prefers-reduced-motion: reduce) { .shsheet > div { animation: none; } }
+ .packs .spack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 16px; border: 2px solid rgba(255,255,255,.25); background: #1c1c1c; color: #fff; opacity: .8; }
+ .spack small { font: 800 12px 'DM Sans'; color: #ffd84a; } .spack b { font: 400 20px 'Anton', Impact, sans-serif; } .spack i { position: absolute; top: -9px; background: #d4202c; color: #fff; font: 800 11px 'DM Sans'; font-style: normal; padding: 2px 8px; border-radius: 999px; }
+ .passes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+@@ -880,7 +907,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
+ @keyframes jFade { 0% { opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+ @keyframes jFlap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-.55); } }
+ @keyframes jSpin { to { transform: rotateY(360deg); } }
+-@media (max-width: 600px) { .sgrid { grid-template-columns: repeat(2, 1fr); } .sgrid.feat { grid-template-columns: 1fr 1fr; } .sgrid.feat .sitem:first-child { grid-column: 1 / -1; } .sgrid.knall { grid-template-columns: 1fr; } .sitem.big { min-height: 200px; } }
++@media (max-width: 600px) { .sgrid { grid-template-columns: repeat(2, 1fr); } }
+ /* ---------- v17: Online-Konto (Supabase) ---------- */
+ .panel.cloud .lbl:first-child { margin-top: 0; }
+ .panel.cloud input { display: block; width: 100%; box-sizing: border-box; font: 600 17px 'DM Sans'; padding: 11px 12px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3); background: #141414; color: #fff; margin-top: 10px; }
+@@ -1302,14 +1329,13 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
+   </section>
+ 
+   <!-- Shop -->
+-  <section class="screen glass" id="scrShop">
+-    <div class="wrap" style="max-width:780px">
+-      <div class="shophead"><h2 class="sech">Shop</h2><div id="shopBal"></div></div>
+-      <div class="chips lbtabs" id="shopTabs"></div>
++  <section class="screen" id="scrShop">
++    <div class="wrap" id="shopWrap">
++      <div class="shtop"><div class="shophead"><button class="shzu" id="shopBack" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="sech" id="shopH">Shop</h2><div id="shopBal"></div></div><div class="shtabs" id="shopTabs"></div></div>
+       <div id="shopBody"></div>
+-      <div class="selbar"><button class="big dark" id="shopBack">Zurück</button></div>
+     </div>
+   </section>
++  <div class="shsheet" id="shopSheet" role="dialog" aria-modal="true" aria-labelledby="shsN"></div>
+ 
+   <!-- Rechtliches -->
+   <section class="screen glass" id="scrLegal">
+@@ -1336,7 +1362,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
+ <h4>3. Daten auf deinem Gerät</h4>
+ <p>Im Speicher deines Browsers bzw. der App liegen: Einstellungen, deine Vereine und Werfer, eine zufällige Geräte-Kennung sowie – wenn du angemeldet bist – eine Kopie deines Kontos und dein Anmelde-Schlüssel (kein Passwort). Du kannst diese Daten jederzeit löschen (Abmelden, Einstellungen zurücksetzen oder App-Daten löschen).</p>
+ <h4>3a. Online-Konto</h4>
+-<p>Für dein Online-Konto speichern wir: E-Mail-Adresse, Passwort (nur verschlüsselt als Hash), Spielername, Verein (Name, Kürzel, Farben, kleines Logo), deinen eigenen Werfer (Name, Spruch, Aussehen, Werte, ggf. Foto), ab Version 18.44 auch alle weiteren Vereine, Werfer und Bahnweiser, die du anlegst (mit Ort, Logo und Fotos, damit du sie auf jedem Gerät hast), Kluntje-Stand mit Buchungen, Vereinsheim (gekaufte und ausgerüstete Sachen), Wettkampf-Wertung und Ergebnisse der Einzelmeisterschaft, ab Version 18.44 deine Spielzeit und eigene Spielzahlen (Spiele und Siege je Spielart, Würfe, Meter, weitester Wurf auch je Wetter, Wind und Kugel, dazu Kleinigkeiten wie Würfe in den Graben, und wie lange du in welchem Bereich bist, z. B. Hauptmenü, Wettkampf oder gegen den Computer; je Gerät unter einer zufälligen Kennung, damit sie auf allen Geräten zusammen stimmen) und erreichte Errungenschaften mit Zeitpunkt sowie Zeitpunkte von Anmeldung und Änderungen. Spielzeit, Spielzahlen und Errungenschaften sehen andere Spieler nicht (nur einen Titel, wenn du ihn trägst), du findest sie unter „Mein Konto“. Wir sehen Spielzeit und Spielzahlen in unserer Verwaltung bei deinem Spielernamen und nutzen das nur, um zu verstehen, was gern gespielt wird, und das Spiel zu verbessern (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Zweck ist im Übrigen die Bereitstellung des Kontos und der Spielfunktionen (Art. 6 Abs. 1 lit. b DSGVO). Dienstleister ist Supabase Inc. (USA) als Auftragsverarbeiter; die Daten liegen in einem Rechenzentrum in Frankfurt am Main (AWS, Region eu-central-1). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung; für mögliche Zugriffe aus den USA gelten die Standardvertragsklauseln der EU-Kommission. E-Mails zum Bestätigen und zum Zurücksetzen des Passworts verschickt in unserem Auftrag der Dienst Resend (Plus Five Five, Inc., USA). Dafür verarbeitet Resend deine E-Mail-Adresse, den Inhalt der E-Mail und die Angabe, ob sie zugestellt wurde; diese Daten werden in den USA gespeichert. Mit Resend besteht ein Vertrag zur Auftragsverarbeitung mit den Standardvertragsklauseln der EU-Kommission.</p>
++<p>Für dein Online-Konto speichern wir: E-Mail-Adresse, Passwort (nur verschlüsselt als Hash), Spielername, Verein (Name, Kürzel, Farben, kleines Logo), deinen eigenen Werfer (Name, Spruch, Aussehen, Werte, ggf. Foto), ab Version 18.44 auch alle weiteren Vereine, Werfer und Bahnweiser, die du anlegst (mit Ort, Logo und Fotos, damit du sie auf jedem Gerät hast), Kluntje-Stand mit Buchungen, Vereinsheim (gekaufte, ausgerüstete und zum Erinnern gemerkte Sachen), Wettkampf-Wertung und Ergebnisse der Einzelmeisterschaft, ab Version 18.44 deine Spielzeit und eigene Spielzahlen (Spiele und Siege je Spielart, Würfe, Meter, weitester Wurf auch je Wetter, Wind und Kugel, dazu Kleinigkeiten wie Würfe in den Graben, und wie lange du in welchem Bereich bist, z. B. Hauptmenü, Wettkampf oder gegen den Computer; je Gerät unter einer zufälligen Kennung, damit sie auf allen Geräten zusammen stimmen) und erreichte Errungenschaften mit Zeitpunkt sowie Zeitpunkte von Anmeldung und Änderungen. Spielzeit, Spielzahlen und Errungenschaften sehen andere Spieler nicht (nur einen Titel, wenn du ihn trägst), du findest sie unter „Mein Konto“. Wir sehen Spielzeit und Spielzahlen in unserer Verwaltung bei deinem Spielernamen und nutzen das nur, um zu verstehen, was gern gespielt wird, und das Spiel zu verbessern (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Zweck ist im Übrigen die Bereitstellung des Kontos und der Spielfunktionen (Art. 6 Abs. 1 lit. b DSGVO). Dienstleister ist Supabase Inc. (USA) als Auftragsverarbeiter; die Daten liegen in einem Rechenzentrum in Frankfurt am Main (AWS, Region eu-central-1). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung; für mögliche Zugriffe aus den USA gelten die Standardvertragsklauseln der EU-Kommission. E-Mails zum Bestätigen und zum Zurücksetzen des Passworts verschickt in unserem Auftrag der Dienst Resend (Plus Five Five, Inc., USA). Dafür verarbeitet Resend deine E-Mail-Adresse, den Inhalt der E-Mail und die Angabe, ob sie zugestellt wurde; diese Daten werden in den USA gespeichert. Mit Resend besteht ein Vertrag zur Auftragsverarbeitung mit den Standardvertragsklauseln der EU-Kommission.</p>
+ <p><b>Anmelden mit Google oder Apple:</b> Statt mit E-Mail und Passwort kannst du dich mit deinem Google-Konto oder – in der iPhone-App – mit deiner Apple-ID anmelden. Die Anmeldung läuft über ein Fenster von Google (Google Ireland Limited, Irland) bzw. Apple (Apple Distribution International Ltd., Irland); dein Passwort dort erfahren wir nicht. Google übermittelt uns eine Konto-Kennung, deine E-Mail-Adresse sowie Name und Profilbild-Adresse deines Google-Kontos. Apple übermittelt eine Kennung und deine E-Mail-Adresse – auf Wunsch eine von Apple erzeugte Weiterleitungsadresse; deinen Namen fragen wir bei Apple nicht ab. Diese Angaben speichert Supabase mit deinem Konto (siehe oben); im Spiel zeigen wir höchstens die E-Mail-Adresse an. Löschst du ein mit Apple angelegtes Konto in der App, bestätigst du das kurz bei Apple, und wir widerrufen die Verbindung der App zu deiner Apple-ID. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Für die Anmeldung selbst gelten zusätzlich die Datenschutzbestimmungen von Google bzw. Apple.</p>
+ <h4>3b. Käufe (Kluntje-Pakete, Fleu-Pass)</h4>
+ <p>Kaufst du in der App Kluntje oder den Fleu-Pass, läuft die Bezahlung vollständig über Apple (App Store; Apple Distribution International Ltd., Irland) bzw. Google Play (Google Ireland Limited und Google Commerce Limited, Irland). Zahlungsdaten wie Kartennummer, deine Apple-ID oder dein Google-Konto erhalten wir nicht. Damit der Kauf deinem Spiel-Konto zugeordnet werden kann, gibt die App beim Kauf die zufällige Kennung deines Spiel-Kontos an Apple bzw. Google weiter (keine E-Mail-Adresse). Unser Server fragt den Kauf anschließend mit seiner Kauf-Nummer direkt bei Apple (App Store Server API) bzw. Google (Google Play Developer API) ab und schreibt ihn gut; Verlängerungen, Kündigungen und Erstattungen deines Abos teilt Apple unserem Server mit, bei Google gleicht unser Server sie regelmäßig selbst ab. Wir speichern dazu: Kauf-Nummer, Produkt, Zeitpunkt, ob es ein Test- oder echter Kauf war, beim Abo Stufe, Laufzeit und ob es sich verlängert, sowie eine eventuelle Erstattung. Rechtsgrundlage ist die Erfüllung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO). Beim Löschen deines Kontos wird dein Pass gelöscht; die Kaufeinträge bleiben ohne Bezug zu deinem Konto erhalten, soweit wir sie für Abrechnung und Erstattungen brauchen.</p>
+@@ -1359,7 +1385,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
+ <h4>6d. Nachrichten vom Team</h4>
+ <p>Wir können dir im Spiel eine Nachricht an dein Online-Konto schicken, zum Beispiel wegen einer Rückfrage, und du kannst darauf antworten. Solange das Spiel geöffnet ist und du angemeldet bist, fragt es dafür etwa alle 20 Sekunden auf unserem Server nach neuen Nachrichten. Wir speichern die Nachrichten beider Seiten mit deiner Konto-Kennung, dem Zeitpunkt und ob sie gelesen wurden (Supabase, Frankfurt, siehe 3a). Lesen können sie nur du und wir. Rechtsgrundlage ist die Betreuung deines Kontos (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse, Fragen direkt im Spiel zu klären (Art. 6 Abs. 1 lit. f DSGVO). Wir löschen sie spätestens nach zwölf Monaten; löschst du dein Konto, werden sie sofort mit gelöscht.</p>
+ <h4>6e. Push-Nachrichten</h4>
+-<p>Ab Version 18.44 kannst du in den Apps Benachrichtigungen einschalten. Dann melden wir uns auf deinem Handy, wenn es neue Strecken gibt, die Einzelmeisterschaft wieder losgeht, dich dort jemand von einem der ersten fünf Plätze verdrängt, dein Verein im Vereins-Gewinnspiel den ersten Platz verliert, eine Aktion im Spiel läuft oder du ein paar Tage nicht gespielt hast. Das machen wir nur mit deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 7 Abs. 2 UWG). Du kannst sie jederzeit unter „Mein Konto“ oder in den Einstellungen deines Handys widerrufen; was bis dahin verschickt wurde, bleibt rechtmäßig. Wir speichern dafür mit deiner Konto-Kennung eine Kennung deines Handys für Push-Nachrichten, das Handymodell, den Zeitpunkt deiner Einwilligung und wann wir dich zuletzt erinnert haben (Supabase, Frankfurt, siehe 3a). Für die Erinnerung schauen wir nach, wann du die App zuletzt geöffnet und zuletzt gespielt hast; für die Meldung, dass dich jemand überholt hat, merken wir uns deinen letzten Platz; für die Meldung zu deinem Verein nutzen wir den Verein, den du beim Gewinnspiel angegeben hast, und merken uns 30 Tage lang, dass du sie bekommen hast. Zugestellt werden die Nachrichten über Apple (Apple Push Notification Service) bzw. Google (Firebase Cloud Messaging; Google Ireland Limited, Irland). Dabei verarbeiten Apple bzw. Google die Kennung deines Handys und den Inhalt der Nachricht, auch in den USA. Auf Android stellt die App die Verbindung zu Firebase erst her, wenn du die Benachrichtigungen einschaltest. Schaltest du sie aus, meldest du dich ab oder löschst du dein Konto, löschen wir die Kennung.</p>
++<p>Ab Version 18.44 kannst du in den Apps Benachrichtigungen einschalten. Dann melden wir uns auf deinem Handy, wenn es neue Strecken gibt, die Einzelmeisterschaft wieder losgeht, dich dort jemand von einem der ersten fünf Plätze verdrängt, dein Verein im Vereins-Gewinnspiel den ersten Platz verliert, eine Aktion im Spiel läuft, ein Artikel im Shop zu haben ist, den du dir gemerkt hast, oder du ein paar Tage nicht gespielt hast. Das machen wir nur mit deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 7 Abs. 2 UWG). Du kannst sie jederzeit unter „Mein Konto“ oder in den Einstellungen deines Handys widerrufen; was bis dahin verschickt wurde, bleibt rechtmäßig. Wir speichern dafür mit deiner Konto-Kennung eine Kennung deines Handys für Push-Nachrichten, das Handymodell, den Zeitpunkt deiner Einwilligung und wann wir dich zuletzt erinnert haben (Supabase, Frankfurt, siehe 3a). Für die Erinnerung schauen wir nach, wann du die App zuletzt geöffnet und zuletzt gespielt hast; für die Meldung, dass dich jemand überholt hat, merken wir uns deinen letzten Platz; für die Meldung zu deinem Verein nutzen wir den Verein, den du beim Gewinnspiel angegeben hast, und merken uns 30 Tage lang, dass du sie bekommen hast. Zugestellt werden die Nachrichten über Apple (Apple Push Notification Service) bzw. Google (Firebase Cloud Messaging; Google Ireland Limited, Irland). Dabei verarbeiten Apple bzw. Google die Kennung deines Handys und den Inhalt der Nachricht, auch in den USA. Auf Android stellt die App die Verbindung zu Firebase erst her, wenn du die Benachrichtigungen einschaltest. Schaltest du sie aus, meldest du dich ab oder löschst du dein Konto, löschen wir die Kennung.</p>
+ <h4>7. Fotos</h4>
+ <p>Wenn du deinem Werfer ein Foto gibst, wird es verkleinert auf deinem Gerät gespeichert und in Online-Spielen deinem Gegner gezeigt. Lade nur Fotos hoch, an denen du die Rechte hast.</p>
+ <h4>8. Schriften und Teilen</h4>
+@@ -3815,7 +3841,7 @@ function freePan(dx, dy) {
+ const mobileDock = () => W < 601;
+ function measurePanel() {
+   const top0 = cv.getBoundingClientRect().top;
+-  if (mobileDock()) { const r = $('dock').getBoundingClientRect(); G.panelTop = $('hud').classList.contains('on') ? r.top - top0 : H; document.documentElement.style.setProperty('--dockH', Math.round(H - G.panelTop) + 'px'); return; }
++  if (mobileDock()) { const r = $('dock').getBoundingClientRect(); G.panelTop = $('hud').classList.contains('on') ? r.top - top0 : H; document.documentElement.style.setProperty('--dockH', Math.round(H - G.panelTop) + 'px'); kanteMessen(); return; }
+   const e = $('ctrl'); G.panelTop = e.classList.contains('on') ? e.getBoundingClientRect().top - top0 : H;
+ }
+ function camFor(ball, leg, look) {
+@@ -4968,6 +4994,19 @@ function bodenKachel(c, cam, tx, ty) {
+   } finally { ctx = ctx0; G.cam = cam0; W = W0; H = H0; G.camHint = hint; TEXPPM = tp; }
+   return { cv: q, fertig, karte: !(LAND.basis && LAND.basis.offen), neu: performance.now() };   // karte: die grobe Karte war beim Zeichnen schon komplett
+ }
++// Lohnt es, eine Bodenkachel nachzuzeichnen, der beim ersten Mal scharfes Land in der Ferne fehlte? Erst das Land fertig zeichnen (kleine Schritte je Bild), dann die
++// Kachel genau einmal. Vorher (18.43) wurde sie dafür alle 200 ms komplett neu gemalt und meist wieder weggeworfen: Auf dem Handy war weit herausgezoomt in über der
++// Hälfte der Bilder eine Kachel dran, es ruckelte mit 20 bis 30 Bildern je Sekunde (v18.44)
++function bodenReif(c, cam, t, tx, ty) {
++  if (!t.karte && !(LAND.basis && LAND.basis.offen)) return true;   // die grobe Karte ist inzwischen da
++  const S = BOD.S, m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (tx + 0.5) * S / m, v = (ty + 0.5) * S / m, z = { x: u * ca + v * sa, y: -u * sa + v * ca, a: cam.a, k: cam.k }, W0 = W, H0 = H, hint = G.camHint;
++  try {
++    W = H = S / DPR; G.camHint = PH.project(c, z.x, z.y, hint || 0).i; const C = landCorners(z); if (!c.land || !landNeedFar(c, C)) return true;
++    const b = landBucket(z.k), fehlt = landVisible(z, bbOf(C), b.TS).filter(([x, y]) => { const l = LAND.tiles.get(landKey(b, x, y, false)) || LAND.tiles.get(landKey(b, x, y, true)); return !l || l.alt; });
++    if (fehlt.length) { landStep(c, fehlt.map(([x, y]) => [b, x, y, 0, false]), 2); const jetzt = performance.now(); if (fehlt.every(([x, y]) => LAND.sperre.get(landKey(b, x, y, false)) > jetzt)) t.neu = jetzt + 5000; }   // Land lässt sich gerade nicht zeichnen: diese Kachel zurückstellen, die anderen kommen dran
++    return !fehlt.length;   // eben fertig geworden: gezeichnet wird im nächsten Bild, damit nicht beides zusammenkommt
++  } finally { W = W0; H = H0; G.camHint = hint; }
++}
+ function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild da und ist gezeichnet
+   const S = BOD.S, B = BOD; bodenGilt(); B.gebaut = false;
+   B.still = B.pk === cam.k && B.pa === cam.a ? B.still + 1 : 0; B.pk = cam.k; B.pa = cam.a;
+@@ -4984,15 +5023,16 @@ function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild d
+     const viel = B.alt || fehlt.length > Math.max(x1 - x0, y1 - y0) + 2; let n = 0; B.gebaut = true;
+     while (fehlt.length && (!viel || n < 1 || n < (B.alt ? 2 : 4) && performance.now() - t0 < (B.alt ? 3 : 5))) { mal(...fehlt.pop()); n++; }
+     if (fehlt.length) return false;
+-  } else {   // Ruhe: Kacheln mit grober Karte am Rand scharf nachzeichnen, sonst die nächste Reihe vorbereiten
+-    const alt = da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
+-    if (alt) { const t = alt[2], n = bodenKachel(c, cam, alt[0], alt[1]); if (n.fertig || n.karte && !t.karte) { n.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], n); alt[2] = n; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
+-    else if (B.pu != null) {
+-      const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [];
+-      if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
+-      if (Math.abs(dv) > 0.5) for (let tx = x0; tx <= x1; tx++) W2.push([tx, dv > 0 ? y1 + 1 : y0 - 1]);
+-      if (!W2.length && G.phase !== 'title' && !G.free && t0 - (B.vor || 0) > 120) { B.vor = t0; for (let tx = x0; tx <= x1; tx++) W2.push([tx, y0 - 1]); }   // Zielen: Der Wurf geht auf dem Bildschirm nach oben, die Reihe dort liegt dann schon bereit
+-      const n = W2.find(([tx, ty]) => !B.T.has(tx + '|' + ty)); if (n) B.T.set(n[0] + '|' + n[1], bodenKachel(c, cam, n[0], n[1]));
++  } else {   // Je Bild nur eine Arbeit: zuerst die Reihe, in die die Kamera gerade läuft (sonst fehlt sie gleich auf einmal), dann Kacheln mit grober Karte am Rand scharf nachzeichnen
++    const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [], offen = ([tx, ty]) => !B.T.has(tx + '|' + ty);   // noch kein voriges Bild: beides NaN, keine Reihe
++    if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
++    if (Math.abs(dv) > 0.5) for (let tx = x0; tx <= x1; tx++) W2.push([tx, dv > 0 ? y1 + 1 : y0 - 1]);
++    let n = W2.find(offen); const alt = n ? null : da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
++    if (alt) {
++      if (bodenReif(c, cam, alt[2], alt[0], alt[1])) { const t = alt[2], q = bodenKachel(c, cam, alt[0], alt[1]); if (q.fertig || q.karte && !t.karte) { q.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], q); alt[2] = q; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(q.cv); } }
++    } else {
++      if (!W2.length && B.pu != null && G.phase !== 'title' && !G.free && t0 - (B.vor || 0) > 120) { B.vor = t0; for (let tx = x0; tx <= x1; tx++) W2.push([tx, y0 - 1]); n = W2.find(offen); }   // Zielen: Der Wurf geht auf dem Bildschirm nach oben, die Reihe dort liegt dann schon bereit
++      if (n) B.T.set(n[0] + '|' + n[1], bodenKachel(c, cam, n[0], n[1]));
+     }
+   }
+   if (B.alt) { bodenWeg(B.alt.T); B.alt = null; }
+@@ -5020,6 +5060,14 @@ function bodenLegen(satz, L) {   // zeichnet im Maß der Welt; ein halber Bildpu
+   for (const [tx, ty] of L) { const t = satz.T.get(tx + '|' + ty); ctx.drawImage(t.cv, tx * S - 0.5, ty * S - 0.5, S + 1, S + 1); }
+   ctx.restore(); return true;
+ }
++// Reichen die Kacheln beim Zoomen oder Schwenken noch nicht, liegt für ein paar Bilder die grobe Karte darunter. Vorher entstanden bis zu fünf Kacheln in einem einzigen
++// Bild (oder der ganze Boden wurde live gezeichnet), das waren am Handy die Hänger von 75 bis 190 ms beim Rauszoomen (v18.44)
++const grobDa = c => !!(c.land && LAND.basis && !LAND.basis.offen);
++function bodenGrob(c, cam) {
++  const bb = bbOf(landCorners(cam)); ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = PAL.meadow; ctx.fillRect(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]);
++  for (const [k] of LAND.basis) { const t = LAND.tiles.get(k); if (!t || t.x0 > bb[2] || t.y0 > bb[3] || t.x0 + t.b.TS < bb[0] || t.y0 + t.b.TS < bb[1]) continue; const z = t.b.TS + 2 * t.pad; ctx.drawImage(t.cv, 0, 0, z * t.b.ppm, z * t.b.ppm, t.x0 - t.pad, t.y0 - t.pad, z, z); }
++  ctx.restore();
++}
+ function bodenBewegt(c, cam) {
+   const B = BOD, t0 = performance.now(), T = G.camT || cam; bodenGilt();
+   const weg = Math.hypot(cam.x - (B.x ?? cam.x), cam.y - (B.y ?? cam.y)) * cam.k, dk = (T.k || cam.k) - cam.k || cam.k - (B.mk || cam.k); B.x = cam.x; B.y = cam.y; B.mk = cam.k;
+@@ -5033,14 +5081,17 @@ function bodenBewegt(c, cam) {
+   for (const [x, y] of L) { const k = x + '|' + y, t = B.T.get(k); if (t) { B.T.delete(k); B.T.set(k, t); } }   // zuletzt gebraucht ans Ende
+   const A = B.alt && fehlt.length ? bodenIm(cam, B.alt.k, B.alt.a) : null, reicht = A && A.every(([x, y]) => B.alt.T.has(x + '|' + y));   // der vorige Satz füllt das Bild noch
+   if (!B.gebaut && fehlt.length && weg < 200) {   // rast die Kamera quer über die Strecke, lohnt es nicht
+-    const alle = !reicht && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < 3 && performance.now() - t0 < 4); n++) { const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
++    const alle = !reicht && !grobDa(c) && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < (G.throwAnim && mobileDock() ? 1 : 3) && performance.now() - t0 < 4); n++) { const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
+   } else if (!B.gebaut && !fehlt.length) {   // Kacheln, denen beim Zeichnen noch scharfes Land in der Ferne fehlte, nach und nach erneuern
+     const q = L.find(([x, y]) => { const t = B.T.get(x + '|' + y); return !t.fertig && t0 - t.neu > 300; });
+-    if (q) { const k = q[0] + '|' + q[1], t = B.T.get(k), n = bodenKachel(c, B, q[0], q[1]); if (n.fertig || n.karte && !t.karte) { B.T.set(k, n); if (B.frei.length < 6) B.frei.push(t.cv); } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
++    if (q && bodenReif(c, B, B.T.get(q[0] + '|' + q[1]), q[0], q[1])) { const k = q[0] + '|' + q[1], t = B.T.get(k), n = bodenKachel(c, B, q[0], q[1]); if (n.fertig || n.karte && !t.karte) { B.T.set(k, n); if (B.frei.length < 6) B.frei.push(t.cv); } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
+   }
+   B.gebaut = false; B.max = L.length + 8; bodenKappen(B.max);
+   if (!fehlt.length) { if (B.alt) { bodenWeg(B.alt.T); B.alt = null; } return bodenLegen(B, L); }
+-  return !!reicht && bodenLegen(B.alt, A);
++  if (reicht) return bodenLegen(B.alt, A);
++  if (!grobDa(c)) return false;
++  bodenGrob(c, cam); if (A) bodenLegen(B.alt, A.filter(([x, y]) => B.alt.T.has(x + '|' + y)));
++  return bodenLegen(B, L.filter(([x, y]) => B.T.has(x + '|' + y)));
+ }
+ const GLANZ = [[0, 0.25], [0.08, 0.25], [0.18, 0.25], [0.3, 0.25]];
+ function strassenGlanz(c) { return [-1, 1].map(sg => { const n = c.n, R = new Float32Array(n), Q = new Int8Array(n); for (let i = 0; i < n; i++) R[i] = clamp(-(c.crown[i] * sg + c.tilt[i]) * 18, -0.5, 0.5); for (let i = 0; i < n; i++) { let v = 0, m = 0; for (let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) { v += R[j]; m++; } Q[i] = Math.round(v / m * 16); } return Q; }); }
+@@ -5594,8 +5645,9 @@ function kanteMessen() { const r = $('dock').getBoundingClientRect(); KANTE.H =
+ if (window.ResizeObserver) new ResizeObserver(kanteMessen).observe($('dock'));
+ function malen() {
+   if (KANTE.H !== H) kanteMessen();   // Bildschirm gedreht oder Fenster geändert
+-  if (G.phase === 'title' || G.phase === 'end' || !(G.panelTop < H) || !(KANTE.y > 0 && KANTE.y < H)) { draw(); return; }
+-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(0, 0, cv.width, Math.ceil(KANTE.y * DPR)); ctx.clip();
++  if (G.phase === 'title' || G.phase === 'end' || G.throwAnim || !(G.panelTop < H) || !(KANTE.y > 0 && KANTE.y < H)) { draw(); return; }
++  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#141414'; ctx.fillRect(0, 0, cv.width, cv.height);   // einmal alles deckend füllen (Farbe des Bedienfelds): sonst muss der Grafikchip wegen des Ausschnitts erst das ganze vorige Bild übernehmen. Beim Wurf ohne Ausschnitt
++  ctx.beginPath(); ctx.rect(0, 0, cv.width, Math.ceil(KANTE.y * DPR)); ctx.clip();
+   try { draw(); } finally { ctx.restore(); }
+ }
+ function frame(now) {
+@@ -6181,7 +6233,7 @@ function banner(t1, t2, red) { const e = $('banner'); $('b1').textContent = t1;
+ function showHint(on) { const h = $('hint'), set = G.aim && G.aim.set; h.style.opacity = on && G.set.showHints && !(set && W < 601) ? 1 : 0; h.textContent = set ? 'Alles nachstellen – dann „Werfen!“' : (W < 601 ? 'Tippen & nach hinten ziehen = zielen' : 'Aufs Feld tippen & nach hinten ziehen = zielen'); }
+ 
+ // ---------------- Screens ----------------
+-function showScreen(id) { if (id === 'scrLobby' || id === 'scrSelect') setTimeout(artVorbauen, 60); if (id) fxClear(); document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id && typeof rsClose === 'function') rsClose(); if (id !== 'scrTitle') navGuard(); }
++function showScreen(id) { if (id === 'scrLobby' || id === 'scrSelect') setTimeout(artVorbauen, 60); if (id) fxClear(); if (id !== 'scrShop' && $('shopSheet').classList.contains('on')) shopZu(); document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id && typeof rsClose === 'function') rsClose(); if (id !== 'scrTitle') navGuard(); }
+ function chips(id, key, num) {
+   $(id).querySelectorAll('.chip[data-v]').forEach(b => { const v = num ? +b.dataset.v : b.dataset.v; b.classList.toggle('on', v === G[key]); b.onclick = () => { Snd.init(); Snd.tick(); G[key] = v; store.set(key, v); chips(id, key, num); if (key === 'weather' || key === 'time') setTimeout(artVorbauen, 400); }; });
+ }
+@@ -6528,6 +6580,7 @@ const CLOUD_ERR = {
+   'zu wenig Kluntjes': 'Zu wenig Kluntje.',   // Schlüssel = Fehlertext vom Server (bleibt so)
+   'nicht kaufbar': 'Das kann man nicht kaufen.',
+   'Preis geändert': 'Das Angebot hat sich gerade geändert – schau nochmal drauf.',
++  'nicht im Angebot': 'Das ist gerade nicht im Angebot.',
+   'Failed to fetch': 'Keine Verbindung zum Server.',
+   'signups are disabled': 'Registrieren ist auf dem Server gerade ausgeschaltet (E-Mail-Anmeldung in Supabase einschalten).',
+   'Signups not allowed': 'Neue Konten sind auf dem Server gerade gesperrt.',
+@@ -11010,30 +11063,22 @@ function cleanCos(c) {
+ }
+ const titelTxt = id => { const it = shopItem(id); return it && it.kind === 'titel' ? it.name : ''; };
+ 
+-// ---- Rotation: Vorgestellt (3, wöchentlich), Knaller des Tages (−40 %) und 5 Tagesangebote (−20 %)
+-// Kommt vom Server (gleich für alle, Preise dort festgelegt). Ohne Verbindung rechnet das Spiel nur die Auswahl selbst aus – ohne Rabatt.
+-const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+-const weekKey = (d = new Date()) => { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); t.setDate(t.getDate() + 3 - ((t.getDay() + 6) % 7)); const w1 = new Date(t.getFullYear(), 0, 4); return t.getFullYear() + '-W' + (1 + Math.round(((t - w1) / 864e5 - 3 + ((w1.getDay() + 6) % 7)) / 7)); };
++// ---- Rotation: Diese Woche (3), Knaller des Tages und 5 Tagesangebote. Kommt vom Server (gleich für alle, Preise dort festgelegt).
++// Gewöhnliches ist immer zu haben. Seltenes, Episches und Legendäres nur, solange es dran ist (supabase/shop-sortiment.sql prüft das auch).
+ function seedOf(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+-function pickN(pool, n, seed) { const r = rng(seed), a = pool.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
+-let shopRot = null, shopRotBusy = false;
++let shopRot = null, shopRotBusy = false, shopOhne = false;   // shopOhne: Angebote ließen sich nicht laden
+ async function shopRotLoad(force) {
+   if (shopRotBusy || (!force && shopRot && shopRot.tag === berlinDay())) return false;
+   shopRotBusy = true;
+-  try { const r = await Cloud.rpc('shop_heute', {}); if (r && r.tag && Array.isArray(r.feat)) { shopRot = r; return true; } } catch (e) { /* ohne Server: eigene Auswahl */ }
++  try { const r = await Cloud.rpc('shop_heute', {}); if (r && r.tag && Array.isArray(r.feat)) { shopRot = r; return true; } } catch (e) { shopOhne = true; }
+   finally { shopRotBusy = false; }
+   return false;
+ }
+ const rotOk = () => !!(shopRot && shopRot.tag === berlinDay());
+ const shopDeal = id => { if (!rotOk()) return null; for (const k of ['deal', 'daily', 'feat']) { const z = (shopRot[k] || []).find(x => x.id === id); if (z) return z; } return null; };
+ const priceNow = it => { const d = shopDeal(it.id); return d && d.preis > 0 && d.preis < priceOf(it) ? d.preis : priceOf(it); };
+-function shopToday() {
+-  if (rotOk()) { const m = a => (a || []).map(z => shopItem(z.id)).filter(Boolean); return { feat: m(shopRot.feat), deal: m(shopRot.deal)[0] || null, daily: m(shopRot.daily) }; }
+-  const buyable = SHOP.filter(i => !i.free && i.rar !== 'pass' && i.rar !== 'erf');
+-  const feat = [...pickN(buyable.filter(i => i.rar === 'leg'), 2, seedOf('w' + weekKey())), ...pickN(buyable.filter(i => i.rar === 'epi'), 1, seedOf('we' + weekKey()))];
+-  const daily = pickN(buyable.filter(i => i.rar !== 'leg' && !feat.includes(i)), 6, seedOf('d' + dayKey()));
+-  return { feat, deal: null, daily };
+-}
++const immerDa = it => it.rar === 'gew' && !it.free;
++const jetztDa = it => immerDa(it) || (['sel', 'epi', 'leg'].includes(it.rar) && !!shopDeal(it.id));   // gerade zu kaufen
+ function untilTxt(ms) { const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4); return h >= 24 ? `${Math.floor(h / 24)} T ${h % 24} Std` : `${h} Std ${m} Min`; }
+ function msToMidnight() { const n = new Date(), t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); return t - n; }
+ function msToMonday() { const n = new Date(), d = (8 - n.getDay()) % 7 || 7, t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + d); return t - n; }
+@@ -11079,7 +11124,7 @@ function jubelPrev(c, id, S) {
+       c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-0.11 * S, 0.47 * S); c.lineTo(-0.06 * S, -0.08 * S); c.lineTo(0.02 * S, -0.08 * S); c.lineTo(0.07 * S, 0.47 * S); c.fill(); c.fillStyle = '#d4202c'; c.fillRect(-0.1 * S, 0.06 * S, 0.16 * S, 0.1 * S); c.fillRect(-0.09 * S, 0.26 * S, 0.15 * S, 0.1 * S); c.fillStyle = '#ffe14a'; c.fillRect(-0.06 * S, -0.17 * S, 0.08 * S, 0.09 * S); c.fillStyle = '#d4202c'; c.beginPath(); c.moveTo(-0.08 * S, -0.17 * S); c.lineTo(-0.02 * S, -0.25 * S); c.lineTo(0.04 * S, -0.17 * S); c.fill(); }); break;
+   }
+ }
+-function shopPreview(it, size) {
++function shopPreview(it, size, kugel) {   // kugel: eigenes Muster statt Klassik-Band an der Wurfspur
+   const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = cv.height = size * dpr; cv.style.width = cv.style.height = size + 'px';
+   const c = cv.getContext('2d'); c.scale(dpr, dpr); c.translate(size / 2, size / 2);
+   const ball = (body, skin) => { const rr = size * 0.3; const g = c.createRadialGradient(-rr * 0.35, -rr * 0.35, rr * 0.1, 0, 0, rr); g.addColorStop(0, body ? '#ff7a80' : '#5a4c40'); g.addColorStop(1, body ? '#8e1018' : '#0d0b0a'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rr, 0, TAU); c.fill(); ballSkin(skin, rr, '#fff', c); c.strokeStyle = '#fff'; c.lineWidth = rr * 0.22; c.beginPath(); c.arc(0, 0, rr * 0.92, 0, TAU); c.stroke(); };
+@@ -11088,7 +11133,7 @@ function shopPreview(it, size) {
+     const S = 5 * (size * 0.165) / 9.5, x0 = -size * 0.43 / S, y0 = size * 0.27 / S, x1 = size * 0.2 / S, y1 = -size * 0.1 / S, L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.floor(L / 0.35)), P = [];
+     for (let i = 0; i <= n; i++) { const q = i / n, bend = Math.sin(q * Math.PI) * 0.07 * size / S; P.push({ x: x0 + (x1 - x0) * q + bend * 0.5, y: y0 + (y1 - y0) * q - bend, t: 0.06 + 0.84 * q, d: L * q, j: (seedOf(it.id + i) % 1000) / 1000 }); }
+     c.save(); c.scale(S, S); drawTrail(c, it.id, P, 0.9, 5); c.restore();
+-    c.translate(size * 0.22, -size * 0.12); c.scale(0.55, 0.55); ball(true, 'band'); }
++    c.translate(size * 0.22, -size * 0.12); c.scale(0.55, 0.55); ball(true, kugel || 'band'); }
+   else if (it.kind === 'jubel') { if (JFX[it.id]) jubelPrev(c, it.id, size); else { const cols = JUBEL[it.id], r = rng(seedOf(it.id)); for (let i = 0; i < 26; i++) { c.fillStyle = cols[i % cols.length]; c.save(); c.translate((r() - 0.5) * size * 0.8, (r() - 0.5) * size * 0.8); c.rotate(r() * 3); c.fillRect(-4, -2, 8, 4); c.restore(); } } }
+   else if (it.kind === 'flag') { c.translate(-size * 0.32, size * 0.06); const s = size / 3.4; c.scale(s, s); c.strokeStyle = '#141414'; c.lineWidth = 0.1; c.beginPath(); c.moveTo(0, 0.6); c.lineTo(0, -1.3); c.stroke(); c.fillStyle = '#2f6f3a'; c.fillRect(0, -1.2, 1.5, 1.1); flagPattern(it.id, 0, -1.2, 1.5, 1.1, 0, c); }
+   else {   // Titel: Namensschild mit dem Titel
+@@ -11104,85 +11149,173 @@ function shopPreview(it, size) {
+   return cv;
+ }
+ 
+-// ---- Shop-Seite
+-let shopTab = 'angebote', shopArm = null, shopTimer = 0;
+-function openShop(tab) {
+-  Snd.init(); if (tab) shopTab = tab; if (iosApp() && !iapOn() && shopTab === 'pass') shopTab = 'angebote'; shopArm = null; if (shopTab === 'pass') iapRefresh();
+-  showScreen('scrShop'); $('scrShop').scrollTop = 0; renderShop();
+-  const reRot = () => shopRotLoad().then(ch => { if (ch && $('scrShop').classList.contains('on') && shopTab === 'angebote' && !shopBusy) renderShop(); });
+-  reRot();
+-  clearInterval(shopTimer); shopTimer = setInterval(() => { if (!$('scrShop').classList.contains('on')) { clearInterval(shopTimer); return; } const e = $('shopT1'), f = $('shopT2'); if (e) e.textContent = 'neu in ' + untilTxt(msToMidnight()); if (f) f.textContent = 'neu in ' + untilTxt(msToMonday()); if (!rotOk()) reRot(); }, 30000);
+-}
+-function itemCard(it, big, extra) {
+-  const own = owns(it.id), eq = eqVon(it.kind) === it.id, r = RAR[it.rar];
+-  const pn = priceNow(it), base = priceOf(it), off = !own && pn < base ? Math.round((1 - pn / base) * 100) : 0;
+-  const poor = !own && Acct.kl < pn;
+-  const act = !cloudMe() && !own ? 'Konto nötig' : shopBusy === it.id ? 'Moment …' : own ? (eq ? 'Ausgerüstet' : 'Ausrüsten') : shopArm === it.id ? (poor ? `Dir fehlen ${pn - Acct.kl}` : `Kaufen für ${pn}?`) : '';
+-  const bad = (it.neu && !own ? '<span class="sbad">Neu</span>' : '') + (off ? `<span class="sbad rab">−${off} %</span>` : '');
+-  return `<button class="sitem ${big ? 'big' : ''} ${extra || ''} ${own ? 'own' : ''} ${eq ? 'eq' : ''} ${shopArm === it.id ? 'arm' : ''} ${shopArm === it.id && poor ? 'poor' : ''}" data-it="${it.id}" style="--rc:${r.c}">
+-    ${bad}<span class="spv" data-pv="${it.id}"></span><b>${escH(it.name)}</b><small>${KIND[it.kind]} · ${r.name}</small>
+-    <span class="sprice">${act ? `<em>${act}</em>` : off ? `<s>${klTxt(base)}</s>${klTxt(pn)}` : klTxt(pn)}</span></button>`;
++// ---- Shop-Seite: heute | alle | meins | pass, dazu shopArt = geöffnete Art unter „Alle Artikel“
++let shopTab = 'heute', shopArt = null, shopTimer = 0, shopBusy = null, shopAuf = null, shopAlleY = 0;
++const SHKIND = { skin: 'Kugeln', trail: 'Spuren', jubel: 'Jubel', titel: 'Titel', flag: 'Flaggen' };
++const SHICO = { skin: '<circle cx="12" cy="12" r="8.5"/><path d="M4 10h16M4 14h16"/>', trail: '<circle cx="17" cy="8" r="4"/><path d="M13 11 4 20M11 7 5 12M17 14l-6 6"/>', jubel: '<path d="M5 20 9 8l7 7zM14 4v3M19 5l-2 3M20 11h-3"/>', titel: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>', flag: '<path d="M6 21V4h12l-3 4 3 4H6"/>', glocke: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15z"/><path d="M10 21h4"/>' };
++const shIco = (k, cls, voll) => `<svg class="${cls || ''}" viewBox="0 0 24 24" aria-hidden="true" fill="${voll ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${SHICO[k]}</svg>`;
++// Merkliste („Sag mir Bescheid“) liegt am Server. null = nicht geladen oder der Server kennt sie nicht, dann gibt es keine Glocke.
++let shMerk = null, shMerkUid = null;
++const gemerkt = id => !!(shMerk && shMerkUid === Cloud.uid && shMerk.includes(id));
++async function shopMerkLoad() {
++  const uid = Cloud.uid; if (!cloudMe()) { shMerk = null; return false; }
++  try { const r = await Cloud.rpc('shop_gemerkt', {}); if (Cloud.uid !== uid || !Array.isArray(r)) return false; const neu = shMerkUid !== uid || JSON.stringify(r) !== JSON.stringify(shMerk); shMerk = r; shMerkUid = uid; return neu; } catch (e) { return false; }
+ }
++const shopOn = () => $('scrShop').classList.contains('on');
++function openShop(tab) {
++  Snd.init(); shopZu(); shopTab = { angebote: 'heute', spind: 'meins' }[tab] || tab || shopTab; shopArt = null; if (iosApp() && !iapOn() && shopTab === 'pass') shopTab = 'heute'; if (shopTab === 'pass') iapRefresh();
++  shopOhne = false; showScreen('scrShop'); $('scrShop').scrollTop = 0; renderShop();
++  const neu = () => { if (shopOn() && shopTab !== 'pass' && !shopBusy) { renderShop(); if (shopAuf) shopZeig(shopAuf, true); } };
++  const reRot = () => shopRotLoad().then(ch => { if (ch || shopOhne) neu(); });
++  reRot(); shopMerkLoad().then(ch => { if (ch) neu(); });
++  clearInterval(shopTimer); shopTimer = setInterval(() => { if (!shopOn()) { clearInterval(shopTimer); return; } const e = $('shopT1'), f = $('shopT2'); if (e) e.textContent = 'neu in ' + untilTxt(msToMidnight()); if (f) f.textContent = 'neu in ' + untilTxt(msToMonday()); if (!rotOk()) reRot(); }, 30000);
++}
++const shArt = (id, w) => `<span class="sha" data-pv="${id}" data-w="${w}" style="--w:${w}px"></span>`;
++const shPreis = it => { const pn = priceNow(it), b = priceOf(it); return `<span class="shp">${pn < b ? `<s>${b.toLocaleString('de-DE')}</s>` : ''}${klTxt(pn)}</span>`; };
++const shRab = it => { const pn = priceNow(it), b = priceOf(it); return !owns(it.id) && jetztDa(it) && pn < b ? Math.round((1 - pn / b) * 100) : 0; };
++function itemCard(it, w, cls) {
++  const own = owns(it.id), da = jetztDa(it), eq = own && eqVon(it.kind) === it.id, rab = shRab(it), zu = !own && !da, g = gemerkt(it.id);
++  const bad = own || zu ? '' : (g ? '<span class="sbad gem">Gemerkt</span>' : it.neu && !rab ? '<span class="sbad">Neu</span>' : '') + (rab ? `<span class="sbad rab">−${rab} %</span>` : '');
++  const unten = own ? `<span class="hab">${eq ? '✓ Dran' : '✓ Meins'}</span>` : da ? shPreis(it) : `<span class="kw">${it.rar === 'pass' ? 'Fleu-Pass' : it.rar === 'erf' ? 'Mit Gold' : g ? 'Gemerkt' : 'Kommt wieder'}</span>`;
++  const warte = zu && it.rar !== 'pass' && it.rar !== 'erf';
++  return `<button class="shk r-${it.rar} ${zu ? 'zu' : ''} ${it.kind === 'titel' ? 'tt' : ''} ${cls || ''}" data-it="${it.id}" aria-label="${escH(it.name)}, ${KIND[it.kind]}, ${RAR[it.rar].name}${own ? ', gehört dir' : da ? `, ${priceNow(it)} Kluntje` : ', gerade nicht im Angebot'}">
++    ${bad}${warte && (shMerk || !cloudMe()) ? shIco('glocke', 'gl' + (g ? ' an' : ''), g) : ''}${shArt(it.id, w)}<span class="tx">${it.kind === 'titel' ? '' : `<b>${escH(it.name)}</b>`}${unten}</span></button>`;
++}
++// Vorschauen erst zeichnen, wenn sie gleich zu sehen sind: lange Listen öffnen sonst träge
++const shMalen = e => { const it = shopItem(e.dataset.pv), w = +e.dataset.w; if (it && !e.firstChild) e.append(shopPreview(it, w * (it.kind === 'skin' ? 1.5 : it.kind === 'titel' ? 1.06 : 1.15), eqVon('skin'))); };
++let shAuge = null;
++function shopBilder(B) {
++  const l = B.querySelectorAll('[data-pv]'); if (shAuge) shAuge.disconnect();
++  if (!window.IntersectionObserver) { l.forEach(shMalen); return; }
++  shAuge = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { shAuge.unobserve(x.target); shMalen(x.target); } }), { root: $('scrShop'), rootMargin: '250px 120px' });
++  l.forEach(e => shAuge.observe(e));
++}
++// Kacheln in Reihen ohne Lücke, egal wie viele das Admin-Menü einstellt: 3 je Reihe, der Rest als breite Kacheln
++function shopKacheln(l, tag) {
++  const n = l.length, b = n === 1 ? 0 : n % 3 === 0 ? 0 : n % 3 === 2 ? 2 : 4;
++  return `<div class="shg ${tag ? 'tag' : ''}">${l.map((it, i) => n === 1 ? itemCard(it, 92, 'solo') : i < b ? itemCard(it, innerWidth <= 350 ? 50 : 74, 'breit') : itemCard(it, tag ? 58 : 80)).join('')}</div>`;
++}
++const shAlle = k => SHOP.filter(i => i.kind === k && !i.free && ['gew', 'sel', 'epi', 'leg'].includes(i.rar));
++const shVorn = l => l.map((it, i) => [it, i]).sort((a, b) => (jetztDa(b[0]) || owns(b[0].id)) - (jetztDa(a[0]) || owns(a[0].id)) || a[1] - b[1]).map(x => x[0]);
+ function renderShop() {
+-  $('shopBal').innerHTML = Acct.me ? klTxt(Acct.kl) : '';
+-  const noIap = iosApp() && !iapOn(); if (noIap && shopTab === 'pass') shopTab = 'angebote';
+-  $('shopBal').onclick = () => { if (!noIap && shopTab !== 'pass') { shopTab = 'pass'; shopArm = null; renderShop(); } };
+-  $('shopTabs').innerHTML = [['angebote', 'Angebote'], ['spind', 'Vereinsheim'], ['pass', 'Kluntje & Fleu-Pass']].filter(([k]) => !(noIap && k === 'pass')).map(([k, t]) => `<button class="chip ${shopTab === k ? 'on' : ''}" data-st="${k}">${t}</button>`).join('');
+-  $('shopTabs').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { shopTab = b.dataset.st; shopArm = null; renderShop(); });
+-  const B = $('shopBody');
+-  if (shopTab === 'angebote') {
+-    const { feat, deal, daily } = shopToday();
+-    B.innerHTML = `${cloudMe() ? '' : '<p class="lbmsg">Einkaufen geht mit Online-Konto. <button class="mini" id="shopAcct">Anmelden</button></p>'}
+-      <div class="shead"><b>Vorgestellt</b><span id="shopT2">neu in ${untilTxt(msToMonday())}</span></div><div class="sgrid feat">${feat.map(i => itemCard(i, true)).join('')}</div>
+-      ${deal ? `<div class="shead"><b>Knaller des Tages</b><span>nur heute</span></div><div class="sgrid knall">${itemCard(deal, true, 'knaller')}</div>` : ''}
+-      <div class="shead"><b>Tagesangebote</b><span id="shopT1">neu in ${untilTxt(msToMidnight())}</span></div><div class="sgrid">${daily.map(i => itemCard(i)).join('')}</div>
+-      <p class="onote">Alles im Shop ist nur Optik – es macht deine Würfe nicht weiter. Jeden Tag um Mitternacht gibt es neue Tagesangebote mit Rabatt und einen Knaller des Tages, montags drei neue vorgestellte Sachen. Tipp: Tipp einen Jubel an, dann siehst du ihn in groß.</p>`;
+-  } else if (shopTab === 'spind') {
++  const noIap = iosApp() && !iapOn(); if (noIap && shopTab === 'pass') shopTab = 'heute'; if (shopTab !== 'alle') shopArt = null;
++  $('shopBal').innerHTML = Acct.me ? klTxt(Acct.kl) + (noIap ? '' : '<i>+</i>') : '';
++  $('shopBal').onclick = () => { if (!noIap && shopTab !== 'pass') shopGeh('pass'); };
++  $('shopH').textContent = shopArt ? SHKIND[shopArt] : 'Shop';
++  $('shopTabs').className = 'shtabs' + (shopArt ? ' art' : '');
++  $('shopTabs').innerHTML = shopArt ? Object.entries(SHKIND).map(([k, t]) => `<button class="${shopArt === k ? 'on' : ''}" data-sa="${k}">${shIco(k)}${t}</button>`).join('')
++    : [['heute', 'Heute'], ['alle', 'Alle Artikel'], ['meins', 'Meins'], ['pass', 'Pass']].filter(([k]) => !(noIap && k === 'pass')).map(([k, t]) => `<button class="${shopTab === k ? 'on' : ''}" data-st="${k}">${t}</button>`).join('');
++  $('shopTabs').querySelectorAll('[data-st]').forEach(b => b.onclick = () => shopGeh(b.dataset.st));
++  const B = $('shopBody'), konto = cloudMe() ? '' : '<p class="lbmsg">Einkaufen geht mit Online-Konto. <button class="mini" id="shopAcct">Anmelden</button></p>';
++  if (shopTab === 'heute') {
++    const m = a => (a || []).map(z => shopItem(z.id)).filter(Boolean);
++    if (!rotOk()) B.innerHTML = `${konto}<p class="lbmsg">${shopOhne ? 'Die Angebote lassen sich gerade nicht laden. <button class="mini" id="shopNoch">Nochmal versuchen</button>' : 'Angebote werden geladen …'}</p>`;
++    else {
++      const feat = m(shopRot.feat), deal = m(shopRot.deal)[0], daily = m(shopRot.daily), rab = deal && shRab(deal);
++      B.innerHTML = `${konto}${deal ? `<button class="shhero" lang="de" data-it="${deal.id}"><span class="k">Knaller des Tages</span><b>${escH(deal.name)}</b>${owns(deal.id) ? '<span class="k">✓ Meins</span>' : shPreis(deal)}${shArt(deal.id, innerWidth >= 700 ? 200 : innerWidth <= 350 ? 124 : 156)}${rab ? `<span class="sbad rab">−${rab} %</span>` : ''}</button>` : ''}
++        ${feat.length ? `<div class="shead"><b>Diese Woche</b><span id="shopT2">neu in ${untilTxt(msToMonday())}</span></div>${shopKacheln(feat)}` : ''}
++        ${daily.length ? `<div class="shead"><b>Nur heute</b><span id="shopT1">neu in ${untilTxt(msToMidnight())}</span></div>${shopKacheln(daily, true)}` : ''}
++        <p class="onote">Alles im Shop ist nur Optik, es macht deine Würfe nicht weiter. Gewöhnliche Sachen findest du jederzeit unter „Alle Artikel“.</p>`;
++    }
++  } else if (shopTab === 'alle' && !shopArt) {
++    B.innerHTML = `${konto}<p class="shinfo"><b>Immer da · je ${RAR.gew.price} Kluntje</b>Seltenes, Episches und Legendäres gibt es nur, wenn es unter „Heute“ dran ist.</p>` + Object.keys(SHKIND).map(k => {
++      const l = SHOP.filter(i => i.kind === k && immerDa(i)), n = shAlle(k).length;
++      return `<div class="shead"><b>${SHKIND[k]}</b><button class="shlink" data-sa="${k}" aria-label="Alle ${SHKIND[k]} ansehen">alle ${n} ›</button></div><div class="shr hscroll">${l.filter(i => !owns(i.id)).concat(l.filter(i => owns(i.id))).map(i => itemCard(i, 66)).join('')}<button class="shk mehr" data-sa="${k}">alle ${n} ›</button></div>`;
++    }).join('');
++  } else if (shopTab === 'alle') {
++    const G4 = (r, t, l) => l.length ? `<div class="shrar r-${r}"><i></i>${RAR[r].name}<span>${t}</span></div><div class="sh4">${shVorn(l).map(i => itemCard(i, 60)).join('')}</div>` : '', art = SHOP.filter(i => i.kind === shopArt && spDa(i));
++    B.innerHTML = konto + [['gew', 'immer da'], ['sel', 'kommt oft wieder'], ['epi', 'kommt manchmal'], ['leg', 'kommt selten']].map(([r, t]) => G4(r, t, art.filter(i => i.rar === r))).join('')
++      + G4('spons', 'gratis für alle', art.filter(i => i.rar === 'spons')) + (noIap ? '' : G4('pass', 'nur mit Pass', art.filter(i => i.rar === 'pass'))) + G4('erf', 'nicht zu kaufen', art.filter(i => i.rar === 'erf'));
++  } else if (shopTab === 'meins') {
+     B.innerHTML = Object.entries(KIND).map(([k, name]) => {
+       const mine = SHOP.filter(i => i.kind === k && owns(i.id)), cur = eqVon(k);
+-      const none = k === 'skin' ? '' : `<button class="sitem mini ${!cur ? 'eq' : ''}" data-none="${k}" style="--rc:#555"><span class="spv none">–</span><b>Nichts</b><small>${name} aus</small><span class="sprice"><em>${!cur ? 'Ausgerüstet' : 'Ausrüsten'}</em></span></button>`;
+-      return `<div class="shead"><b>${name}</b><span>${mine.length} von ${SHOP.filter(i => i.kind === k && spDa(i)).length}</span></div><div class="sgrid">${none}${mine.map(i => itemCard(i)).join('') || ''}</div>`;
+-    }).join('') + '<p class="onote">Tipp: Kugel-Muster, Wurfspur und Jubel sieht im Online-Spiel auch dein Gegner.</p>';
++      const none = k === 'skin' ? '' : `<button class="shk r-aus ${!cur ? 'eq' : ''}" data-none="${k}" aria-label="${name} ausschalten"><span class="sha none" style="--w:60px">–</span><span class="tx"><b>Nichts</b><span class="hab">${!cur ? '✓ Dran' : ''}</span></span></button>`;
++      return `<div class="shead"><b>${SHKIND[k]}</b><span>${mine.length} von ${SHOP.filter(i => i.kind === k && spDa(i)).length}</span></div><div class="sh4">${none}${mine.map(i => itemCard(i, 60, eqVon(k) === i.id ? 'eq' : '')).join('')}</div>`;
++    }).join('') + '<p class="onote">Antippen zum Ausrüsten. Kugel-Muster, Wurfspur und Jubel sieht im Online-Spiel auch dein Gegner.</p>';
+   } else renderPassTab(B);
+-  B.querySelectorAll('[data-pv]').forEach(s => { const it = shopItem(s.dataset.pv); if (it) s.append(shopPreview(it, s.closest('.big') ? 110 : 76)); });
+-  B.querySelectorAll('[data-it]').forEach(b => b.onclick = () => shopTap(b.dataset.it));
++  shopBilder(B);
++  B.querySelectorAll('[data-it]').forEach(b => b.onclick = () => { const it = shopItem(b.dataset.it); if (shopTab === 'meins') shopNimm(it); else { Snd.tick(); shopZeig(it.id); } });
+   B.querySelectorAll('[data-none]').forEach(b => b.onclick = () => { const k = b.dataset.none; ausruesten(k, null); Snd.tick(); renderShop(); shopEquipSrv(k, null); });
++  $('scrShop').querySelectorAll('[data-sa]').forEach(b => b.onclick = () => shopGeh('alle', b.dataset.sa));
+   if ($('shopAcct')) $('shopAcct').onclick = () => openAcct();
++  if ($('shopNoch')) $('shopNoch').onclick = () => openShop('heute');
++}
++function shopGeh(tab, art) {
++  if (shopTab === 'alle' && !shopArt && art) shopAlleY = $('scrShop').scrollTop;
++  const zurueck = tab === 'alle' && !art && shopArt; Snd.tick(); shopTab = tab; shopArt = art || null; if (tab === 'pass') iapRefresh();
++  renderShop(); $('scrShop').scrollTop = zurueck ? shopAlleY : 0;
++}
++function shopZu() { shopAuf = null; $('shopSheet').classList.remove('on'); $('shopSheet').innerHTML = ''; }
++// Große Ansicht: ansehen geht immer, kaufen nur, was gerade da ist
++function shopZeig(id, neu) {
++  const it = shopItem(id), S = $('shopSheet'); if (!it) return;
++  shopAuf = id;
++  const own = owns(id), da = jetztDa(it), eq = own && eqVon(it.kind) === id, pn = priceNow(it), b = priceOf(it), fehlt = pn - Acct.kl, noIap = iosApp() && !iapOn(), g = gemerkt(id), busy = shopBusy === id;
++  const pushNeu = pushGeht() && pushWahl().news !== true;
++  let txt = KIND[it.kind] === KIND.titel || it.kind === 'flag' ? 'Sehen im Online-Spiel auch die anderen.' : 'Sieht im Online-Spiel auch dein Gegner.', knopf, klein = '';
++  if (own) knopf = `<button class="shcta" id="shsOk" ${eq ? 'disabled' : ''}>${eq ? '✓ Ausgerüstet' : 'Ausrüsten'}</button>`;
++  else if (it.rar === 'pass') { txt = 'Gibt es nur mit dem Fleu-Pass.'; knopf = noIap ? '' : '<button class="shcta" id="shsOk">Zum Fleu-Pass</button>'; }
++  else if (it.rar === 'erf') { txt = 'Diesen Titel kann man nicht kaufen. Du bekommst ihn mit Gold bei der passenden Errungenschaft, zu finden unter „Mein Konto“.'; knopf = ''; }
++  else if (da) {
++    if (!cloudMe()) knopf = '<button class="shcta" id="shsOk">Anmelden zum Kaufen</button>';
++    else if (fehlt > 0) { knopf = noIap ? `<button class="shcta" disabled>Dir fehlen ${fehlt.toLocaleString('de-DE')}</button>` : '<button class="shcta" id="shsOk">Kluntje holen</button>'; klein = `${noIap ? '' : `Dir fehlen ${fehlt.toLocaleString('de-DE')}. `}Kluntje gibt es auch fürs Spielen, den Tagesbonus und die Einzelmeisterschaft.`; }
++    else { knopf = `<button class="shcta" id="shsOk" ${busy ? 'disabled' : ''}>${busy ? 'Moment …' : `Kaufen ${klTxt(pn)}`}</button>`; klein = `${pn < b ? `<s>${b.toLocaleString('de-DE')}</s> · du sparst ${(b - pn).toLocaleString('de-DE')} · ` : ''}danach noch ${(Acct.kl - pn).toLocaleString('de-DE')} übrig`; }
++  } else if (!rotOk()) { txt = 'Ob das gerade im Angebot ist, lässt sich ohne Verbindung nicht sagen.'; knopf = ''; }
++  else {
++    txt = `Gerade nicht im Angebot. ${{ sel: 'Seltene Sachen kommen oft wieder.', epi: 'Epische Sachen kommen ab und zu wieder.', leg: 'Legendäre Sachen kommen wieder, aber nur selten.' }[it.rar] || ''}`;
++    knopf = !cloudMe() ? '<button class="shcta" id="shsOk">Anmelden und merken</button>' : !shMerk ? '' : `<button class="shcta" id="shsOk" ${busy ? 'disabled' : ''}>${shIco('glocke', 'gg', g)}${g ? 'Nicht mehr merken' : 'Sag mir Bescheid'}</button>`;
++    klein = `Normaler Preis ${b.toLocaleString('de-DE')} Kluntje${!knopf || !cloudMe() ? '' : g ? (pushGeht() && pushWahl().news === true ? '. Wir melden uns auf deinem Handy, sobald es da ist.' : '. Im Shop steht „Gemerkt“ dran, sobald es da ist.') : pushNeu ? '. Schaltet auch die anderen Neuigkeiten aufs Handy ein, ausschalten kannst du sie unter „Mein Konto“.' : ''}`;
++  }
++  S.innerHTML = `<div class="r-${it.rar}"><div class="ray"></div><button class="x" id="shsX" aria-label="Schließen">✕</button>${shArt(id, Math.round(Math.min(240, innerHeight * 0.34)))}<span class="pill">${RAR[it.rar].name} · ${KIND[it.kind]}</span><h3 id="shsN">${escH(it.name)}</h3><p>${txt}</p>${knopf}${it.kind === 'jubel' ? '<button class="shcta zwei" id="shsJ">Jubel nochmal ansehen</button>' : ''}${klein ? `<p class="kl">${klein}</p>` : ''}</div>`;
++  if (neu) S.firstChild.style.animation = 'none';
++  S.querySelectorAll('[data-pv]').forEach(shMalen); S.classList.add('on');
++  S.onclick = e => { if (e.target === S) shopZu(); }; $('shsX').onclick = shopZu; if (!neu) $('shsX').focus({ preventScroll: true });
++  if ($('shsJ')) $('shsJ').onclick = () => jubelPlay(id);
++  if (it.kind === 'jubel' && !neu) jubelPlay(id);
++  if ($('shsOk')) $('shsOk').onclick = () => {
++    if (own) { shopNimm(it); shopZu(); }
++    else if (it.rar === 'pass') { shopZu(); shopGeh('pass'); }
++    else if (!cloudMe()) { shopZu(); openAcct(); }
++    else if (!da) shopMerken(id, !g);
++    else if (fehlt > 0) { shopZu(); shopGeh('pass'); }
++    else shopKauf(id, pn);
++  };
+ }
+-let shopBusy = null;
+ // Ausrüsten: sofort sichtbar, der Server merkt es sich (gilt dann auf allen Geräten)
+ function shopEquipSrv(kind, id) {
+   if (!cloudMe() || (id && shopItem(id).hs)) return;
+   Cloud.rpc('equip', { p_kind: kind, p_item: id }).then(eq => { if (eq && typeof eq === 'object') { Acct.me.eq = eq; Acct.save(); } }).catch(e => toast('Nicht gespeichert', cloudMsg(e), 2600));
+ }
+-async function shopTap(id) {
+-  const it = shopItem(id); if (!it || shopBusy) return;
+-  if (it.kind === 'jubel') jubelPlay(id);   // Jubel beim Antippen in groß zeigen
+-  if (!Acct.me && !owns(id)) { openAcct(); return; }
+-  if (owns(id)) { ausruesten(it.kind, id); Snd.tick(); renderShop(); shopEquipSrv(it.kind, id); return; }
+-  if (!cloudMe()) { openAcct(); toast('Erst online anmelden', 'Einkaufen geht nur mit Online-Konto', 3000); return; }
+-  const pn = priceNow(it), fehlt = pn - Acct.kl;
+-  if (shopArm !== id) { shopArm = id; Snd.tick(); renderShop(); if (fehlt > 0) toast('Zu wenig Kluntje', `Dir fehlen ${fehlt} – Kluntje gibt’s fürs Spielen, den Tagesbonus und die Einzelmeisterschaft`, 3200); return; }
+-  if (fehlt > 0) { toast('Zu wenig Kluntje', `${it.name} kostet ${pn}, du hast ${Acct.kl}`, 2800); shopArm = null; renderShop(); return; }
+-  shopBusy = id; renderShop();
++function shopNimm(it) { ausruesten(it.kind, it.id); Snd.tick(); if (it.kind === 'jubel') jubelPlay(it.id); renderShop(); shopEquipSrv(it.kind, it.id); }
++async function shopKauf(id, pn) {
++  const it = shopItem(id); if (!it || shopBusy || owns(id)) return;
++  shopBusy = id; shopZeig(id, true); let zu = false;
+   try {
+-    let r;
+-    try { r = await Cloud.rpc('shop_kaufen', { p_item: id, p_preis: pn }); }
+-    catch (e) { if (e.status === 404) r = await Cloud.rpc('shop_buy', { p_item: id }); else throw e; }   // Server noch ohne v18.31
++    const r = await Cloud.rpc('shop_kaufen', { p_item: id, p_preis: pn });
+     Acct.me.inv = Array.isArray(r.inv) ? r.inv : shopInv().concat(id); ausruesten(it.kind, id);
+-    cloudKl(r.kl, `Shop: ${it.name}`); Acct.save(); Snd.cheer();
++    cloudKl(r.kl, `Shop: ${it.name}`); Acct.save(); Snd.cheer(); zu = true;
+     toast('Gekauft!', `${it.name} ist jetzt ausgerüstet`, 2400);
+   } catch (e) {
+     toast('Kauf hat nicht geklappt', cloudMsg(e), 3000);
+-    if (/Preis geändert/.test(String(e && e.message))) { shopBusy = null; shopArm = null; await shopRotLoad(true); }
++    if (/Preis geändert|nicht im Angebot/.test(String(e && e.message))) await shopRotLoad(true);
+   }
+-  shopBusy = null; shopArm = null; renderShop();
++  shopBusy = null; if (shopOn()) renderShop(); if (shopAuf === id) { if (zu) shopZu(); else shopZeig(id, true); }
++}
++async function shopMerken(id, an) {
++  const uid = Cloud.uid; if (shopBusy) return;
++  shopBusy = id; shopZeig(id, true); Snd.tick();
++  try {
++    const r = await Cloud.rpc('shop_merken', { p_item: id, p_an: an });
++    if (Cloud.uid === uid && Array.isArray(r)) { shMerk = r; shMerkUid = uid; }
++    if (an && Cloud.uid === uid) { const p = pushGeht() && (pushWahl().news === true || await pushSetz({ news: true })); if (p || !pushGeht()) toast('Gemerkt', p ? 'Wir melden uns, sobald es da ist' : 'Im Shop steht „Gemerkt“ dran, sobald es da ist', 2600); }
++  } catch (e) { toast('Nicht gemerkt', cloudMsg(e), 3000); }
++  shopBusy = null; if (shopOn()) renderShop(); if (shopAuf === id) shopZeig(id, true);
+ }
+ $('bShop').onclick = () => openShop();
+ // Zurück aus Lobby, Online, Wettkampf, Einzelmeisterschaft: auf die Spielarten-Seite
+ function showPlay() { showTitle(); }   // v18.19: Spielarten stehen wieder direkt im Hauptmenü (Entwurf B)
+-$('shopBack').onclick = () => showTitle();
+-window.__shop = { priceOf, shopItem, owns, shopEq, shopInv, SHOP, RAR, shopToday };
++$('shopBack').onclick = () => { if (shopAuf) shopZu(); else if (shopArt) shopGeh('alle'); else showTitle(); };
++window.__shop = { priceOf, shopItem, owns, shopEq, shopInv, SHOP, RAR, jetztDa };
+ 
+ // ---------------- Konto, eigener Werfer & Kluntje ----------------
+ // Online-Konto auf dem Server (cloud.js). Alte Gerätekonten ziehen bei der ersten Anmeldung um.
+@@ -13365,7 +13498,7 @@ function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Z
+     const k = landKey(b, tx, ty, full), da = LAND.tiles.get(k); if (da && !da.alt || LAND.sperre.get(k) > t0) continue;
+     let job = LAND.jobs.get(k);
+     if (!job) {
+-      if (LAND.jobs.size >= 4) { const old = [...LAND.jobs.keys()].find(q => !want.has(q)); if (!old) continue; LAND.jobs.delete(old); }   // halbfertige Kachel, die keiner mehr braucht
++      if (LAND.jobs.size >= 24) { const old = [...LAND.jobs.keys()].find(q => !want.has(q)); if (!old) continue; LAND.jobs.delete(old); }   // halbfertige Kachel, die gerade keiner braucht. Bei nur 4 Plätzen warfen sich die Bodenkacheln der weiten Sicht gegenseitig die Arbeit weg (v18.44)
+       job = { T: {} }; job.it = landTileGen(c, b, tx, ty, job.T, full); LAND.jobs.set(k, job);
+     }
+     while (performance.now() - t0 < budget) {
+@@ -13375,7 +13508,7 @@ function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Z
+         const pc = PH.project(c, T.x0 + b.TS / 2, T.y0 + b.TS / 2, 0), ii = clamp(pc.i, 0, c.n - 1);
+         let nah = 1e9; for (let i = ii - b.TS * 0.75; i <= ii + b.TS * 0.75; i += 4) nah = Math.min(nah, nearAt(c, i, -1), nearAt(c, i, 1));   // der schmalste Nahbereich neben der ganzen Kachel zählt, sonst bleibt an der Ecke ein Loch
+         T.covered = pc.s > 2 && pc.s < c.n - 3 && Math.abs(pc.d) + b.TS * 0.75 < nah - 4;
+-        T.neu = performance.now(); LAND.tiles.set(k, T); break;
++        T.neu = T.used = performance.now(); LAND.tiles.set(k, T); break;
+       }
+     }
+     if (performance.now() - t0 >= budget) break;
+
+=== index.html Zeilen 4880-5100 (Stand 851e0d6) ===
+4880:     if (lowZ && (BOD.T.size || BOD.frei.length || BOD.alt)) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; }   // weite Sicht braucht den nahen Boden nicht: Speicher frei
+4881:   }
+4882:   ackerBoden(c, i0, i1);
+4883:   if (c.bsLogos && BS_IMG.complete && BS_IMG.naturalWidth) {
+4884:     const t = G.teams[G.turn], flip = t && t.leg === 2 ? Math.PI : 0, lw = 30, lh = lw * BS_IMG.naturalHeight / BS_IMG.naturalWidth;
+4885:     for (const L of c.bsLogos) {
+4886:       if (L.s < i0 - 40 || L.s > i1 + 40) continue;
+4887:       ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.h + Math.PI / 2 + flip); ctx.globalAlpha = snow ? 0.5 : 0.9;
+4888:       ctx.drawImage(BS_IMG, -lw / 2, -lh / 2, lw, lh); ctx.restore();
+4889:     }
+4890:   }
+4891:   if (c.spSlots && c.spSlots.length && typeof spDraw === 'function') { const t = G.teams[G.turn]; spDraw(c, i0, i1, t && t.leg === 2 ? Math.PI : 0, snow); }
+4892:   spDrawGround(c, i0, i1);
+4893:   karteZeichnen(c, cam);
+4894:   markLabels(c, cam, i0, i1);
+4895:   lineAcross(c.start, 'start'); lineAcross(c.wende, 'wende');
+4896:   // ---- Schatten
+4897:   const sv = shadowVec(), shA = A.sunny ? 0.3 : 0.16, lowQ = G.set.qual === 'spar', small = cam.k > 0.95, naheBei = imBlick(16), umkreis = imBlick(45);   // was sicher außerhalb liegt, wird gar nicht erst gezeichnet
+4898:   ctx.globalAlpha = lowQ ? 0 : shA * (1 - weit);
+4899:   if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+4900:     const o = c.deco[k];
+4901:     if (TREEH[o.kind]) { if (o.hof || !naheBei(o.x, o.y)) continue; const s = decoSprite(o); shadowImg(s.sh, o.x, o.y, o.sz); }
+4902:   }
+4903:   if (!lowZ && !lowQ) { ctx.save(); ctx.translate(sv.x * 2, sv.y * 2); for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah, true); ctx.restore(); }
+4904:   ctx.fillStyle = '#000';
+4905:   if (!lowZ && !lowQ) { ctx.beginPath(); for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (o.kind === 'farm') landFarmShadow(ctx, o, true); else if (o.kind === 'house') landHouseShadow(ctx, o, true); } ctx.fill(); }   // alle Gebäudeschatten in einem Zug
+4906:   ctx.globalAlpha = lowQ ? 0 : shA;
+4907:   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+4908:     const o = c.deco[k];
+4909:     if (o.kind === 'mill') millShadow(o, sv);
+4910:     else if (!small) continue;
+4911:     else if (o.kind === 'bales') { const n = o.n; for (let j = 0; j < n; j++) { const q = baleAt(o, j); ctx.save(); ctx.translate(q.x + sv.x * 0.9, q.y + sv.y * 0.9); ctx.rotate(o.rot); ctx.fillRect(-0.8, -0.65, 1.6 + Math.abs(sv.x) * 0.6, 1.3 + Math.abs(sv.y) * 0.6); ctx.restore(); } }
+4912:     else if (o.kind === 'tractor' || o.kind === 'tent') { ctx.save(); ctx.translate(o.x + sv.x * 1.5, o.y + sv.y * 1.5); ctx.rotate(o.rot); ctx.beginPath(); ctx.roundRect(o.kind === 'tent' ? -1.9 : -2.4, o.kind === 'tent' ? -1.9 : -1.3, o.kind === 'tent' ? 3.8 : 4.8, o.kind === 'tent' ? 3.8 : 2.6, 0.5); ctx.fill(); ctx.restore(); }
+4913:   }
+4914:   ctx.globalAlpha = 1;
+4915:   // ---- niedrige Objekte
+4916:   if (cam.k > 4) drawPosts(i0, i1, sv);
+4917:   if (small) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+4918:     const o = c.deco[k], kd = o.kind;
+4919:     if ((kd === 'sheep' || kd === 'cow' || kd === 'geese' || kd === 'fans' || kd === 'bales' || kd === 'tractor' || kd === 'tent') && umkreis(o.x, o.y)) drawDeco(o, sv);
+4920:   }
+4921:   spDrawObjects(c, i0, i1, sv);
+4922:   ackerFahrt(c, i0, i1);
+4923:   // ---- Gehölze, darüber die Gebäude: dieselbe Reihenfolge wie in der weiten Sicht, sonst springt es beim Zoomen
+4924:   ctx.globalAlpha = 1 - weit;
+4925:   if (!lowZ) for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah);
+4926:   if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (TREEH[o.kind] && naheBei(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); }
+4927:   ctx.globalAlpha = 1;
+4928:   // Gebäude ( auch rausgezoomt live, damit sie immer nach oben ragen)
+4929:   if (c.land) for (const f of c.land.farms) if (f.s > i0 - 160 && f.s < i1 + 160 && umkreis(f.x, f.y)) bauHaus(f, true);
+4930:   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+4931:     const o = c.deco[k];
+4932:     if ((o.kind === 'farm' || o.kind === 'house') && umkreis(o.x, o.y)) bauHaus(o, o.kind === 'farm');
+4933:   }
+4934:   mktPylon(c, i0, i1);
+4935:   ltmBauten(c, i0, i1);
+4936:   drawGame(c, cam);
+4937:   // ---- Hoch oben: fliegende Gänse, Windräder
+4938:   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) if (c.deco[k].kind === 'geese' && c.deco[k].fled) drawGeeseFlying(c.deco[k], sv);
+4939:   for (let k = lowerBound(c.deco, i0 - 200); k < c.deco.length && c.deco[k].s <= i1 + 200; k++) if (c.deco[k].kind === 'mill' && !millNeu(c.deco[k])) drawMill(c.deco[k]);
+4940:   drawGusts(R);
+4941:   if (cam.k < 2.6) drawMapMarkers(c, cam, clamp((2.6 - cam.k) / 1.1, 0, 1));
+4942:   const welt = weiserVorn() ? ctx.getTransform() : null;
+4943:   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); TEXPPM = 0;
+4944:   drawWeatherFx();
+4945:   if (welt) { ctx.save(); ctx.setTransform(welt); ctx.globalAlpha = 0.85; drawWeiser(); ctx.restore(); }
+4946: }
+4947: // ---- Stillstehender Boden im Nahbereich: Wiese, Felder, Grenzen, Grundstücke, Gräben, Wege und Straße. Zeichnet in ctx rund um cam.
+4948: // Hier darf nichts von G.t oder dem Zufall abhängen: Das Ergebnis wird als Bild aufgehoben (BOD).
+4949: // Rückgabe false: hinter dem Nahbereich fehlen noch scharfe Kacheln, dort liegt so lange die grobe Karte.
+4950: function bodenStill(c, cam) {
+4951:   let [i0, i1, R] = visRange(); i0 = Math.max(0, i0 - 12 - i0 % 12); i1 = Math.min(c.n - 1, i1 + 12 - i1 % 12); R += 12;   // feste Schritte, damit benachbarte Kacheln genau zusammenpassen
+4952:   const coarse = cam.k < 3 ? 3 : 1, snow = c.weather === 'schnee', ppm = cam.k * DPR, nah = (x, y) => Math.hypot(x - cam.x, y - cam.y) < R + 8;
+4953:   ctx.fillStyle = tex('wiese', 32); ctx.fillRect(cam.x - R, cam.y - R, 2 * R, 2 * R);
+4954:   const fertig = landDraw(c, cam, false, 1);
+4955:   for (const p of c.parcels) {
+4956:     if (p.s1 < i0 - 6 || p.s0 > i1 + 6) continue;
+4957:     const name = feldTex(p), ref = PH.pointAt(c, p.s0, p.side * 10);
+4958:     ctx.fillStyle = tex(name, FIELDM[name], c.hs[p.s0] + p.rot, ref.x, ref.y); ctx.fill(parzNah(c, p));
+4959:     if (p.tint && !snow) { ctx.fillStyle = p.tint; ctx.fill(parzNah(c, p)); }
+4960:   }
+4961:   for (const p of c.parcels) if (p.s1 >= i0 - 12 && p.s0 <= i1 + 12) grenzBoden(ctx, c, p, ppm, nah);
+4962:   drawNear(c, cam, G.art, i0, i1, R, coarse, snow, lowerBound(c.deco, i0 - 160), o => o.s <= i1 + 160);
+4963:   return fertig;
+4964: }
+4965: // ---- Boden als Bild: Solange Drehung und Zoom gleich bleiben (Zielen, Wurf), wird der Boden in Kacheln von BOD.S Bildpunkten
+4966: // nur einmal gezeichnet und dann verschoben. Dreht oder zoomt die Kamera, werden dieselben Kacheln mitgedreht (bodenBewegt, v18.43):
+4967: // Vorher wurde der ganze Boden dabei in jedem Bild neu gezeichnet, das kostete rund das Zehnfache (Hauptmenü, Kameraschwenk, Zoomen).
+4968: // T gehört zur Drehung a und dem Zoom k. alt = der vorige Satz, er bleibt zu sehen, bis der neue das Bild füllt.
+4969: const BOD = { S: 512, max: 60, k: 0, a: 0, key: '', T: new Map(), frei: [], alt: null, still: 0, gebaut: false };
+4970: function bodenWeg(T) { for (const t of T.values()) if (BOD.frei.length < 6) BOD.frei.push(t.cv); T.clear(); }
+4971: function bodenLeer() { bodenWeg(BOD.T); if (BOD.alt) { bodenWeg(BOD.alt.T); BOD.alt = null; } }
+4972: function bodenSatz(cam) {   // neuer Satz Kacheln für diese Drehung und diesen Zoom
+4973:   const B = BOD; if (B.alt) bodenWeg(B.T); else if (B.T.size) { B.alt = { k: B.k, a: B.a, T: B.T }; B.T = new Map(); }
+4974:   B.k = cam.k; B.a = cam.a;
+4975: }
+4976: function bodenGilt() {   // andere Strecke, Schärfe oder Beschriftung: alles neu
+4977:   const key = LAND.key + '|' + DPR + '|' + (G.set.showMarks ? 1 : 0); if (BOD.key === key) return true;
+4978:   bodenLeer(); BOD.key = key; BOD.k = 0; BOD.still = 0; return false;
+4979: }
+4980: function bodenKappen(max) { for (const [k, t] of BOD.T) { if (BOD.T.size <= max) break; BOD.T.delete(k); if (BOD.frei.length < 6) BOD.frei.push(t.cv); } }
+4981: function bodenSicht(cam) {   // Lage des Bildes im gedrehten Kachelraster, auf ganze Bildpunkte gerundet
+4982:   const m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (cam.x * ca - cam.y * sa) * m - W * DPR / 2, v = (cam.x * sa + cam.y * ca) * m - H * DPR / 2, ru = Math.round(u), rv = Math.round(v);
+4983:   return { u: ru, v: rv, dx: (u - ru) / DPR, dy: (v - rv) / DPR };
+4984: }
+4985: function bodenKachel(c, cam, tx, ty) {
+4986:   const S = BOD.S, m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (tx + 0.5) * S / m, v = (ty + 0.5) * S / m;
+4987:   const q = BOD.frei.pop() || document.createElement('canvas'); if (q.width !== S || q.height !== S) q.width = q.height = S;
+4988:   const ctx0 = ctx, cam0 = G.cam, W0 = W, H0 = H, hint = G.camHint, tp = TEXPPM, g = q.getContext('2d', { alpha: false }), z = { x: u * ca + v * sa, y: -u * sa + v * ca, a: cam.a, k: cam.k }; let fertig = true;
+4989:   try {
+4990:     ctx = g; G.cam = z; W = H = S / DPR; TEXPPM = m; G.camHint = PH.project(c, z.x, z.y, hint || 0).i;
+4991:     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = PAL.meadow; g.fillRect(0, 0, S, S);
+4992:     g.setTransform(DPR, 0, 0, DPR, 0, 0); g.translate(W / 2, H / 2); g.rotate(z.a); g.scale(z.k, z.k); g.translate(-z.x, -z.y); g.imageSmoothingEnabled = true;
+4993:     fertig = bodenStill(c, z);
+4994:   } finally { ctx = ctx0; G.cam = cam0; W = W0; H = H0; G.camHint = hint; TEXPPM = tp; }
+4995:   return { cv: q, fertig, karte: !(LAND.basis && LAND.basis.offen), neu: performance.now() };   // karte: die grobe Karte war beim Zeichnen schon komplett
+4996: }
+4997: // Lohnt es, eine Bodenkachel nachzuzeichnen, der beim ersten Mal scharfes Land in der Ferne fehlte? Erst das Land fertig zeichnen (kleine Schritte je Bild), dann die
+4998: // Kachel genau einmal. Vorher (18.43) wurde sie dafür alle 200 ms komplett neu gemalt und meist wieder weggeworfen: Auf dem Handy war weit herausgezoomt in über der
+4999: // Hälfte der Bilder eine Kachel dran, es ruckelte mit 20 bis 30 Bildern je Sekunde (v18.44)
+5000: function bodenReif(c, cam, t, tx, ty) {
+5001:   if (!t.karte && !(LAND.basis && LAND.basis.offen)) return true;   // die grobe Karte ist inzwischen da
+5002:   const S = BOD.S, m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (tx + 0.5) * S / m, v = (ty + 0.5) * S / m, z = { x: u * ca + v * sa, y: -u * sa + v * ca, a: cam.a, k: cam.k }, W0 = W, H0 = H, hint = G.camHint;
+5003:   try {
+5004:     W = H = S / DPR; G.camHint = PH.project(c, z.x, z.y, hint || 0).i; const C = landCorners(z); if (!c.land || !landNeedFar(c, C)) return true;
+5005:     const b = landBucket(z.k), fehlt = landVisible(z, bbOf(C), b.TS).filter(([x, y]) => { const l = LAND.tiles.get(landKey(b, x, y, false)) || LAND.tiles.get(landKey(b, x, y, true)); return !l || l.alt; });
+5006:     if (fehlt.length) { landStep(c, fehlt.map(([x, y]) => [b, x, y, 0, false]), 2); const jetzt = performance.now(); if (fehlt.every(([x, y]) => LAND.sperre.get(landKey(b, x, y, false)) > jetzt)) t.neu = jetzt + 5000; }   // Land lässt sich gerade nicht zeichnen: diese Kachel zurückstellen, die anderen kommen dran
+5007:     return !fehlt.length;   // eben fertig geworden: gezeichnet wird im nächsten Bild, damit nicht beides zusammenkommt
+5008:   } finally { W = W0; H = H0; G.camHint = hint; }
+5009: }
+5010: function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild da und ist gezeichnet
+5011:   const S = BOD.S, B = BOD; bodenGilt(); B.gebaut = false;
+5012:   B.still = B.pk === cam.k && B.pa === cam.a ? B.still + 1 : 0; B.pk = cam.k; B.pa = cam.a;
+5013:   if (B.k !== cam.k || B.a !== cam.a) {
+5014:     if (B.still < (B.T.size ? 5 : 1)) return false;   // Kamera dreht oder zoomt noch
+5015:     bodenSatz(cam);
+5016:   }
+5017:   bodenKappen(B.max);   // auch wenn unten vorzeitig Schluss ist: beim schnellen Schwenken darf der Vorrat nicht wachsen
+5018:   const x0 = Math.floor(sicht.u / S), x1 = Math.floor((sicht.u + cv.width - 1) / S), y0 = Math.floor(sicht.v / S), y1 = Math.floor((sicht.v + cv.height - 1) / S), t0 = performance.now(), da = [], fehlt = [];
+5019:   for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) { const k = tx + '|' + ty, t = B.T.get(k); if (t) { da.push([tx, ty, t]); B.T.delete(k); B.T.set(k, t); } else fehlt.push([tx, ty]); }
+5020:   B.max = (x1 - x0 + 1) * (y1 - y0 + 1) + 2 * (x1 - x0 + y1 - y0) + 6;
+5021:   const mal = (tx, ty) => { const t = bodenKachel(c, cam, tx, ty); B.T.set(tx + '|' + ty, t); da.push([tx, ty, t]); };
+5022:   if (fehlt.length) {   // am Rand kommt eine Reihe dazu: sofort. Nach dem Drehen fehlt alles: je Bild ein paar, so lange live
+5023:     const viel = B.alt || fehlt.length > Math.max(x1 - x0, y1 - y0) + 2; let n = 0; B.gebaut = true;
+5024:     while (fehlt.length && (!viel || n < 1 || n < (B.alt ? 2 : 4) && performance.now() - t0 < (B.alt ? 3 : 5))) { mal(...fehlt.pop()); n++; }
+5025:     if (fehlt.length) return false;
+5026:   } else {   // Je Bild nur eine Arbeit: zuerst die Reihe, in die die Kamera gerade läuft (sonst fehlt sie gleich auf einmal), dann Kacheln mit grober Karte am Rand scharf nachzeichnen
+5027:     const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [], offen = ([tx, ty]) => !B.T.has(tx + '|' + ty);   // noch kein voriges Bild: beides NaN, keine Reihe
+5028:     if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
+5029:     if (Math.abs(dv) > 0.5) for (let tx = x0; tx <= x1; tx++) W2.push([tx, dv > 0 ? y1 + 1 : y0 - 1]);
+5030:     let n = W2.find(offen); const alt = n ? null : da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
+5031:     if (alt) {
+5032:       if (bodenReif(c, cam, alt[2], alt[0], alt[1])) { const t = alt[2], q = bodenKachel(c, cam, alt[0], alt[1]); if (q.fertig || q.karte && !t.karte) { q.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], q); alt[2] = q; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(q.cv); } }
+5033:     } else {
+5034:       if (!W2.length && B.pu != null && G.phase !== 'title' && !G.free && t0 - (B.vor || 0) > 120) { B.vor = t0; for (let tx = x0; tx <= x1; tx++) W2.push([tx, y0 - 1]); n = W2.find(offen); }   // Zielen: Der Wurf geht auf dem Bildschirm nach oben, die Reihe dort liegt dann schon bereit
+5035:       if (n) B.T.set(n[0] + '|' + n[1], bodenKachel(c, cam, n[0], n[1]));
+5036:     }
+5037:   }
+5038:   if (B.alt) { bodenWeg(B.alt.T); B.alt = null; }
+5039:   B.pu = sicht.u; B.pv = sicht.v;
+5040:   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+5041:   for (const [tx, ty, t] of da) {
+5042:     const x = tx * S - sicht.u, y = ty * S - sicht.v, f = t.vor ? (t0 - t.neu) / LAND.BLENDE : 1;
+5043:     if (f < 1) { ctx.drawImage(t.vor, x, y); ctx.globalAlpha = Math.max(0, f); ctx.drawImage(t.cv, x, y); ctx.globalAlpha = 1; } else { t.vor = null; ctx.drawImage(t.cv, x, y); }
+5044:   }
+5045:   ctx.restore();
+5046:   bodenKappen(B.max);
+5047:   return true;
+5048: }
+5049: // ---- Kamera dreht, zoomt oder wackelt: vorhandene Kacheln gedreht auflegen, am Rand kommen neue dazu. Rückgabe false: es reicht noch nicht, dann live
+5050: function bodenIm(cam, k, a) {   // Kacheln des Satzes (k, a), die im Bild liegen
+5051:   const S = BOD.S, m = k * DPR, q = k / cam.k, ca = Math.cos(a), sa = Math.sin(a), u = (cam.x * ca - cam.y * sa) * m, v = (cam.x * sa + cam.y * ca) * m, z = cam.a - a, cz = Math.cos(z), sz = Math.sin(z), rand = 6 * DPR;   // Rand: Wackeln und Rundung
+5052:   const hw = (W * DPR / 2 + rand) * q, hh = (H * DPR / 2 + rand) * q, bx = Math.abs(cz) * hw + Math.abs(sz) * hh, by = Math.abs(sz) * hw + Math.abs(cz) * hh, h = S / 2 * (Math.abs(cz) + Math.abs(sz)), out = [];
+5053:   for (let tx = Math.floor((u - bx) / S); tx <= Math.floor((u + bx) / S); tx++) for (let ty = Math.floor((v - by) / S); ty <= Math.floor((v + by) / S); ty++) {
+5054:     const dx = (tx + 0.5) * S - u, dy = (ty + 0.5) * S - v; if (Math.abs(dx * cz - dy * sz) < hw + h && Math.abs(dx * sz + dy * cz) < hh + h) out.push([tx, ty, Math.hypot(dx, dy)]);
+5055:   }
+5056:   return out;
+5057: }
+5058: function bodenLegen(satz, L) {   // zeichnet im Maß der Welt; ein halber Bildpunkt Überlappung, damit keine Fugen durchscheinen
+5059:   const S = BOD.S, m = satz.k * DPR; ctx.save(); ctx.globalAlpha = 1; ctx.rotate(-satz.a); ctx.scale(1 / m, 1 / m);
+5060:   for (const [tx, ty] of L) { const t = satz.T.get(tx + '|' + ty); ctx.drawImage(t.cv, tx * S - 0.5, ty * S - 0.5, S + 1, S + 1); }
+5061:   ctx.restore(); return true;
+5062: }
+5063: // Reichen die Kacheln beim Zoomen oder Schwenken noch nicht, liegt für ein paar Bilder die grobe Karte darunter. Vorher entstanden bis zu fünf Kacheln in einem einzigen
+5064: // Bild (oder der ganze Boden wurde live gezeichnet), das waren am Handy die Hänger von 75 bis 190 ms beim Rauszoomen (v18.44)
+5065: const grobDa = c => !!(c.land && LAND.basis && !LAND.basis.offen);
+5066: function bodenGrob(c, cam) {
+5067:   const bb = bbOf(landCorners(cam)); ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = PAL.meadow; ctx.fillRect(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]);
+5068:   for (const [k] of LAND.basis) { const t = LAND.tiles.get(k); if (!t || t.x0 > bb[2] || t.y0 > bb[3] || t.x0 + t.b.TS < bb[0] || t.y0 + t.b.TS < bb[1]) continue; const z = t.b.TS + 2 * t.pad; ctx.drawImage(t.cv, 0, 0, z * t.b.ppm, z * t.b.ppm, t.x0 - t.pad, t.y0 - t.pad, z, z); }
+5069:   ctx.restore();
+5070: }
+5071: function bodenBewegt(c, cam) {
+5072:   const B = BOD, t0 = performance.now(), T = G.camT || cam; bodenGilt();
+5073:   const weg = Math.hypot(cam.x - (B.x ?? cam.x), cam.y - (B.y ?? cam.y)) * cam.k, dk = (T.k || cam.k) - cam.k || cam.k - (B.mk || cam.k); B.x = cam.x; B.y = cam.y; B.mk = cam.k;
+5074:   const FEIN = [5, 3, 2.5, 2.2], passt = k => cam.k / k > 0.85 && cam.k / k < 1.4 && !FEIN.some(g => cam.k > g && k <= g);   // ab diesen Zoomstufen kommen Gras und Schilf dazu
+5075:   if (!B.k || !passt(B.k)) {   // neuer Satz, der in Zoomrichtung möglichst lange passt
+5076:     let k = dk < 0 ? Math.max(T.k || 0, cam.k / 1.3) : dk > 0 ? Math.min(T.k || 1e9, cam.k / 0.9) : cam.k; for (const g of FEIN) if (cam.k > g && k <= g) { k = g * 1.001; break; }   // Einzelheiten (Gras, Schilf) nicht früher weglassen als beim Zeichnen ohne Vorrat
+5077:     bodenSatz({ a: cam.a, k });
+5078:     if (B.alt && (cam.k / B.alt.k > 2.2 || cam.k / B.alt.k < 0.45)) { bodenWeg(B.alt.T); B.alt = null; }
+5079:   }
+5080:   const L = bodenIm(cam, B.k, B.a), fehlt = L.filter(([x, y]) => !B.T.has(x + '|' + y)).sort((p, q) => q[2] - p[2]);
+5081:   for (const [x, y] of L) { const k = x + '|' + y, t = B.T.get(k); if (t) { B.T.delete(k); B.T.set(k, t); } }   // zuletzt gebraucht ans Ende
+5082:   const A = B.alt && fehlt.length ? bodenIm(cam, B.alt.k, B.alt.a) : null, reicht = A && A.every(([x, y]) => B.alt.T.has(x + '|' + y));   // der vorige Satz füllt das Bild noch
+5083:   if (!B.gebaut && fehlt.length && weg < 200) {   // rast die Kamera quer über die Strecke, lohnt es nicht
+5084:     const alle = !reicht && !grobDa(c) && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < (G.throwAnim && mobileDock() ? 1 : 3) && performance.now() - t0 < 4); n++) { const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
+5085:   } else if (!B.gebaut && !fehlt.length) {   // Kacheln, denen beim Zeichnen noch scharfes Land in der Ferne fehlte, nach und nach erneuern
+5086:     const q = L.find(([x, y]) => { const t = B.T.get(x + '|' + y); return !t.fertig && t0 - t.neu > 300; });
+5087:     if (q && bodenReif(c, B, B.T.get(q[0] + '|' + q[1]), q[0], q[1])) { const k = q[0] + '|' + q[1], t = B.T.get(k), n = bodenKachel(c, B, q[0], q[1]); if (n.fertig || n.karte && !t.karte) { B.T.set(k, n); if (B.frei.length < 6) B.frei.push(t.cv); } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
+5088:   }
+5089:   B.gebaut = false; B.max = L.length + 8; bodenKappen(B.max);
+5090:   if (!fehlt.length) { if (B.alt) { bodenWeg(B.alt.T); B.alt = null; } return bodenLegen(B, L); }
+5091:   if (reicht) return bodenLegen(B.alt, A);
+5092:   if (!grobDa(c)) return false;
+5093:   bodenGrob(c, cam); if (A) bodenLegen(B.alt, A.filter(([x, y]) => B.alt.T.has(x + '|' + y)));
+5094:   return bodenLegen(B, L.filter(([x, y]) => B.T.has(x + '|' + y)));
+5095: }
+5096: const GLANZ = [[0, 0.25], [0.08, 0.25], [0.18, 0.25], [0.3, 0.25]];
+5097: function strassenGlanz(c) { return [-1, 1].map(sg => { const n = c.n, R = new Float32Array(n), Q = new Int8Array(n); for (let i = 0; i < n; i++) R[i] = clamp(-(c.crown[i] * sg + c.tilt[i]) * 18, -0.5, 0.5); for (let i = 0; i < n; i++) { let v = 0, m = 0; for (let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) { v += R[j]; m++; } Q[i] = Math.round(v / m * 16); } return Q; }); }
+5098: const LOWK = 2.0;   // darunter kommt die stillstehende Landschaft komplett aus den Kacheln
+5099: // Nahbereich live (normales Spiel): Felder-Feinschliff, Grundstücke, Gräben, Zufahrten, Straße mit allen Details
+5100: function drawNear(c, cam, A, i0, i1, R, coarse, snow, kd0, inView) {
+
+=== index.html Zeilen 13440-13620 (Stand 851e0d6) ===
+13440:   for (const o of near) if (TREEH[o.kind]) { gSprite(g, decoSprite(o), o.x, o.y, 0, o.sz); if (++n2 % 100 === 0) yield; }
+13441: }
+13442: function landTreeSprite(o) { const A = G.art; return o.kind === 'conifer' ? A.conifers[o.v % A.conifers.length] : o.kind === 'bush' ? A.bushes[o.v % A.bushes.length] : A.trees[o.v % A.trees.length]; }
+13443: function landVillageGround(g, c, V, snow, fine, nah) {
+13444:   const { x: vx, y: vy } = V, blob = (rf, st) => { g.beginPath(); for (let a = 0; a <= TAU + 1e-6; a += st || 0.08) { const rr = rf(a); a ? g.lineTo(vx + Math.cos(a) * rr, vy + Math.sin(a) * rr) : g.moveTo(vx + Math.cos(a) * rr, vy + Math.sin(a) * rr); } g.closePath(); };
+13445:   blob(V.blobR); g.fillStyle = tex('wiese', 24); g.fill(); if (!snow) { g.fillStyle = 'rgba(160,200,100,.10)'; g.fill(); }
+13446:   // Warft: Hang hell zur Sonne, dunkel abgewandt
+13447:   blob(V.warftR); g.save(); g.clip(); const sv = G.art.svS, l = Math.hypot(sv.x, sv.y) || 1, gr = g.createLinearGradient(vx + sv.x / l * 70, vy + sv.y / l * 70, vx - sv.x / l * 70, vy - sv.y / l * 70);
+13448:   gr.addColorStop(0, 'rgba(10,25,5,.28)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(255,250,200,.18)'); g.fillStyle = gr; g.fillRect(vx - 90, vy - 90, 180, 180);
+13449:   blob(a => V.warftR(a) * 0.62); g.fillStyle = tex('wiese', 24); g.fill(); g.restore();
+13450:   // Gärten
+13451:   const M0 = g.getTransform(), hecke = fine ? heckeBild() : null, zug = (ax, ay, bx, by) => { const l = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(l / 7.5)), ux = (bx - ax) / l, uy = (by - ay) / l; for (let i = 0; i < n; i++) { g.save(); g.transform(ux, uy, -uy, ux, ax + ux * l * i / n, ay + uy * l * i / n); g.drawImage(hecke, -0.04, -1.3, l / n + 0.08, 2.6); g.restore(); } };
+13452:   V.gardens.forEach((q, i) => {
+13453:     if (!nah(q.x, q.y, 24)) return; const h = V.houses[i], a = q.l / 2, b = q.w / 2, hi = h.inner ? -a : a;   // hi = Rückseite, zur Ringstraße bleibt der Garten offen
+13454:     g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.fillStyle = snow ? '#f1f4f6' : q.tone ? 'rgba(120,160,80,.55)' : 'rgba(95,135,60,.45)'; g.beginPath(); g.roundRect(-a, -b, q.l, q.w, 1.5); g.fill();
+13455:     if (hecke) { zug(-hi * 0.75, -b, hi, -b); zug(hi, -b, hi, b); zug(-hi * 0.75, b, hi, b); }
+13456:     else { g.strokeStyle = snow ? '#b9c4c6' : '#446531'; g.lineWidth = 1.7; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-hi * 0.75, -b); g.lineTo(hi, -b); g.lineTo(hi, b); g.lineTo(-hi * 0.75, b); g.stroke(); }   // grobe Karte: dieselbe Hecke als Strich, damit beim Nachladen nichts aufpoppt
+13457:     g.setTransform(M0); g.translate(h.x, h.y); g.rotate(h.rot); g.fillStyle = snow ? '#d9e0e6' : '#9a9590'; g.fillRect(4, 2, 3.2, Math.abs(V.ringR(h.a) - h.d) - 1); g.restore();   // Einfahrt bis an die Ringstraße
+13458:   });
+13459:   // Friedhof mit Grabreihen und Mauer
+13460:   if (fine) { const R = rng(Math.round(vx * 7 + vy)); for (let y = -32; y < 32; y += 2.4) for (let x = -32; x < 32; x += 1.6) { if (Math.hypot(x, y) > 33 || Math.abs(y) < 1.3 || (Math.abs(y) < 9 && Math.abs(x) < 26) || R() > 0.7) continue; const c2 = Math.cos(V.church.rot), s2 = Math.sin(V.church.rot); g.fillStyle = snow ? 'rgba(150,150,150,.6)' : R() < 0.2 ? 'rgba(70,70,68,.9)' : 'rgba(165,163,156,.9)'; g.fillRect(vx + x * c2 - y * s2, vy + x * s2 + y * c2, 0.6, 1.0); } }
+13461:   g.strokeStyle = snow ? '#c9b8b0' : '#86452f'; g.lineWidth = 1.1; g.beginPath(); g.arc(vx, vy, 36, 0, TAU); g.stroke();
+13462:   for (const p of V.paths) { gPath(g, p); g.strokeStyle = snow ? '#dfe3e6' : '#9a8676'; g.lineWidth = 2.2; g.stroke(); }
+13463:   // Mühlenwiese & Weg
+13464:   g.fillStyle = tex('wiese', 24); g.beginPath(); g.arc(V.mill.x, V.mill.y, 17, 0, TAU); g.fill(); if (!snow) { g.fillStyle = 'rgba(160,200,100,.12)'; g.fill(); }
+13465:   gPath(g, V.mill.path); g.strokeStyle = tex('kies', 4); g.lineWidth = 2.6; g.stroke();
+13466:   // Ringstraße & Zufahrt (Teer)
+13467:   const ring = () => blob(V.ringR, 0.04);
+13468:   ring(); g.strokeStyle = PAL.edge; g.lineWidth = 5.4; g.stroke(); ring(); g.strokeStyle = tex('teer', 4); g.lineWidth = 4.6; g.stroke();
+13469:   gPath(g, V.zu.filter(([x, y]) => Math.hypot(x - vx, y - vy) < V.blobR(0) + 40)); g.strokeStyle = tex('teer', 4); g.lineWidth = 4.6; g.lineCap = 'butt'; g.stroke(); g.lineCap = 'round';   // Zufahrt über die Dorfwiese
+13470: }
+13471: 
+13472: // ---------- pro Bild: Kacheln zeigen, fehlende in kleinen Schritten nachzeichnen
+13473: function landBucket(k) { const target = k * DPR * (G.set.qual === 'spar' ? 0.45 : 0.62); for (const b of LAND.BK) if (b.ppm >= target) return b; return LAND.BK[LAND.BK.length - 1]; }
+13474: function landCorners(cam) {   // sichtbare Ecken in Weltkoordinaten
+13475:   const ca = Math.cos(-cam.a), sa = Math.sin(-cam.a), out = [];
+13476:   for (const [u, v] of [[0, 0], [W, 0], [W, H], [0, H]]) { const dx = (u - W / 2) / cam.k, dy = (v - H / 2) / cam.k; out.push([cam.x + dx * ca - dy * sa, cam.y + dx * sa + dy * ca]); }
+13477:   return out;
+13478: }
+13479: // Kacheln, die wirklich im (gedrehten) Bild liegen. Nur das umschließende Rechteck zu nehmen, verdoppelt bei schräger Kamera die Zahl.
+13480: function landVisible(cam, bb, TS) {
+13481:   const ca = Math.cos(cam.a), sa = Math.sin(cam.a), h = (TS / 2 + 4) * (Math.abs(ca) + Math.abs(sa)), mx = W / 2 / cam.k + h, my = H / 2 / cam.k + h, out = [];
+13482:   for (let tx = Math.floor(bb[0] / TS); tx <= Math.floor(bb[2] / TS); tx++) for (let ty = Math.floor(bb[1] / TS); ty <= Math.floor(bb[3] / TS); ty++) {
+13483:     const dx = (tx + 0.5) * TS - cam.x, dy = (ty + 0.5) * TS - cam.y;
+13484:     if (Math.abs(dx * ca - dy * sa) <= mx && Math.abs(dx * sa + dy * ca) <= my) out.push([tx, ty]);
+13485:   }
+13486:   return out;
+13487: }
+13488: function landNeedFar(c, C) { for (const [x, y] of C) { const p = PH.project(c, x, y, G.camHint || 0), i = clamp(p.i, 0, c.n - 1); if (p.s < 1 || p.s > c.n - 2 || Math.abs(p.d) > nearAt(c, i, Math.sign(p.d) || 1) - 6) return true; } return false; }
+13489: function landKey(b, tx, ty, full) { return (full ? 'F' : 'f') + b.ppm + '|' + tx + '|' + ty; }
+13490: // Ein Schritt am Kachel-Auftrag. Geht etwas schief, wird der Auftrag verworfen und nach 5 Sekunden neu versucht, bis dahin liegt die grobe Karte dort
+13491: function landSchritt(it, ppm, k) {
+13492:   const tp = TEXPPM; TEXPPM = ppm;
+13493:   try { return it.next().done ? 'fertig' : 'weiter'; } catch (e) { if (!LAND.sperre.size) console.error('Fleu herut! Kachel', e); LAND.sperre.set(k, performance.now() + 5000); return 'fehler'; } finally { TEXPPM = tp; }
+13494: }
+13495: function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Zeitbudget verbraucht ist
+13496:   const t0 = performance.now(), want = new Set(list.map(([b, tx, ty, , full]) => landKey(b, tx, ty, full)));
+13497:   for (const [b, tx, ty, , full] of list) {
+13498:     const k = landKey(b, tx, ty, full), da = LAND.tiles.get(k); if (da && !da.alt || LAND.sperre.get(k) > t0) continue;
+13499:     let job = LAND.jobs.get(k);
+13500:     if (!job) {
+13501:       if (LAND.jobs.size >= 24) { const old = [...LAND.jobs.keys()].find(q => !want.has(q)); if (!old) continue; LAND.jobs.delete(old); }   // halbfertige Kachel, die gerade keiner braucht. Bei nur 4 Plätzen warfen sich die Bodenkacheln der weiten Sicht gegenseitig die Arbeit weg (v18.44)
+13502:       job = { T: {} }; job.it = landTileGen(c, b, tx, ty, job.T, full); LAND.jobs.set(k, job);
+13503:     }
+13504:     while (performance.now() - t0 < budget) {
+13505:       const st = landSchritt(job.it, b.ppm, k); if (st === 'fehler') { LAND.jobs.delete(k); break; }
+13506:       if (st === 'fertig') {
+13507:         LAND.jobs.delete(k); const T = job.T; T.full = full; if (da) { T.vor = da.cv; T.fest = da.fest; }
+13508:         const pc = PH.project(c, T.x0 + b.TS / 2, T.y0 + b.TS / 2, 0), ii = clamp(pc.i, 0, c.n - 1);
+13509:         let nah = 1e9; for (let i = ii - b.TS * 0.75; i <= ii + b.TS * 0.75; i += 4) nah = Math.min(nah, nearAt(c, i, -1), nearAt(c, i, 1));   // der schmalste Nahbereich neben der ganzen Kachel zählt, sonst bleibt an der Ecke ein Loch
+13510:         T.covered = pc.s > 2 && pc.s < c.n - 3 && Math.abs(pc.d) + b.TS * 0.75 < nah - 4;
+13511:         T.neu = T.used = performance.now(); LAND.tiles.set(k, T); break;
+13512:       }
+13513:     }
+13514:     if (performance.now() - t0 >= budget) break;
+13515:   }
+13516:   const lim = (LAND.lim || LAND.MAXT) + (LAND.basis ? LAND.basis.length : 0);
+13517:   if (LAND.tiles.size > lim) { const arr = [...LAND.tiles.entries()].filter(q => !q[1].fest).sort((p, q) => p[1].used - q[1].used), zuviel = LAND.tiles.size - lim; for (let i = 0; i < Math.min(arr.length, zuviel); i++) LAND.tiles.delete(arr[i][0]); }
+13518: }
+13519: function landReset(c) { const key = c.seed + '|' + c.n + '|' + c.start + '|' + artKey + '|' + G.set.qual; if (LAND.key !== key || LAND.kurs !== c) { LAND.kurs = c; LAND.sperre.clear(); LAND.stufe = null; LAND.stufeT = 0; LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; LAND.key = key; bodenLeer(); } }
+13520: // Grobe Karte der ganzen Strecke (0,6 Bildpunkte je Meter, etwa 50 Kacheln): wird zu Beginn komplett gezeichnet und bleibt immer da.
+13521: // So gibt es beim Rauszoomen und Schwenken nie eine leere Stelle, scharfe Kacheln werden darüber weich eingeblendet.
+13522: function landBasis(c) {
+13523:   if (!c.land || LAND.basis && !LAND.basis.offen) return;
+13524:   const b = LAND.BK[0], TS = b.TS;
+13525:   if (!LAND.basis) {
+13526:     const S = new Map(); for (let i = 0; i < c.n; i += 20) for (let dx = -600; dx <= 600; dx += 200) for (let dy = -600; dy <= 600; dy += 200) { if (Math.hypot(dx, dy) > 620) continue; const tx = Math.floor((c.xs[i] + dx) / TS), ty = Math.floor((c.ys[i] + dy) / TS), k = landKey(b, tx, ty, true); if (!S.has(k)) S.set(k, [k, tx, ty]); }
+13527:     LAND.basis = [...S.values()]; LAND.basis.offen = LAND.basis.slice();
+13528:   }
+13529:   const O = LAND.basis.offen, cam = G.cam, t0 = performance.now(), d = q => Math.hypot((q[1] + 0.5) * TS - cam.x, (q[2] + 0.5) * TS - cam.y), R = TS / 2 + Math.hypot(W, H) / 2 / cam.k + 40;
+13530:   const imBild = q => Math.abs((q[1] + 0.5) * TS - cam.x) < R && Math.abs((q[2] + 0.5) * TS - cam.y) < R; O.sort((p, q) => imBild(p) - imBild(q) || d(q) - d(p));   // Sichtbares zuerst, dann nach Entfernung
+13531:   const weit = cam.k < LOWK;   // weite Sicht: alles Sichtbare sofort, sonst fehlt kurz die Straße. Sonst nur ein paar je Bild: Safari zeichnet verzögert, die gemessene Zeit sagt dort wenig
+13532:   const rest = []; for (let n = 0; O.length && (weit && imBild(O[O.length - 1]) ? performance.now() - t0 < 400 : n < 3 && performance.now() - t0 < 6); n++) {
+13533:     const q = O.pop(), [k, tx, ty] = q, da = LAND.tiles.get(k); if (da && !da.alt) { da.fest = true; continue; }
+13534:     if (LAND.sperre.get(k) > t0) { rest.push(q); continue; }   // ging gerade schief: später noch einmal
+13535:     const sehen = imBild(q), J = LAND.basisJob && LAND.basisJob.k === k ? LAND.basisJob : { k, T: {} }, T = J.T; if (!J.it) J.it = landTileGen(c, b, tx, ty, T, true);
+13536:     let st; do st = landSchritt(J.it, b.ppm, k); while (st === 'weiter' && (sehen || performance.now() - t0 < 4)); LAND.basisJob = st === 'weiter' ? J : null;   // was man noch nicht sieht, entsteht in kleinen Stücken über mehrere Bilder, sonst stockte der Spielanfang (v18.43)
+13537:     if (st === 'weiter') { O.push(q); break; } if (st === 'fehler') { rest.push(q); continue; }
+13538:     T.full = T.fest = true; T.neu = 0; if (da) { T.vor = da.cv; T.neu = performance.now(); } LAND.tiles.set(k, T);
+13539:   }
+13540:   O.push(...rest); if (!O.length) LAND.basis.offen = null;
+13541: }
+13542: // Kacheln in die Ansicht zeichnen. low = alles Stillstehende (weite Sicht), sonst nur das Land hinter dem Nahbereich.
+13543: // al = Deckkraft beim Überblenden. Rückgabe true: alle scharfen Kacheln sind da.
+13544: function landDraw(c, cam, low, al) {
+13545:   if (!c.land) return true;
+13546:   const C = landCorners(cam);
+13547:   if (!low && !landNeedFar(c, C)) return true;
+13548:   const bb = bbOf(C), b = landBucket(cam.k), TS = b.TS, now = performance.now(), full = !!low;
+13549:   const need = [], have = [], vis = landVisible(cam, bb, TS), haupt = ctx === cv.getContext('2d');
+13550:   LAND.lim = Math.max(LAND.MAXT, vis.length + 40);   // immer mehr Platz als sichtbare Kacheln: sonst werfen sie sich gegenseitig raus und werden in jedem Bild neu gezeichnet (iPad, weite Ansicht)
+13551:   for (const [tx, ty] of vis) { const t = LAND.tiles.get(landKey(b, tx, ty, full)) || !full && LAND.tiles.get(landKey(b, tx, ty, true)); if (t) have.push(t); if (!t || t.alt) need.push([b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), full]); }
+13552:   const B = LAND.BLENDE, a0 = al == null ? 1 : al, alt = v => clamp((now - v) / B, 0, 1);
+13553:   if (haupt && LAND.stufe !== b) {   // andere Auflösung: die ganze Stufe weich einblenden, auch wenn ihre Kacheln schon länger bereitliegen. Geht es mitten in der Blende zurück, läuft sie rückwärts
+13554:     const f = alt(LAND.stufeT); LAND.stufeT = !LAND.stufe ? 0 : LAND.vorher === b && f < 1 ? now - B * (1 - f) : now; LAND.vorher = LAND.stufe; LAND.stufe = b;
+13555:   } else if (!haupt && now - LAND.stufeT > B) { LAND.stufe = b; LAND.stufeT = 0; }
+13556:   const put = (t, unten) => {
+13557:     t.used = now; if (t.covered && !full) return; const f = !haupt || unten ? 1 : Math.min(alt(t.neu), alt(LAND.stufeT)), v = t.vor && haupt ? alt(t.neu) : 1;
+13558:     const mal = (cv, al) => {   // halb durchsichtig ohne den überlappenden Rand, sonst zeichnen sich die Kachelgrenzen als Raster ab
+13559:       const p = al < 1 ? 0 : t.pad, r = (t.pad - p) * t.b.ppm, z = t.b.TS + 2 * p; ctx.globalAlpha = al; ctx.drawImage(cv, r, r, z * t.b.ppm, z * t.b.ppm, t.x0 - p, t.y0 - p, z, z);
+13560:     };
+13561:     if (t.vor && v < 1) mal(t.vor, a0 * (unten ? 1 : alt(LAND.stufeT))); else if (haupt) t.vor = null;
+13562:     const g = a0 * Math.min(f, v); if (g > 0) mal(t.cv, g);
+13563:   };
+13564:   if (need.length || haupt && (now - LAND.stufeT < B || have.some(t => now - t.neu < B))) {   // solange etwas fehlt oder einblendet: grobe Karte und vorhandene Kacheln anderer Auflösung darunter, grob zuerst, die eben noch gezeigte Stufe zuoberst
+13565:     const under = [], rang = t => t.b === LAND.vorher ? 1e3 : t.b.ppm; for (const t of LAND.tiles.values()) if ((t.full || !full) && t.b !== b && t.x0 + t.b.TS > bb[0] && t.x0 < bb[2] && t.y0 + t.b.TS > bb[1] && t.y0 < bb[3]) under.push(t);
+13566:     under.sort((p, q) => rang(p) - rang(q)); for (const t of under) put(t, true);
+13567:   }
+13568:   for (const t of have) put(t);
+13569:   ctx.globalAlpha = 1;
+13570:   if (need.length) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, !haupt ? 1.5 : low ? 6 : 3); }
+13571:   return !need.length;
+13572: }
+13573: // Wechsel zwischen live gezeichnetem Nahbereich und Kacheln: erst wenn die scharfen Kacheln da sind, dann weich überblenden
+13574: function landMisch(c, cam) {
+13575:   if (!c.land) return LAND.weit = 0;
+13576:   const now = performance.now(), dt = Math.min(60, now - (LAND.mT || now)); LAND.mT = now;
+13577:   if (LAND.mC !== c) { LAND.mC = c; LAND.weit = cam.k < LOWK ? 1 : 0; return LAND.weit; }
+13578:   let ziel = cam.k < LOWK ? 1 : 0;
+13579:   if (ziel && !LAND.weit && cam.k > LOWK * 0.7 && !landFullReady(c, cam)) {   // noch kurz live weiter, die Kacheln entstehen nebenbei
+13580:     const b = landBucket(cam.k), TS = b.TS; landStep(c, landVisible(cam, bbOf(landCorners(cam)), TS).map(([tx, ty]) => [b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), true]).sort((p, q) => p[3] - q[3]), 6); ziel = 0;
+13581:   }
+13582:   return LAND.weit = clamp(LAND.weit + (ziel ? 1 : -1) * dt / 130, 0, 1);
+13583: }
+13584: function landFullReady(c, cam) {   // liegen für diese Ansicht alle Kacheln mit Nahbereich schon bereit?
+13585:   const bb = bbOf(landCorners(cam)), b = landBucket(cam.k), TS = b.TS;
+13586:   return landVisible(cam, bb, TS).every(([tx, ty]) => LAND.tiles.has(landKey(b, tx, ty, true)));
+13587: }
+13588: // Vorladen, während man zielt: Kacheln für die weite Sicht rund um die Kamera, damit Rauszoomen sofort fertig aussieht
+13589: function landPrefetch(c, cam, budget) {
+13590:   if (!c.land || budget < 1) return;
+13591:   landReset(c);
+13592:   if (LAND.tiles.size - (LAND.basis ? LAND.basis.length : 0) + 4 > LAND.MAXT) return;
+13593:   const list = [];
+13594:   for (const [kk, rad] of [[Math.max(W, H) / 1000, 540], [Math.max(W, H) / 600, 260]]) {
+13595:     let b = landBucket(kk);
+13596:     while (Math.PI * (rad / b.TS) ** 2 > 40 && LAND.BK.indexOf(b) > 0) b = LAND.BK[LAND.BK.indexOf(b) - 1];   // iPad: sonst über 150 Kacheln im Hintergrund, mehr als der Vorrat fasst. So sind es wie auf dem Handy etwa 60
+13597:     const TS = b.TS;
+13598:     for (let tx = Math.floor((cam.x - rad) / TS); tx <= Math.floor((cam.x + rad) / TS); tx++) for (let ty = Math.floor((cam.y - rad) / TS); ty <= Math.floor((cam.y + rad) / TS); ty++) {
+13599:       const d = Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y);
+13600:       if (d < rad + TS * 0.5 && !LAND.tiles.has(landKey(b, tx, ty, true))) list.push([b, tx, ty, d + (b.ppm > 1 ? 150 : 0), true]);
+13601:     }
+13602:   }
+13603:   if (!list.length) return;
+13604:   list.sort((p, q) => p[3] - q[3]); landStep(c, list.slice(0, 4), budget);
+13605: }
+13606: 
+13607: // ---------------- Feedback: Fehler melden, Vorschläge, Lob (v18.15) ----------------
+13608: // Geht über die Funktion send_feedback in die Tabelle „feedback“ (Supabase, Frankfurt) – mit oder ohne Konto.
+13609: // Ansehen: Supabase → Table Editor → feedback_admin (neueste oben).
+13610: const FB = { kind: 'fehler', back: 'scrTitle', last: 0, dev: '' };
+13611: const FB_KIND = { fehler: 'Fehler', vorschlag: 'Vorschlag', lob: 'Lob' };
+13612: const fbModeTxt = () => {
+13613:   if (G.tut) return 'Übungsrunde';
+13614:   const m = { cpu: 'Gegen den Computer', two: 'Zu zweit', solo: 'Einzelmeisterschaft' }[G.mode] || (G.mode === 'online' ? (window.Net && Net.ranked ? 'Wettkampf' : 'Gegen Freunde') : '');
+13615:   return m ? (($('hud').classList.contains('on') ? 'im Spiel: ' : 'zuletzt: ') + m) : '';
+13616: };
+13617: function fbDevGuess(model) {
+13618:   const ua = navigator.userAgent || '', an = /Android\s([\d.]+)/.exec(ua), ios = /(iPhone|iPad).*OS\s([\d_]+)/.exec(ua);
+13619:   const md = /Android[^;)]*;\s*([^;)]+?)(?:\sBuild|\))/.exec(ua), mUa = md && md[1] && md[1].trim() !== 'K' ? md[1].trim() : '';
+13620:   const os = an ? 'Android ' + an[1] : ios ? `${ios[1]} iOS ${ios[2].replace(/_/g, '.')}` : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'unbekannt';
