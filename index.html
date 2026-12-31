@@ -829,7 +829,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
 .shead { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 2px 8px; }
 .shead b { font: 400 22px 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .02em; }
 .shead span { font: 700 12.5px 'DM Sans'; opacity: .75; }
-/* v18.44: neuer Shop – Heute (Schaufenster), Alle Artikel (Reihen), Meins, Pass. Karten .shk, Farbe nach Seltenheit .r-… */
+/* v18.44: neuer Shop – Heute im Angebot (Schaufenster), Alle Artikel (Reihen), Meine Sachen, Kluntje & Pass. Karten .shk, Farbe nach Seltenheit .r-… */
 .sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 #scrShop { background: #17181b; }
 .screen #shopWrap { max-width: 780px; padding-top: 0; }
@@ -838,10 +838,11 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
 .shzu { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 13px; border: 2px solid rgba(255,255,255,.35); background: #2a2b2f; color: #fff; cursor: pointer; }
 .shzu svg { width: 24px; height: 24px; }
 #shopBal { display: flex; align-items: center; gap: 5px; } #shopBal i { width: 28px; height: 28px; border-radius: 50%; background: #3fae4a; color: #fff; font: 800 20px/27px 'DM Sans'; font-style: normal; text-align: center; }
-.shtabs { display: flex; gap: 4px; margin-top: 10px; padding: 4px; border-radius: 14px; background: #26272b; }
-.shtabs button { flex: 1 1 auto; min-height: 40px; padding: 4px; border: 0; border-radius: 11px; background: none; color: #c9cbd0; font: 700 14px 'DM Sans'; white-space: nowrap; cursor: pointer; }
+.shtabs { display: flex; gap: 7px; margin-top: 12px; }
+.shtabs button { display: flex; flex-direction: column; align-items: center; flex: 1 1 0; min-width: 0; min-height: 88px; padding: 9px 2px 8px; border: 0; border-radius: 16px; background: #2a2b31; color: #fff; font: 700 16px/1.12 'DM Sans'; text-align: center; white-space: nowrap; cursor: pointer; }
 .shtabs button.on { background: #fff; color: #141414; }
-.shtabs.art { padding: 0; gap: 6px; background: none; border-radius: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .shtabs.art::-webkit-scrollbar { display: none; } .shtabs.art button { flex: 1 0 58px; padding: 7px 0 6px; background: #26272b; font-size: 12px; } .shtabs.art button.on { background: #fff; }
+.shtabs:not(.art) svg { flex: none; width: 30px; height: 30px; margin: 0 auto 5px; } .shtabs .t-heute { color: #ffd23f; } .shtabs .t-alle { color: #6cc4ff; } .shtabs .t-meins { color: #7fe08a; } .shtabs .t-pass { color: #e59bff; } .shtabs .on svg { color: #141414; }
+.shtabs.art { gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .shtabs.art::-webkit-scrollbar { display: none; } .shtabs.art button { display: block; flex: 1 0 58px; min-height: 40px; padding: 7px 0 6px; border-radius: 11px; background: #26272b; color: #c9cbd0; font: 700 12px 'DM Sans'; } .shtabs.art button.on { background: #fff; color: #141414; }
 .shtabs svg { display: block; width: 22px; height: 22px; margin: 0 auto 2px; }
 .shinfo { margin: 6px 0 0; padding: 10px 13px; border-radius: 14px; background: #26272b; color: #e4e5e8; font: 600 13.5px/1.35 'DM Sans'; } .shinfo b { display: block; color: #fff; font: 400 17px/1.25 'Anton', Impact, sans-serif; text-transform: uppercase; }
 .shlink { border: 0; padding: 8px 0 8px 12px; margin: -8px 0; background: none; color: #ffd84a; font: 700 14px 'DM Sans'; cursor: pointer; }
@@ -881,7 +882,10 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
 .shcta { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; padding: 10px 16px; border: 0; border-radius: 16px; background: #ffd84a; color: #141414; font: 400 23px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; cursor: pointer; } .shcta:disabled { background: #44464c; color: #d2d3d7; cursor: default; } .shcta svg.gg { width: 26px; height: 26px; } .shcta.zwei { margin-top: 9px; min-height: 48px; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; }
 #shopBody .shead { margin: 13px 2px 7px; } .shg.tag .shk:not(.solo) .shp s { display: none; } .shk.tt .sha { margin: auto 0; }
 @media (min-width: 700px) { .shr .shk.mehr { display: none; } .shhero { min-height: 220px; padding-right: 270px; } .shhero > b { font-size: 46px; } .shr { flex-wrap: wrap; } .sh4 { grid-template-columns: repeat(6, 1fr); } .shsheet { align-items: center; } .shsheet > div { border-radius: 28px; } }
-@media (max-width: 350px) { .shtabs button { font-size: 12.5px; } .shtabs.art button { font-size: 10.5px; } .sh4 { grid-template-columns: repeat(3, 1fr); } .shg .shk.breit { flex-wrap: wrap; justify-content: center; text-align: center; } .shg .breit .tx { flex-basis: 100%; align-items: center; padding-top: 0; } .shg .breit .shp { justify-content: center; } .shhero { padding-right: 140px; } .shhero > b { font-size: 25px; } }
+@media (min-width: 700px), (max-height: 480px) { .shtabs:not(.art) br { display: none; } .shtabs:not(.art) button { min-height: 72px; } }
+@media (max-height: 480px) { .shtabs:not(.art) button { flex-direction: row; justify-content: center; gap: 7px; min-height: 44px; padding: 4px; } .shtabs:not(.art) svg { width: 22px; height: 22px; margin: 0; } }
+@media (max-width: 380px) { .shhero > b { font-size: 28px; } .shtabs:not(.art) { gap: 6px; } .shtabs:not(.art) button { font-size: 14.5px; } }
+@media (max-width: 350px) { .shtabs:not(.art) button { min-height: 76px; padding: 7px 1px 6px; font-size: 13.5px; } .shtabs:not(.art) svg { width: 26px; height: 26px; margin-bottom: 4px; } .shtabs.art button { font-size: 10.5px; } .sh4 { grid-template-columns: repeat(3, 1fr); } .shg .shk.breit { flex-wrap: wrap; justify-content: center; text-align: center; } .shg .breit .tx { flex-basis: 100%; align-items: center; padding-top: 0; } .shg .breit .shp { justify-content: center; } .shhero { padding-right: 140px; } .shhero > b { font-size: 25px; } }
 @media (prefers-reduced-motion: reduce) { .shsheet > div { animation: none; } }
 .packs .spack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 16px; border: 2px solid rgba(255,255,255,.25); background: #1c1c1c; color: #fff; opacity: .8; }
 .spack small { font: 800 12px 'DM Sans'; color: #ffd84a; } .spack b { font: 400 20px 'Anton', Impact, sans-serif; } .spack i { position: absolute; top: -9px; background: #d4202c; color: #fff; font: 800 11px 'DM Sans'; font-style: normal; padding: 2px 8px; border-radius: 999px; }
@@ -11714,7 +11718,11 @@ function shopPreview(it, size, kugel) {   // kugel: eigenes Muster statt Klassik
 // ---- Shop-Seite: heute | alle | meins | pass, dazu shopArt = geöffnete Art unter „Alle Artikel“
 let shopTab = 'heute', shopArt = null, shopTimer = 0, shopBusy = null, shopAuf = null, shopAlleY = 0;
 const SHKIND = { skin: 'Kugeln', trail: 'Spuren', jubel: 'Jubel', titel: 'Titel', flag: 'Flaggen', klang: 'Musik', schild: 'Schilder' };
-const SHICO = { skin: '<circle cx="12" cy="12" r="8.5"/><path d="M4 10h16M4 14h16"/>', trail: '<circle cx="17" cy="8" r="4"/><path d="M13 11 4 20M11 7 5 12M17 14l-6 6"/>', jubel: '<path d="M5 20 9 8l7 7zM14 4v3M19 5l-2 3M20 11h-3"/>', titel: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>', flag: '<path d="M6 21V4h12l-3 4 3 4H6"/>', klang: '<path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>', schild: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M4 15l5-5 4 4 3-3 4 4"/>', glocke: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15z"/><path d="M10 21h4"/>' };
+const SHICO = {
+  heute: '<path d="M3.5 12.2V4.5a1 1 0 011-1h7.7l8.3 8.3a1.6 1.6 0 010 2.3l-6.4 6.4a1.6 1.6 0 01-2.3 0z"/><circle cx="8.2" cy="8.2" r="1.5"/>',
+  alle: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
+  meins: '<path d="M5 8.5h14l1 12H4z"/><path d="M8.5 8.5V7a3.5 3.5 0 017 0v1.5"/>',
+  pass: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>', skin: '<circle cx="12" cy="12" r="8.5"/><path d="M4 10h16M4 14h16"/>', trail: '<circle cx="17" cy="8" r="4"/><path d="M13 11 4 20M11 7 5 12M17 14l-6 6"/>', jubel: '<path d="M5 20 9 8l7 7zM14 4v3M19 5l-2 3M20 11h-3"/>', titel: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>', flag: '<path d="M6 21V4h12l-3 4 3 4H6"/>', klang: '<path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>', schild: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M4 15l5-5 4 4 3-3 4 4"/>', glocke: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15z"/><path d="M10 21h4"/>' };
 const shIco = (k, cls, voll) => `<svg class="${cls || ''}" viewBox="0 0 24 24" aria-hidden="true" fill="${voll ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${SHICO[k]}</svg>`;
 // Merkliste („Sag mir Bescheid“) liegt am Server. null = nicht geladen oder der Server kennt sie nicht, dann gibt es keine Glocke.
 let shMerk = null, shMerkUid = null;
@@ -11766,7 +11774,7 @@ function renderShop() {
   $('shopH').textContent = shopArt ? SHKIND[shopArt] : 'Shop';
   $('shopTabs').className = 'shtabs' + (shopArt ? ' art' : '');
   $('shopTabs').innerHTML = shopArt ? shArten().map(k => `<button class="${shopArt === k ? 'on' : ''}" data-sa="${k}">${shIco(k)}${SHKIND[k]}</button>`).join('')
-    : [['heute', 'Heute'], ['alle', 'Alle Artikel'], ['meins', 'Meins'], ['pass', 'Pass']].filter(([k]) => !(noIap && k === 'pass')).map(([k, t]) => `<button class="${shopTab === k ? 'on' : ''}" data-st="${k}">${t}</button>`).join('');
+    : [['heute', 'Heute im <br>Angebot'], ['alle', 'Alle <br>Artikel'], ['meins', 'Meine <br>Sachen'], ['pass', 'Kluntje <br>& Pass']].filter(([k]) => !(noIap && k === 'pass')).map(([k, t]) => `<button class="${shopTab === k ? 'on' : ''}" data-st="${k}">${shIco(k, 't-' + k)}<span>${t}</span></button>`).join('');
   if (shopArt) { const T = $('shopTabs'), o = T.querySelector('.on'); if (o) T.scrollLeft = o.offsetLeft - T.offsetLeft - (T.clientWidth - o.offsetWidth) / 2; }   // gewählte Art in die Mitte, die Reihe lässt sich wischen
   $('shopTabs').querySelectorAll('[data-st]').forEach(b => b.onclick = () => shopGeh(b.dataset.st));
   const B = $('shopBody'), konto = cloudMe() ? '' : '<p class="lbmsg">Einkaufen geht mit Online-Konto. <button class="mini" id="shopAcct">Anmelden</button></p>';
@@ -11781,7 +11789,7 @@ function renderShop() {
         <p class="onote">Alles im Shop ist nur Optik, es macht deine Würfe nicht weiter. Gewöhnliche Sachen findest du jederzeit unter „Alle Artikel“.</p>`;
     }
   } else if (shopTab === 'alle' && !shopArt) {
-    B.innerHTML = `${konto}<p class="shinfo"><b>Immer da · je ${RAR.gew.price} Kluntje</b>Seltenes, Episches und Legendäres gibt es nur, wenn es unter „Heute“ dran ist.</p>` + shArten().map(k => {
+    B.innerHTML = `${konto}<p class="shinfo"><b>Immer da · je ${RAR.gew.price} Kluntje</b>Seltenes, Episches und Legendäres gibt es nur, wenn es unter „Heute im Angebot“ steht.</p>` + shArten().map(k => {
       const l = SHOP.filter(i => i.kind === k && immerDa(i)), n = shAlle(k).length;
       return `<div class="shead"><b>${SHKIND[k]}</b><button class="shlink" data-sa="${k}" aria-label="Alle ${SHKIND[k]} ansehen">alle ${n} ›</button></div><div class="shr hscroll">${l.filter(i => !owns(i.id)).concat(l.filter(i => owns(i.id))).map(i => itemCard(i, 66)).join('')}<button class="shk mehr" data-sa="${k}">alle ${n} ›</button></div>`;
     }).join('');
