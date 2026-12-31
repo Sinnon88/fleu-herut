@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        szene: ${{ fromJSON(github.event_name == 'push' && '["wurf", "haupt", "auto", "online", "netz"]' || '["wurf", "haupt", "auto", "online", "netz", "dauer"]') }}
+        szene: ${{ fromJSON(github.event_name == 'push' && '["wurf", "haupt", "weit", "auto", "online", "netz"]' || '["wurf", "haupt", "weit", "auto", "online", "netz", "dauer"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -91,7 +91,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        probe: [gleich, langsam, haenger, malen, finger, zeichnen, stocken, einfrieren, speichern, fehler, leck, abfragen, nachrichten]
+        probe: [gleich, langsam, haenger, malen, kacheln, finger, zeichnen, stocken, einfrieren, speichern, fehler, leck, abfragen, nachrichten]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -26,7 +26,7 @@ Bekommt GitHub keinen freien Mac, fordert „Mac nochmal anfordern“ von selbst
 Läuft von selbst bei jeder Änderung am Spiel auf einem Zweig. Die neue Fassung spielt gegen die letzte veröffentlichte aus `versionen/liste.json`, jeweils drei Mal abwechselnd, an einem gebremsten Handy-Nachbau.
 
 - **GRÜN**: nicht langsamer. **GELB**: ansehen und erklären können. **ROT**: nicht einreichen.
-- Szenen: `wurf`, `haupt` (Markt und Leuchtturm), `auto` (langsames Handy, die Schärfe-Automatik ist an), `online`, `netz` (Verbindung reißt still ab), von Hand dazu `dauer` (10 Minuten).
+- Szenen: `wurf`, `haupt` (Markt und Leuchtturm), `weit` (beim Rollen weit herausgezoomt, zählt neu gemalte Bodenkacheln; gemessen wird nur die Rechenzeit, nicht das Malen), `auto` (langsames Handy, die Schärfe-Automatik ist an), `online`, `netz` (Verbindung reißt still ab), von Hand dazu `dauer` (10 Minuten).
 - Vor dem Einreichen einmal von Hand (Run workflow), zusätzlich mit einer älteren Fassung als „alt“: Viele kleine Verschlechterungen fallen gegen die letzte Version sonst nicht auf.
 - `tempo-probe.js` prüft die Messung selbst: Jeder absichtlich eingebaute Fehler muss auffallen, alt gegen alt darf nicht rot sein. Läuft bei jeder Änderung an der Messung.
 - Wird ein Ruckler gemeldet, den die Messung nicht sah: zuerst eine Szene oder Probe ergänzen, die ihn zeigt, dann beheben.

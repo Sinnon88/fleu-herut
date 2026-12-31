@@ -7,6 +7,7 @@ const PROBEN = {
   langsam: ['wurf', warte + '{ const d = draw; draw = () => { d(); __w(4); }; }', /Arbeit je Bild/],
   haenger: ['wurf', warte + '{ const d = draw; let n = 0; draw = () => { d(); if (G.throwAnim && ++n % 25 === 0) __w(60); }; }', /Hänger je/],
   malen: ['wurf', '{ const d = draw; draw = () => { d(); ctx.save(); ctx.globalAlpha = .01; for (let i = 0; i < 3; i++) ctx.fillRect(0, 0, W, H); ctx.restore(); }; }', /gemalte Punkte/],
+  kacheln: ['weit', '{ const d = draw; draw = () => { d(); if (G.throwAnim) bodenKachel(G.course, G.cam, 0, 0); }; }', /Bodenkacheln/],
   finger: ['wurf', 'cv.addEventListener("pointermove", e => { if (performance.now() > 15000) e.stopImmediatePropagation(); }, true);', /Finger ohne Wirkung|Finger geht nicht|zu wenig gespielt/],
   zeichnen: ['wurf', '{ const d = draw; draw = () => { d(); if (G.throwAnim) null.x; }; }', /^Fehler$/],
   stocken: ['wurf', 'setInterval(() => { if (G.teams.length) __w(400); }, 9000);' + warte, /Aussetzer|Stillstand/],

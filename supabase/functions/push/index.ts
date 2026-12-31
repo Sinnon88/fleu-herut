@@ -151,7 +151,7 @@ async function nachricht(sql: Sql, id: number) {
   const [m] = await sql`update public.push_nachrichten set begonnen = now()
     where id = ${id} and begonnen is null and faellig <= now() and faellig > now() - interval '1 hour' returning titel, text, nur, art`;
   if (!m) return json({ ok: false, fehler: 'unbekannt' }, 404);
-  const g = m.art === 'platz' ? await sql`select token, art from public.push_geraete where user_id = ${m.nur} and news`
+  const g = m.art === 'platz' || m.art === 'shop' ? await sql`select token, art from public.push_geraete where user_id = ${m.nur} and news`
     : m.nur ? await sql`select token, art from public.push_geraete where user_id = ${m.nur}`
     : m.art === 'zurueck' ? await sql`select g.token, g.art from public.push_geraete g join public.push_erinnerung e on e.user_id = g.user_id where g.news and e.nachricht = ${id}`
     : m.art === 'verein' ? await sql`select g.token, g.art from public.push_geraete g join public.push_verein_an a on a.user_id = g.user_id where g.news and a.nachricht = ${id}`

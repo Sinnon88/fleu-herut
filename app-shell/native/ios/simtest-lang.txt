@@ -9,9 +9,10 @@ legal nutzung 05-nutzungsbedingungen +1
 legal loeschen 06-konto-loeschen +1
 home - - +0
 click bRules 07-so-geiht-dat +1
-shopTab 0 08-shop-angebote +1
-shopTab 1 09-shop-vereinsheim +1
-shopTab 2 10-shop-kluntje-fleu-pass +1
+shopTab 0 08-shop-heute +1
+shopTab 1 09-shop-alle-artikel +1
+shopTab 2 09b-shop-meins +1
+shopTab 3 10-shop-kluntje-fleu-pass +1
 best rk 11-bestenliste-wettkampf +2
 best em 12-bestenliste-einzelmeisterschaft +2
 home - - +0
