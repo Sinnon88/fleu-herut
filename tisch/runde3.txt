@@ -23,4 +23,5 @@ Aenderung V3 (gegen Stand 34063aa):
 <   if (need.length) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, !haupt ? 1.5 : low ? 6 : 3); }
 ---
 >   if (need.length && !(G.throwAnim && !low && mobileDock())) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, !haupt ? 1.5 : low ? 6 : 3); }
-Auftrag: 1) JA oder VETO zu V3, mit einem Satz Grund. 2) Der gefaehrlichste Fehler, den V3 einbauen koennte (z. B. nach dem Wurf bleibt etwas unscharf, Bild springt, Wuerfe hintereinander), mit Zeile. 3) Was muss am echten S24 geprueft werden, bevor es alle bekommen? Hoechstens 200 Woerter, Deutsch. Letzte Zeile "KURZ:" mit hoechstens 30 einfachen Woertern.
+Zusatzfrage: Statt V3 (oder dazu) hoechstens eine Kachel je 3 Bilder beim Wurf (V4, die Serie wird zu einzelnen Aussetzern, bleibt aber laenger grob), oder zwei Zoomstufen im Vorrat (je Kachel etwa 1 MB)?
+Auftrag: 0) Zusatzfrage in einem Satz beantworten. 1) JA oder VETO zu V3, mit einem Satz Grund. 2) Der gefaehrlichste Fehler, den V3 einbauen koennte (z. B. nach dem Wurf bleibt etwas unscharf, Bild springt, Wuerfe hintereinander), mit Zeile. 3) Was muss am echten S24 geprueft werden, bevor es alle bekommen? Hoechstens 200 Woerter, Deutsch. Letzte Zeile "KURZ:" mit hoechstens 30 einfachen Woertern.
