@@ -1,18 +1,36 @@
 // apple-revoke: widerruft beim Löschen eines Kontos die Verbindung "Mit Apple anmelden"
 // (App-Store-Regel 5.1.1(v)).
 // Aufruf aus der App (index.html, appleRevoke): POST /functions/v1/apple-revoke  { code }
+// Nur mit dem Anmelde-Token eines Spielers, sonst 401. Das Token prüft die Funktion selbst.
 // Secrets: APPLE_SIGNIN_KEY (Inhalt der .p8-Datei), APPLE_SIGNIN_KEY_ID (Key ID)
+import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 
 const TEAM_ID = 'J6L4YL248D';
 const CLIENT_ID = 'shop.bosselstuuv.fleuherut';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+// Erlaubte Herkunft: die Webseite und die iPhone-App (nur sie ruft die Funktion auf, ihre Seiten liegen unter capacitor://localhost)
+const SEITE = 'https://spiel.bosselstuuv.de';
+const HERKUNFT = [SEITE, 'capacitor://localhost'];
+const cors = (req: Request) => {
+  const o = req.headers.get('origin') ?? '';
+  return {
+    'Access-Control-Allow-Origin': HERKUNFT.includes(o) ? o : SEITE,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  };
 };
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+
+// Ist jemand angemeldet? Fragt den Anmelde-Server, ein erfundenes oder abgelaufenes Token zählt nicht.
+async function angemeldet(req: Request): Promise<boolean> {
+  const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('authorization') ?? '')?.[1];
+  if (!token) return false;
+  const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await supabase.auth.getUser(token);
+  return !error && !!data.user;
+}
 
 const b64url = (data: ArrayBuffer | Uint8Array | string) => {
   const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data);
@@ -47,9 +65,13 @@ async function apple(path: 'token' | 'revoke', params: Record<string, string>) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const headers = cors(req);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers });
   if (req.method !== 'POST') return json({ error: 'nur POST' }, 405);
   try {
+    if (!(await angemeldet(req))) return json({ error: 'nicht angemeldet' }, 401);
     const { code } = await req.json().catch(() => ({}));
     if (!code || typeof code !== 'string') return json({ error: 'code fehlt' }, 400);
     const base = { client_id: CLIENT_ID, client_secret: await clientSecret() };
