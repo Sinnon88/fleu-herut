@@ -60,7 +60,8 @@ const START = o => `(() => { AutoQ.off = ${!o.auto}; Object.assign(G, { datum: 1
 // Szene weit: zoomt jeden Wurf gleich, auch den des Computers: vorher 1,5, ab 0,8 s nach dem Abwurf (da beginnt „rollen“) in 0,6 s auf 0,5 und dort bleiben.
 // Bodenkacheln werden an der Funktion gezählt, die sie malt: Die Leinwände werden wiederverwendet, an ihnen sieht man es nicht. bodenKachel gibt es seit 18.42
 // Gemalt wird hier nichts (M.leer): In voller Schärfe schafft der Rechner ohne Grafikchip nur 10 Bilder/s und zeigt den Fehler kaum. So bleibt die gebremste Rechenzeit des Spiels übrig, wie auf dem Handy
-const WEIT = `(() => { __M.leer = true; G.set.qual = 'hoch'; resize(); const M = window.__M, male = bodenKachel; bodenKachel = function (...a) { M.kach++; return male.apply(this, a); }; let wurf = null, t0 = 0;
+// Weil nichts gemalt wird, hielte das Spiel seine Bilder für verloren (gfxLeer) und baute bei jedem Zug alles neu auf. Deshalb ist diese Prüfung hier aus
+const WEIT = `(() => { __M.leer = true; gfxLeer = () => false; G.set.qual = 'hoch'; resize(); const M = window.__M, male = bodenKachel; bodenKachel = function (...a) { M.kach++; return male.apply(this, a); }; let wurf = null, t0 = 0;
   const takt = () => { requestAnimationFrame(takt); const n = performance.now(), A = G.throwAnim; if (A !== wurf) { wurf = A; t0 = n; }
     const z = A ? 1.5 * Math.pow(1 / 3, clamp((n - t0 - 800) / 600, 0, 1)) : 1.5; if (Math.abs(G.zoom - z) > 1e-6) { G.lastInput = n; setZoom(z); } }; takt(); })()`;
 

@@ -133,7 +133,7 @@ async function spielen(w, sek, wetter, fest, melden) {
 // ---------- Auswertung. „Hänger“: Bild kam mehr als 50 ms nach dem vorigen (drei Bilder bei 60 je Sekunde), das sieht man
 const qu = (a, p) => a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))] : 0, sum = a => a.reduce((x, y) => x + y, 0);
 function rechnen(L) {
-  const r = {}; for (const k of ['wurf', 'ziel', 'weit']) { const A = L.filter(l => l[0] === k), d = A.map(l => l[1]), s = sum(d) / 1000 || 1; r[k] = { bilder: A.length, fps: A.length / s, haenger: d.filter(x => x > 50).length * 60 / s, pause: Math.max(0, ...d), lang: d.filter(x => x > 25).length * 100 / (A.length || 1), ms: qu(A.map(l => l[2]), .5), ms95: qu(A.map(l => l[2]), .95) }; } return r;
+  const r = {}; for (const k of ['wurf', 'ziel', 'weit']) { const A = L.filter(l => l[0] === k), d = A.map(l => l[1]), s = sum(d) / 1000 || 1; r[k] = { bilder: A.length, sek: sum(d) / 1000, fps: A.length / s, haenger: d.filter(x => x > 50).length * 60 / s, pause: Math.max(0, ...d), lang: d.filter(x => x > 25).length * 100 / (A.length || 1), ms: qu(A.map(l => l[2]), .5), ms95: qu(A.map(l => l[2]), .95) }; } return r;
 }
 const mitte = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 const Z = (x, n = 0) => x.toFixed(n).replace('.', ',');
@@ -141,7 +141,7 @@ const fluessig = r => r.wurf.fps < 35 || r.wurf.haenger > 25 ? 2 : r.wurf.fps < 
 function vergleich(E) {   // Reihenfolge neu/alt/alt/neu: Aufwärmen trifft beide gleich. Schlechter nur, wenn beide Läufe schlechter sind als beide alten
   const m = (k, a, b) => mitte(E[k].map(r => r[a][b])), schl = (a, b, f, min, hoch) => { const n = E.neu.map(r => r[a][b]), o = E.alt.map(r => r[a][b]), mn = mitte(n), mo = mitte(o); return hoch ? mn < mo * f && mo - mn > min && Math.max(...n) < Math.min(...o) : mn > mo * f && mn - mo > min && Math.min(...n) > Math.max(...o); };
   const wo = []; for (const [a, t] of [['wurf', 'beim Wurf'], ['ziel', 'beim Zielen']]) { if (schl(a, 'fps', .9, 3, true)) wo.push('weniger Bilder ' + t); if (schl(a, 'haenger', 1.5, 4)) wo.push('mehr Hänger ' + t); if (schl(a, 'ms', 1.25, .8)) wo.push('mehr Rechenarbeit ' + t); }
-  const weit = [...E.neu, ...E.alt].every(r => r.weit.bilder > 30);   // ohne weiten Wurf in jedem Lauf gibt es kein Urteil darüber
+  const weit = [...E.neu, ...E.alt].every(r => r.weit.sek > 1);   // nach Zeit, nicht nach Bildern: Wer stark ruckelt, zeigt nur wenige. Ohne weiten Wurf in jedem Lauf gibt es kein Urteil darüber
   if (weit) { if (schl('weit', 'fps', .9, 3, true)) wo.push('weniger Bilder beim weiten Wurf'); if (schl('weit', 'lang', 1.5, 5)) wo.push('mehr lange Bilder beim weiten Wurf'); }
   return { wo, m, weit };
 }
@@ -199,8 +199,8 @@ function zeigen(stufe, satz, kopf, zeilen, dev, text) {
 const ZEILEN = [['wurf', 'fps', 'Bilder pro Sekunde beim Wurf', 0], ['wurf', 'haenger', 'Hänger pro Minute beim Wurf', 1], ['wurf', 'pause', 'Längster Hänger beim Wurf (ms)', 0], ['wurf', 'ms', 'Rechenzeit je Bild beim Wurf (ms)', 1], ['ziel', 'fps', 'Bilder pro Sekunde beim Zielen', 0], ['ziel', 'haenger', 'Hänger pro Minute beim Zielen', 1], ['ziel', 'ms', 'Rechenzeit je Bild beim Zielen (ms)', 1]];
 const WEIT = [['weit', 'fps', 'Weit: Bilder pro Sekunde beim Wurf', 0], ['weit', 'lang', 'Weit: Bilder über 25 ms (%)', 1], ['weit', 'pause', 'Weit: längste Pause (ms)', 0]];
 function zeigVergleich(o) {
-  const { wo, m, weit } = vergleich(o.E), fl = a => fluessig({ wurf: { fps: m('neu', a, 'fps'), haenger: m('neu', a, 'haenger') } }), f = Math.max(fl('wurf'), weit ? fl('weit') : 0), stufe = wo.length || o.F.length || o.weg ? 2 : f;
-  const satz = (wo.length ? `Version ${o.neu} ist hier langsamer als ${o.alt}: ${wo.join(', ')}.` : `Version ${o.neu} ist hier nicht langsamer als ${o.alt}. Sie ${TEXT[f]}.`) + (o.F.length ? ' Dabei gab es Fehler im Spiel.' : '') + (o.weg ? ' Das Handy hat den Grafikspeicher verloren.' : '');
+  const { wo, m, weit } = vergleich(o.E), fl = a => fluessig({ wurf: { fps: m('neu', a, 'fps'), haenger: m('neu', a, 'haenger') } }), f = Math.max(fl('wurf'), weit ? fl('weit') : 0), stufe = wo.length || o.F.length || o.weg ? 2 : weit ? f : Math.max(1, f);
+  const satz = (wo.length ? `Version ${o.neu} ist hier langsamer als ${o.alt}: ${wo.join(', ')}.` : `Version ${o.neu} ist hier nicht langsamer als ${o.alt}. Sie ${TEXT[f]}.`) + (weit ? '' : ' Weit herausgezoomt gab es zu wenige Würfe, darüber sagt dieser Test nichts. Bitte wiederholen.') + (o.F.length ? ' Dabei gab es Fehler im Spiel.' : '') + (o.weg ? ' Das Handy hat den Grafikspeicher verloren.' : '');
   const Zl = [...ZEILEN, ...WEIT].map(([a, b, t, n]) => a === 'weit' && !weit ? [t, '–', '–'] : [t, Z(m('neu', a, b), n), Z(m('alt', a, b), n)]), rohW = k => o.E[k].map(r => r.weit.bilder ? ['fps', 'lang', 'pause'].map(b => Math.round(r.weit[b] * 10) / 10).join('/') : '-').join(' | '), roh = k => o.E[k].map(r => ['wurf', 'ziel'].map(a => ['fps', 'haenger', 'pause', 'ms', 'ms95'].map(b => Math.round(r[a][b] * 10) / 10).join('/')).join(' ')).join(' | ');
   zeigen(stufe, satz, ['', o.neu, o.alt], Zl, o.dev, `HANDYTEST Vergleich ${o.neu} gegen ${o.alt}, Qualität hoch\n${o.dev}\n${satz}\nJe Lauf: Wurf, Zielen (Bilder/s / Hänger je min / längste Pause / ms / ms95)\nneu ${roh('neu')}\nalt ${roh('alt')}\nWeit je Lauf (Bilder/s / % über 25 ms / längste Pause)\nneu ${rohW('neu')}\nalt ${rohW('alt')}${o.F.length ? '\nFehler: ' + o.F.slice(0, 3).join('; ').slice(0, 250) : ''}`);
 }
