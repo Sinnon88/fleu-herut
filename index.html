@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <script>/* Browser: Fassung wählen (version.js), in den Apps nie */ if (/^https?:$/.test(location.protocol) && location.host !== 'localhost' && !window.Capacitor) document.write('<script src="version.js"><\/script>');</script>
+<script>/* Ruckel-Test (nur Admin-Konten, Knopf im Hauptmenü): Die Seite lädt einmal neu und läuft dann mit leerem Speicher und ohne Server. Konto, Kluntje und Zahlen bleiben unberührt. */
+(function () {
+  let an = null; try { an = sessionStorage.getItem('fleu_ruck'); sessionStorage.removeItem('fleu_ruck'); } catch (e) { /* gesperrt */ } if (!an) return;
+  const echt = window.localStorage, M = new Map(); for (const k of ['fleu4_set', 'fleu4_zoom', 'fleu4_tempo', 'fleu4_q22', 'fleu_malerTod']) { const v = echt.getItem(k); if (v != null) M.set(k, v); }
+  const L = { getItem: k => M.has(String(k)) ? M.get(String(k)) : null, setItem: (k, v) => { M.set(String(k), String(v)); }, removeItem: k => { M.delete(String(k)); }, clear: () => M.clear(), key: i => [...M.keys()][i] ?? null, get length() { return M.size; } };
+  try { Object.defineProperty(window, 'localStorage', { value: L, configurable: true }); } catch (e) { return; } if (window.localStorage !== L) return;
+  const f0 = window.fetch.bind(window); window.__ruck = { senden: f0, fehler: [] };
+  window.fetch = (u, o) => new URL(typeof u === 'string' ? u : u.url || String(u), location.href).origin === location.origin ? f0(u, o) : Promise.reject(new TypeError('Failed to fetch'));
+  try { navigator.sendBeacon = () => true; } catch (e) { /* egal */ } window.WebSocket = class { constructor() { throw new Error('Ruckel-Test: ohne Server'); } };
+  addEventListener('error', e => { if (e.message) window.__ruck.fehler.push(e.message); });
+})();</script>
 <script>/* spiel.bosselstuuv.de immer verschlüsselt (https) öffnen */ if (location.protocol === 'http:' && /(^|\.)bosselstuuv\.de$/.test(location.hostname)) location.replace('https://' + location.host + location.pathname + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#141414">
@@ -1211,6 +1222,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
 .mrow .mini svg { flex: none; width: 16px; height: 16px; }
 .mrow .mini.fb { border-color: #ffd84a; background: #2a2614; }
 #scrTitle .legalnav #bShareApp { font-weight: 800; }
+#bRuck { display: block; margin: 8px auto 0; padding: 11px 16px; border: 1px solid #6b675f; border-radius: 10px; background: #242220; color: #fff; font: 700 14px 'DM Sans', sans-serif; } #bRuck[hidden] { display: none; }
 #titleVer { margin: 6px auto 0; text-align: center; color: rgba(255,255,255,.7); font: 600 11.5px 'DM Sans', sans-serif; }
 @media (min-width: 601px) { .mtile { min-height: 96px; } .mtile span { font-size: 21px; } .mt3 { min-height: 66px; font-size: 15px; } }
 @media (max-width: 360px) { .mtile span { font-size: 16px; } .mt3 { font-size: 12px; } .mrow .mini { font-size: 12px; } }
@@ -1320,6 +1332,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
       <div class="foot"><img id="bsLogo" alt="Bosselstuuv"><span>Ein Spiel von Bosselstuuv · <a href="https://bosselstuuv.shop" target="_blank" rel="noopener">bosselstuuv.shop</a></span></div>
       <div class="legalnav"><button id="bShareApp">App teilen</button><a href="impressum.html" data-lg="impressum">Impressum</a><a href="datenschutz.html" data-lg="datenschutz">Datenschutz</a><a href="nutzungsbedingungen.html" data-lg="nutzung">Nutzungsbedingungen</a><a href="konto-loeschen.html" data-lg="loeschen">Konto löschen</a></div>
       <div id="titleVer"></div>
+      <button id="bRuck" hidden>Ruckel-Test starten (nur Admins)</button>
     </div>
   </section>
 
@@ -7176,7 +7189,7 @@ async function pushWeg() {   // Handy abmelden: zuerst am Gerät, dann am Server
 }
 async function pushMelden() {   // einmal je Start und Konto: Was geht, und Token auffrischen
   const uid = Cloud.uid; if (!uid || !pushP()) return;
-  try { const st = await Cloud.rpc('push_einrichtung'); if (Cloud.uid !== uid) return; PUSH.st = st; } catch (e) { return; }   // offline oder Server kennt es nicht: alles bleibt, wie es ist
+  try { const st = await Cloud.rpc('push_einrichtung'); if (Cloud.uid !== uid) return; PUSH.st = st; ruckZeig(); } catch (e) { return; }   // offline oder Server kennt es nicht: alles bleibt, wie es ist
   await pushAbgleich(); pushFrage();
 }
 function pushAbgleich() {   // Gerät und Server auf die Wahl des Spielers bringen. Ergebnis: ok, aus, nein (Handy erlaubt keine Benachrichtigungen), fehler
@@ -14187,6 +14200,65 @@ $('fbSend').onclick = async () => {
 };
 $('bFeedback').onclick = () => openFeedback('scrTitle');
 $('bPauseFb').onclick = () => openFeedback('scrPause');
+
+// ---------------- Ruckel-Test (v18.44) ----------------
+// Nur in den Apps und nur für Admin-Konten: spielt rund eine Minute von allein, schreibt jede Pause über 50 ms mit ihrer Ursache auf und schickt den Bericht als Feedback („RUCKELTEST“).
+// Läuft nach einem Neustart der Seite mit leerem Speicher und ohne Server (Skript ganz oben). Zu jeder Pause steht, was gerade lief: „Code“ (Spiel rechnete), „Seite“ (Knöpfe und Tafeln neu gezeichnet)
+// oder „Chip“ (das Spiel hatte Zeit, das Bild kam trotzdem nicht: Grafikchip oder Handy). Das iPhone nennt keine Stelle im Code.
+function ruckZeig() { const e = $('bRuck'); if (e) e.hidden = !(inApp() && PUSH.st && PUSH.st.admin); }
+$('bRuck').onclick = () => { try { sessionStorage.setItem('fleu_ruck', '1'); } catch (e) { return; } location.reload(); };
+async function ruckTest() {
+  const R = window.__ruck, P = [], LF = [], S = { t: 0, n: 0, sum: 0 }, puls = []; let wo = 'Laden', seit = performance.now(), vor = 0, an = true, weg = false, neu = 0;
+  const phase = n => { wo = n; seit = performance.now(); }, D = document.createElement('div'), taste = 'display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:12px;font:800 17px system-ui,sans-serif;';
+  D.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;font:700 13px system-ui,sans-serif;color:#fff'; const T = document.createElement('div'); T.style.cssText = 'background:#141414;padding:6px 14px;border-radius:99px;margin-bottom:6px'; T.textContent = 'Test läuft, bitte nicht anfassen'; D.append(T); document.body.append(D);
+  let wl = null; try { wl = await navigator.wakeLock.request('screen'); } catch (e) { /* geht auch ohne */ }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) weg = true; vor = 0; });
+  const PO = window.PerformanceObserver, kann = !!(PO && (PO.supportedEntryTypes || []).includes('long-animation-frame')); if (kann) new PO(l => LF.push(...l.getEntries())).observe({ type: 'long-animation-frame' });
+  if (typeof malerPost === 'function') { const o = malerPost; malerPost = m => { if (m.cv) neu++; return o(m); }; }
+  const iv = setInterval(() => { puls.push(performance.now()); if (puls.length > 400) puls.splice(0, 200); }, 10);   // läuft der Hauptkern während einer Pause weiter, lag es nicht am Rechnen
+  const takt = () => {
+    if (!an) return; requestAnimationFrame(takt); const n = performance.now(); if (!vor || document.hidden) { vor = n; return; } const d = n - vor; S.n++; S.sum += d;
+    if (d > 50) P.push({ a: vor, d, wo, s: vor - seit, takte: puls.filter(x => x > vor && x < n).length, neu, ms: G.drawMs || 0 }); vor = n; neu = 0;
+  };
+  const bis = async (f, ms) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await sleep(60); } return false; };
+  requestAnimationFrame(takt); await sleep(1500); let wuerfe = 0;
+  try {
+    phase('Start'); Object.assign(G, { mode: 'cpu', weather: 'regen', time: 14, wind: 'maessig', leg: 1500, zielM: 150, diff: 1, help: 2 });
+    const rs = randomSquad([]), X = a => a.map(i => WERFER[i]), M = { start: X(rs.start), bank: X(rs.bank), club: cpuClub(), weiser: [bwObj(BW_BUILTIN[0])] };
+    newTeams(M, Object.assign({}, M, { club: cpuClub() })); startMatch(27); G.paused = false; const t0 = performance.now(), z0 = G.zoom;
+    await bis(() => G.phase === 'aim' && !VH.an, 25000);
+    while (performance.now() - t0 < 50000 && wuerfe < 6) {
+      if (!await bis(() => G.phase === 'aim' && G.aim && G.teams[G.turn].human && !G.throwAnim, 15000)) { if (G.phase === 'end') break; continue; }
+      await sleep(500); phase('Zielen'); const a0 = performance.now(), w0 = G.aim.ang;
+      while (performance.now() - a0 < 900 && G.aim) { const u = (performance.now() - a0) / 900; G.lastInput = performance.now(); G.aim.pow = 0.2 + 0.7 * u; G.aim.ang = w0 + 0.01 * Math.sin(u * 6); G.aim.set = G.aim.active = true; G.preview = null; aimUI(); await new Promise(requestAnimationFrame); }
+      const weit = wuerfe % 2; phase(weit ? 'Wurf mit Zoomen' : 'Wurf'); $('bThrow').click(); wuerfe++; const b0 = performance.now();
+      while (weit && performance.now() - b0 < 1400) { const u = clamp((performance.now() - b0 - 500) / 700, 0, 1); G.lastInput = performance.now(); if (u) setZoom(z0 * Math.pow(0.6 / z0, u)); await new Promise(requestAnimationFrame); }
+      await bis(() => !G.throwAnim, 15000); phase('Ergebnis'); if (weit) setZoom(z0); await sleep(900); if (G.phase !== 'aim' || !G.teams[G.turn].human) phase('Gegner');
+    }
+    phase('Erkunden an'); enterFree(); await sleep(1200); phase('Schnelles Zoomen');
+    const e0 = performance.now(), ko = G.baseK * 1.1, ku = Math.max(kMinFree(), 0.9);
+    while (performance.now() - e0 < 8000 && G.free) { const n = performance.now(), t = (n - e0) / 1000, u = Math.min(1, t % 1.5 / 0.5), w = Math.floor(t / 1.5) % 2 ? 1 - u : u; G.lastInput = n; G.free.k = ko * Math.pow(ku / ko, w); G.free.y += 2 / G.cam.k; await new Promise(requestAnimationFrame); }
+  } catch (e) { R.fehler.push('Ablauf: ' + e.message); }
+  an = false; clearInterval(iv); await sleep(300);
+  const zeile = p => {   // Ursache: das lange Bild, das sich mit der Pause überschneidet
+    const e = p.a + p.d, f = LF.filter(x => x.startTime < e && x.startTime + x.duration > p.a).sort((a, b) => b.duration - a.duration)[0], k = f && [...(f.scripts || [])].sort((a, b) => b.duration - a.duration)[0];
+    const seite = f && f.styleAndLayoutStart ? Math.max(0, f.startTime + f.duration - f.styleAndLayoutStart) : 0, code = f ? (f.scripts || []).reduce((a, x) => a + x.duration, 0) : 0;
+    const art = f ? (code > p.d * 0.4 ? 'Code' : seite > p.d * 0.4 ? 'Seite' : 'Chip') : p.takte * 10 > p.d * 0.4 ? 'Chip' : kann ? 'Chip?' : 'Code/Seite';
+    return `${Math.round(p.d)} ${p.wo}+${(p.s / 1000).toFixed(1)}s ${art}${f ? ` c${Math.round(code)} s${Math.round(seite)}` : ''}${k && k.duration > 10 ? ` ${k.sourceFunctionName || k.invoker || '?'}@${k.sourceCharPosition}` : ''} p${p.takte}${p.neu ? ' k' + p.neu : ''}`;
+  };
+  const g = await geraetInfo(), je = {}; for (const p of P) { const q = je[p.wo] = je[p.wo] || [0, 0]; q[0]++; q[1] = Math.max(q[1], Math.round(p.d)); }
+  const text = [`RUCKELTEST ${window.FLEU_VER} ${window.FLEU_APP}`, `${Math.round(S.n * 1000 / (S.sum || 1))} Bilder/s in ${Math.round(S.sum / 1000)} s, ${P.length} Pausen über 50 ms, längste ${Math.round(Math.max(0, ...P.map(p => p.d)))} ms, ${wuerfe} Würfe`,
+    `${cv.width}x${cv.height}, ${G.set.qual}, Schärfe ${AutoQ.f}, Maler ${MAL.aus ? 'aus: ' + (MAL.grund || '?') : 'an'}, malen ${(G.drawMs || 0).toFixed(1)} ms${weg ? ', GESTÖRT (App im Hintergrund)' : ''}`, Object.entries(je).map(([k, q]) => `${k} ${q[0]}/${q[1]}`).join(', ') || 'keine Pausen',
+    ...(R.fehler.length ? ['Fehler: ' + R.fehler.slice(0, 2).join('; ').slice(0, 160)] : []), ...P.sort((a, b) => b.d - a.d).map(zeile)].join('\n').slice(0, 1000);
+  window.__ruckBericht = text; if (wl) wl.release().catch(() => {});
+  const senden = async () => { const r = await R.senden(SUPA.url + '/rest/v1/rpc/send_feedback', { method: 'POST', headers: { apikey: SUPA.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_kind: 'fehler', p_text: text, p_email: null, p_app: `${window.FLEU_VER || ''} ${inApp() ? 'App' : 'Browser'}`, p_build: String(window.FLEU_APP || ''), p_device: `${g.modell} · ${g.os} · ${innerWidth}x${innerHeight}@${devicePixelRatio}`.slice(0, 160), p_mode: 'Ruckel-Test' }) }); if (!r.ok) throw new Error('Fehler ' + r.status); };
+  const karte = (h, t, knoepfe) => { D.replaceChildren(); D.style.alignItems = 'center'; D.style.background = 'rgba(0,0,0,.85)'; const k = document.createElement('div'); k.style.cssText = 'width:88%;max-width:400px;background:#1b1b1b;border-radius:18px;padding:18px;font-weight:600;font-size:16px;line-height:1.45'; const H = document.createElement('div'); H.style.cssText = 'font-size:23px;font-weight:800;margin-bottom:8px'; H.textContent = h; const B = document.createElement('div'); B.textContent = t; k.append(H, B);
+    for (const [n, f, rot] of knoepfe) { const b = document.createElement('button'); b.textContent = n; b.style.cssText = taste + (rot ? 'background:#d4202c;color:#fff' : 'background:#333;color:#fff'); b.onclick = f; k.append(b); } D.append(k); };
+  const zurueck = ['Zurück zum Spiel', () => location.reload()], nochmal = ['Nochmal testen', () => $('bRuck').click()], kurz = P.length ? `${P.length} Hänger über 50 ms, der längste ${Math.round(P[0].d)} ms.` : 'Kein Hänger über 50 ms.';
+  const los = async () => { karte('Sende …', kurz, []); try { await senden(); karte('Fertig, Bericht ist gesendet', kurz, [[...zurueck, 1], nochmal]); } catch (e) { karte('Senden hat nicht geklappt', `${kurz} Bitte prüf die Verbindung.`, [['Nochmal senden', los, 1], zurueck]); } window.__ruckFertig = true; };
+  await los();
+}
+if (window.__ruck) setTimeout(ruckTest, 1500);
 
 // ---------------- Start ----------------
 $('titleLogo').innerHTML = GAME_LOGO(); $('titleVer').textContent = `Version ${String(window.FLEU_VER || '').replace('v', '')}`;
