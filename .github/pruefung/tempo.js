@@ -54,14 +54,16 @@ function messer() {
 }
 const START = o => `(() => { AutoQ.off = ${!o.auto}; Object.assign(G, { datum: 1228, mode: 'cpu', weather: '${o.wetter}', time: 11, wind: 'maessig', leg: 1500, zielM: 150, diff: 1, help: 1 });
   const rs = randomSquad([]), X = a => a.map(i => WERFER[i]), T = { start: X(rs.start), bank: X(rs.bank), club: cpuClub(), weiser: [bwObj(BW_BUILTIN[0])] };
-  const neu = s => { newTeams(T, Object.assign({}, T, { club: cpuClub() })); startMatch(s); };
+  const neu = s => { newTeams(T, Object.assign({}, T, { club: cpuClub() })); startMatch(s); ${o.haupt ? `if (typeof streckeJetzt === 'function') streckeJetzt();` : ''} };   // Seit 18.44 entsteht die Strecke in Stücken: Wer Gebäude sucht, baut sie sofort zu Ende
   ${o.haupt ? `for (const h of HAUPT) { h.aus = false; h.teile = null; hsLaden(h); } let s = ${o.saat}; neu(s); while (!(G.course.mk && G.course.lt) && s < ${o.saat} + 12) neu(++s);
   const c = G.course, wo = c.${o.haupt}; if (!wo) throw new Error('Gebäude fehlt: ${o.haupt}'); G.teams.forEach(t => { Object.assign(t.ball, PH.place(c, wo.s - 70, 0)); t.hist = t.hist.map(() => uOf(t)); }); resetAim();` : `neu(${o.saat});`} G.paused = false; })()`;
 // Szene weit: zoomt jeden Wurf gleich, auch den des Computers: vorher 1,5, ab 0,8 s nach dem Abwurf (da beginnt „rollen“) in 0,6 s auf 0,5 und dort bleiben.
 // Bodenkacheln werden an der Funktion gezählt, die sie malt: Die Leinwände werden wiederverwendet, an ihnen sieht man es nicht. bodenKachel gibt es seit 18.42
 // Gemalt wird hier nichts (M.leer): In voller Schärfe schafft der Rechner ohne Grafikchip nur 10 Bilder/s und zeigt den Fehler kaum. So bleibt die gebremste Rechenzeit des Spiels übrig, wie auf dem Handy
 // Weil nichts gemalt wird, hielte das Spiel seine Bilder für verloren (gfxLeer) und baute bei jedem Zug alles neu auf. Deshalb ist diese Prüfung hier aus
-const WEIT = `(() => { __M.leer = true; gfxLeer = () => false; G.set.qual = 'hoch'; resize(); const M = window.__M, male = bodenKachel; bodenKachel = function (...a) { M.kach++; return male.apply(this, a); }; let wurf = null, t0 = 0;
+const WEIT = `(() => { __M.leer = true; gfxLeer = () => false; G.set.qual = 'hoch'; resize(); const M = window.__M, male = bodenKachel; bodenKachel = function (...a) { M.kach++; return male.apply(this, a); };
+  if (typeof malerPost === 'function') { const post = malerPost; malerPost = m => { if (m.t === 'boden') M.maler = (M.maler || 0) + 1; return post(m); }; }   // seit 18.44 malt der zweite Rechenkern: Die Szene gilt, wenn dort welche entstehen. Gezählt wird nur, was das Spiel selbst malt
+  let wurf = null, t0 = 0;
   const takt = () => { requestAnimationFrame(takt); const n = performance.now(), A = G.throwAnim; if (A !== wurf) { wurf = A; t0 = n; }
     const z = A ? 1.5 * Math.pow(1 / 3, clamp((n - t0 - 800) / 600, 0, 1)) : 1.5; if (Math.abs(G.zoom - z) > 1e-6) { G.lastInput = n; setZoom(z); } }; takt(); })()`;
 
@@ -115,10 +117,10 @@ async function lauf(szene, S, GEGNER, saat) {
     }
     if (szene === 'netz') throw new Error(riss ? `Partie steht ${Math.round((Date.now() - riss) / 1000)} s nach stillem Abriss noch` : 'zu wenig gespielt');
     if (process.env.FOTO) await h.p.screenshot({ path: path.join(OUT, `${szene}-${S.name}-${saat}.png`) });
-    const steht = await h.p.evaluate(() => { window.__M.an = false; return performance.now() - (window.__M.letzt || 0); }); const k1 = await kennzahl(h); await h.cdp.send('HeapProfiler.collectGarbage'); const k2 = await kennzahl(h), M = await h.p.evaluate(() => ({ L: window.__M.L, n: window.__M.n, lang: window.__M.lang, fehler: window.__M.fehler })); M.n.grund = h.p.post.grund - post0.grund; M.n.ziel = h.p.post.aim - post0.aim;
+    const steht = await h.p.evaluate(() => { window.__M.an = false; return performance.now() - (window.__M.letzt || 0); }); const k1 = await kennzahl(h); await h.cdp.send('HeapProfiler.collectGarbage'); const k2 = await kennzahl(h), M = await h.p.evaluate(() => ({ L: window.__M.L, n: window.__M.n, maler: window.__M.maler, lang: window.__M.lang, fehler: window.__M.fehler })); M.n.grund = h.p.post.grund - post0.grund; M.n.ziel = h.p.post.aim - post0.aim;
     if (steht > 2000) throw new Error(`Bild steht seit ${(steht / 1000).toFixed(1)} s`);   // sonst wäre ein Einfrieren am Ende unsichtbar, weil nur fertige Bilder zählen
     const alle = M.n.alle || 0; if (n < 2 || alle < 3) throw new Error(`zu wenig gespielt (${n} eigene, ${alle} Würfe gesamt)`);
-    if (szene === 'weit' && !M.L.some(l => l[6])) throw new Error('keine Bodenkachel gezählt, die Szene misst nichts');
+    if (szene === 'weit' && !M.maler && !M.L.some(l => l[6])) throw new Error('keine Bodenkachel gezählt, die Szene misst nichts');
     return auswerten(M, { weit: szene === 'weit', sek: (Date.now() - t0) / 1000, w: n, taub, task: (k1.TaskDuration - k0.TaskDuration) * 1000, heap: (k2.JSHeapUsedSize - k0.JSHeapUsedSize) / 1e6, dom: k2.Nodes - k0.Nodes });
   } finally { await b.close(); if (gb) await gb.close(); }
 }

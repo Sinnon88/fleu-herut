@@ -1845,6 +1845,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
   </section>
 </div>
 <script>
+const IM_MALER = !!window.__maler, SPIELTEXT = IM_MALER ? null : document.currentScript;   // läuft dieses Skript gerade im Maler (zweiter Rechenkern, siehe unten)?
 // SCHÖT! – gemeinsame Spieldaten (Kartenspiel + Browser-Spiel)
 // Bosselstuuv GbR
 
@@ -3800,9 +3801,9 @@ function windStart(seed) {
 // ---------------- Vorhang beim Spielstart (v18.44) ----------------
 // Gleich nach dem Start entstehen grobe Karte und Boden für das erste Bild, dabei stockte das Bild. Solange liegt „Strecke wird geladen“ darüber und die Arbeit läuft in größeren Stücken.
 // Er geht weg, sobald das Startbild steht, spätestens nach VH.max. Die ganze Strecke lädt er nicht: Scharfer Boden gilt nur für eine Drehung und einen Zoom.
-const VH = { an: false, t: 0, spiel: 0, ruhig: 0, da: 0, uhr: 0, danach: null, max: 3500, online: 1200 };   // online läuft die Zeit des Gegners weiter: dort endet er immer vor dem ersten Zielen
+const VH = { an: false, t: 0, spiel: 0, ruhig: 0, da: 0, uhr: 0, danach: null, max: 8000, online: 4000 };   // online läuft die Zeit des Gegners weiter: dort endet er immer vor dem ersten Zielen
 function vorhangAuf() {   // Versprechen: erfüllt, sobald er wirklich zu sehen ist
-  VH.an = true; VH.t = performance.now(); VH.ruhig = VH.da = 0; VH.danach = null; $('vorhang').style.setProperty('--v', 0.06); $('vorhang').classList.add('on');
+  VH.an = true; VH.t = performance.now(); VH.ruhig = VH.da = VH.stufe = 0; VH.danach = null; $('vorhang').style.setProperty('--v', 0.06); $('vorhang').classList.add('on');
   clearTimeout(VH.uhr); VH.uhr = setTimeout(vorhangWeg, G.mode === 'online' ? VH.online : VH.max);
   return new Promise(f => { requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 120); });   // im Hintergrund kommen keine Bilder
 }
@@ -3810,11 +3811,13 @@ function vorhangWeg() {
   if (!VH.an) return; VH.an = false; clearTimeout(VH.uhr); $('vorhang').classList.remove('on');
   const f = VH.danach; VH.danach = null; if (f) f();
 }
+// Das allererste Bild einer Strecke legt viele kleine Bilder an (Hecken, Werbung, Figuren, Fahnen). Hinter dem Vorhang kommt je Bild nur ein Stück dazu, statt alles auf einmal (v18.44)
+function vorhangStufe(n) { if (!VH.an || !MAL.an || VH.spiel !== G.mid || VH.stufe !== n) return false; if (MAL.fertig) VH.stufe++; ctx.globalAlpha = 1; return true; }
 function vorhangStep(now, abstand) {   // nach jedem gezeichneten Bild
-  if (!VH.spiel || VH.spiel !== G.mid) return;
-  const c = G.course, B = LAND.basis, karte = !c.land || !!B && !B.offen;
-  $('vorhang').style.setProperty('--v', !karte ? 0.1 + (B ? 0.6 * (1 - B.offen.length / B.length) : 0) : BOD.da ? 1 : 0.8);
-  if (!karte || !BOD.da) return;
+  if (!VH.spiel || VH.spiel !== G.mid) return; if (G.course.imBau) { $('vorhang').style.setProperty('--v', 0.2); return; }
+  const c = G.course, B = LAND.basis, karte = !c.land || (MAL.an ? MAL.fertig : !!B && !B.offen);
+  $('vorhang').style.setProperty('--v', !karte ? MAL.an ? MAL.da === MAL.nr ? 0.7 : 0.35 : 0.1 + (B ? 0.6 * (1 - B.offen.length / B.length) : 0) : BOD.da ? 1 : 0.8);
+  if (!karte || !BOD.da || MAL.an && VH.stufe < 5) return;
   if (!VH.da) VH.da = now; VH.ruhig = abstand < 40 ? VH.ruhig + 1 : 0;
   if (now - VH.t > 350 && (VH.ruhig >= 3 || now - VH.da > 500)) vorhangWeg();
 }
@@ -3825,7 +3828,7 @@ function startMatch(seedIn, ohneVorhang) {
   if (ohneVorhang) vorhangWeg(); else vorhangAuf();
   G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop(); VH.spiel = G.mid; BOD.da = false;
   const seed = seedIn != null ? seedIn >>> 0 : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  G.course = PH.buildCourse(effLeg(G.leg, G.zielM), seed, G.weather);
+  G.course = PH.buildCourse(effLeg(G.leg, G.zielM), seed, G.weather); G.course.bau = [effLeg(G.leg, G.zielM), seed, G.weather];
   windStart(seed);
   const c = G.course;
   G.teams.forEach((t, i) => {
@@ -3835,12 +3838,29 @@ function startMatch(seedIn, ohneVorhang) {
   });
   G.swapped = false; G.final = null; G.spruch = null; G.bwTipOff = false; emoteReset(); exitFree();
   G.last = 1; G.particles = []; G.olog = []; G.t0 = Date.now();
-  buildDecoIndex(); setupHUD();
+  streckeBau(c); setupHUD();
   Snd.init(); Snd.amb(G.weather, c.wind.v); Snd.game(true);
   showScreen(null); $('hud').classList.add('on');
   G.cam = Object.assign({}, camFor(G.teams[0].ball, 1)); if (!VH.an) G.cam.y += 40;   // hinter dem Vorhang steht die Kamera gleich richtig, dann passt der Boden sofort
   nextTurn(true);
 }
+// Bäume, Häuser und Texturen der neuen Strecke in kurzen Stücken bauen (v18.44): Vorher stand das Bild dafür am Stück still, am gebremsten Rechner bis zu 3 Sekunden.
+// Nur Bild: Regeln, Wurf und Online-Partie brauchen davon nichts und laufen sofort los. Bis es fertig ist, zeichnet draw() nichts (c.imBau).
+function streckeBau(c) {
+  const id = G.mid, gilt = () => G.course === c && id === G.mid; c.imBau = true; if (MAL.bereit && c.bau) malerStrecke(c);
+  const fertig = () => { c.imBau = G.coverDrawn = false; if (c.mk) mktVor(c); if (c.lt) ltmWarm(); drawProfile(); };
+  neben('strecke', (function* () {
+    const J = feldJetzt(), key = artSchluessel(c.weather, J), j = NEBEN.L.find(q => q.key === key);
+    if (key !== artKey && !(artVor && artVor.key === key)) {   // malt der Maler, baut er die Texturen ohnehin: Dann kommen sie fertig von ihm
+      if (MAL.bereit) { MAL.wartet = true; const bis = performance.now() + 8000; while (MAL.bereit && !(artVor && artVor.key === key) && performance.now() < bis) yield; }
+      if (!(artVor && artVor.key === key)) { const it = j ? j.it : ART.bauen(c.weather, G.time, J); if (j) nebenRaus(j); artVor = { key, art: yield* it }; }
+    }
+    MAL.wartet = false; yield; yield* decoBau();
+  })(), gilt, fertig, () => { if (gilt()) { buildDecoIndex(); fertig(); } });
+  NEBEN.L.unshift(NEBEN.L.pop());   // zuerst dran
+}
+// Nicht warten, sofort zu Ende bauen: für die Prüfungen, die gleich nach dem Start Gebäude suchen
+function streckeJetzt() { const j = NEBEN.L.find(q => q.name === 'strecke'); if (!j || !j.gilt()) return; nebenRaus(j); MAL.wartet = false; buildDecoIndex(); j.fertig(); }
 const uOf = t => PH.progress(G.course, t.ball.s, t.leg);
 
 // ---------------- Kamera ----------------
@@ -4489,19 +4509,19 @@ function neben(name, it, gilt, fertig, fehler) { nebenWeg(name); NEBEN.L.push({ 
 function nebenWeg(name) { NEBEN.L = NEBEN.L.filter(j => j.name !== name); }
 const nebenRaus = j => { NEBEN.L = NEBEN.L.filter(q => q !== j); };
 function nebenStep() {
-  const t0 = performance.now(), max = G.phase === 'title' ? 10 : 4;
-  while (NEBEN.L.length && !G.throwAnim) {
+  const t0 = performance.now(), eilig = NEBEN.L.length && NEBEN.L[0].name === 'strecke', max = eilig ? 14 : G.phase === 'title' ? 10 : 4;
+  while (NEBEN.L.length && (eilig || !G.throwAnim)) {
     const j = NEBEN.L[0]; let r = null;
     try { r = j.gilt() ? j.it.next() : null; if (!r || r.done) { nebenRaus(j); if (r) j.fertig(r.value); } }
     catch (e) { console.error('Fleu herut! Nebenbei', j.name, e); nebenRaus(j); if (j.fehler) try { j.fehler(); } catch (f) { console.error('Fleu herut! Nebenbei', j.name, f); } }
-    if (performance.now() - t0 >= max) break;
+    if (performance.now() - t0 >= max || MAL.wartet) break;
   }
   NEBEN.an = NEBEN.L.length > 0; if (NEBEN.an) requestAnimationFrame(nebenStep);
 }
 // Landschaft hinter dem Hauptmenü: Das Menü ist sofort da und reagiert, die Landschaft blendet ein, sobald sie fertig ist
 function nebenArt(key, it, gilt, weiter, fehler) { neben('art', it, gilt, art => { artVor = { key, art }; if (weiter) weiter(); }, fehler); NEBEN.L[NEBEN.L.length - 1].key = key; }   // key: makePatterns baut Angefangenes zu Ende, wenn das Spiel vorher losgeht
 function titelBau(nochmal) {
-  const c = PH.buildCourse(1500, 42, 'wolken'), J = feldJetzt(), key = artSchluessel(c.weather, J), frei = () => !G.course || G.course === c; c.imBau = true;
+  const c = PH.buildCourse(1500, 42, 'wolken'), J = feldJetzt(), key = artSchluessel(c.weather, J), frei = () => !G.course || G.course === c; c.imBau = true; c.bau = [1500, 42, 'wolken'];
   cv.classList.add('baut');
   const fehler = () => { if (!frei()) return; G.course = null; artKey = ''; artVor = null; if (!nochmal) setTimeout(() => { if (G.phase === 'title' && !G.course) titelBau(true); }, 1000); };   // ein zweiter Versuch, sonst bleibt das Menü ohne Landschaft bedienbar
   const weiter = () => neben('titel', (function* () {
@@ -4516,17 +4536,19 @@ function titelBau(nochmal) {
 function artVorbauen() {
   if (G.phase !== 'title' || !G.course || G.course.imBau || !WEATHER[G.weather]) return;
   neben('werbung', (function* () { for (const [t, K] of [['feld', ['feld']], ['bande', ['banner', 'bannerW']]]) for (const h of hsList(t)) if (h.img) for (const k of K) { spArt(h, k); yield; } })(), () => G.phase === 'title', () => {});   // die Hauptsponsoren liegen an jedem Start, sonst entstehen ihre Bilder alle im ersten Bild des Spiels
-  const J = feldJetzt(tagBei(G.weather)), key = artSchluessel(G.weather, J), w = G.weather, t = G.time; if (key === artKey || (artVor && artVor.key === key) || NEBEN.L.some(j => j.key === key)) return;
+  const J = feldJetzt(tagBei(G.weather)), key = artSchluessel(G.weather, J), w = G.weather, t = G.time; if (key === artKey || (artVor && artVor.key === key) || NEBEN.L.some(j => j.key === key)) return; if (MAL.bereit) { malerArt(); return; }
   nebenArt(key, ART.bauen(w, t, J), () => G.phase === 'title' && G.weather === w && G.time === t);
 }
 // Handys werfen den Grafikspeicher manchmal weg (App-Wechsel, wenig Speicher). Die große Zeichenfläche malt sich danach selbst neu,
 // alle vorgezeichneten Bilder bleiben aber leer: In der weiten Ansicht fehlte dann die Straße, sonst Bäume und Häuser, und zwar bis zum Neustart.
 // Deshalb alles Vorgezeichnete neu anlegen. Nur Bilder: Strecke, Physik und Zufall bleiben unberührt.
 function gfxNeu() {
+  malerNeu();
   artVor = null; nebenWeg('art');
   LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = BOD.fern = null; KARTE.key = ''; WETTER.key = ''; WETTER.cv = WETTER.wolke = WETTER.lage = null; SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
   for (const k in SPFLAG) delete SPFLAG[k];
   BAU.cv.clear(); FIG.cv.clear(); FIG.kontakt = null; FLG.cv.clear(); FLG.licht = FLG.stange = null;
+  if (G.course && G.course.imBau && G.phase !== 'title') { artKey = ''; streckeBau(G.course); return; }
   if (G.course ? G.course.imBau : cv.classList.contains('baut')) { nebenWeg('titel'); LAND.key = ''; artKey = ''; G.course = null; titelBau(); return; }
   if (!G.course || !G.art) return;
   artKey = ''; makePatterns();
@@ -4544,9 +4566,9 @@ function gfxLeer() {
   for (const [b, x, y] of [[G.art.farms[0].ground.c, 0.4, 0.68], [T && T.cv, 0.5, 0.5]]) if (b) { g.clearRect(0, 0, 1, 1); g.drawImage(b, b.width * x | 0, b.height * y | 0, 1, 1, 0, 0, 1, 1); if (!g.getImageData(0, 0, 1, 1).data[3]) return true; }
   return false;
 }
-function gfxPruefen() { try { if (!(ctx.isContextLost && ctx.isContextLost()) && gfxLeer()) gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } }
+function gfxPruefen() { try { if (!(G.course && G.course.imBau) && !(ctx.isContextLost && ctx.isContextLost()) && gfxLeer()) gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } }
 cv.addEventListener('contextrestored', () => { try { gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = BOD.fern = null; setTimeout(gfxPruefen, 300); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) malerLebt(); else { malerWach(); BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = BOD.fern = null; setTimeout(gfxPruefen, 300); } });
 // Textur: Kachel deckt `m` Meter ab
 let TEXPPM = 0;   // Bildpunkte je Meter der Fläche, auf die gerade gezeichnet wird (0 = volle Auflösung)
 const PATK = new Map();
@@ -4885,11 +4907,11 @@ function* decoBau() {
   deco.sort((a, b) => a.s - b.s);
   // Leute (v18.44): Start und Wende, dazwischen nur vereinzelt mit mindestens 500 m Abstand. Erst hier aussortieren, damit der Zufall für alles andere gleich bleibt
   { let zuletzt = c.start; for (const o of deco.filter(o => o.kind === 'fans' && o.n !== 7).sort((a, b) => a.s - b.s)) { if (o.s - zuletzt < 500 || c.wende - o.s < 500) o.kind = ''; else zuletzt = o.s; } }
-  c.deco = deco.filter(o => o.kind); c.blocks = blocks; if (c.mk) { c.mkAb = performance.now(); mktVor(c); }   // der Markt wird nebenbei gezeichnet, mktDraw holt den Rest nach, falls er vorher ins Bild kommt
-  if (c.lt) ltmWarm();
+  c.deco = deco.filter(o => o.kind); c.blocks = blocks; if (c.mk && !IM_MALER) { c.mkAb = performance.now(); mktVor(c); }   // der Markt wird nebenbei gezeichnet, mktDraw holt den Rest nach, falls er vorher ins Bild kommt
+  if (c.lt && !IM_MALER) ltmWarm();
   yield; wegeOrdnen(c); yield; landBuild(c); yield; wegeFrei(c); yield; heckenBau(c); yield; ordnung(c); yield;
   for (const M of [c.mk, c.lt]) if (M) M.trees = M.trees.filter(o => c.deco.includes(o));
-  ackerBau(c); yield; for (const n of bauListe(c)) { bauBild(n); yield; }   // Bilder gleich beim Aufbau, damit später nichts ruckelt
+  ackerBau(c); yield; for (const n of bauListe(c)) if (!IM_MALER || n[0] === 'o') { bauBild(n); yield; }   // Bilder gleich beim Aufbau, damit später nichts ruckelt
 }
 const lowerBound = (arr, s) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].s < s) lo = m + 1; else hi = m; } return lo; };
 function shadowVec() { return G.art ? G.art.svS : { x: -0.5, y: -0.5 }; }
@@ -4925,7 +4947,7 @@ function draw() {
   const cam = G.cam, A = G.art;
   let sx = 0, sy = 0;
   if (G.shake > 0) { sx = (Math.random() - 0.5) * 8 * G.shake; sy = (Math.random() - 0.5) * 8 * G.shake; }
-  TEXPPM = cam.k * DPR; landReset(c); landBasis(c); if (VH.an && VH.spiel === G.mid && LAND.basis && LAND.basis.offen) return;   // hinter dem Vorhang zuerst die grobe Karte, sonst würde der Boden danach noch einmal gemalt
+  TEXPPM = cam.k * DPR; landReset(c); malerBild(c); landBasis(c); if (VH.an && VH.spiel === G.mid && !MAL.an && LAND.basis && LAND.basis.offen) return;   // hinter dem Vorhang zuerst die grobe Karte, sonst würde der Boden danach noch einmal gemalt
   BOD.knapp = mobileDock() && (!!G.throwAnim || !!G.free && camBusy());
   const weit = landMisch(c, cam), lowZ = weit >= 1;   // 0 = alles live, 1 = Stillstehendes aus Kacheln, dazwischen wird übergeblendet
   let bod = null; if (!weit && !(G.shake > 0)) { bod = bodenSicht(cam); sx += bod.dx; sy += bod.dy; }   // der Boden liegt auf ganzen Bildpunkten, alles andere rückt um denselben Bruchteil mit
@@ -4935,7 +4957,8 @@ function draw() {
   const snow = c.weather === 'schnee';
   const kd0 = lowerBound(c.deco, i0 - 160), inView = o => o.s <= i1 + 160;
   const ppm = cam.k * DPR, nah = (x, y) => Math.hypot(x - cam.x, y - cam.y) < R + 8;
-  if (!(BOD.da = !!bod && bodenZeigen(c, cam, bod))) {
+  if (MAL.an) { BOD.da = !lowZ && malBoden(c, cam, bod); if (weit) BOD.da = landDraw(c, cam, true, weit); if (BOD.da) MAL.fertig = true; if (vorhangStufe(0) || VH.an && !MAL.fertig) return; }   // hinter dem Vorhang erst den Boden
+  else if (!(BOD.da = !!bod && bodenZeigen(c, cam, bod))) {
     if (!lowZ && !bodenBewegt(c, cam)) bodenStill(c, cam);
     if (weit) BOD.da = landDraw(c, cam, true, weit);
     if (lowZ && (BOD.T.size || BOD.frei.length || BOD.alt)) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = BOD.fern = null; }   // weite Sicht braucht den nahen Boden nicht: Speicher frei
@@ -4950,6 +4973,7 @@ function draw() {
     }
   }
   if (c.spSlots && c.spSlots.length && typeof spDraw === 'function') { const t = G.teams[G.turn]; spDraw(c, i0, i1, t && t.leg === 2 ? Math.PI : 0, snow); }
+  if (vorhangStufe(1)) return;
   spDrawGround(c, i0, i1);
   karteZeichnen(c, cam);
   markLabels(c, cam, i0, i1);
@@ -4973,12 +4997,14 @@ function draw() {
     else if (o.kind === 'tractor' || o.kind === 'tent') { ctx.save(); ctx.translate(o.x + sv.x * 1.5, o.y + sv.y * 1.5); ctx.rotate(o.rot); ctx.beginPath(); ctx.roundRect(o.kind === 'tent' ? -1.9 : -2.4, o.kind === 'tent' ? -1.9 : -1.3, o.kind === 'tent' ? 3.8 : 4.8, o.kind === 'tent' ? 3.8 : 2.6, 0.5); ctx.fill(); ctx.restore(); }
   }
   ctx.globalAlpha = 1;
+  if (vorhangStufe(2)) return;
   // ---- niedrige Objekte
   if (cam.k > 4) drawPosts(i0, i1, sv);
   if (small) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
     const o = c.deco[k], kd = o.kind;
     if ((kd === 'sheep' || kd === 'cow' || kd === 'geese' || kd === 'fans' || kd === 'bales' || kd === 'tractor' || kd === 'tent') && umkreis(o.x, o.y)) drawDeco(o, sv);
   }
+  if (vorhangStufe(3)) return;
   spDrawObjects(c, i0, i1, sv);
   ackerFahrt(c, i0, i1);
   // ---- Gehölze, darüber die Gebäude: dieselbe Reihenfolge wie in der weiten Sicht, sonst springt es beim Zoomen
@@ -4994,6 +5020,7 @@ function draw() {
   }
   mktPylon(c, i0, i1);
   ltmBauten(c, i0, i1);
+  if (vorhangStufe(4)) return;
   drawGame(c, cam);
   // ---- Hoch oben: fliegende Gänse, Windräder
   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) if (c.deco[k].kind === 'geese' && c.deco[k].fled) drawGeeseFlying(c.deco[k], sv);
@@ -5184,6 +5211,164 @@ function bodenBewegt(c, cam) {
   if (!grobDa(c)) return false;
   bodenGrob(c, cam); if (A) bodenLegen(B.alt, A.filter(([x, y]) => B.alt.T.has(x + '|' + y)));
   return bodenLegen(B, L.filter(([x, y]) => B.T.has(x + '|' + y)));
+}
+// ================ Der Maler: ein zweiter Rechenkern zeichnet die Landschaft (v18.44) ================
+// Bisher malte derselbe Rechenkern, der auch das Spiel bewegt, die Boden- und Landschaftskacheln: Jede Kachel hielt das Bild an, am Spielstart und nach jedem Zoomen mehrere Sekunden
+// lang immer wieder. Jetzt läuft dieses Skript ein zweites Mal in einem Worker, dort ohne Seite, Ton und Netz. Er baut dieselbe Strecke (aus Kennung, Länge, Wetter) und malt die
+// Kacheln, die das Spiel sich je Bild wünscht. Das Spiel legt nur fertige Bilder auf und wartet nie. Kann das Gerät es nicht oder stimmt die Strecke nicht überein, malt das Spiel wie bisher selbst.
+// Regel: Was in bodenStill und landTileGen gezeichnet wird, darf nur von Strecke, Wetter, Tageszeit, Datum, Grafikstufe und Hauptsponsoren abhängen (siehe malerStrecke).
+const MAL = { w: null, aus: false, bereit: false, an: false, nr: 0, kurs: null, da: -1, fertig: false, W: [], sig: '', n: 0, S: null, alt: [], id: 0, tk: 0, ta: 0, tt: 0, uhr: 0, zahl: 0 };
+function malerWelt() {   // läuft im Worker: leere Attrappen für alles, was es dort nicht gibt. Darf nichts von außen benutzen (wird als Text übergeben)
+  const nix = new Proxy(function () {}, {
+    get: (t, k) => k === Symbol.toPrimitive ? h => h === 'number' ? 0 : '' : k === Symbol.iterator ? function* () {} : k === 'then' || k === 'nodeType' ? undefined : k === 'length' || k === 'size' ? 0 : ['textContent', 'innerHTML', 'value', 'id', 'className', 'tagName', 'src'].includes(k) ? '' : ['forEach', 'push'].includes(k) ? () => {} : ['map', 'filter', 'slice'].includes(k) ? () => [] : ['contains', 'matches', 'checked', 'disabled', 'hidden', 'some', 'includes'].includes(k) ? k === 'contains' || k === 'matches' || k === 'some' || k === 'includes' ? () => false : false : nix,
+    set: () => true, has: () => true, apply: () => nix, construct: () => nix, deleteProperty: () => true });
+  const leer = () => {}, nie = () => new Promise(leer);
+  const leinwand = () => { const q = new OffscreenCanvas(1, 1); q.style = {}; q.classList = { add: leer, remove: leer, contains: () => false, toggle: leer }; q.addEventListener = leer; return q; };
+  // Bilder holt das Spiel und schickt sie her: In den Apps darf ein Worker nicht überall selbst laden
+  class Bild { constructor() { this.complete = false; this.naturalWidth = this.naturalHeight = this.width = this.height = 0; }
+    set src(u) { this._u = String(u); if (!/^nv\//.test(this._u)) return; (self.__bilder || (self.__bilder = new Map())).set(this._u, b => { if (!b) { if (this.onerror) this.onerror(); return; } this.bmp = b; this.width = this.naturalWidth = b.width; this.height = this.naturalHeight = b.height; this.complete = true; if (this.onload) this.onload(); }); self.postMessage({ t: 'bild', u: this._u }); }
+    get src() { return this._u || ''; } addEventListener() {} decode() { return Promise.resolve(); } }
+  const P = OffscreenCanvasRenderingContext2D.prototype, d0 = P.drawImage; P.drawImage = function (b, ...a) { return d0.call(this, b && b.bmp || b, ...a); };
+  const welt = leinwand(); welt.clientWidth = 360; welt.clientHeight = 780; welt.getBoundingClientRect = () => ({ left: 0, top: 0, right: 360, bottom: 780, width: 360, height: 780 }); const doc = new Proxy({}, { get: (t, k) => k === 'createElement' ? n => String(n).toLowerCase() === 'canvas' ? leinwand() : nix : k === 'getElementById' ? i => i === 'world' ? welt : nix : k === 'querySelector' ? () => null : k === 'querySelectorAll' ? () => [] : k === 'hidden' ? false : k === 'cookie' || k === 'referrer' ? '' : k === 'fonts' ? undefined : k === 'visibilityState' ? 'visible' : k === 'addEventListener' ? leer : nix, set: () => true });
+  const lager = { getItem: () => null, setItem: leer, removeItem: leer, clear: leer, key: () => null, length: 0 }, ort = new URL('https://maler.invalid/'), nav = { userAgent: '', language: 'de-DE', languages: ['de-DE'], onLine: false, platform: '', maxTouchPoints: 0 };
+  const mm = () => ({ matches: false, addEventListener: leer, addListener: leer, removeEventListener: leer });
+  const W = { __maler: f => { self.__lauf = f; }, document: doc, localStorage: lager, sessionStorage: lager, location: ort, navigator: nav, addEventListener: leer, removeEventListener: leer, dispatchEvent: leer, matchMedia: mm, innerWidth: 360, innerHeight: 780, devicePixelRatio: 1, screen: { width: 360, height: 780, orientation: nix }, history: { pushState: leer, replaceState: leer, back: leer, state: null },
+    setTimeout: () => 0, setInterval: () => 0, clearTimeout: leer, clearInterval: leer, requestAnimationFrame: () => 0, cancelAnimationFrame: leer, fetch: nie, WebSocket: function () { return nix; }, XMLHttpRequest: function () { return nix; }, Image: Bild, Audio: function () { return nix; }, AudioContext: undefined, webkitAudioContext: undefined, getComputedStyle: () => nix, alert: leer, confirm: () => false, prompt: () => null, open: leer, scrollTo: leer,
+    ResizeObserver: undefined, MutationObserver: undefined, IntersectionObserver: undefined, HTMLElement: function () {}, HTMLCanvasElement: OffscreenCanvas, HTMLImageElement: Bild, CanvasRenderingContext2D: OffscreenCanvasRenderingContext2D, visualViewport: undefined, Capacitor: undefined, caches: undefined, indexedDB: undefined, Notification: undefined, BroadcastChannel: undefined, Worker: undefined, parent: undefined, top: undefined, opener: null };
+  W.window = W.self = W.globalThis = W; return W;
+}
+// Sicherung: Stürzt das Spiel zweimal hintereinander ab, während der Maler eine Strecke beginnt, bleibt er in dieser Fassung aus und das Spiel malt selbst
+function malerTod(n) { const K = 'fleu_malerTod', V = window.FLEU_APP + ':'; try { if (n == null) { const t = localStorage.getItem(K) || ''; return t.startsWith(V) ? +t.slice(V.length) || 0 : 0; } if (n) localStorage.setItem(K, V + n); else localStorage.removeItem(K); } catch (e) { /* gesperrt */ } return 0; }
+const malerLebt = () => { if (MAL.wacht) { clearTimeout(MAL.wacht); MAL.wacht = 0; malerTod(0); } };   // auch beim Verlassen der App: Wer sie selbst beendet, zählt nicht als Absturz
+function malerAn() {   // sobald das Spiel steht: den zweiten Rechenkern starten
+  const M = MAL; if (M.w || M.aus || !SPIELTEXT) return;
+  try {
+    if (malerTod() >= 2) throw new Error('zweimal hintereinander abgestürzt');
+    if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function' || typeof OffscreenCanvasRenderingContext2D !== 'function' || !OffscreenCanvasRenderingContext2D.prototype.roundRect || !OffscreenCanvas.prototype.transferToImageBitmap || typeof DOMMatrix !== 'function') throw new Error('kein OffscreenCanvas');
+    const namen = Object.keys(malerWeltNamen), kopf = `{ const __w = (${malerWelt})(), __post = self.postMessage.bind(self); (function (${namen.join(', ')}) { (function () {`, fuss = `\n}).call(window); }).call(__w, ${namen.map(n => '__w.' + n).join(', ')}); self.__lauf((m, t) => __post(m, t), f => { self.onmessage = e => { const m = e.data; if (m.t !== 'bild') { f(m); return; } const g = self.__bilder.get(m.u); self.__bilder.delete(m.u); let cv = null; if (m.d) { cv = new OffscreenCanvas(m.w, m.h); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.d), m.w, m.h), 0, 0); } if (g) g(cv); }; }, ms => new Promise(f => setTimeout(f, ms)), ${+window.__malerBremse || 1}); }`;
+    const u = URL.createObjectURL(new Blob([kopf, '\n', SPIELTEXT.textContent, fuss], { type: 'text/javascript' })), w = M.w = new Worker(u);
+    w.onmessage = e => { if (M.w === w) malerPost(e.data); }; w.onerror = e => { if (e.preventDefault) e.preventDefault(); if (M.w === w) malerAus('Start: ' + (e.message || '') + ' ' + (e.lineno || '')); };
+    M.uhr = setTimeout(() => { if (!M.bereit) malerAus('antwortet nicht'); }, 15000);
+  } catch (e) { malerAus(e.message); }
+}
+const malerWeltNamen = { window: 1, document: 1, self: 1, globalThis: 1, localStorage: 1, sessionStorage: 1, location: 1, navigator: 1, addEventListener: 1, removeEventListener: 1, dispatchEvent: 1, matchMedia: 1, innerWidth: 1, innerHeight: 1, devicePixelRatio: 1, screen: 1, history: 1, setTimeout: 1, setInterval: 1, clearTimeout: 1, clearInterval: 1, requestAnimationFrame: 1, cancelAnimationFrame: 1, fetch: 1, WebSocket: 1, XMLHttpRequest: 1, Image: 1, Audio: 1, AudioContext: 1, webkitAudioContext: 1, getComputedStyle: 1, alert: 1, confirm: 1, prompt: 1, open: 1, scrollTo: 1, ResizeObserver: 1, MutationObserver: 1, IntersectionObserver: 1, HTMLElement: 1, HTMLCanvasElement: 1, HTMLImageElement: 1, CanvasRenderingContext2D: 1, visualViewport: 1, Capacitor: 1, caches: 1, indexedDB: 1, Notification: 1, BroadcastChannel: 1, Worker: 1, parent: 1, top: 1, opener: 1 };
+function malerAus(grund) {   // ab jetzt malt das Spiel wieder selbst
+  const M = MAL; if (M.aus) return; M.aus = true; M.grund = grund; malerLebt(); M.an = M.bereit = M.fertig = false; clearTimeout(M.uhr); if (M.w) M.w.terminate(); M.w = null; malSatzWeg(); M.W = [];
+  if (LAND.basis) { landWeg(); LAND.basis = null; } console.warn('Fleu herut! Maler aus:', grund); if (TEMPO) TEMPO.maler = grund;
+}
+function malSatzWeg() { for (const S of [MAL.S, ...MAL.alt]) if (S) for (const t of S.T.values()) t.cv.close(); MAL.S = null; MAL.alt = []; }
+function landWeg() { for (const t of LAND.tiles.values()) if (t.cv.close) t.cv.close(); LAND.tiles.clear(); }
+const malerWetter = () => ({ time: G.time, qual: G.set.qual, key: artVor && artVor.key || artKey });
+function malerArt() { if (MAL.bereit) MAL.w.postMessage({ t: 'art', w: G.weather, tag: tagBei(G.weather), ...malerWetter() }); }   // Texturen für das Wetter aus der Lobby schon bereitlegen
+function malerStrecke(c, neu) {
+  const M = MAL; M.kurs = c; M.nr++; M.da = -1; M.fertig = false; M.sig = ''; M.n = 0; malSatzWeg(); M.artK = artSchluessel(c.weather, feldJetzt()); M.qual = G.set.qual; M.ab = 0;
+  M.w.postMessage({ t: 'strecke', nr: M.nr, neu: !!neu, bau: c.bau, tag: heute(), ...malerWetter(), hs: HAUPT.map(h => [hsOn(h), hsTeil(h, 'gebaeude')]) });
+  if (!M.wacht) malerTod(malerTod() + 1); clearTimeout(M.wacht); M.wacht = setTimeout(malerLebt, 10000);
+  clearTimeout(M.uhr); const nr = M.nr; M.uhr = setTimeout(() => { if (M.nr === nr && !M.ab && M.w) malerAus('zu langsam'); }, 12000);
+}
+function malerNeu() { if (MAL.an) { landWeg(); LAND.basis = null; malerStrecke(G.course, true); } }
+function malerWach() { if (MAL.an) { malSatzWeg(); MAL.sig = ''; MAL.w.postMessage({ t: 'wach', nr: MAL.nr }); } }
+function malerBild(c) {   // zu Beginn jedes Bildes: gilt der Maler für diese Strecke?
+  const M = MAL; M.W = []; M.an = M.bereit && !!c.bau && !!c.land; if (!M.an) return;
+  if (M.kurs !== c || M.artK !== artKey || M.qual !== G.set.qual) malerStrecke(c);
+  if (BOD.T.size || BOD.alt) bodenLeer();
+  if (M.da !== M.nr && M.ab) { if (M.ab === landAbdruck(c)) M.da = M.nr; else { malerAus('andere Strecke'); return; } }
+}
+const malWunsch = (p, d, w) => { MAL.W.push([p, d, w]); };
+function malerSenden() {   // nach dem Bild: die Wunschliste schicken, wenn sich etwas geändert hat
+  const M = MAL; if (!M.an) return; const da = new Set(), L = []; for (const [, , w] of M.W.sort((a, b) => a[0] - b[0] || a[1] - b[1])) { if (da.has(w[1])) continue; da.add(w[1]); L.push(w); if (L.length >= 60) break; }
+  const sig = L.map(w => w[1]).join(); if (sig === M.sig) return; M.sig = sig; M.w.postMessage({ t: 'wunsch', nr: M.nr, n: M.n, L });
+}
+function malerPost(m) {
+  const M = MAL;
+  if (m.t === 'bereit') { M.bereit = true; clearTimeout(M.uhr); return; }
+  if (m.t === 'fehler') { malerAus(m.text); return; }
+  if (m.t === 'art') { if (m.key !== artKey) artVor = { key: m.key, art: m.art }; return; }
+  // Bilder gehen als reine Bildpunkte zum Maler, nicht als ImageBitmap: Daran ist WebKit (Safari) in der Prüfung in jedem zweiten Lauf abgestürzt
+  if (m.t === 'bild') { const im = new Image(), weg = () => { if (M.w) M.w.postMessage({ t: 'bild', u: m.u }); }; im.onload = () => { try { const q = document.createElement('canvas'), w = q.width = im.naturalWidth, h = q.height = im.naturalHeight, g = q.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h).data.buffer; if (M.w) M.w.postMessage({ t: 'bild', u: m.u, w, h, d }, [d]); } catch (e) { weg(); } }; im.onerror = weg; im.src = m.u; return; }
+  if (m.nr !== M.nr) { if (m.cv) m.cv.close(); return; }
+  if (m.t === 'strecke') { M.ab = m.abdruck; M.zeit = m.ms; return; }
+  M.n = m.n; const now = performance.now(); M.zahl++;
+  if (m.t === 'boden') { const S = [M.S, ...M.alt].find(S => S && S.id === m.satz); if (!S || S.T.has(m.k)) m.cv.close(); else S.T.set(m.k, { cv: m.cv, neu: now }); }
+  else if (m.t === 'land') {
+    const b = LAND.BK[m.b], alt = LAND.tiles.get(m.id); if (alt) { m.cv.close(); return; }
+    LAND.tiles.set(m.id, { cv: m.cv, b, x0: m.x0, y0: m.y0, pad: m.pad, full: true, covered: false, fest: !m.b, used: now, neu: m.b ? now : 0 });
+    const lim = (LAND.lim || LAND.MAXT) + (LAND.basis ? LAND.basis.length : 0); if (LAND.tiles.size > lim) { const arr = [...LAND.tiles].filter(q => !q[1].fest).sort((p, q) => p[1].used - q[1].used); for (const [k, t] of arr.slice(0, LAND.tiles.size - lim)) { t.cv.close(); LAND.tiles.delete(k); } }
+  }
+}
+// ---- Boden im Nahbereich, vom Maler. Ein Satz Kacheln gehört zu einer Drehung und einem Zoom. Der Maler bekommt sofort den Satz für das ZIEL der Kamera, beim Wurf dazu den Weg der Kugel.
+// Bis er da ist, liegt der vorige Satz gedreht und vergrößert da, darunter die grobe Karte
+const malPasst = (S, k) => k / S.k > 0.55 && k / S.k < 1.9;
+function malBoden(c, cam, sicht) {
+  const M = MAL, now = performance.now(), T = G.camT && isFinite(G.camT.k) && G.phase !== 'title' ? G.camT : cam, zk = T.k || cam.k, za = T.a, K = BOD.S; let S = M.S;
+  if (Math.abs(zk - M.tk) > 1e-4 * zk || Math.abs(angDiff(za, M.ta)) > 1e-5) { M.tk = zk; M.ta = za; M.tt = now; }
+  const key = DPR + '|' + (G.set.showMarks ? 1 : 0); if (M.key !== key) { malSatzWeg(); M.key = key; S = null; }
+  if (!S || S.k !== zk || S.a !== za) {   // neuer Satz: sobald das Ziel feststeht. Bewegen die Finger noch, erst wenn der vorhandene nicht mehr reicht
+    const fest = now - M.tt > 90, dreht = S && Math.abs(angDiff(S.a, za)) > 0.02;
+    if (!S || fest || !malPasst(S, zk) && now - S.t > 160 || dreht && now - S.t > 400) {
+      if (S) { if (S.T.size) M.alt.unshift(S); while (M.alt.length > 2) for (const t of M.alt.pop().T.values()) t.cv.close(); }
+      S = M.S = { id: ++M.id, k: zk, a: za, t: now, T: new Map() };
+    }
+  }
+  const da = (S, x, y) => { const t = S.T.get(x + '|' + y); return t; };
+  const L = bodenIm(cam, S.k, S.a), soll = new Set();
+  const wunsch = (p, d, x, y) => { const k = x + '|' + y; soll.add(k); if (!S.T.has(k)) malWunsch(p, d, ['boden', S.id + '#' + k, S.id, S.k, S.a, x, y, DPR, G.set.showMarks]); };
+  for (const [x, y, d] of L) wunsch(0, d, x, y);
+  if (T !== cam) for (const [x, y, d] of bodenIm({ x: T.x, y: T.y, a: za, k: zk }, S.k, S.a)) wunsch(1, d, x, y);   // dorthin fliegt die Kamera gerade
+  const A = G.throwAnim; if (A) { const P = A.res.path, n = P.length / 3; for (let q = 1; q <= 5; q++) { const i = Math.min(n - 1, Math.floor(A.i + q * 24 * G.tempo)); for (const [x, y, d] of bodenIm({ x: P[i * 3], y: P[i * 3 + 1], a: za, k: zk }, S.k, S.a)) wunsch(1 + q / 10, d, x, y); } }   // der Weg der Kugel steht schon fest: zwei Sekunden vorausmalen
+  else if (!G.free && G.phase !== 'title') { const h = -Math.PI / 2 - za, w = H * 0.45 / zk; for (const [x, y, d] of bodenIm({ x: T.x + Math.cos(h) * w, y: T.y + Math.sin(h) * w, a: za, k: zk }, S.k, S.a)) wunsch(2, d, x, y); }   // Zielen: schon einmal in Wurfrichtung
+  else if (G.free) for (const [x, y] of L) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) wunsch(4, 0, x + u, y + v);
+  const fehlt = L.filter(([x, y]) => { const t = da(S, x, y); return !t || M.alt.length && now - t.neu < 120; });
+  if (!fehlt.length) {
+    if (M.alt.length) { for (const Q of M.alt) for (const t of Q.T.values()) t.cv.close(); M.alt = []; }
+    if (S.T.size > soll.size + 14) for (const [k, t] of S.T) { if (S.T.size <= soll.size + 8) break; if (!soll.has(k)) { t.cv.close(); S.T.delete(k); } }
+    M.fertig = true;
+  } else { bodenGrobDa(c, cam); for (let i = M.alt.length - 1; i >= 0; i--) { const Q = M.alt[i]; if (cam.k / Q.k < 6 && cam.k / Q.k > 0.2) bodenLegen(Q, bodenIm(cam, Q.k, Q.a).filter(([x, y]) => da(Q, x, y))); } }
+  if (sicht && S.k === cam.k && S.a === cam.a) {   // passt genau: Bildpunkt auf Bildpunkt
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (const [x, y] of L) { const t = da(S, x, y); if (!t) continue; const f = fehlt.length && M.alt.length ? Math.min(1, (now - t.neu) / 120) : 1; ctx.globalAlpha = f; ctx.drawImage(t.cv, x * K - sicht.u, y * K - sicht.v); } ctx.restore();
+  } else bodenLegen(S, L.filter(([x, y]) => da(S, x, y)));
+  return !fehlt.length;
+}
+function bodenGrobDa(c, cam) { if (LAND.basis) bodenGrob(c, cam); }
+// ---- läuft im Worker
+function malerLauf(post, hoer, warte, bremse) {
+  let nr = 0, c = null, L = [], n = 0, weg = new Map(), an = false, reihe = Promise.resolve(), letzt = null; const kanal = new MessageChannel();
+  const schluss = e => post({ t: 'fehler', text: String(e && e.stack || e).slice(0, 300) }), sicher = f => (...a) => { try { return f(...a); } catch (e) { schluss(e); } };
+  const langsam = t0 => { if (bremse > 1) { const z = performance.now() + (performance.now() - t0) * (bremse - 1); while (performance.now() < z); } };   // nur beim Messen: so langsam wie ein gebremstes Handy
+  const weiter = () => { if (!an && L.length && c) { an = true; kanal.port2.postMessage(0); } };
+  kanal.port1.onmessage = sicher(() => { an = false; let w = null; if (!c) return; while (L.length && !w) { w = L.shift(); if (weg.has(w[1])) w = null; } if (!w) return; const t0 = performance.now(); male(w); langsam(t0); weiter(); });
+  const male = w => {
+    const [art, id] = w; n++; weg.set(id, n);
+    if (art === 'boden') { const [, , satz, k, a, x, y, dpr, marks] = w; DPR = dpr; G.set.showMarks = marks; const t = bodenKachel(c, { x: 0, y: 0, k, a }, x, y), cv = t.cv.transferToImageBitmap(); BOD.frei.push(t.cv); post({ t: 'boden', nr, n, satz, k: x + '|' + y, cv }, [cv]); }
+    else { const [, , b, x, y, full] = w, T = {}, B = LAND.BK[b]; TEXPPM = B.ppm; for (const q of landTileGen(c, B, x, y, T, full)); TEXPPM = 0; const cv = T.cv.transferToImageBitmap(); post({ t: 'land', nr, n, id, b, cv, x0: T.x0, y0: T.y0, pad: T.pad }, [cv]); }
+  };
+  const stand = m => { G.time = m.time; G.set.qual = m.qual; G.datum = m.tag; };
+  const kopie = (o, L, da) => {   // Texturen und Figuren mit fertigen Bildern statt Leinwänden, zum Verschicken
+    if (!o || typeof o !== 'object') return o; if (da.has(o)) return da.get(o); let z;
+    if (o instanceof OffscreenCanvas) { const q = new OffscreenCanvas(o.width, o.height); q.getContext('2d').drawImage(o, 0, 0); z = q.transferToImageBitmap(); L.push(z); da.set(o, z); return z; }
+    z = Array.isArray(o) ? [] : {}; da.set(o, z); for (const k in o) if (typeof o[k] !== 'function') z[k] = kopie(o[k], L, da); return z;
+  };
+  const artBau = (w, m) => {
+    const J = feldJetzt(m.tag), key = w + '|' + m.time + '|' + J.key; if (m.key === key && !m.immer) return; const B = []; if (key !== artKey && !(artVor && artVor.key === key)) artVor = { key, art: ART.build(w, m.time, J) };
+    const art = kopie(artVor && artVor.key === key ? artVor.art : G.art, B, new Map()); post({ t: 'art', key, art }, B);
+  };
+  const bau = async m => {
+    const t0 = performance.now(); if (m.neu) { artKey = ''; artVor = null; BAU.cv.clear(); BOD.frei = []; }
+    c = null; L = []; stand(m); HAUPT.forEach((h, i) => { h.aus = !m.hs[i][0]; h.bis = '9999-12-31'; h.teile = { gebaeude: m.hs[i][1] }; });
+    artBau(m.bau[2], m);
+    LAND.tiles.clear(); LAND.jobs.clear(); LAND.MAXT = 40; LAND.key = ''; BOD.key = '';
+    const k = PH.buildCourse(...m.bau); k.bau = m.bau; k.tag = m.tag; G.course = k; ganz(decoBau()); PAL = palette(); langsam(t0);
+    for (const o of bauListe(k)) if (o[0] === 'o') { const bis = performance.now() + 4000; while (!bauBild(o) && performance.now() < bis) { BAU.warte.clear(); await warte(8); } }   // Dorfhäuser liegen in den Kacheln
+    if (nr !== m.nr) return; c = k; letzt = m; LAND.basis = []; LAND.basis.offen = null; weg.clear(); n = 0; post({ t: 'strecke', nr, abdruck: landAbdruck(k), ms: performance.now() - t0 }); weiter();
+  };
+  hoer(sicher(m => {
+    if (m.t === 'strecke') { nr = m.nr; c = null; reihe = reihe.then(() => nr === m.nr && bau(m)).catch(schluss); }
+    else if (m.t === 'wunsch') { if (m.nr !== nr) return; for (const [k, z] of weg) if (z <= m.n) weg.delete(k); L = m.L; weiter(); }
+    else if (m.t === 'art') { reihe = reihe.then(() => { const t0 = performance.now(); artBau(m.w, m); langsam(t0); }).catch(schluss); }
+    else if (m.t === 'wach' && c && letzt && gfxLeer()) { const x = Object.assign({}, letzt, { neu: true }); c = null; reihe = reihe.then(() => nr === x.nr && bau(x)).catch(schluss); }
+  }));
+  post({ t: 'bereit' });
 }
 const GLANZ = [[0, 0.25], [0.08, 0.25], [0.18, 0.25], [0.3, 0.25]];
 function strassenGlanz(c) { return [-1, 1].map(sg => { const n = c.n, R = new Float32Array(n), Q = new Int8Array(n); for (let i = 0; i < n; i++) R[i] = clamp(-(c.crown[i] * sg + c.tilt[i]) * 18, -0.5, 0.5); for (let i = 0; i < n; i++) { let v = 0, m = 0; for (let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) { v += R[j]; m++; } Q[i] = Math.round(v / m * 16); } return Q; }); }
@@ -5764,7 +5949,8 @@ function frame(now) {
     // Ruhige Momente nutzen, um die weite Landschaft vorzuzeichnen: nur, wenn man so weit überhaupt rauszoomen kann (freie Kamera, kleine Fenster), und nie während einer Bewegung.
     // Sonst rechnete das Handy beim Zielen nach jedem Wurf rund 60 Kacheln, die keiner zu sehen bekam (v18.43)
     const c = G.course; if (c && c.land && !G.paused && !G.throwAnim && (G.free || G.baseK * 0.5 / G.zoom < LOWK * 1.1) && now - G.lastInput > 400 && !camBusy() && ['aim', 'intro', 'cpu', 'remote'].includes(G.phase)) landPrefetch(c, G.cam, Math.min(3, 8 - G.drawMs));
-    if (c && c.land && mobileDock() && !G.paused && !G.throwAnim && !G.free && now - G.lastInput > 250 && !camBusy() && ['aim', 'intro', 'cpu', 'remote'].includes(G.phase)) bodenFern(c);
+    if (c && c.land && mobileDock() && !G.paused && !G.throwAnim && !G.free && now - G.lastInput > 250 && !camBusy() && ['aim', 'intro', 'cpu', 'remote'].includes(G.phase) && !MAL.an) bodenFern(c);
+    malerSenden();
     bwFrame(); rvVis(); rvThru();
   } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); cv.width = cv.width; recoverCam(); }   // Größe setzen löscht hängen gebliebene Zeichen-Einstellungen (Ausschnitt, Durchsichtigkeit)
 }
@@ -12471,7 +12657,7 @@ function bauFertigStep(c, n) {
   if (n[0] === 'o') dorfNeu(c);
 }
 function dorfNeu(c) {
-  if (c && c.land && !c.imBau && LAND.tiles.size) {   // Dorfhäuser liegen in den Kacheln: nur die am Dorf neu zeichnen, die alten bleiben bis dahin stehen
+  if (c && c.land && !c.imBau && LAND.tiles.size && !MAL.an) {   // Dorfhäuser liegen in den Kacheln: nur die am Dorf neu zeichnen, die alten bleiben bis dahin stehen
     const amDorf = (x0, y0, TS) => c.land.villages.some(V => x0 < V.bb[2] + 30 && x0 + TS > V.bb[0] - 30 && y0 < V.bb[3] + 30 && y0 + TS > V.bb[1] - 30);
     LAND.jobs.clear(); LAND.basisJob = null; for (const [k, T] of LAND.tiles) if (amDorf(T.x0, T.y0, T.b.TS)) { T.alt = true; if (T.fest && LAND.basis) (LAND.basis.offen || (LAND.basis.offen = [])).push([k, Math.round(T.x0 / T.b.TS), Math.round(T.y0 / T.b.TS)]); }
     for (const t of BOD.T.values()) t.fertig = false;
@@ -13760,6 +13946,7 @@ function landSchritt(it, ppm, k) {
   try { return it.next().done ? 'fertig' : 'weiter'; } catch (e) { if (!LAND.sperre.size) console.error('Fleu herut! Kachel', e); LAND.sperre.set(k, performance.now() + 5000); return 'fehler'; } finally { TEXPPM = tp; }
 }
 function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Zeitbudget verbraucht ist
+  if (MAL.an) { for (const [b, tx, ty, d, full] of list) { const k = landKey(b, tx, ty, full); if (!LAND.tiles.has(k)) malWunsch(budget < 6 ? 5 : 1, d, ['land', k, LAND.BK.indexOf(b), tx, ty, full]); } return; }
   const t0 = performance.now(), want = new Set(list.map(([b, tx, ty, , full]) => landKey(b, tx, ty, full)));
   for (const [b, tx, ty, , full] of list) {
     const k = landKey(b, tx, ty, full), da = LAND.tiles.get(k); if (da && !da.alt || LAND.sperre.get(k) > t0) continue;
@@ -13798,7 +13985,7 @@ function landReset(c) {
   const key = c.seed + '|' + c.n + '|' + c.start + '|' + artKey + '|' + G.set.qual; if (LAND.key === key && LAND.kurs === c) return;
   const gleich = LAND.key === key && LAND.kurs && LAND.kurs.deco && c.deco && landAbdruck(LAND.kurs) === landAbdruck(c);
   if (c.deco) landAbdruck(c); LAND.kurs = c; LAND.jobs.clear(); LAND.basisJob = null; if (gleich) return;
-  LAND.sperre.clear(); LAND.stufe = null; LAND.stufeT = 0; LAND.tiles.clear(); LAND.basis = null; LAND.key = key; bodenLeer();
+  LAND.sperre.clear(); LAND.stufe = null; LAND.stufeT = 0; landWeg(); LAND.basis = null; LAND.key = key; bodenLeer();
 }
 // Grobe Karte der ganzen Strecke (0,6 Bildpunkte je Meter, etwa 50 Kacheln): wird zu Beginn komplett gezeichnet und bleibt immer da.
 // So gibt es beim Rauszoomen und Schwenken nie eine leere Stelle, scharfe Kacheln werden darüber weich eingeblendet.
@@ -13808,6 +13995,11 @@ function landBasis(c) {
   if (!LAND.basis) {
     const S = new Map(); for (let i = 0; i < c.n; i += 20) for (let dx = -600; dx <= 600; dx += 200) for (let dy = -600; dy <= 600; dy += 200) { if (Math.hypot(dx, dy) > 620) continue; const tx = Math.floor((c.xs[i] + dx) / TS), ty = Math.floor((c.ys[i] + dy) / TS), k = landKey(b, tx, ty, true); if (!S.has(k)) S.set(k, [k, tx, ty]); }
     LAND.basis = [...S.values()]; LAND.basis.offen = LAND.basis.slice();
+  }
+  if (MAL.an) {   // der Maler zeichnet sie, was im Bild liegt zuerst
+    const cam = G.cam, R = TS / 2 + Math.hypot(W, H) / 2 / cam.k + 40; LAND.basis.offen = LAND.basis.offen.filter(([k]) => { const t = LAND.tiles.get(k); if (t) t.fest = true; return !t; });
+    for (const [k, tx, ty] of LAND.basis.offen) { const x = Math.abs((tx + 0.5) * TS - cam.x), y = Math.abs((ty + 0.5) * TS - cam.y); malWunsch(x < R && y < R ? 0.5 : 3, Math.hypot(x, y), ['land', k, 0, tx, ty, true]); }
+    if (!LAND.basis.offen.length) LAND.basis.offen = null; return;
   }
   const O = LAND.basis.offen, cam = G.cam, t0 = performance.now(), d = q => Math.hypot((q[1] + 0.5) * TS - cam.x, (q[2] + 0.5) * TS - cam.y), R = TS / 2 + Math.hypot(W, H) / 2 / cam.k + 40;
   const imBild = q => Math.abs((q[1] + 0.5) * TS - cam.x) < R && Math.abs((q[2] + 0.5) * TS - cam.y) < R; O.sort((p, q) => imBild(p) - imBild(q) || d(q) - d(p));   // Sichtbares zuerst, dann nach Entfernung
@@ -13832,6 +14024,7 @@ function landDraw(c, cam, low, al) {
   const need = [], have = [], vis = landVisible(cam, bb, TS), haupt = ctx === cv.getContext('2d');
   LAND.lim = Math.max(LAND.MAXT, vis.length + 40);   // immer mehr Platz als sichtbare Kacheln: sonst werfen sie sich gegenseitig raus und werden in jedem Bild neu gezeichnet (iPad, weite Ansicht)
   for (const [tx, ty] of vis) { const t = LAND.tiles.get(landKey(b, tx, ty, full)) || !full && LAND.tiles.get(landKey(b, tx, ty, true)); if (t) have.push(t); if (!t || t.alt) need.push([b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), full]); }
+  if (IM_MALER && need.length) { landStep(c, need, 1e9); need.length = have.length = 0; for (const [tx, ty] of vis) { const t = LAND.tiles.get(landKey(b, tx, ty, full)) || LAND.tiles.get(landKey(b, tx, ty, true)); if (t) have.push(t); } }   // der Maler hat Zeit: gleich fertig und scharf
   const B = LAND.BLENDE, a0 = al == null ? 1 : al, alt = v => clamp((now - v) / B, 0, 1);
   if (haupt && LAND.stufe !== b) {   // andere Auflösung: die ganze Stufe weich einblenden, auch wenn ihre Kacheln schon länger bereitliegen. Geht es mitten in der Blende zurück, läuft sie rückwärts
     const f = alt(LAND.stufeT); LAND.stufeT = !LAND.stufe ? 0 : LAND.vorher === b && f < 1 ? now - B * (1 - f) : now; LAND.vorher = LAND.stufe; LAND.stufe = b;
@@ -13870,7 +14063,7 @@ function landFullReady(c, cam) {   // liegen für diese Ansicht alle Kacheln mit
 }
 // Vorladen, während man zielt: Kacheln für die weite Sicht rund um die Kamera, damit Rauszoomen sofort fertig aussieht
 function landPrefetch(c, cam, budget) {
-  if (!c.land || budget < 1) return;
+  if (!c.land || c.imBau || budget < 1) return;
   landReset(c);
   if (LAND.tiles.size - (LAND.basis ? LAND.basis.length : 0) + 4 > LAND.MAXT) return;
   const list = [];
@@ -13884,7 +14077,7 @@ function landPrefetch(c, cam, budget) {
     }
   }
   if (!list.length) return;
-  list.sort((p, q) => p[3] - q[3]); landStep(c, list.slice(0, 4), budget);
+  list.sort((p, q) => p[3] - q[3]); landStep(c, list.slice(0, MAL.an ? 12 : 4), budget);
 }
 
 // ---------------- Feedback: Fehler melden, Vorschläge, Lob (v18.15) ----------------
@@ -14447,6 +14640,7 @@ window.addEventListener('resize', () => { if (tutCur && !tutRaf) tutRaf = reques
 window.__fleu = { Snd, G, PH, GS, WERFER, klTxt, drawProfile, roadPlan, frameGap, roadLineFor, Acct, renderAcctBar, openShop, buildDecoIndex, LAND, landDraw, landPrefetch, landTileGen, landBucket, goBack, bwScreen, enterFree, exitFree, doThrow, curWerfer, cpuThrow, standingNow, abwurfPoint, throwMods, schoetFx, toast, resultCard, shareText, finalResult };
 window.__draw = draw;
 }
+if (IM_MALER) window.__maler(malerLauf); else malerAn();
 
 </script>
 </body>

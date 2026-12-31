@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches-ignore: [main]
-    paths: ['index.html', 'nv/**', 'sounds/**', 'app-shell/native/ios/simtest*', '.github/pruefung/**', '.github/workflows/spiel-pruefung.yml']
+    paths: ['index.html', 'version.js', 'nv/**', 'sounds/**', 'app-shell/native/ios/simtest*', '.github/pruefung/**', '.github/workflows/spiel-pruefung.yml']
 
 permissions:
   contents: read
@@ -46,6 +46,25 @@ jobs:
           ROT=0
           for v in $VON; do node .github/pruefung/strecken.js "$v" $((v + 30)) || ROT=1; done
           exit $ROT
+
+  maler:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ browser: chromium, os: ubuntu-latest }, { browser: webkit, os: macos-latest }]   # WebKit nur auf dem Mac: Die Linux-Fassung von WebKit stürzt mit dem zweiten Rechenkern ab, die von Apple nicht (30 Starts, 31.12.2026)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Browser holen
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix .github/pruefung "playwright@$PLAYWRIGHT"
+          npx --prefix .github/pruefung playwright install ${{ matrix.os == 'ubuntu-latest' && '--with-deps' || '' }} ${{ matrix.browser }}
+      - name: Malt der zweite Rechenkern, und dasselbe Bild?
+        run: node .github/pruefung/maler.js ${{ matrix.browser }}
 
   rundgang:
     strategy:
