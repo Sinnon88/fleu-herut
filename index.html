@@ -629,7 +629,27 @@ svg.photo { transform: none !important; }
 .bwc i { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: #ff5a1f; font: 400 12px/22px 'Anton', Impact, sans-serif; font-style: normal; }
 .ipw.bw { cursor: default; }
 .pstats [data-sty] { flex: 1 1 100%; text-align: left; min-height: 44px; } .pstats [data-sty] small { white-space: normal; }
-.pstats .chips { flex-wrap: wrap; } .bwsk { display: block; font: 600 12.5px/1.35 'DM Sans'; color: #ffd84a; margin-top: 6px; }
+.pstats .chips { flex-wrap: wrap; }
+/* Fähigkeit aussuchen (v18.45) */
+.fkz { font: 400 24px/1.1 'Anton'; color: var(--fk); } .fkauf em, .fkk em { font-style: normal; color: #ffab94; }
+.fkauf { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; text-align: left; border-radius: 12px; border: 2px solid var(--fk); background: #232323; }
+.fkauf .fkz { flex: none; width: 88px; overflow-wrap: break-word; } .fkt { flex: 1; min-width: 0; font: 500 13px/1.35 'DM Sans'; } .fkt b { font: 700 16px 'DM Sans'; } .fkt em { display: block; } .strow .fkt small { font-size: 13px; opacity: .8; }
+.fkauf i { flex: none; font: 700 13px 'DM Sans'; color: #ffd84a; }
+.fkwahl { display: none; position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 60; background: #141414; color: #fff; pointer-events: auto; } .fkwahl.on { display: block; }
+.fkin { height: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; padding: var(--sa-t) 0 0; }
+.fkkopf { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; } .fkkopf h3 { margin: 0; font: 400 24px/1.1 'Anton'; text-transform: uppercase; } .fkkopf small { font: 500 13px 'DM Sans'; opacity: .7; }
+.fkkopf button { width: 44px; height: 44px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3); background: #232323; font-size: 18px; }
+.fkvgl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 0 16px; }
+.fkk { display: flex; flex-direction: column; gap: 2px; min-height: 168px; padding: 10px 12px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: #1f1f1f; font: 500 13.5px/1.3 'DM Sans'; overflow-wrap: break-word; }
+.fkk.neu { border-color: #fff; background: #2b2b2b; } .fkk.leer { opacity: .7; border-style: dashed; } .fkk.leer span { margin: auto 0; }
+.fkk small { font-size: 12px; opacity: .7; } .fkk > b { font: 400 18px/1.2 'Anton'; } .fkk .fkz { font-size: 28px; margin-top: 4px; } .fkk .fkw { font-weight: 700; } .fkk em { margin-top: 4px; } .fkk u { margin-top: auto; text-decoration: none; font-weight: 700; color: #ffd84a; }
+#fkSatz { margin: 0; padding: 10px 16px; min-height: 58px; font: 500 14px/1.35 'DM Sans'; border-bottom: 1px solid rgba(255,255,255,.14); }
+.fkliste { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 16px 16px; } .fkliste h4 { margin: 14px 0 8px; font: 400 16px 'Anton'; text-transform: uppercase; }
+.fkch { display: flex; flex-wrap: wrap; gap: 8px; } .fkch button { min-height: 44px; padding: 6px 12px; border-radius: 11px; border: 2px solid rgba(255,255,255,.25); background: #232323; font: 600 14px 'DM Sans'; }
+.fkch button.on { background: #fff; color: #141414; border-color: #fff; } .fkch button.jetzt { border-color: var(--fk); } .fkch sup { margin-left: 5px; font: 700 10px 'DM Sans'; vertical-align: super; color: #ffd84a; } .fkch button.on sup { color: #a11; }
+.fkfuss { padding: 10px 16px calc(12px + var(--sa-b)); border-top: 1px solid rgba(255,255,255,.14); } .fkfuss .big { width: 100%; margin: 0; } .fkfuss .big:disabled { opacity: .45; }
+@media (max-height: 600px) { .fkk { min-height: 0; padding: 7px 10px; gap: 0; } .fkk .fkz { font-size: 20px; margin: 0; } .fkk em { margin: 0; } #fkSatz { display: none; } .fkkopf { padding: 6px 16px 4px; } .fkkopf small { display: none; } .fkfuss { padding-top: 6px; } .fkvgl { padding-bottom: 8px; } }
+@media (max-height: 460px) and (min-width: 600px) { .fkin { display: grid; max-width: 900px; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; } .fkkopf, .fkvgl, .fkfuss { grid-column: 1; } .fkliste { grid-column: 2; grid-row: 1 / 4; padding-top: 8px; } .fkvgl { align-content: start; padding-top: 4px; } .fkfuss { border: 0; } }
 
 /* ---------- v11 ---------- */
 .screen.on { z-index: 45; }
@@ -1299,6 +1319,10 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
   <div class="postbar" id="postBar" role="status"><button class="pbo" id="pbO"><b>Nachricht von Bosselstuuv</b><span id="pbT"></span></button><button class="pbx" id="pbX" aria-label="Später lesen">✕</button></div>
   <div class="jubelfx" id="jubelFx"></div>
   <div class="schoetfx" id="schoetFx"><div class="sfx1" id="sfx1">Schööt!</div><div class="sfx2" id="sfx2"></div></div>
+  <div class="fkwahl" id="fkWahl" role="dialog" aria-modal="true" aria-label="Fähigkeit tauschen"><div class="fkin">
+    <div class="fkkopf"><div><h3>Fähigkeit tauschen</h3><small>Links deine, rechts die neue</small></div><button id="fkZu" aria-label="Schließen">✕</button></div>
+    <div class="fkvgl" id="fkVgl"></div><p id="fkSatz" aria-live="polite"></p><div class="fkliste" id="fkListe"></div>
+    <div class="fkfuss"><button class="big" id="fkNimm">Tauschen</button></div></div></div>
   <div class="infopop" id="infoPop"><div class="ipcard" id="ipCard"><button class="ipx" id="ipClose" aria-label="Schließen">✕</button><div id="ipBody"></div></div></div>
   <div class="rsheet" id="roadSheet"><div class="rsbg" id="rsBg"></div><div class="rsp" role="dialog" aria-labelledby="rsName"><div class="rsgrip"></div><div class="rshead"><span class="bwpic rspic" id="rsPic"></span><div class="rsn"><b id="rsName">Die Straße erklärt</b><small id="rsWho"></small></div><button class="rsx" id="rsClose" type="button" aria-label="Schließen">✕</button></div><div class="rsstat" id="rsStat"></div><div class="rslbl" id="rsHere">Hier bei deiner Kugel</div><svg viewBox="0 0 358 100" id="rsProf" role="img" aria-label="Querschnitt der Straße an der Kugel"></svg><p class="rssay" id="rsSay"></p><div class="rslbl">Die nächsten 360 m</div><div class="rstrack" id="rsTrack"></div><div class="rsleg"><div><i class="ld"></i>Mitte hoch: Kugel rollt zur Seite</div><div><i class="lr"><svg viewBox="0 0 24 24"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Hängt: zieht in Pfeilrichtung</div><div><i class="lk"><svg viewBox="0 0 24 24"><path d="M8 21v-8a6 6 0 0 1 6-6h4M15 3.5L19 7l-4 3.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Kurve: hängt nach innen</div><div><i class="ls"></i>Schotter: bremst die Kugel</div><div><i class="lw"></i>Weißer Strich: so weit kommst du</div></div></div></div>
   <div id="rotHint" role="alert"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="44" rx="5" fill="none" stroke="#fff" stroke-width="4"/><path d="M28 43h8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M8 40a24 24 0 0 0 20 20M8 40l-3 7M8 40l7 2" fill="none" stroke="#ffd84a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Bitte hochkant halten</b><span>Fleu herut! spielt sich auf dem Handy im Hochformat.</span></div>
@@ -2640,14 +2664,14 @@ const PH = (() => {
             }
           } else if (k === 'pfuetze') {
             const q = ((p.s - f.s) / f.rx) ** 2 + ((p.d - f.d) / f.ry) ** 2;
-            if (q < 1) { fr *= 6; if (!res.puddle) { res.puddle = 1; ev.push(['pfuetze', steps]); } }
+            if (q < 1) { fr *= 1 + 5 * (mods.puddle != null ? mods.puddle : 1); if (!res.puddle) { res.puddle = 1; ev.push(['pfuetze', steps]); } }
           }
         }
       } else {
         // Grünstreifen: bremst stark, fällt zum Graben hin ab
         fr = 1;
         const tuft = rnd ? 0.6 + rnd() * 1.2 : 1;              // Grasbüschel: unregelmäßiges Bremsen
-        const dec = (2.0 + 0.3 * sp) * tuft;
+        const dec = (2.0 + 0.3 * sp) * tuft * (mods.gruen || 1);
         if (rnd && rnd() < 0.08) { const j = (rnd() - 0.5) * 0.3, ca = Math.cos(j), sa = Math.sin(j), ox = vx; vx = vx * ca - vy * sa; vy = ox * sa + vy * ca; }
         const lat = SK * G * 0.05 * Math.sign(p.d);
         ax += nx * lat; ay += ny * lat;
@@ -3454,38 +3478,80 @@ const GS = {
   gretje: { fahrt: 1, praez: 4, konst: 5, drall: 'F', dstr: 3, spez: 'lernend', cost: 14 },
 };
 const BUDGET = { start: 100, bank: 50, nBank: 4, subs: 4 };
-const SPEZ = {
-  dampf: { name: 'Dampfhammer', txt: 'Richtig Fahrt (+8 %), streut aber mehr.' },
-  bulle: { name: 'Bärenkraft', txt: '+12 % Fahrt – aber die Richtung ist Glückssache.' },
-  gefuehl: { name: 'Fingerspitzengefühl', txt: 'Drall wirkt stärker und genauer.' },
-  wind: { name: 'Windkerl', txt: 'Wind wirkt bei ihm nur halb so stark.' },
-  wind2: { name: 'Steife Brise', txt: 'Wind wirkt doppelt – Rückenwind ist sein Freund, Gegenwind sein Feind.' },
-  rechnen: { name: 'Rekenkünstlersch', txt: 'Sieht beim Zielen die ersten 40 m der Bahn.' },
-  koenig: { name: 'Königlich', txt: 'Liegt sein Team hinten: +8 % Fahrt.' },
-  wild: { name: 'Junge Wilde', txt: 'Ab und zu ein Sahnewurf (+20 %), aber mehr Patzer.' },
-  ruhe: { name: 'Ruhe weg', txt: 'Patzt nie, Wetter bremst ihn nur halb.' },
-  tuedel: { name: 'Tüdelkram', txt: 'Alles möglich – die Fahrt schwankt stark.' },
-  wetter: { name: 'Wetterfest', txt: 'Regen, Schnee und Frost machen ihr nichts.' },
-  kalt: { name: 'Frostbüdel', txt: 'Schnee & Frost: +8 % Fahrt, Wetter wirkt nur halb.' },
-  stur: { name: 'Stur geradeaus', txt: 'Schwerer Wurf: Querneigung wirkt 25 % weniger.' },
-  rille: { name: 'Rillenfuchs', txt: 'Kugel hält sich viel länger in Spurrillen.' },
-  kurve: { name: 'Kurvenfuchs', txt: 'In Kurven genauer, Drall stärker.' },
-  loch: { name: 'Lochnase', txt: 'Schlaglöcher, Schotter, Flicken und raue Wege bremsen kaum.' },
-  holz: { name: 'Holtkopp', txt: 'Rückweg (Holz): +6 % Fahrt, Drall greift schon nach 5–15 m.' },
-  gummi: { name: 'Gummiprofi', txt: 'Hinweg (Gummi): +6 % Fahrt.' },
-  schluss: { name: 'Schlussfrau', txt: 'Letzte 500 m vor Wende und Ziel: deutlich genauer.' },
-  start: { name: 'Kaltstart', txt: 'Ihre ersten 3 Würfe: +10 % Fahrt.' },
-  lernend: { name: 'Kummt in Swung', txt: 'Jeder eigene Wurf +1,5 % Fahrt (bis +10 %).' },
-  flach: { name: 'Flachmann', txt: 'Ganz flacher Abwurf: kaum Hopser, wenig Tempoverlust.' },
-  kante: { name: 'Kantenläufer', txt: 'Prallt öfter vom Grünstreifen-Rand zurück auf die Straße.' },
-  lang: { name: 'Wiedblick', txt: 'Auf Geraden +6 % Fahrt.' },
-  hinter: { name: 'Hinterhand-Profi', txt: 'Muss sein Team „nochmal“ werfen: +7 % Fahrt.' },
-  nerv: { name: 'Nerven wie Drahtseile', txt: 'Liegt sein Team mit Schööt hinten: streut viel weniger und patzt nie.' },
-  gegen: { name: 'Gegenwindler', txt: 'Gegen- und Seitenwind wirken bei ihm kaum.' },
-  uhrwerk: { name: 'Uhrwerk', txt: 'Streut nur halb so viel – dafür 4 % weniger Fahrt.' },
-  sprueche: { name: 'Sprücheklopper', txt: 'Nach seinem Wurf patzt der nächste Werfer vom Gegner deutlich öfter.' },
-  bahn: { name: 'Bahnbrecher', txt: 'Erster Wurf seines Teams im Spiel und nach der Wende: +12 % Fahrt.' },
-};
+// ---- Fähigkeiten der Werfer und Bahnweiser (v18.45): Jede hat einen Vorteil und einen Nachteil. Angaben: Name, Gruppe, große Zahl, was sie ändert, wann, Nachteil, Satz, Kader-Punkte, Regeln.
+// Regeln: [Bedingung aus FK_WANN, Wirkung]. v = Fahrt, sig = Streuung, pat = Patzer (mal), patz = Patzer (plus), alles andere geht an die Physik (mods). throwMods(), fairP() und die Auswahl lesen nur diese Listen.
+const FK_GR = { fahrt: ['Fahrt', '#ff8a5c'], genau: ['Genauigkeit', '#8fd3ff'], wetter: ['Wind & Wetter', '#b9c4ff'], strasse: ['Straße', '#ffd84a'], stand: ['Spielstand', '#ff9fc0'], team: ['Mannschaft', '#a5e08a'] };
+const fkBau = L => Object.fromEntries(Object.entries(L).map(([k, [name, g, w, was, wann, minus, txt, c, r]]) => [k, { name, g, w, was, wann, minus, txt, c, r }]));
+const SPEZ = fkBau({
+  dampf: ['Dampfhammer', 'fahrt', '+8 %', 'Fahrt', 'immer', 'streut 15 % mehr', 'Immer +8 % Fahrt, streut aber 15 % mehr.', 3, [['immer', { v: 1.08, sig: 1.15 }]]],
+  bulle: ['Bärenkraft', 'fahrt', '+12 %', 'Fahrt', 'immer', 'streut 30 % mehr', 'Immer +12 % Fahrt, streut aber 30 % mehr.', 3, [['immer', { v: 1.12, sig: 1.3 }]]],
+  wild: ['Junge Wilde', 'fahrt', '+20 %', 'Fahrt', 'jeder 5. Wurf etwa', 'patzt etwas öfter', 'Etwa jeder 5. Wurf ist ein Sahnewurf (+20 %), dafür etwas mehr Patzer.', 1, [['immer', { patz: 0.01, sahne: [0.2, 1.2] }]]],
+  tuedel: ['Tüdelkram', 'fahrt', '−10 bis +30 %', 'Fahrt', 'immer', 'reine Glückssache', 'Alles möglich: Die Fahrt schwankt von −10 bis +30 %, der Drall ist Zufall.', 0, [['immer', { tued: [0.9, 0.4] }]]],
+  start: ['Kaltstart', 'fahrt', '+10 %', 'Fahrt', 'die ersten 3 Würfe', 'danach 3 % weniger Fahrt', 'Die ersten 3 Würfe +10 % Fahrt, danach 3 % weniger.', 2, [['drei', { v: 1.1 }], ['nachDrei', { v: 0.97 }]]],
+  lernend: ['Kummt in Swung', 'fahrt', 'bis +8 %', 'Fahrt', 'wächst je Wurf', 'fängt mit −4 % an', 'Fängt mit −4 % Fahrt an, jeder eigene Wurf bringt 1,5 % mehr (bis +8 %).', 0, [['immer', { swung: [0.96, 0.015, 1.08] }]]],
+  bahn: ['Bahnbrecher', 'fahrt', '+25 %', 'Fahrt', 'erster Wurf und nach der Wende', 'sonst streut er 5 % mehr', 'Erster Wurf seines Teams im Spiel und nach der Wende +25 % Fahrt, sonst streut er 5 % mehr.', 1, [['erster', { v: 1.25 }], ['nichtErster', { sig: 1.05 }]]],
+  dritt: ['Aller guten Dinge', 'fahrt', '+12 %', 'Fahrt', 'jeder 3. eigene Wurf', 'sonst 1 % weniger Fahrt', 'Jeder 3. eigene Wurf +12 % Fahrt, die anderen 1 % weniger.', 1.5, [['dritter', { v: 1.12 }], ['nichtDritter', { v: 0.99 }]]],
+  bank: ['Frisch van de Bank', 'fahrt', '+10 %', 'Fahrt', '3 Würfe nach dem Einwechseln', 'danach 2 % weniger Fahrt', 'Eingewechselt: die ersten 3 Würfe +10 % Fahrt, danach 2 % weniger. Wer von Anfang an wirft, hat nichts davon.', 2, [['frisch', { v: 1.1 }], ['nichtFrisch', { v: 0.98 }]]],
+  endsp: ['Endspurt', 'fahrt', '+10 %', 'Fahrt', 'letzte 500 m vor Wende und Ziel', 'davor 1 % weniger Fahrt', 'Letzte 500 m vor Wende und Ziel +10 % Fahrt, davor 1 % weniger.', 1.5, [['ende', { v: 1.1 }], ['vorEnde', { v: 0.99 }]]],
+  gefuehl: ['Fingerspitzengefühl', 'genau', '−20 %', 'Streuung', 'mit Drall', 'ohne Drall streut er 10 % mehr', 'Mit Drall streut er 20 % weniger und der Drall kommt genau, ohne Drall streut er 10 % mehr.', 2, [['mitDrall', { sig: 0.8 }], ['ohneDrall', { sig: 1.1 }]]],
+  ruhe: ['Ruhe weg', 'genau', '0', 'Patzer', 'immer', '3 % weniger Fahrt', 'Patzt nie und das Wetter bremst nur halb, dafür 3 % weniger Fahrt.', 3, [['immer', { pat: 0, wx: 0.5, v: 0.97 }]]],
+  uhrwerk: ['Uhrwerk', 'genau', '−50 %', 'Streuung', 'immer', '6 % weniger Fahrt', 'Streut nur halb so viel, dafür 6 % weniger Fahrt.', 2.5, [['immer', { sig: 0.5, v: 0.94 }]]],
+  schluss: ['Schlussfrau', 'genau', '−50 %', 'Streuung', 'letzte 500 m vor Wende und Ziel', 'davor streut sie 5 % mehr', 'Letzte 500 m vor Wende und Ziel streut sie nur halb so viel, davor 5 % mehr.', 2, [['ende', { sig: 0.5 }], ['vorEnde', { sig: 1.05 }]]],
+  rechnen: ['Rekenkünstlersch', 'genau', '40 m', 'Bahn sehen', 'beim Zielen', '2 % weniger Fahrt', 'Sieht beim Zielen die ersten 40 m der Bahn, dafür 2 % weniger Fahrt.', 1, [['immer', { v: 0.98 }]]],
+  sacht: ['Sachte Hand', 'genau', '−40 %', 'Streuung', 'bis 90 % Kraft', 'bei voller Kraft streut er 5 % mehr', 'Bis 90 % Kraft streut er 40 % weniger, darüber 5 % mehr.', 2, [['sachte', { sig: 0.6 }], ['voll', { sig: 1.05 }]]],
+  grad: ['Liekut', 'genau', '−35 %', 'Streuung', 'auf Geraden', 'in Kurven streut er 10 % mehr', 'Auf Geraden streut er 35 % weniger, in Kurven 10 % mehr.', 2, [['gerade', { sig: 0.65 }], ['kurve', { sig: 1.1 }]]],
+  glueck: ['Glück im Unglück', 'genau', 'halb', 'so schlimme Patzer', 'bei Patzern', 'patzt etwas öfter', 'Patzer fallen nur halb so schlimm aus, kommen aber etwas öfter vor.', 1, [['immer', { halb: 1, patz: 0.005 }]]],
+  patz: ['Nu erst recht', 'genau', '+15 %', 'Fahrt', 'nach eigenem Patzer', 'patzt etwas öfter', 'Nach einem eigenen Patzer +15 % Fahrt und kein Patzer, sonst patzt er etwas öfter.', 0, [['nachPatzer', { v: 1.15, pat: 0 }], ['keinPatzer', { patz: 0.005 }]]],
+  wind: ['Windkerl', 'wetter', '−50 %', 'Wind', 'bei jedem Wind', 'Rückenwind hilft auch nur halb', 'Wind wirkt nur halb so stark, auch Rückenwind.', 0, [['immer', { wind: 0.5 }]]],
+  wind2: ['Steife Brise', 'wetter', 'doppelt', 'Wind', 'bei jedem Wind', 'Gegenwind bremst auch doppelt', 'Wind wirkt doppelt: Rückenwind ist sein Freund, Gegenwind sein Feind.', 0, [['immer', { wind: 2 }]]],
+  gegen: ['Gegenwindler', 'wetter', '−70 %', 'Wind', 'bei Gegen- und Seitenwind', 'Rückenwind hilft nur halb', 'Gegen- und Seitenwind wirken 70 % schwächer, Rückenwind hilft nur halb.', 0.5, [['gegenwind', { wind: 0.3 }], ['rueckenwind', { wind: 0.5 }]]],
+  wetter: ['Wetterfest', 'wetter', '−60 %', 'Wetter-Bremse', 'bei Regen, Schnee, Frost', 'bei Sonne und Wolken 4 % weniger Fahrt', 'Regen, Schnee und Frost bremsen 60 % weniger, bei Sonne und Wolken 4 % weniger Fahrt.', 2.5, [['immer', { wx: 0.4 }], ['trocken', { v: 0.96 }]]],
+  kalt: ['Frostbüdel', 'wetter', '+6 %', 'Fahrt', 'bei Schnee und Frost', 'bei Sonne und Wolken 4 % weniger Fahrt', 'Bei Schnee und Frost +6 % Fahrt und das Wetter wirkt nur halb, bei Sonne und Wolken 4 % weniger Fahrt.', 2.5, [['kalt', { v: 1.06, wx: 0.5 }], ['trocken', { v: 0.96 }]]],
+  sonne: ['Sünnenkind', 'wetter', '+8 %', 'Fahrt', 'bei Sonne und Wolken', 'bei Regen, Schnee und Frost 2 % weniger Fahrt', 'Bei Sonne und Wolken +8 % Fahrt, bei Regen, Schnee und Frost 2 % weniger.', 1.5, [['trocken', { v: 1.08 }], ['schlecht', { v: 0.98 }]]],
+  pfuetz: ['Pfützenspringer', 'wetter', '+10 %', 'Fahrt', 'bei Regen', 'bei Schnee und Frost 2 % weniger Fahrt', 'Bei Regen +10 % Fahrt und Pfützen bremsen kaum, bei Schnee und Frost 2 % weniger Fahrt.', 1, [['regen', { v: 1.1, puddle: 0.3 }], ['kalt', { v: 0.98 }]]],
+  rueck: ['Rückenwind-Reiter', 'wetter', 'doppelt', 'Rückenwind', 'bei Rückenwind', 'anderer Wind wirkt 30 % stärker', 'Rückenwind schiebt doppelt, Gegen- und Seitenwind wirken 30 % stärker.', 1, [['rueckenwind', { wind: 2 }], ['gegenwind', { wind: 1.3 }]]],
+  stur: ['Stur geradeaus', 'strasse', '−25 %', 'Querneigung', 'immer', 'Drall wirkt 30 % schwächer', 'Querneigung wirkt 25 % weniger, der Drall aber 30 % schwächer.', 2, [['immer', { slope: 0.75, spin: 0.7 }]]],
+  rille: ['Rillenfuchs', 'strasse', '+60 %', 'Halt in Rillen', 'bei Spurrillen', 'in Kurven streut er 10 % mehr', 'Die Kugel hält sich 60 % besser in Spurrillen, in Kurven streut er 10 % mehr.', 1.5, [['immer', { rut: 1.6 }], ['kurve', { sig: 1.1 }]]],
+  kurve: ['Kurvenfuchs', 'strasse', '−40 %', 'Streuung', 'in Kurven', 'auf Geraden streut er 10 % mehr', 'In Kurven streut er 40 % weniger und der Drall zieht stärker, auf Geraden streut er 10 % mehr.', 2, [['kurve', { sig: 0.6, spin: 1.3 }], ['gerade', { sig: 1.1 }]]],
+  loch: ['Lochnase', 'strasse', '−60 %', 'Bremse', 'Löcher, Schotter, Flicken', '3 % weniger Fahrt', 'Schlaglöcher, Schotter und Flicken bremsen 60 % weniger, dafür 3 % weniger Fahrt.', 2.5, [['immer', { holes: 0.4, v: 0.97 }]]],
+  holz: ['Holtkopp', 'strasse', '+8 %', 'Fahrt', 'Rückweg (Holz)', 'auf dem Hinweg 2 % weniger Fahrt', 'Rückweg mit Holz: +8 % Fahrt und der Drall greift schon nach 5 bis 15 m. Hinweg 2 % weniger Fahrt.', 1.5, [['holz', { v: 1.08, hd: [5, 15] }], ['gummi', { v: 0.98 }]]],
+  gummi: ['Gummiprofi', 'strasse', '+8 %', 'Fahrt', 'Hinweg (Gummi)', 'auf dem Rückweg 2 % weniger Fahrt', 'Hinweg mit Gummi: +8 % Fahrt. Rückweg 2 % weniger.', 2, [['gummi', { v: 1.08 }], ['holz', { v: 0.98 }]]],
+  flach: ['Flachmann', 'strasse', '−55 %', 'Abwurfhöhe', 'immer', '2 % weniger Fahrt', 'Ganz flacher Abwurf: kaum Hopser, dafür 2 % weniger Fahrt.', 0.5, [['immer', { angle: 0.45, v: 0.98 }]]],
+  kante: ['Kantenläufer', 'strasse', '+50 %', 'Abprallen', 'am Straßenrand', 'streut 10 % mehr', 'Die Kugel prallt öfter vom Rand zurück auf die Straße, dafür streut er 10 % mehr.', 2, [['immer', { kante: 1.5, sig: 1.1 }]]],
+  lang: ['Wiedblick', 'strasse', '+8 %', 'Fahrt', 'auf Geraden', 'in Kurven 2 % weniger Fahrt', 'Auf Geraden +8 % Fahrt, in Kurven 2 % weniger.', 2, [['gerade', { v: 1.08 }], ['kurve', { v: 0.98 }]]],
+  kurvd: ['Kurvenstürmer', 'strasse', '+8 %', 'Fahrt', 'in Kurven', 'auf Geraden 1 % weniger Fahrt', 'In Kurven +8 % Fahrt, auf Geraden 1 % weniger.', 1.5, [['kurve', { v: 1.08 }], ['gerade', { v: 0.99 }]]],
+  gruen: ['Bermenrutscher', 'strasse', '−40 %', 'Bremse', 'auf dem Grünstreifen', '1 % weniger Fahrt', 'Der Grünstreifen bremst 40 % weniger, dafür 1 % weniger Fahrt.', 0.5, [['immer', { gruen: 0.6, v: 0.99 }]]],
+  graben: ['Rut ut’n Graben', 'strasse', '+12 %', 'Fahrt', 'nach einem Wurf in den Graben', 'sonst streut er 5 % mehr', 'Lag der letzte Wurf seines Teams im Graben: +12 % Fahrt. Sonst streut er 5 % mehr.', 1.5, [['nachGraben', { v: 1.12 }], ['keinGraben', { sig: 1.05 }]]],
+  koenig: ['Königlich', 'stand', '+10 %', 'Fahrt', 'bei Rückstand', 'bei Führung 2 % weniger Fahrt', 'Liegt sein Team hinten: +10 % Fahrt. Bei Führung 2 % weniger.', 2.5, [['hinten', { v: 1.1 }], ['vorn', { v: 0.98 }]]],
+  hinter: ['Hinterhand-Profi', 'stand', '+12 %', 'Fahrt', 'bei „nochmal“', 'sonst streut er 5 % mehr', 'Muss sein Team „nochmal“ werfen: +12 % Fahrt. Sonst streut er 5 % mehr.', 1, [['nochmal', { v: 1.12 }], ['nichtNochmal', { sig: 1.05 }]]],
+  nerv: ['Nerven wie Drahtseile', 'stand', '−40 %', 'Streuung', 'bei Schööt-Rückstand', 'bei Führung streut er 10 % mehr', 'Mit Schööt hinten streut er 40 % weniger und patzt nie, bei Führung streut er 10 % mehr.', 1, [['schoetHinten', { sig: 0.6, pat: 0 }], ['vorn', { sig: 1.1 }]]],
+  vorn: ['Vörloper', 'stand', '−25 %', 'Streuung', 'bei Führung', 'bei Rückstand streut er 10 % mehr', 'Liegt sein Team vorn: 25 % weniger Streuung und halb so viele Patzer. Bei Rückstand streut er 10 % mehr.', 1, [['vorn', { sig: 0.75, pat: 0.5 }], ['hinten', { sig: 1.1 }]]],
+  kopp: ['Kopp an Kopp', 'stand', '+10 %', 'Fahrt', 'Abstand unter 40 m', 'ab 100 m Abstand 2 % weniger Fahrt', 'Abstand unter 40 m: +10 % Fahrt. Ab 100 m Abstand 2 % weniger.', 1, [['eng', { v: 1.1 }], ['weit', { v: 0.98 }]]],
+  uphol: ['Upholer', 'stand', '+12 %', 'Fahrt', 'bei Schööt-Rückstand', 'bei Führung 1 % weniger Fahrt', 'Mindestens ein Schööt hinten: +12 % Fahrt. Bei Führung 1 % weniger.', 1, [['schoetHinten', { v: 1.12 }], ['vorn', { v: 0.99 }]]],
+  sprueche: ['Sprücheklopper', 'team', '+4 %', 'Patzer-Gefahr beim Gegner', 'nach seinem Wurf', 'patzt selbst etwas öfter', 'Nach seinem Wurf patzt der nächste Werfer vom Gegner deutlich öfter, er selbst aber auch etwas.', 2, [['immer', { patz: 0.01 }]]],
+  vorleg: ['Vörlegger', 'team', '−20 %', 'Streuung', 'für den Nächsten im Team', 'er selbst 1 % weniger Fahrt', 'Der Nächste aus dem eigenen Team streut 20 % weniger, er selbst hat 1 % weniger Fahrt.', 2, [['immer', { v: 0.99 }]]],
+  ansteck: ['Stimmungsmaker', 'team', '+4 %', 'Fahrt', 'für den Nächsten, wenn er überholt', 'er selbst streut 5 % mehr', 'Überholt er den Gegner, hat der Nächste aus dem eigenen Team +4 % Fahrt. Er selbst streut 5 % mehr.', 2, [['immer', { sig: 1.05 }]]],
+  hoer: ['Goot tohören', 'team', 'doppelt', 'Bahnweiser-Hilfe', 'wenn er auf ihn hört', 'sonst streut er 10 % mehr', 'Hört er auf den Bahnweiser, wirkt dessen Fähigkeit doppelt (Vor- und Nachteil). Sonst streut er 10 % mehr.', 0.5, [['ohneRat', { sig: 1.1 }]]],
+  eegen: ['Eegenkopp', 'team', '+3 %', 'Fahrt', 'ohne Bahnweiser-Rat', 'mit Rat streut er 10 % mehr', 'Wirft er anders, als der Bahnweiser rät: +3 % Fahrt. Hört er auf ihn, streut er 10 % mehr.', 2, [['ohneRat', { v: 1.03 }], ['mitRat', { sig: 1.1 }]]],
+});
+const BW_SKILL = fkBau({
+  auge: ['Adlerauge', 'genau', '−20 %', 'Streuung', 'immer', '1 % weniger Fahrt', 'Du streust 20 % weniger, dafür 1 % weniger Fahrt.', 0, [['immer', { sig: 0.8, v: 0.99 }]]],
+  ruhe: ['Ruhepol', 'genau', '−75 %', 'Patzer', 'immer', '1 % weniger Fahrt', 'Du patzt 75 % seltener, dafür 1 % weniger Fahrt.', 0, [['immer', { pat: 0.25, v: 0.99 }]]],
+  kurve: ['Kurvenkenner', 'genau', '−35 %', 'Streuung', 'in Kurven', 'auf Geraden streust du 5 % mehr', 'In Kurven streust du 35 % weniger, auf Geraden 5 % mehr.', 0, [['kurve', { sig: 0.65 }], ['gerade', { sig: 1.05 }]]],
+  lehr: ['Lehrmester', 'genau', '−25 %', 'Streuung', 'für Werfer mit Präzision 1 oder 2', 'ab Präzision 4 streust du 5 % mehr', 'Werfer mit Präzision 1 oder 2 streuen 25 % weniger, ab Präzision 4 aber 5 % mehr.', 0, [['schwach', { sig: 0.75 }], ['stark', { sig: 1.05 }]]],
+  ziel: ['Zielansager', 'genau', '−45 %', 'Streuung', 'letzte 500 m vor Wende und Ziel', 'davor streust du 5 % mehr', 'Letzte 500 m vor Wende und Ziel streust du 45 % weniger, davor 5 % mehr.', 0, [['ende', { sig: 0.55 }], ['vorEnde', { sig: 1.05 }]]],
+  fern: ['Wiedkieker', 'genau', '25 m', 'Bahn sehen', 'auf seiner Linie', '1 % weniger Fahrt', 'Zielst du auf seiner Linie, siehst du die ersten 25 m der Bahn. Dafür 1 % weniger Fahrt.', 0, [['immer', { v: 0.99 }]]],
+  dampf: ['Antreiber', 'fahrt', '+3 %', 'Fahrt', 'ab 90 % Kraft', 'dann streust du 10 % mehr', 'Ziehst du voll durch (ab 90 %): +3 % Fahrt, aber 10 % mehr Streuung.', 0, [['voll', { v: 1.03, sig: 1.1 }]]],
+  holz: ['Holtfründ', 'fahrt', '+3 %', 'Fahrt', 'Rückweg (Holz)', 'auf dem Hinweg 1 % weniger Fahrt', 'Rückweg mit Holz: +3 % Fahrt und 10 % weniger Streuung. Hinweg 1 % weniger Fahrt.', 0, [['holz', { v: 1.03, sig: 0.9 }], ['gummi', { v: 0.99 }]]],
+  gummi: ['Gummifründ', 'fahrt', '+4 %', 'Fahrt', 'Hinweg (Gummi)', 'auf dem Rückweg 1 % weniger Fahrt', 'Hinweg mit Gummi: +4 % Fahrt und 10 % weniger Streuung. Rückweg 1 % weniger Fahrt.', 0, [['gummi', { v: 1.04, sig: 0.9 }], ['holz', { v: 0.99 }]]],
+  upmunt: ['Upmunterer', 'fahrt', '+6 %', 'Fahrt', 'bei Rückstand', 'bei Führung 1 % weniger Fahrt', 'Liegt euer Team hinten: +6 % Fahrt. Bei Führung 1 % weniger.', 0, [['hinten', { v: 1.06 }], ['vorn', { v: 0.99 }]]],
+  wind: ['Windnase', 'wetter', '−80 %', 'Wind', 'bei Gegen- und Seitenwind', 'Rückenwind hilft 10 % weniger', 'Bei Gegen- und Seitenwind wirkt der Wind 80 % schwächer und du streust 10 % weniger. Rückenwind hilft 10 % weniger.', 0, [['gegenwind', { wind: 0.2, sig: 0.9 }], ['rueckenwind', { wind: 0.9 }]]],
+  ruecken: ['Rüggenwind', 'wetter', '+80 %', 'Rückenwind', 'bei Rückenwind', 'anderer Wind wirkt 10 % stärker', 'Rückenwind schiebt 80 % stärker, Gegen- und Seitenwind wirken 10 % stärker.', 0, [['rueckenwind', { wind: 1.8 }], ['gegenwind', { wind: 1.1 }]]],
+  wetter: ['Wetterfrosch', 'wetter', 'halb', 'Wetter-Bremse', 'bei Regen, Schnee, Frost', 'bei Sonne und Wolken 2 % weniger Fahrt', 'Regen, Schnee und Frost wirken nur halb, bei Sonne und Wolken 2 % weniger Fahrt.', 0, [['immer', { wx: 0.5 }], ['trocken', { v: 0.98 }]]],
+  loch: ['Lochkieker', 'strasse', '−50 %', 'Bremse', 'Löcher, Schotter, Flicken', '3 % weniger Fahrt', 'Schlechte Stellen bremsen nur halb, dafür 3 % weniger Fahrt.', 0, [['immer', { holes: 0.5, v: 0.97 }]]],
+  rille: ['Spurenleser', 'strasse', '+40 %', 'Halt in Rillen', 'bei Spurrillen', 'in Kurven streust du 5 % mehr', 'Die Kugel hält sich 40 % besser in Spurrillen, in Kurven streust du 5 % mehr.', 0, [['immer', { rut: 1.4 }], ['kurve', { sig: 1.05 }]]],
+  rand: ['Kantenwächter', 'strasse', '+20 %', 'Abprallen', 'am Straßenrand', 'streust 10 % mehr', 'Die Kugel prallt öfter vom Rand zurück, dafür streust du 10 % mehr.', 0, [['immer', { kante: 1.2, sig: 1.1 }]]],
+});
 const gs = w => GS[w.id];
 const drallTxt = d => d === 'F' ? 'Finger' : d === 'D' ? 'Daumen' : 'Finger & Daumen';
 
@@ -3872,7 +3938,7 @@ function startMatch(seedIn, ohneVorhang) {
   G.teams.forEach((t, i) => {
     const p = PH.pointAt(c, c.start, i ? 1 : -1);
     t.ball = { x: p.x, y: p.y, s: c.start, d: i ? 1 : -1, rot: 0 };
-    Object.assign(t, { idx: 0, throws: 0, leg: 1, hist: [0], patzer: 0, longest: 0, werfer: t.squad.start.slice(), bank: t.squad.bank.slice(), out: [], subs: 0, wCount: {}, wStat: {}, legN: 0, miss: 0, missN: 0 });
+    Object.assign(t, { idx: 0, throws: 0, leg: 1, hist: [0], patzer: 0, longest: 0, werfer: t.squad.start.slice(), bank: t.squad.bank.slice(), out: [], subs: 0, wCount: {}, wStat: {}, legN: 0, miss: 0, missN: 0, fz: null, rein: {} });
   });
   G.swapped = false; G.final = null; G.spruch = null; G.bwTipOff = false; emoteReset(); exitFree();
   G.last = 1; G.particles = []; G.olog = []; G.t0 = Date.now();
@@ -4024,13 +4090,56 @@ function abwurfPoint(team, val) {
   return { x: p.x, y: p.y, s, d };
 }
 function inCurve(s) { return G.course.curves.some(k => s >= k.s0 - 20 && s <= k.s1); }
-function throwMods(team, w, follow) {
-  const g = gs(w), c = G.course, m = { mods: {}, vMul: 1, sig: 1, patzer: [0.09, 0.06, 0.04, 0.025, 0.012][g.konst - 1] };
+const FK_WANN = {
+  immer: () => true, trocken: x => x.w === 'sonne' || x.w === 'wolken', regen: x => x.w === 'regen', kalt: x => x.w === 'schnee' || x.w === 'frost', schlecht: x => ['regen', 'schnee', 'frost'].includes(x.w),
+  kurve: x => x.kurve, gerade: x => !x.kurve, holz: x => x.leg === 2, gummi: x => x.leg === 1, ende: x => x.rest < 500, vorEnde: x => x.rest >= 500,
+  rueckenwind: x => x.rw === 1, gegenwind: x => x.rw === 0, drei: x => x.wc < 3, nachDrei: x => x.wc >= 3, dritter: x => x.wc % 3 === 2, nichtDritter: x => x.wc % 3 !== 2,
+  frisch: x => x.rein && x.wc < 3, nichtFrisch: x => x.rein && x.wc >= 3, erster: x => !x.legN, nichtErster: x => x.legN > 0,
+  voll: x => x.pow >= 0.9, sachte: x => x.pow < 0.9, mitDrall: x => !!x.side, ohneDrall: x => !x.side, nachPatzer: x => x.patz, keinPatzer: x => !x.patz, nachGraben: x => x.graben, keinGraben: x => !x.graben,
+  vorn: x => x.lead === 1, hinten: x => x.lead === -1, schoetHinten: x => x.lead === -1 && x.schoet >= 1, nochmal: x => x.noch, nichtNochmal: x => !x.noch, eng: x => x.abst < 40, weit: x => x.abst != null && x.abst > 100,
+  mitRat: x => x.rat, ohneRat: x => !x.rat, schwach: x => x.praez <= 2, stark: x => x.praez >= 4,
+};
+const FK_HILF = { vorleg: { sig: 0.8 }, ansteck: { v: 1.04 } };   // Hilfe für den nächsten Werfer im eigenen Team
+const FK_EXTRA = ['v', 'sig', 'pat', 'patz', 'sahne', 'tued', 'swung', 'hd', 'halb'];
+// Gelten die Werte von vor v18.45? Nur online gegen eine ältere Fassung (die rechnet jeden Wurf nach und würde sonst Schummeln melden) und beim Nachrechnen alter Versuche
+const fkAlt = () => !!G.fkAlt || (G.mode === 'online' && !!window.Net && !(Net.startMsg && Net.startMsg.fk === 2));
+function throwMods(team, w, follow, ein) {
+  if (fkAlt()) return throwModsAlt(team, w, follow);
+  const g = gs(w), c = G.course, b = team.ball, ti = G.teams.indexOf(team), solo = G.mode === 'solo', st = solo ? { lead: -1, schoet: 0 } : standingNow(), z = team.fz || {};
+  const m = { mods: {}, vMul: 1, sig: 1, patzer: [0.09, 0.06, 0.04, 0.025, 0.012][g.konst - 1] };
+  const x = { w: c.weather, kurve: inCurve(b.s), leg: team.leg, rest: team.leg === 1 ? c.wende - b.s : b.s - c.start, wc: (team.wCount && team.wCount[w.id]) || 0, legN: team.legN || 0, rein: !!(team.rein && team.rein[w.id]),
+    rw: !G.windNow ? -1 : Math.abs(angDiff(G.windNow.a, PH.forward(c, b.s, team.leg))) <= 0.8 ? 1 : 0, pow: ein ? ein.pow : 1, side: ein ? ein.side : 0, patz: !!(z.p && z.p[w.id]), graben: !!z.graben,
+    lead: st.lead < 0 ? 0 : st.lead === ti ? 1 : -1, schoet: st.schoet, noch: !solo && !G.firstThrow && G.last === ti, abst: solo ? null : Math.abs(uOf(G.teams[0]) - uOf(G.teams[1])), rat: !!follow, praez: g.praez };
+  const dazu = o => {
+    if (o.v != null) m.vMul *= o.v; if (o.sig != null) m.sig *= o.sig; if (o.pat != null) m.patzer *= o.pat; if (o.patz && m.patzer > 0) m.patzer += o.patz;
+    if (o.swung) m.vMul *= Math.min(o.swung[2], o.swung[0] + o.swung[1] * x.wc);
+    if (o.sahne) m.sahne = o.sahne; if (o.tued) m.tued = o.tued; if (o.hd) m.holzDelay = o.hd; if (o.halb) m.halb = 1;
+    for (const k in o) if (!FK_EXTRA.includes(k)) m.mods[k] = (m.mods[k] == null ? 1 : m.mods[k]) * o[k];
+  };
+  const los = L => { for (const [wann, o] of L) if (FK_WANN[wann](x)) dazu(o); };
+  los(SPEZ[g.spez].r); if (z.hilf && FK_HILF[z.hilf]) dazu(FK_HILF[z.hilf]);
+  if (G.spruch === ti && m.patzer > 0) m.patzer += 0.04;   // Sprücheklopper vom Gegner hat vorgelegt
+  if (follow && BW_SKILL[follow.skill]) { los(BW_SKILL[follow.skill].r); if (g.spez === 'hoer') los(BW_SKILL[follow.skill].r); }
+  if (G.mode === 'cpu' && G.diff === 0 && w.id.startsWith('hs_')) m.vMul *= 0.92;   // Sponsoren-Mannschaft auf „Lütt“: so weit wie die anderen Gegner dort
+  return m;
+}
+// Was vom Wurf für den nächsten im eigenen Team zählt. Gilt im Spiel und beim Nachrechnen
+function fkNach(team, w, P, res) {
+  const z = team.fz = { p: Object.assign({}, team.fz && team.fz.p), graben: res.side === 'graben', hilf: '' }, sp = gs(w).spez;
+  z.p[w.id] = !!P.patzer; if (G.mode === 'solo' || !FK_HILF[sp]) return;
+  const o = G.teams[1 - G.teams.indexOf(team)]; if (sp !== 'ansteck' || PH.progress(G.course, res.final.s, team.leg) > uOf(o)) z.hilf = sp;
+}
+// Regeln bis v18.44, siehe fkAlt(). Nicht mehr ändern: Ältere Fassungen rechnen genau so
+// Fähigkeiten, die es schon vor v18.45 gab. Ältere Fassungen machen aus unbekannten „lernend“ und „auge“, dann rechnet dieses Gerät genauso
+const SPEZ_ALT = ['dampf', 'bulle', 'gefuehl', 'wind', 'wind2', 'rechnen', 'koenig', 'wild', 'ruhe', 'tuedel', 'wetter', 'kalt', 'stur', 'rille', 'kurve', 'loch', 'holz', 'gummi', 'schluss', 'start', 'lernend', 'flach', 'kante', 'lang', 'hinter', 'nerv', 'gegen', 'uhrwerk', 'sprueche', 'bahn'], BW_ALT = ['auge', 'ruhe', 'dampf', 'wind', 'kurve', 'holz'];
+function throwModsAlt(team, w, follow) {
+  const alt = gs(w), g = SPEZ_ALT.includes(alt.spez) ? alt : Object.assign({}, alt, { spez: 'lernend' }), c = G.course, m = { mods: {}, vMul: 1, sig: 1, patzer: [0.09, 0.06, 0.04, 0.025, 0.012][g.konst - 1] };
   if (g.spez === 'dampf') { m.vMul = 1.08; m.sig = 1.3; }
   if (g.spez === 'gefuehl') { m.mods.spin = 1.4; }
   if (g.spez === 'wind') m.mods.wind = 0.5;
   if (g.spez === 'koenig') { const st = standingNow(); if (st.lead === 1 - G.teams.indexOf(team)) m.vMul = 1.08; }
-  if (g.spez === 'wild') m.patzer += 0.04;
+  if (g.spez === 'wild') { m.patzer += 0.04; m.sahne = [0.12, 1.2]; }
+  if (g.spez === 'tuedel') m.tued = [0.8, 0.4];
   if (g.spez === 'ruhe') { m.patzer = 0; m.mods.wx = 0.5; }
   if (g.spez === 'wetter') m.mods.wx = 0;
   if (g.spez === 'stur') m.mods.slope = 0.75;
@@ -4057,7 +4166,7 @@ function throwMods(team, w, follow) {
   if (g.spez === 'bahn' && !(team.legN > 0)) m.vMul = 1.12;
   if (G.spruch === ti && m.patzer > 0) m.patzer = m.patzer * 2 + 0.03;   // Sprücheklopper vom Gegner hat vorgelegt
   if (follow) {   // auf den Bahnweiser gehört
-    const sk = follow.skill;
+    const sk = BW_ALT.includes(follow.skill) ? follow.skill : 'auge';
     if (sk === 'auge') m.sig *= 0.8;
     if (sk === 'ruhe') m.patzer *= 0.5;
     if (sk === 'dampf' && follow.pow >= 0.9) m.vMul *= 1.04;
@@ -4081,10 +4190,10 @@ function wurfP(team, w, ang, pow, spin, abwVal, M) {
   let a2 = ang + gauss(r) * sp.a * M.sig, p2 = clamp(pow + gauss(r) * sp.p, 0.05, 1);
   let vMul = M.vMul, q = spin.side ? clamp(SPINQ[spin.n] + gauss(r) * (g.spez === 'gefuehl' ? 0.03 : 0.08), 0, 1.1) : 0;
   let note = '';
-  if (g.spez === 'wild' && r() < 0.12) { vMul *= 1.2; note = 'Sahnewurf!'; }
-  if (g.spez === 'tuedel') { vMul *= 0.8 + r() * 0.4; if (spin.side) q = r(); }
+  if (M.sahne && r() < M.sahne[0]) { vMul *= M.sahne[1]; note = 'Sahnewurf!'; }
+  if (M.tued) { vMul *= M.tued[0] + r() * M.tued[1]; if (spin.side) q = r(); }
   let patzer = false;
-  if (r() < M.patzer) { patzer = true; if (r() < 0.5) a2 += (r() < 0.5 ? -1 : 1) * (4 + r() * 8) * Math.PI / 180; else p2 *= 0.25 + r() * 0.3; }
+  if (r() < M.patzer) { patzer = true; if (r() < 0.5) a2 += (r() < 0.5 ? -1 : 1) * (4 + r() * 8) * (M.halb ? 0.5 : 1) * Math.PI / 180; else { const k = 0.25 + r() * 0.3; p2 *= M.halb ? (1 + k) / 2 : k; } }
   return { ang, pow, spin: { side: spin.side, n: spin.n }, abw: abwVal, a2, p2, vMul, q, note, patzer, seed: Math.floor(r() * 1e9),
     hd: M.holzDelay ? M.holzDelay[0] + r() * (M.holzDelay[1] - M.holzDelay[0]) : 10 + r() * 40, wind: G.windVec, mods: M.mods };
 }
@@ -4106,7 +4215,7 @@ function doThrow(team, ang, pow, spin, abwVal, forced) {
   Snd.klangLeise(); if (team.klang) Snd.klangLaden(team.klang); schildZug(-1);
   exitFree();
   const follow = forced ? null : bwFollow(team, ang, pow);
-  const M = throwMods(team, w, follow), nTot = G.teams[0].throws + G.teams[1].throws;
+  const M = throwMods(team, w, follow, { pow, side: spin.side }), nTot = G.teams[0].throws + G.teams[1].throws;
   let P = forced, sendNet = false;
   if (!P) {
     P = wurfP(team, w, ang, pow, spin, abwVal, M);
@@ -4121,6 +4230,7 @@ function doThrow(team, ang, pow, spin, abwVal, forced) {
   const start = abwurfPoint(team, abwVal);
   const res = wurfSim(team, g, P);
   if (sendNet) Net.sendThrow(team, nTot, P, res.final);
+  fkNach(team, w, P, res);
   team.wCount = team.wCount || {}; team.wCount[w.id] = (team.wCount[w.id] || 0) + 1;
   const tiNow = G.teams.indexOf(team), stB = standingNow();
   if (G.spruch === tiNow) G.spruch = null;
@@ -5908,7 +6018,8 @@ function drawAim(team) {
   const dr = 2.6 / k, step = 13 / k, Lline = Math.max(60, Math.min(reach, 260));
   ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(20,20,20,.75)'; ctx.lineWidth = 1.2 / k;
   ctx.beginPath(); for (let d = 24 / k; d < Lline; d += step) { const x = st.x + dx * d, y = st.y + dy * d; ctx.moveTo(x + dr, y); ctx.arc(x, y, dr, 0, TAU); } ctx.fill(); ctx.stroke();
-  const showPath = team.human && (G.help === 2 || g.spez === 'rechnen') && a.pow > 0.05;
+  const rat = team.human && !fkAlt() && bwFollow(team, a.ang, a.pow), fern = !!rat && rat.skill === 'fern', bahnM = G.help === 2 || g.spez === 'rechnen' ? 40 : g.spez === 'hoer' ? 40 : 25;
+  const showPath = team.human && (G.help === 2 || g.spez === 'rechnen' || fern) && a.pow > 0.05;
   if (showPath) {
     const key = a.ang.toFixed(4) + a.pow.toFixed(3) + G.abw.toFixed(2) + G.spin.side + G.spin.n + team.leg;
     if (!G.preview || G.preview.key !== key) {
@@ -5917,7 +6028,7 @@ function drawAim(team) {
     }
     const P = G.preview.path; ctx.fillStyle = 'rgba(255,216,74,.95)';
     let dist = 0;
-    for (let i = 1; i < P.length / 3; i++) { dist += Math.hypot(P[i * 3] - P[i * 3 - 3], P[i * 3 + 1] - P[i * 3 - 2]); if (dist > 40) break; if (i % 2) continue; ctx.beginPath(); ctx.arc(P[i * 3], P[i * 3 + 1], dr * 1.2, 0, TAU); ctx.fill(); }
+    for (let i = 1; i < P.length / 3; i++) { dist += Math.hypot(P[i * 3] - P[i * 3 - 3], P[i * 3 + 1] - P[i * 3 - 2]); if (dist > bahnM) break; if (i % 2) continue; ctx.beginPath(); ctx.arc(P[i * 3], P[i * 3 + 1], dr * 1.2, 0, TAU); ctx.fill(); }
   }
   // schlanker Zielanzeiger: dünne Linie mit kleiner Spitze + Kraft-Ring um den Abwurfpunkt
   const zs = W < 601 ? 0.8 : 1, col = a.pow > 0.9 ? '#ffd84a' : '#ffffff', pw = clamp(a.pow, 0, 1);
@@ -6660,7 +6771,7 @@ function doSub(t, outK, inK, fromNet) {
   const wOut = t.werfer[outK], wIn = t.bank[inK];
   if (!wOut || !wIn) return;
   if (window.Net && Net.live && !fromNet) { Net.subLog.push([G.teams.indexOf(t), outK, inK]); Net.send({ t: 'sub', ti: G.teams.indexOf(t), outK, inK }); }
-  t.werfer[outK] = wIn; t.bank.splice(inK, 1); t.out.push(wOut); t.subs++;
+  t.werfer[outK] = wIn; (t.rein = t.rein || {})[wIn.id] = 1; t.bank.splice(inK, 1); t.out.push(wOut); t.subs++;
   toast('Wechsel!', `${wIn.name} kommt für ${wOut.name}`);
 }
 // Computer wechselt: Holz-Spezialist für den Rückweg, Pechvögel raus, Schwächste raus wenn die Bank stärker ist
@@ -7855,7 +7966,7 @@ window.__cloud = { emPayout, emSyncMine, cloudSync, cloudRefresh, rkReport, rkJo
 // ---------------- Eigene Vereine & eigene Werfer ----------------
 const MY = { clubs: store.get('clubs', []), players: store.get('mywerfer', []), activeClub: store.get('activeClub', null) };
 const SKILL = { max: 15, min: 1, top: 5 };   // Fahrt + Präzision + Konstanz + Drallstärke ≤ 15 · Fahrt 4 und 5 kosten je 1 extra · Finger & Daumen +1
-const SPEZ_BONUS = { hinter: 1.5, nerv: 1.5, gegen: 1, uhrwerk: 1, sprueche: 1.5, bahn: 1, dampf: 3, bulle: 3, wild: 3, ruhe: 3, lang: 3, koenig: 2.5, kurve: 1.5, gefuehl: 1.5, rille: 1.5, holz: 1.5, gummi: 1.5, schluss: 1.5, wetter: 1.5, kalt: 1.5, loch: 1.5, rechnen: 1, kante: 1, start: 1, stur: 1, wind: 1, wind2: 0.5, flach: 0.5, lernend: 0, tuedel: 0 };
+const SPEZ_BONUS = Object.fromEntries(Object.entries(SPEZ).map(([k, f]) => [k, f.c]));
 const uidC = p => p + Math.random().toString(36).slice(2, 8);
 const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 // Spezialfähigkeiten nach Kader-Punkten gruppiert, darin alphabetisch
@@ -8063,10 +8174,10 @@ function renderPlayer() {
   if ($('pNum')) $('pNum').addEventListener('input', e => { const v = e.target.value.replace(/[^0-9]/g, '').slice(0, 2); e.target.value = v; L.num = v || '7'; playerBild(); });
   if (isBw) {
     $('pStats').innerHTML = `<div class="strow col"><div><b>Art</b></div><div class="chips">${Object.entries(BW_STYLE).map(([k, v]) => `<button class="chip ${p.style === k ? 'on' : ''}" data-sty="${k}">${v.name}<small>${v.txt}</small></button>`).join('')}</div></div>
-      <div class="strow col"><div><b>Fähigkeit</b></div><select id="pBwSkill">${Object.entries(BW_SKILL).sort((a, b) => a[1].name.localeCompare(b[1].name, 'de')).map(([k, v]) => `<option value="${k}" ${p.skill === k ? 'selected' : ''}>${v.name}</option>`).join('')}</select><small class="bwsk">${BW_SKILL[p.skill].txt}</small></div>
+      <div class="strow col"><div><b>Fähigkeit</b><small>wirkt, wenn der Werfer auf ihn hört</small></div>${fkKnopf(BW_SKILL[p.skill])}</div>
       <div class="strow col"><div><b>Fahne</b><small>Farbe der Fahne auf dem Bild (auf der Straße trägt er die Vereinsfahne)</small></div><div>${['#d4202c', '#ffd84a', '#2f7fbf', '#3f6b3a', '#141414', '#f4f1ea'].map(v => `<button class="sw ${(L.flagColor || '#d4202c') === v ? 'on' : ''}" data-k="flagColor" data-v="${v}" style="background:${v}" aria-label="${v}"></button>`).join('')}<button class="chip ${L.flagpole ? 'on' : ''}" data-t="flagpole" style="margin-left:6px">Fahne zeigen</button></div></div>`;
     $('pStats').querySelectorAll('[data-sty]').forEach(b => b.onclick = () => { p.style = b.dataset.sty; renderPlayer(); });
-    $('pBwSkill').onchange = e => { p.skill = e.target.value; renderPlayer(); };
+    $('fkAuf').onclick = () => fkWahl(BW_SKILL, p.skill, k => { p.skill = k; renderPlayer(); });
     $('pStats').querySelectorAll('[data-k="flagColor"]').forEach(b => b.onclick = () => { L.flagColor = b.dataset.v; renderPlayer(); });
     $('pStats').querySelectorAll('[data-t="flagpole"]').forEach(b => b.onclick = () => { L.flagpole = !L.flagpole; renderPlayer(); });
     $('pDel').style.display = p.isNew ? 'none' : '';
@@ -8080,16 +8191,38 @@ function renderPlayer() {
   $('pStats').innerHTML = `<div class="pts ${left < 0 ? 'over' : ''}">Fähigkeitspunkte: <b>${used}</b> von ${SKILL.max} vergeben · noch <b>${left}</b></div>
     ${statRow('fahrt', 'Fahrt', 'Weite · Stufe 4 und 5 je 2 Punkte')}${statRow('praez', 'Präzision', 'wenig Streuung')}${statRow('konst', 'Konstanz', 'selten Patzer')}${statRow('dstr', 'Drallstärke', 'wie stark der Drall zieht')}
     <div class="strow col"><div><b>Drall</b><small>beides kostet 1 Punkt extra</small></div><div class="chips">${[['F', 'Finger'], ['D', 'Daumen'], ['FD', 'Beides']].map(([v, t]) => `<button class="chip ${st.drall === v ? 'on' : ''}" data-dr="${v}" ${v === 'FD' && st.drall !== 'FD' && left < 1 ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>
-    <div class="strow col"><div><b>Spezialfähigkeit</b><small>sortiert nach Kader-Punkten, dann nach Namen</small></div><select id="pSpez">${spezGroups().map(([c, ks]) => `<optgroup label="${c ? '+' + String(c).replace('.', ',') + ' Kader-Punkte' : 'kostet nichts extra'}">${ks.map(k => `<option value="${k}" ${st.spez === k ? 'selected' : ''}>${SPEZ[k].name} – ${SPEZ[k].txt}</option>`).join('')}</optgroup>`).join('')}</select><small class="bwsk">${SPEZ[st.spez].txt}</small></div>
+    <div class="strow col"><div><b>Spezialfähigkeit</b><small>jede hat einen Vorteil und einen Nachteil</small></div>${fkKnopf(SPEZ[st.spez])}</div>
     <div class="pcost">Kader-Kosten: <b>${customCost(st)} Punkte</b> <small>(starke Werte und starke Fähigkeiten kosten mehr)</small></div>`;
   $('pStats').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s, d = +b.dataset.d; const nv = clamp(st[k] + d, SKILL.min, SKILL.top); if (d > 0 && incCost(k) > left) return; st[k] = nv; renderPlayer(); });
   $('pStats').querySelectorAll('[data-dr]').forEach(b => b.onclick = () => { if (b.dataset.dr === 'FD' && st.drall !== 'FD' && left < 1) return; st.drall = b.dataset.dr; renderPlayer(); });
-  $('pSpez').onchange = e => { st.spez = e.target.value; renderPlayer(); };
+  $('fkAuf').onclick = () => fkWahl(SPEZ, st.spez, k => { st.spez = k; renderPlayer(); });
   $('pDel').style.display = p.isNew || p.me ? 'none' : '';
   $('pDel').textContent = delArm === p.id ? 'Wirklich löschen?' : 'Löschen';
   $('pSave').disabled = left < 0 || !p.name.trim();
   $('pSave').textContent = p.me && !Acct.me ? 'Fertig – Konto anlegen' : 'Speichern';
 }
+// Fähigkeit aussuchen: oben alt und neu nebeneinander, darunter alle nach Themen
+const fkP = f => f.c ? '+' + String(f.c).replace('.', ',') + ' P' : 'kostet nichts';
+const fkKnopf = f => `<button class="fkauf" id="fkAuf" style="--fk:${FK_GR[f.g][1]}"><span class="fkz">${f.w}</span><span class="fkt"><b>${f.name}</b><small>${f.was}, ${f.wann}</small><em>${f.minus}</em></span><i>Ändern</i></button>`;
+const FKW = { an: false };
+function fkWahl(liste, jetzt, fertig) {
+  Object.assign(FKW, { an: true, liste, jetzt, neu: null, fertig, fokus: document.activeElement });
+  $('fkListe').innerHTML = Object.entries(FK_GR).map(([g, [name, farbe]]) => { const ks = Object.keys(liste).filter(k => liste[k].g === g); if (!ks.length) return '';
+    return `<h4 style="color:${farbe}">${name}</h4><div class="fkch" style="--fk:${farbe}">${ks.map(k => `<button data-f="${k}">${liste[k].name}${(liste === SPEZ ? SPEZ_ALT : BW_ALT).includes(k) ? '' : '<sup>neu</sup>'}</button>`).join('')}</div>`; }).join('');
+  $('fkListe').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FKW.neu = b.dataset.f === FKW.jetzt ? null : b.dataset.f; fkMalen(); });
+  $('fkListe').scrollTop = 0; $('fkWahl').classList.add('on'); fkMalen(); $('fkZu').focus({ preventScroll: true });
+}
+function fkMalen() {
+  const { liste, jetzt, neu } = FKW, spez = liste === SPEZ;
+  const karte = (f, t, cls) => f ? `<div class="fkk ${cls}" style="--fk:${FK_GR[f.g][1]}"><small>${t}</small><b>${f.name}</b><span class="fkz">${f.w}</span><span class="fkw">${f.was}</span><span>${f.wann}</span><em>${f.minus}</em>${spez ? `<u>${fkP(f)}</u>` : ''}</div>` : `<div class="fkk leer"><small>${t}</small><span>Tipp unten auf eine Fähigkeit, dann steht sie hier daneben.</span></div>`;
+  $('fkVgl').innerHTML = karte(liste[jetzt], 'Hast du jetzt', '') + karte(liste[neu], 'Neu angetippt', 'neu');
+  $('fkSatz').textContent = liste[neu || jetzt].txt;
+  $('fkListe').querySelectorAll('[data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === neu); b.classList.toggle('jetzt', b.dataset.f === jetzt); b.setAttribute('aria-pressed', b.dataset.f === neu); });
+  $('fkNimm').disabled = !neu; $('fkNimm').textContent = neu ? 'Tauschen' : 'Erst eine antippen';
+}
+function fkZu() { if (!FKW.an) return; FKW.an = false; $('fkWahl').classList.remove('on'); const b = $('fkAuf'); if (b) b.focus({ preventScroll: true }); }
+$('fkZu').onclick = fkZu; $('fkNimm').onclick = () => { const { neu, fertig } = FKW; if (!neu) return; fertig(neu); fkZu(); };
+window.addEventListener('keydown', e => { if (FKW.an) { if (e.key === 'Escape') fkZu(); e.stopImmediatePropagation(); } }, true);
 function bindPlayerForm() {
   $('pName').addEventListener('input', e => { editPlayer.name = noTags(e.target.value).slice(0, 28); $('pNameLive').textContent = editPlayer.name; $('pSave').disabled = !editPlayer.name.trim() || (editPlayer.kind !== 'bw' && skillUsed(editPlayer.st) > SKILL.max); });
   $('pRole').addEventListener('input', e => { editPlayer.role = noTags(e.target.value).slice(0, 40); });
@@ -8266,7 +8399,7 @@ const cleanLogo = s => typeof s === 'string' && /^data:image\/(png|jpeg|webp|gif
 const num = (v, lo, hi, d) => { v = +v; return isFinite(v) ? clamp(v, lo, hi) : d; };
 function cleanP(P) {
   P = P || {}; const mods = {};
-  if (P.mods && typeof P.mods === 'object') for (const k of ['spin', 'wind', 'wx', 'slope', 'rut', 'holes', 'angle', 'kante']) if (k in P.mods) mods[k] = num(P.mods[k], 0, 3, 1);
+  if (P.mods && typeof P.mods === 'object') for (const k of ['spin', 'wind', 'wx', 'slope', 'rut', 'holes', 'angle', 'kante', 'puddle', 'gruen']) if (k in P.mods) mods[k] = num(P.mods[k], 0, 4, 1);
   const sp = P.spin || {};
   return { ang: num(P.ang, -50, 50, 0), pow: num(P.pow, 0, 1, 0.5), spin: { side: num(sp.side, -1, 1, 0) | 0, n: num(sp.n, 0, 2, 1) | 0 }, abw: num(P.abw, -1, 1, 0),
     a2: num(P.a2, -50, 50, 0), p2: num(P.p2, 0.05, 1, 0.5), vMul: num(P.vMul, 0.5, 1.5, 1), q: num(P.q, 0, 1.2, 0), note: cleanText(P.note, 30), patzer: !!P.patzer,
@@ -8278,8 +8411,9 @@ const SPEZ_V = { dampf: 1.08, koenig: 1.08, bulle: 1.12, holz: 1.06, gummi: 1.06
 const SPEZ_M = { gefuehl: { spin: 1.4 }, wind: { wind: 0.5 }, ruhe: { wx: 0.5 }, wetter: { wx: 0 }, stur: { slope: 0.75 }, rille: { rut: 1.6 }, kurve: { spin: 1.3 }, wind2: { wind: 2 }, loch: { holes: 0.3 }, kalt: { wx: 0.5 }, flach: { angle: 0.45 }, kante: { kante: 2 }, gegen: { wind: 0.3 } };
 const FAIR = { eps: 5, weit: 40, mal: 3 };   // Meter: so viel Abweichung ist egal · ab hier sofort Schluss · so oft kleine Abweichungen
 function fairP(team, P) {
-  const g = gs(curWerfer(team)), sk = (team.weiser || []).map(b => b && b.skill), sm = SPEZ_M[g.spez] || {};
-  const vMax = (SPEZ_V[g.spez] || 1) * (sk.includes('dampf') ? 1.04 : sk.includes('holz') && team.leg === 2 ? 1.03 : 1);
+  if (!fkAlt()) return fairNeu(team, P);
+  const spz = gs(curWerfer(team)).spez, spez = SPEZ_ALT.includes(spz) ? spz : 'lernend', sk = (team.weiser || []).map(b => b && b.skill), sm = SPEZ_M[spez] || {};
+  const vMax = (SPEZ_V[spez] || 1) * (sk.includes('dampf') ? 1.04 : sk.includes('holz') && team.leg === 2 ? 1.03 : 1);
   P.vMul = Math.min(P.vMul, vMax + 1e-6);
   P.hd = clamp(P.hd, 5, 50);
   for (const k of Object.keys(P.mods)) {
@@ -8287,6 +8421,21 @@ function fairP(team, P) {
     if (!ok.some(v => Math.abs(v - P.mods[k]) < 1e-6)) delete P.mods[k];
   }
   if (G.windVec) P.wind = { x: G.windVec.x, y: G.windVec.y };   // Wind kommt aus der Strecke, nicht vom Gegner
+  return P;
+}
+// Ab v18.45: die Grenzen kommen direkt aus den Regeln der Fähigkeiten
+function fairNeu(team, P) {
+  const sp = gs(curWerfer(team)).spez, hoer = sp === 'hoer', bw = (team.weiser || []).slice(0, 1).map(b => BW_SKILL[b.skill]).filter(Boolean);
+  const listen = [SPEZ[sp].r, ...bw.flatMap(b => hoer ? [b.r, b.r] : [b.r])], hilf = team.fz && FK_HILF[team.fz.hilf];
+  let v = hilf && hilf.v || 1; const ok = {};
+  for (const L of listen) {
+    v *= Math.max(1, ...L.map(([, o]) => Math.max(o.v || 1, o.swung ? o.swung[2] : 1, o.sahne ? o.sahne[1] : 1, o.tued ? o.tued[0] + o.tued[1] : 1)));
+    const k0 = {}; for (const [, o] of L) for (const k in o) if (!FK_EXTRA.includes(k)) (k0[k] = k0[k] || [1]).push(o[k]);
+    for (const k in k0) ok[k] = (ok[k] || [1]).flatMap(a => k0[k].map(b => a * b));
+  }
+  P.vMul = Math.min(P.vMul, v + 1e-6); P.hd = clamp(P.hd, 5, 50);
+  for (const k of Object.keys(P.mods)) if (!(ok[k] || [1]).some(a => Math.abs(a - P.mods[k]) < 1e-6)) delete P.mods[k];
+  if (G.windVec) P.wind = { x: G.windVec.x, y: G.windVec.y };
   return P;
 }
 const cleanClub = k => k && typeof k === 'object' ? { name: cleanName(k.name, 40) || 'Verein', short: cleanName(k.short, 5), c1: LOOK_COL.test(k.c1) ? k.c1 : '#2a2a2a', c2: LOOK_COL.test(k.c2) ? k.c2 : '#ffffff', logo: cleanLogo(k.logo) } : null;
@@ -8517,9 +8666,9 @@ const Net = {
       const knock = setInterval(() => {
         if (this.peer || !this.cl) { clearInterval(knock); return; }
         if (++n > 12) { clearInterval(knock); if (this.ranked) { Match.retry('Gegner nicht erreicht – suche weiter …'); return; } this.stat('Kein offenes Spiel mit diesem Code gefunden. Stimmt der Code? Hat dein Gegner das Spiel offen?', 'err'); return; }
-        this.pub({ t: 'join', name: this.myName(), elo: Acct.elo(), lid: myLbId() });
+        this.pub({ t: 'join', name: this.myName(), elo: Acct.elo(), lid: myLbId(), fk: 2 });
       }, 1500);
-      this.pub({ t: 'join', name: this.myName(), elo: Acct.elo(), lid: myLbId() });
+      this.pub({ t: 'join', name: this.myName(), elo: Acct.elo(), lid: myLbId(), fk: 2 });
       this.timers.push(knock); this.startTimers();
     }, () => { if (this.ranked) Match.retry('Verbindung hat nicht geklappt – suche weiter …'); else this.stat(netFailTxt(), 'err'); });
   },
@@ -8534,7 +8683,7 @@ const Net = {
       if (this.ranked && this.expect && m.f !== this.expect) { this.pub({ t: 'full', to: m.f }); return; }
       if (this.peer && this.peer !== m.f) { this.pub({ t: 'full', to: m.f }); return; }
       const first = !this.peer;
-      this.peer = m.f; this.peerName = cleanName(m.name, 20) || 'Gegner'; this.peerLid = cleanText(m.lid, 40); this.lastSeen = performance.now();
+      this.peer = m.f; this.peerName = cleanName(m.name, 20) || 'Gegner'; this.peerLid = cleanText(m.lid, 40); this.lastSeen = performance.now(); this.peerFk = m.fk === 2 ? 2 : 0;
       if (this.ranked) this.peerElo = clamp(+m.elo || 1000, 100, 4000);
       this.pub({ t: 'welcome', to: m.f, name: this.myName(), set: this.set, elo: Acct.elo(), rk: this.ranked ? 1 : 0, lid: myLbId() });
       if (first) { Snd.init(); Snd.clack(); netReady(); }
@@ -8652,7 +8801,7 @@ const Net = {
   },
   maybeStart() {
     if (this.role !== 'host' || !this.mySquad || !this.peerSquad || this.started) return;
-    const m = { t: 'start', seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, set: this.set, sq: [this.mySquad, this.peerSquad] };
+    const m = { t: 'start', fk: this.peerFk === 2 ? 2 : 0, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, set: this.set, sq: [this.mySquad, this.peerSquad] };
     this.send(m); this.begin(m);
   },
   begin(m) {
@@ -8670,6 +8819,7 @@ const Net = {
     this.live = true; $('bAgain').textContent = this.ranked ? `Revanche – wieder ${KL.entry} Kluntje` : 'Revanche – neue Strecke';
     if (!this.tempoSaved) this.tempoSaved = G.tempo; G.tempo = 1; $('tempoLbl').textContent = '1x';   // online immer gleich schnell
     startMatch(m.seed);
+    if (m.fk !== 2) toast('Gegner hat eine ältere Version', 'Die Fähigkeiten wirken heute noch wie früher', 5000);
   },
   // --- im Spiel
   waiting(team) {
@@ -8698,7 +8848,7 @@ const Net = {
   },
   // Ohne Netz geworfen und zu lange weg: Beim Gegner ist dieser Wurf verfallen und seine Uhr gilt. Dann hier den Stand vor dem Wurf wieder herstellen, sonst laufen beide Spiele auseinander
   merkVor(n) {
-    const F = ['ball', 'leg', 'hist', 'throws', 'idx', 'miss', 'missN', 'legN', 'patzer', 'longest', 'wCount', 'wStat', 'wPatzer'];
+    const F = ['ball', 'leg', 'hist', 'throws', 'idx', 'miss', 'missN', 'legN', 'patzer', 'longest', 'wCount', 'wStat', 'wPatzer', 'fz', 'rein'];
     const uid = cloudMe() ? Cloud.uid : null;
     this.vor = { n, g: this.gameId, uid, spz: uid && JSON.stringify(spzLies(uid)), my: JSON.stringify(MYST), at: Date.now(), start: this.turnAt, sw: G.swapped, last: G.last, spruch: G.spruch, ol: (G.olog || []).length, tm: JSON.stringify(G.teams.map(t => Object.fromEntries(F.map(k => [k, t[k]])))) };
   },
@@ -8713,7 +8863,7 @@ const Net = {
   },
   wurfZurueck() {
     const v = this.vor, mehr = this.total() - v.n - 1; this.vor = null; G.mid++; G.final = null;
-    JSON.parse(v.tm).forEach((o, i) => { const t = G.teams[i]; for (const k of ['miss', 'missN', 'legN', 'wCount', 'wStat', 'wPatzer']) if (!(k in o)) delete t[k]; const ball = t.ball; Object.assign(t, o); t.ball = Object.assign(ball, o.ball); });
+    JSON.parse(v.tm).forEach((o, i) => { const t = G.teams[i]; for (const k of ['miss', 'missN', 'legN', 'wCount', 'wStat', 'wPatzer', 'fz', 'rein']) if (!(k in o)) delete t[k]; const ball = t.ball; Object.assign(t, o); t.ball = Object.assign(ball, o.ball); });
     G.swapped = v.sw; G.last = v.last; G.spruch = v.spruch; if (G.olog) G.olog.length = Math.min(G.olog.length, v.ol); G.turn = this.me;
     if (v.my) { MYST = JSON.parse(v.my); store.set('stats', MYST); }   // auch aus den eigenen Zahlen, nur die Spielzeit bleibt
     const alle = store.get('spz', {}) || {}; if (v.uid && v.spz && alle[v.uid]) { alle[v.uid] = Object.assign(JSON.parse(v.spz), Object.fromEntries(Object.entries(alle[v.uid]).filter(([k]) => k === 's' || k.startsWith('t_')))); store.set('spz', alle); }
@@ -9764,14 +9914,6 @@ const BW_STYLE = {
   mittel: { name: 'Mittel', txt: 'Goldene Mitte aus Weite und Sicherheit.' },
   riskant: { name: 'Riskant', txt: 'Geht auf Weite und Volldampf – auch mal mit Risiko.' },
 };
-const BW_SKILL = {
-  auge: { name: 'Adlerauge', txt: 'Hörst du auf ihn, streust du 20 % weniger.' },
-  ruhe: { name: 'Ruhepol', txt: 'Hörst du auf ihn, patzt du nur halb so oft.' },
-  dampf: { name: 'Antreiber', txt: 'Hörst du auf ihn und ziehst voll durch (ab 90 %): +4 % Fahrt.' },
-  wind: { name: 'Windnase', txt: 'Hörst du auf ihn, wirkt der Wind 30 % schwächer.' },
-  kurve: { name: 'Kurvenkenner', txt: 'In Kurven: Hörst du auf ihn, streust du 25 % weniger.' },
-  holz: { name: 'Holtfründ', txt: 'Rückweg mit Holz: Hörst du auf ihn, +3 % Fahrt und 10 % weniger Streuung.' },
-};
 const BWLOOK = o => Object.assign({ skin: '#f0c4a4', hair: 'short', hairColor: '#3b2a1c', shirt: '#ff5a1f', collar: 'signal', mouth: 'open', glasses: 'sun', flagpole: true }, o);
 const BW_BUILTIN = [
   { id: 'bw_hanne', name: 'Hanne Haarscharp', style: 'sicher', skill: 'auge', quote: 'Sicher is sicher!', look: BWLOOK({ hair: 'bob', hairColor: '#a8927a', mouth: 'calm', lashes: true, glasses: 'half' }) },
@@ -10692,7 +10834,7 @@ async function startEM(weiter) {
   if (weg() || !$('scrEM').classList.contains('on')) { vorhangWeg(); return; }
   const s = emSetup(strecke);
   emSaved = { leg: G.leg, weather: G.weather, wind: G.wind, time: G.time, zielM: G.zielM, mode: G.mode };
-  Object.assign(G, { mode: 'solo', leg: EM.leg, weather: s.weather, wind: s.wind, time: s.time, zielM: 150, emMonth: m, emUid: uid, emErg: null, emLog: { v: window.FLEU_VER || '', w: w.name, st: w.st || null, l: [], e: [] } });
+  Object.assign(G, { mode: 'solo', leg: EM.leg, weather: s.weather, wind: s.wind, time: s.time, zielM: 150, emMonth: m, emUid: uid, emErg: null, emLog: { v: window.FLEU_VER || '', w: w.name, st: w.st || null, l: [], e: [], fk: 2 } });
   const t0 = Date.now(); G.emLog.t0 = t0;
   const ww = WERFER.find(x => x.id === w.id) || w, k = Acct.me.club && clubById(Acct.me.club);
   const club = k ? { name: k.name, short: k.short, c1: k.c1, c2: k.c2, logo: k.logo } : null;
@@ -10726,7 +10868,7 @@ function soloFinish(A, team, res, backward, uRaw) {
 function emPruefen(strecke, L) {
   const s = emSetup(strecke), w = { id: 'pruefung', name: 'Prüfung' }, st = cleanSt(L.st);
   GS[w.id] = Object.assign({}, st, { cost: customCost(st) });
-  Object.assign(G, { mode: 'solo', tut: null, wind: s.wind, zielM: 150, emLog: null, course: PH.buildCourse(effLeg(EM.leg, 150), s.seed, s.weather), last: 1, swapped: false, spruch: null, firstThrow: false });
+  Object.assign(G, { mode: 'solo', fkAlt: L.fk !== 2, tut: null, wind: s.wind, zielM: 150, emLog: null, course: PH.buildCourse(effLeg(EM.leg, 150), s.seed, s.weather), last: 1, swapped: false, spruch: null, firstThrow: false });
   windStart(s.seed);
   const c = G.course, mk = i => { const p = PH.pointAt(c, c.start, i ? 1 : -1); return { human: !i, leg: 1, throws: 0, legN: 0, wCount: {}, hist: [0], weiser: [], ball: { x: p.x, y: p.y, s: c.start, d: i ? 1 : -1, rot: 0 } }; };
   G.teams = [mk(0), mk(1)];
@@ -10735,8 +10877,8 @@ function emPruefen(strecke, L) {
     if (team.ball.s >= c.wende) break;
     Object.assign(team.ball, PH.place(c, team.ball.s, team.ball.d)); windStellen();
     const [ang, pow, side, n, abw, skill] = x, vor = uOf(team), alt = Object.assign({}, team.ball);
-    const P = wurfP(team, w, +ang, clamp(+pow, 0, 1), { side: Math.sign(+side || 0), n: clamp(n | 0, 0, 3) }, clamp(+abw, -1, 1), throwMods(team, w, BW_SKILL[skill] ? { skill, pow: +pow } : null));
-    const f = wurfSim(team, gs(w), P).final;
+    const P = wurfP(team, w, +ang, clamp(+pow, 0, 1), { side: Math.sign(+side || 0), n: clamp(n | 0, 0, 3) }, clamp(+abw, -1, 1), throwMods(team, w, BW_SKILL[skill] ? { skill, pow: +pow } : null, { pow: clamp(+pow, 0, 1), side: Math.sign(+side || 0) }));
+    const R = wurfSim(team, gs(w), P), f = R.final; fkNach(team, w, P, R);
     team.wCount[w.id] = (team.wCount[w.id] || 0) + 1; team.legN++; team.throws++; G.last = 0;
     Object.assign(team.ball, { x: f.x, y: f.y, s: f.s, d: f.d });
     if (!isFinite(f.s) || uOf(team) < vor - 0.01) Object.assign(team.ball, alt);
@@ -10745,7 +10887,7 @@ function emPruefen(strecke, L) {
   // Sehr lange Versuche: Ab dem 91. Wurf gibt es keine Eingaben mehr, dort gelten die gemeldeten Weiten (auf 0,1 m gerundet, daher der Spielraum)
   let m = Math.round((team.ball.s - c.wende) * 10) / 10; const da = team.ball.s >= c.wende, rest = L.e.length === EMMAX && !da && Array.isArray(L.l) ? L.l.slice(EMMAX) : [];
   if (rest.length) { for (const x of rest) { const g = Math.max(0, +x[0] || 0); weiten.push(g); team.throws++; m += g; } m = Math.abs(m - L.m) <= 0.1 + 0.05 * rest.length ? +L.m : Math.round(m * 10) / 10; }
-  return { t: team.throws, m, ziel: rest.length ? m >= 0 : da, weiten, werte: ['fahrt', 'praez', 'konst', 'dstr', 'drall', 'spez'].every(k => (L.st || {})[k] === st[k]) };
+  return { t: team.throws, m, ziel: rest.length ? m >= 0 : da, weiten, alt: G.fkAlt, werte: ['fahrt', 'praez', 'konst', 'dstr', 'drall', 'spez'].every(k => (L.st || {})[k] === st[k]) };
 }
 // Ergebnis festhalten, sobald die Kugel im Ziel liegt: Auch wer die App jetzt schließt, verliert den Versuch nicht
 function emErgebnis() {
@@ -14369,6 +14511,7 @@ function goBack() {
   else if ($('postPop').classList.contains('on')) postZu();
   else if ($('giftPop').classList.contains('on')) ($('gpNein') || $('gpOk')).click();   // Zurück ist nie ein Ja zu Benachrichtigungen
   else if (rsOn()) rsClose();
+  else if (FKW.an) fkZu();
   else if ($('infoPop').classList.contains('on')) $('ipClose').click();
   else if ($('emoPanel').classList.contains('on')) $('emoPanel').classList.remove('on');
   else if (G.free) exitFree();
@@ -14818,7 +14961,7 @@ function tutCoachPlayer(p) {
       <dt>Konstanz</dt><dd>Wie selten ein Patzer passiert – ein Wurf, der zu kurz oder verzogen ist.</dd>
       <dt>Drallstärke</dt><dd>Wie stark der Drall die Kugel in einen Bogen zieht.</dd>
       <dt>Drall</dt><dd><b>Finger</b> zieht nach links, <b>Daumen</b> nach rechts. Beides kostet 1 Punkt extra, dafür kommst du durch jede Kurve.</dd>
-      <dt>Spezialfähigkeit</dt><dd>Eine Besonderheit deines Werfers, zum Beispiel stärker in Kurven oder bei Wind. Starke Fähigkeiten machen ihn im Kader teurer.</dd>
+      <dt>Spezialfähigkeit</dt><dd>Eine Besonderheit deines Werfers, zum Beispiel stärker in Kurven oder bei Wind. Jede hat einen Vorteil und einen Nachteil. Starke Fähigkeiten machen ihn im Kader teurer.</dd>
       <dt>Kader-Kosten</dt><dd>Zählen nur, wenn du ihn gegen den Computer oder online in einen Kader mit Budget stellst.</dd></dl>
     <div class="ptip">Tipp für den Anfang: lieber ausgeglichen als alles auf Fahrt. Präzision und Konstanz halten die Kugel auf der Straße. Ändern kannst du deinen Werfer später jederzeit im Konto.</div>`;
   $('pCoachX').onclick = () => { tutCoachOff = true; box.classList.remove('on'); };
