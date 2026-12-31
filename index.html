@@ -4865,7 +4865,7 @@ function draw() {
   const cam = G.cam, A = G.art;
   let sx = 0, sy = 0;
   if (G.shake > 0) { sx = (Math.random() - 0.5) * 8 * G.shake; sy = (Math.random() - 0.5) * 8 * G.shake; }
-  TEXPPM = cam.k * DPR; landReset(c); landBasis(c);
+  TEXPPM = cam.k * DPR; landReset(c); landBasis(c); BOD.knapp = mobileDock() && (!!G.throwAnim || !!G.free && camBusy());
   const weit = landMisch(c, cam), lowZ = weit >= 1;   // 0 = alles live, 1 = Stillstehendes aus Kacheln, dazwischen wird übergeblendet
   let bod = null; if (!weit && !(G.shake > 0)) { bod = bodenSicht(cam); sx += bod.dx; sy += bod.dy; }   // der Boden liegt auf ganzen Bildpunkten, alles andere rückt um denselben Bruchteil mit
   ctx.translate(W / 2 + sx, H / 2 + sy); ctx.rotate(cam.a); ctx.scale(cam.k, cam.k); ctx.translate(-cam.x, -cam.y);
@@ -5087,7 +5087,8 @@ function bodenFern(c) {
   const t1 = performance.now(); F.L.shift(); F.T.set(q[0] + '|' + q[1], bodenKachel(c, F, q[0], q[1])); B.fernT = performance.now(); B.fernMs = Math.max(B.fernT - t1, (B.fernMs || 0) * 0.8);
 }
 // Auf dem Handy zählt in der Bewegung (Wurf, Erkunden mit den Fingern) ein ruhiges Bild mehr als volle Schärfe: vorhandene Kacheln länger weiterbenutzen, nichts nachschärfen. Das kommt, sobald das Bild steht (v18.44)
-const bodenKnapp = () => mobileDock() && (!!G.throwAnim || !!G.free && camBusy());
+// Gilt für das ganze Bild und wird vor dem Malen festgelegt: Beim Malen einer einzelnen Kachel sind W und G.cam die der Kachel
+const bodenKnapp = () => !!BOD.knapp;
 const bodenPasst = (k, jetzt) => bodenKnapp() ? jetzt / k > 0.6 && jetzt / k < 1.9 : jetzt / k > 0.85 && jetzt / k < 1.4;
 function bodenBewegt(c, cam) {
   const B = BOD, t0 = performance.now(), T = G.camT || cam; bodenGilt();
