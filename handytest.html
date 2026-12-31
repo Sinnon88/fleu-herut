@@ -106,7 +106,7 @@ const PARTIE = (wetter, saat, fest) => `(() => { AutoQ.off = ${fest}; __R.weit =
 
 async function laden(v) {
   if (rahmen) rahmen.remove(); let s = await holen(v);
-  s = s.replace(/<script[^>]*>(?:(?!<\/script>)[\s\S])*?version\.js(?:(?!<\/script>)[\s\S])*?<\\?\/script>(?:'\);<\/script>)?/, '').replace('"serviceWorker" in navigator', 'false')
+  s = s.replace(/<script src="[^"]*version\.js"><\/script>/, '').replace(/<script[^>]*>(?:(?!<\/script>)[\s\S])*?version\.js(?:(?!<\/script>)[\s\S])*?<\\?\/script>(?:'\);<\/script>)?/, '').replace('"serviceWorker" in navigator', 'false')
     .replace('<meta charset="utf-8">', m => m + `<script>(${vorher})();<\/script>`).replace('window.__draw = draw;', m => m + '\nwindow.__ev = s => eval(s);\n' + STOER);
   const f = rahmen = document.createElement('iframe'); f.title = 'Spiel'; f.allow = 'autoplay'; $('lauf').prepend(f);
   const d = f.contentDocument; d.open(); d.write(s); d.close(); const t0 = Date.now();
