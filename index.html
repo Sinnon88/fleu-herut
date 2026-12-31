@@ -5073,18 +5073,18 @@ function bodenGrob(c, cam) {
 // halbe bis ganze Sekunde auf etwa 30 Bilder je Sekunde (Aufnahme vom S24, 31.12.). Jetzt entstehen sie in Ruhe beim Zielen, vom Werfer aus gut 170 m voraus. Beim Wurf bleibt
 // die Drehung stehen, der Satz passt also auf den Bildpunkt genau, wenn man so weit herauszoomt wie beim letzten Mal (sonst so weit es geht)
 function bodenFern(c) {
-  const B = BOD, cam = G.cam, t = G.teams[G.turn], jetzt = performance.now(); if (!t || !t.ball || !bodenGilt() || B.k !== cam.k || B.a !== cam.a || jetzt - (B.fernT || 0) < 45) return;
-  const kw = G.baseK / G.zoom * 0.5, k = B.weitK && B.weitK > kw * 1.02 && B.weitK < cam.k / 1.3 ? B.weitK : Math.max(1.2, kw), h = -Math.PI / 2 - cam.a, key = [k, cam.a, t.ball.x, t.ball.y, W, H].join('|');
-  if (k < LOWK * 1.1 || k > cam.k / 1.3) { B.fern = null; return; }
+  const B = BOD, cam = G.cam, t = G.teams[G.turn], jetzt = performance.now(); if (!t || !t.ball || !bodenGilt() || B.k !== cam.k || B.a !== cam.a || jetzt - (B.fernT || 0) < ((G.drawMs || 0) + (B.fernMs || 0) > 22 ? 3000 : 45)) return;   // auf einem langsamen Handy wäre jede Kachel ein Aussetzer, auch beim Stehen: dort nur ab und zu eine
+  const zeit = Math.min(12 - (G.drawMs || 0), 6), kw = G.baseK / G.zoom * 0.5, k = B.weitK && B.weitK > kw * 1.02 && B.weitK < cam.k / 1.3 ? B.weitK : Math.max(1.2, kw), h = -Math.PI / 2 - cam.a, key = [k, cam.a, t.ball.x, t.ball.y, W, H].join('|');
+  if (k < LOWK * 1.1 || k > cam.k / 1.3) { B.fern = null; return; } if (zeit < 2) return;
   let F = B.fern; if (!F || F.key !== key) {
     const L = new Map(); for (let d = 0; d <= 170; d += 34) for (const [x, y] of bodenIm({ x: t.ball.x + Math.cos(h) * d, y: t.ball.y + Math.sin(h) * d, a: cam.a, k }, k, cam.a)) L.set(x + '|' + y, [x, y]);
     if (F) bodenWeg(F.T); F = B.fern = { key, k, a: cam.a, T: new Map(), L: [...L.values()].slice(0, 36), t: { karte: true, neu: 0 } };
   }
   const q = F.L[0]; if (!q) return; F.t.neu = 0;
-  let reif = false; do { reif = bodenReif(c, F, F.t, q[0], q[1]) || F.t.neu > 0; } while (!reif && performance.now() - jetzt < 6);
-  if (!reif || performance.now() - jetzt > 6) return;   // erst das scharfe Land dafür, in kleinen Schritten. neu gesetzt: Es lässt sich gerade nicht zeichnen, dann ohne
+  let reif = false; do { reif = bodenReif(c, F, F.t, q[0], q[1]) || F.t.neu > 0; } while (!reif && performance.now() - jetzt < zeit);
+  if (!reif || performance.now() - jetzt > zeit) return;   // erst das scharfe Land dafür, in kleinen Schritten. neu gesetzt: Es lässt sich gerade nicht zeichnen, dann ohne
   if (LAND.basis && LAND.basis.offen) return;
-  F.L.shift(); F.T.set(q[0] + '|' + q[1], bodenKachel(c, F, q[0], q[1])); B.fernT = performance.now();
+  const t1 = performance.now(); F.L.shift(); F.T.set(q[0] + '|' + q[1], bodenKachel(c, F, q[0], q[1])); B.fernT = performance.now(); B.fernMs = Math.max(B.fernT - t1, (B.fernMs || 0) * 0.8);
 }
 const bodenPasst = (k, jetzt) => jetzt / k > 0.85 && jetzt / k < 1.4;
 function bodenBewegt(c, cam) {
