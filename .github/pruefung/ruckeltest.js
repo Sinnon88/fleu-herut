@@ -1,4 +1,4 @@
-// Prüft den Knopf „Ruckel-Test“ (18.44): nur für Admins zu sehen, lässt Konto und Speicher in Ruhe, schickt genau einen Bericht und nennt einen absichtlichen Hänger beim Namen.
+// Prüft den Knopf „Ruckel-Test“ (18.44): nur für Admins oder nach siebenmal Tippen auf die Version zu sehen, lässt Konto und Speicher in Ruhe, schickt genau einen Bericht und nennt einen absichtlichen Hänger beim Namen.
 //   node ruckeltest.js [chromium|webkit]
 const pw = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const R = path.join(__dirname, '../..'), B = process.argv[2] || 'chromium', H = 'window.__draw = draw;';
@@ -14,7 +14,9 @@ srv.listen(0, async () => {
   soll(await p.isHidden('#bRuck'), 'Knopf für Spieler unsichtbar');
   await p.evaluate(() => __ev('PUSH.st = { admin: false, android: {} }; ruckZeig()')); soll(await p.isHidden('#bRuck'), 'Knopf ohne Admin-Recht unsichtbar');
   await p.evaluate(() => { __ev('PUSH.st = { admin: true, android: {} }; ruckZeig()'); localStorage.setItem('fleu4_probe', '"bleibt"'); }); soll(await p.isVisible('#bRuck'), 'Knopf für Admins sichtbar');
-  await p.evaluate(() => __ev('cloudLoggedOut()')); soll(await p.evaluate(() => document.getElementById('bRuck').hidden), 'Knopf nach dem Abmelden weg'); await p.evaluate(() => __ev('PUSH.st = { admin: true, android: {} }; ruckZeig()'));
+  await p.evaluate(() => __ev('cloudLoggedOut()')); soll(await p.evaluate(() => document.getElementById('bRuck').hidden), 'Knopf nach dem Abmelden weg');
+  const tipp = k => p.evaluate(k => { for (let i = 0; i < k; i++) document.getElementById('titleVer').click(); }, k); await tipp(6); soll(await p.isHidden('#bRuck'), 'sechsmal auf die Version getippt: noch unsichtbar'); await tipp(1); soll(await p.isVisible('#bRuck'), 'siebenmal getippt: sichtbar, auch ohne Admin-Konto');
+  await p.evaluate(() => __ev('PUSH.st = { admin: true, android: {} }; ruckZeig()'));
   if (process.env.BILD) { await p.locator('#bRuck').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.BILD + '1.png' }); }
   const vorher = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())); test = true;
   await Promise.all([p.waitForNavigation(), p.click('#bRuck')]); await da(); soll(await p.evaluate(() => !localStorage.getItem('fleu4_probe') && !__ev('Cloud.on')), 'Test läuft mit leerem Speicher und ohne Konto');
