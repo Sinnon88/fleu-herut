@@ -1,0 +1,20 @@
+# Runder Tisch, Runde 2: Zerpfluecken
+Neue Fakten von Claude (nachgemessen, 31.12.2026):
+A) Bildschirmaufnahme vom S24 (Stand OHNE bodenFern, Commit 851e0d6), Bildabstaende: viele Einbrueche von 0,3 bis 1,0 s, darin fast jedes Bild gleichmaessig 33 ms (z. B. 33,33,33,34,33,25,34,33,33,33 ...). Gleich danach wieder etwa 60 Bilder/s, bei GLEICHEM Zoom, mit EDEKA-Markt, Baeumen, Hecken und Schatten voll im Bild. Einbrueche kommen auch ohne Zoomwechsel mitten im Rollen.
+B) Rechner (4-fach gebremst, 4 Wuerfe am Markt, je Wurf von Zoom 1,5 auf 0,5): je Bild notiert, ob nebenbei Boden (B) oder Land (l/L) gemalt wird, Punkt = nichts.
+  Ohne bodenFern: 156 Bodenkacheln, dazu Land. Muster nach dem Rauszoomen: BBBBBB...BBBBBB...BB....BBBBBB..BB...lllLLLlLlLLLLLLLlll.BLll.Bll...LLllLBBBBBBBB  (6 bis 12 Bilder am Stueck)
+  Mit bodenFern: 26 Bodenkacheln, fast nur einzelne Bilder.
+C) Gemalte Flaeche je Bild: nah 312 % des Bildschirms, weit 351 %. Die Flaeche waechst also kaum, nur die Zahl der Befehle (199 auf 414).
+D) Alle Zeitgrenzen im Code (4 ms, 6 ms, landStep 2 bis 3 ms) messen nur JavaScript. Canvas-Befehle werden im Android WebView gesammelt und spaeter im Grafikprozess ausgefuehrt.
+E) Mit bodenFern, aber schwerer: jeder Wurf anderer Endzoom (0,5 / 0,8 / 0,6 / 1,0) oder sofort geworfen (0,15 s Zielzeit). Kacheln in den ersten 3 Wuerfen 48 bis 52 (anderer Zoom) und 36 (sofort). Es gibt wieder Serien mitten im Rollen, z. B. BBBBBBBB......llllBLLLLlBlLlB.B und BBllBLlLLLLl.B und BLLBLlLLLLLLBLLlLLllllB (12 bis 23 Bilder am Stueck). Sie bestehen aus neuem Land (landStep) plus Nachzeichnen von Kacheln, denen das scharfe Land fehlte (bodenReif, dann bodenKachel).
+## Meinung von ChatGPT (Runde 1, gekuerzt)
+1. Synchrone Kachelerzeugung, hohe Sicherheit: beim Wurf nur vorhandene Kacheln, fehlende nur bei Zeitbudget. 2. Zu viele live gezeichnete Objekte, hohe Sicherheit als Mitursache: vereinfachte Stufen fuer Schatten. 3. Wetter mittlere Sicherheit. 4. Ueberblendung landMisch, gering. Worker/OffscreenCanvas sinnvoll fuer Kacheln, WebGL derzeit uebertrieben. Messung: gleicher Wurf A normal, B alle Kacheln vorab fertig, mit Performance-Trace inklusive GPU.
+## Meinung von Gemini (Runde 1, gekuerzt)
+1. Synchroner Kachelbau im Wurf, 75 %: nur jedes 2. oder 3. Bild eine Kachel. 2. Live-Last knapp ueber LOWK (k 2,29), 55 %: LOWK auf 2,5 anheben oder Baum-/Heckenschatten frueher ausblenden. 3. bodenReif und bodenKachel im selben Bild, 40 %: auf zwei Bilder verteilen. Feste Zoomstufen empfohlen, Worker ueberdimensioniert. Messung: je Bild Bildabstand, drawMs und Dauer bodenKachel mitschreiben.
+## Auftrag
+1. Wo irrt der ANDERE Pruefer, wo irrt Claude? Je hoechstens 2 Punkte, mit Grund.
+2. Aendert Fakt A deine Rangfolge? Sag klar, was du zurueckziehst.
+3. In welchen Faellen ruckelt es MIT bodenFern trotzdem noch (Code Zeile 5075-5093 und 5094-5135)? Hoechstens 3, der wichtigste zuerst.
+4. Wenn nur EINE weitere Aenderung erlaubt ist: welche genau, und warum besser als der Vorschlag des anderen?
+5. Messung fuers S24: Wie erkennt man ohne Kabel und PC, ob der Grafikchip bremst und nicht JavaScript?
+Regeln: Deutsch, hoechstens 350 Woerter, kein Hoeflichkeitstext. Am Ende eine Zeile "KURZ:" mit hoechstens 40 einfachen Woertern fuer jemanden, der nicht programmiert.
