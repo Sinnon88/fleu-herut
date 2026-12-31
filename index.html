@@ -4997,15 +4997,16 @@ function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild d
     const viel = B.alt || fehlt.length > Math.max(x1 - x0, y1 - y0) + 2; let n = 0; B.gebaut = true;
     while (fehlt.length && (!viel || n < 1 || n < (B.alt ? 2 : 4) && performance.now() - t0 < (B.alt ? 3 : 5))) { mal(...fehlt.pop()); n++; }
     if (fehlt.length) return false;
-  } else {   // Ruhe: Kacheln mit grober Karte am Rand scharf nachzeichnen, sonst die nächste Reihe vorbereiten
-    const alt = da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
-    if (alt && bodenReif(c, cam, alt[2], alt[0], alt[1])) { const t = alt[2], n = bodenKachel(c, cam, alt[0], alt[1]); if (n.fertig || n.karte && !t.karte) { n.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], n); alt[2] = n; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
-    else if (B.pu != null) {
-      const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [];
-      if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
-      if (Math.abs(dv) > 0.5) for (let tx = x0; tx <= x1; tx++) W2.push([tx, dv > 0 ? y1 + 1 : y0 - 1]);
-      if (!W2.length && G.phase !== 'title' && !G.free && t0 - (B.vor || 0) > 120) { B.vor = t0; for (let tx = x0; tx <= x1; tx++) W2.push([tx, y0 - 1]); }   // Zielen: Der Wurf geht auf dem Bildschirm nach oben, die Reihe dort liegt dann schon bereit
-      const n = W2.find(([tx, ty]) => !B.T.has(tx + '|' + ty)); if (n) B.T.set(n[0] + '|' + n[1], bodenKachel(c, cam, n[0], n[1]));
+  } else {   // Je Bild nur eine Arbeit: zuerst die Reihe, in die die Kamera gerade läuft (sonst fehlt sie gleich auf einmal), dann Kacheln mit grober Karte am Rand scharf nachzeichnen
+    const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [], offen = ([tx, ty]) => !B.T.has(tx + '|' + ty);   // noch kein voriges Bild: beides NaN, keine Reihe
+    if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
+    if (Math.abs(dv) > 0.5) for (let tx = x0; tx <= x1; tx++) W2.push([tx, dv > 0 ? y1 + 1 : y0 - 1]);
+    let n = W2.find(offen); const alt = n ? null : da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
+    if (alt) {
+      if (bodenReif(c, cam, alt[2], alt[0], alt[1])) { const t = alt[2], q = bodenKachel(c, cam, alt[0], alt[1]); if (q.fertig || q.karte && !t.karte) { q.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], q); alt[2] = q; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(q.cv); } }
+    } else {
+      if (!W2.length && B.pu != null && G.phase !== 'title' && !G.free && t0 - (B.vor || 0) > 120) { B.vor = t0; for (let tx = x0; tx <= x1; tx++) W2.push([tx, y0 - 1]); n = W2.find(offen); }   // Zielen: Der Wurf geht auf dem Bildschirm nach oben, die Reihe dort liegt dann schon bereit
+      if (n) B.T.set(n[0] + '|' + n[1], bodenKachel(c, cam, n[0], n[1]));
     }
   }
   if (B.alt) { bodenWeg(B.alt.T); B.alt = null; }
