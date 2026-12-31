@@ -1,0 +1,1000 @@
+  resumed(away) {
+    if (!this.peer) return;
+    const now = performance.now();
+    this.lastSeen = now; this.backAt = now; this.wegMerk(Date.now() - away, Date.now()); this.holdT = Date.now() + 4000;
+    if (this.live && !G.final && away >= (turnS() * MISS_MAX - 10) * 1000) this.awayLong = true;
+    if (this.cl) { this.pub({ t: 'need', from: this.rseq + 1 }); this.ping(); }
+  },
+  // Spielbericht an unseren Server (Supabase, nur für Bosselstuuv sichtbar): je Gerät einmal pro Spiel, auch bei Aufgabe/Abbruch.
+  // Fehlt der Server-Zusatz oder ist man offline, passiert einfach nichts – das Spiel läuft weiter.
+  logGame(how, st) {
+    if (!this.started || !this.gameId || this.loggedId === this.gameId || !G.teams.length || !G.course) return;
+    this.loggedId = this.gameId;
+    try {
+      const me = this.me, T = G.teams, nm = i => i === me ? this.myName() : cleanText(this.peerName || 'Gegner', 20);
+      const lid = i => { const v = i === me ? myLbId() : this.peerLid; return UUID_RX.test(v || '') ? v : null; };
+      st = st || null;
+      if (how === 'ende' && st && st.miss != null) how = 'verpasst';
+      let win = st ? st.lead : -1, txt;
+      if (how === 'aufgegeben') { txt = `${nm(me)} hat aufgegeben`; win = this.ranked ? 1 - me : -1; }
+      else if (how === 'gegner_weg') { txt = `${nm(1 - me)} hat das Spiel verlassen`; win = this.ranked ? me : -1; }
+      else if (how === 'zurueck_gegner_weg') { txt = `${nm(me)} war zu lange weg, ${nm(1 - me)} nicht mehr erreichbar`; win = -1; }
+      else if (how === 'unmoeglich') txt = `${nm(1 - me)}: ${this.foulTxt}`;
+      else if (!st) txt = 'unbekannt';
+      else if (st.miss != null) txt = `${nm(st.miss)}: ${MISS_MAX} Würfe hintereinander verpasst` + (st.lead >= 0 ? ` – ${nm(st.lead)} gewinnt` : ' – kein Sieger');
+      else if (st.lead < 0) txt = st.ahead != null ? `Unentschieden (${nm(st.ahead)} nur ${fmtM(st.meter)} m vorn)` : 'Unentschieden';
+      else txt = `${nm(st.lead)} gewinnt mit ${st.schoet ? st.schoet + ' Schööt und ' : ''}${fmtM(st.meter)} m`;
+      const kl = { w: `+${KL.pot}`, d: `${KL.draw} zurück`, l: '0 (Einsatz weg)', e: 'Einsatz zurück' }[this.klRes] || '';
+      const rep = { id: `${this.code}-${this.gameId.toString(36)}`.slice(0, 60), seite: me, modus: this.ranked ? 'wettkampf' : 'freunde', klasse: G.zielM === 100 ? 'f' : 'm',
+        strecke: strTxt(G.course.leg), wetter: (WEATHER[G.course.weather] || {}).name || String(G.course.weather || ''), wind: `${{ still: 'still', maessig: 'mäßig', stark: 'stark', zufall: 'zufällig' }[G.wind] || G.wind || ''}${G.course.wind ? ` (${(Math.round(G.course.wind.v * 10) / 10).toLocaleString('de-DE')} m/s)` : ''}`,
+        namen: [nm(0), nm(1)], konten: [lid(0), lid(1)], wuerfe: T.map(t => t.throws | 0), verpasst: T.map(t => t.missN | 0),
+        sieger: [0, 1].includes(win) ? win : -1, ergebnis: txt, schoet: st ? st.schoet | 0 : 0, meter: st ? Math.round((st.meter || 0) * 10) / 10 : 0, art: how,
+        dauer: Math.max(0, Math.round((Date.now() - (G.t0 || Date.now())) / 1000)), kluntjes: kl, liste: (G.olog || []).slice(0, 400),
+        kader: T.map(t => ({ w: [...t.werfer, ...t.bank, ...t.out].filter(w => w && gs(w)).slice(0, 14).map(w => { const { fahrt, praez, konst, drall, dstr, spez } = gs(w); return { n: w.name, st: { fahrt, praez, konst, drall, dstr, spez } }; }), b: t.weiser.map(b => ({ n: b.name, s: b.skill, a: b.style })) })),   // Werte der Werfer und Bahnweiser, wie sie in dieser Partie waren
+        version: String(window.FLEU_VER || ''), geraet: inApp() ? 'App' : 'Browser' };
+      if (window.__logSpy) window.__logSpy(rep);   // Test-Schalter
+      Cloud.rpc('log_online_game', { p: rep }).catch(() => { /* Zusatz fehlt / offline */ });
+    } catch (e) { console.warn('Spielbericht', e); }
+  },
+  goneAway() {
+    const ranked = this.ranked, name = this.peerName || 'Dein Gegner', inGame = this.live && G.phase !== 'end';
+    if (!inGame) return;
+    this.stakeOpen = false;   // nichts melden: Hat der Gegner gewonnen, rechnet der Server mit seiner Meldung ab
+    this.logGame('zurueck_gegner_weg');
+    this.reset();
+    G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop(); $('hud').classList.remove('on');
+    const txt = `Du warst zu lange weg und ${name} ist nicht mehr da. Wer ${MISS_MAX} Würfe hintereinander verpasst, verliert.`;
+    if (ranked) { showScreen('scrRanked'); renderRkTop(); rkPlayed = true; rkView(false, txt, 'err'); }
+    else { openOnline(); this.stat(txt, 'err'); }
+  },
+  // --- Spiel erstellen / beitreten
+  host() {
+    this.reset(); this.role = 'host'; this.me = 0;
+    const letters = Array.from({ length: 4 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('');
+    onView('wait'); $('onCodeBig').textContent = '…'; this.stat('Verbinde mit dem Spielserver …');
+    const tryB = i => {
+      if (i >= BROKERS.length) { this.stat(netFailTxt(), 'err'); return; }
+      this.code = letters + (i + 1); this.broker = i;
+      this.open(i, () => {
+        $('onCodeBig').textContent = this.code; $('onShare').style.display = '';
+        this.stat('Warte auf deinen Gegner … Gib ihm den Code oder teile den Link.');
+        this.set = { leg: G.leg, weather: G.weather, wind: G.wind, time: G.time, zielM: G.zielM, help: G.help };
+        $('onSet').innerHTML = setSummary(this.set);
+        this.startTimers();
+      }, () => tryB(i + 1));
+    };
+    tryB(0);
+  },
+  // Wettkampf: Spiel mit vorgegebenem Code eröffnen (aus der Gegnersuche)
+  hostRanked(code, bi, peer) {
+    this.reset(); this.role = 'host'; this.me = 0; this.ranked = true; this.rkCls = Match.cls; this.expect = peer.id; this.peerElo = peer.elo; this.peerName = peer.name; this.vote = voteNew(peer);
+    this.savedSet = { leg: G.leg, weather: G.weather, wind: G.wind, time: G.time, zielM: G.zielM, help: G.help };
+    this.code = code; this.broker = bi;
+    this.open(bi, () => {
+      const W = ['sonne', 'wolken', 'wolken', 'regen', 'nebel'];
+      this.set = { leg: 1500, weather: W[Math.floor(Math.random() * W.length)], wind: 'zufall', time: Math.random() < 0.5 ? 9 : 13, zielM: CLS[this.rkCls].zielM, help: 1 };
+      Object.assign(G, this.set);
+      this.startTimers(); this.stat(`Warte auf ${peer.name} …`);
+      this.timers.push(setTimeout(() => { if (!this.peer && this.ranked) Match.retry('Gegner kam nicht an – suche weiter …'); }, 22000));
+    }, () => Match.retry('Verbindung hat nicht geklappt – suche weiter …'));
+  },
+  join(code, peer) {
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-Z]{4}[1-9]$/.test(code)) { if (peer) { Match.retry('Fehler beim Verbinden – suche weiter …'); return; } this.stat('Der Code hat 4 Buchstaben und eine Zahl, z. B. KLMN1.', 'err'); return; }
+    this.reset(); this.role = 'guest'; this.me = 1; this.code = code;
+    if (peer) { this.ranked = true; this.rkCls = Match.cls; this.expect = peer.id; this.peerElo = peer.elo; this.vote = voteNew(peer); }
+    if (inApp() && +code[4] > BROKERS.length) { if (peer) { Match.retry('Fehler beim Verbinden – suche weiter …'); return; } this.stat('Dieses Spiel läuft über einen Ausweich-Server, den es in der App nicht gibt. Bitte deinen Gegner, ein neues Spiel zu erstellen.', 'err'); return; }
+    const bi = (+code[4] - 1) % BROKERS.length;
+    onView('wait'); $('onCodeBig').textContent = code; $('onShare').style.display = 'none'; $('onSet').innerHTML = '';
+    this.stat('Verbinde …');
+    this.open(bi, () => {
+      this.stat('Suche das Spiel …');
+      let n = 0;
+      const knock = setInterval(() => {
+        if (this.peer || !this.cl) { clearInterval(knock); return; }
+        if (++n > 12) { clearInterval(knock); if (this.ranked) { Match.retry('Gegner nicht erreicht – suche weiter …'); return; } this.stat('Kein offenes Spiel mit diesem Code gefunden. Stimmt der Code? Hat dein Gegner das Spiel offen?', 'err'); return; }
+        this.pub({ t: 'join', name: this.myName(), elo: Acct.elo(), lid: myLbId() });
+      }, 1500);
+      this.pub({ t: 'join', name: this.myName(), elo: Acct.elo(), lid: myLbId() });
+      this.timers.push(knock); this.startTimers();
+    }, () => { if (this.ranked) Match.retry('Verbindung hat nicht geklappt – suche weiter …'); else this.stat(netFailTxt(), 'err'); });
+  },
+  myName() { return cleanText((this.ranked && Acct.me ? Acct.me.name : '') || $('onName').value.trim() || this.name || (Acct.me && Acct.me.name) || 'Spieler', 20); },
+  // --- Nachrichten
+  recv(m) {
+    if (m && m.f === this.id) { this.lastEcho = performance.now(); return; }
+    if (!m) return;
+    if (m.v !== NET_VER) { if (m.t === 'join' || m.t === 'welcome') this.stat('Dein Gegner hat eine andere Version des Spiels. Bitte beide neu laden bzw. die App aktualisieren.', 'err'); return; }
+    if (m.t === 'join') {
+      if (this.role !== 'host') return;
+      if (this.ranked && this.expect && m.f !== this.expect) { this.pub({ t: 'full', to: m.f }); return; }
+      if (this.peer && this.peer !== m.f) { this.pub({ t: 'full', to: m.f }); return; }
+      const first = !this.peer;
+      this.peer = m.f; this.peerName = cleanName(m.name, 20) || 'Gegner'; this.peerLid = cleanText(m.lid, 40); this.lastSeen = performance.now();
+      if (this.ranked) this.peerElo = clamp(+m.elo || 1000, 100, 4000);
+      this.pub({ t: 'welcome', to: m.f, name: this.myName(), set: this.set, elo: Acct.elo(), rk: this.ranked ? 1 : 0, lid: myLbId() });
+      if (first) { Snd.init(); Snd.clack(); netReady(); }
+      return;
+    }
+    if (m.t === 'welcome') {
+      if (this.role !== 'guest' || m.to !== this.id || this.peer) return;
+      if (this.ranked && this.expect && m.f !== this.expect) return;
+      this.peer = m.f; this.peerName = cleanName(m.name, 20) || 'Gegner'; this.peerLid = cleanText(m.lid, 40); this.lastSeen = performance.now();
+      if (this.ranked) this.peerElo = clamp(+m.elo || 1000, 100, 4000);
+      this.applySet(m.set); Snd.init(); Snd.clack(); netReady();
+      return;
+    }
+    if (m.t === 'full') { if (m.to === this.id && !this.peer) this.stat('Das Spiel ist schon voll – da spielen bereits zwei.', 'err'); return; }
+    if (!this.peer || m.f !== this.peer) return;
+    this.lastSeen = performance.now(); this.peerMsgAt = this.lastSeen; if (this.resuming) { this.resuming = false; this.bar(''); }
+    if (m.t === 'back') { toast(`${this.peerName || 'Dein Gegner'} ist wieder da`, 'Das Spiel geht weiter', 2400); this.ping(); return; }
+    if (m.t === 'ping') { if (m.q > this.rseq && performance.now() - this.lastNeed > 1500) { this.lastNeed = performance.now(); this.pub({ t: 'need', from: this.rseq + 1 }); } return; }
+    if (m.t === 'need') { for (const x of this.log) if (x.q >= m.from) this.cl.pub(x); return; }
+    if (m.t === 'aim') { if (m.g === this.gameId) this.showAim(m); return; }
+    if (m.t === 'chat') { recvChat(m); return; }
+    if (m.t === 'bye') { this.tschuess(m.auf); return; }                 // Abschied sofort, ohne Reihenfolge
+    if (m.t === 'bw') { if (m.g !== this.gameId) return; if (m.pos && typeof m.pos === 'object' && !bwRemote(m)) this.bwPending = m; return; }
+    if (typeof m.q !== 'number') return;
+    if (m.q <= this.rseq) return;                        // doppelt
+    if (m.q > this.rseq + 1) { this.ahead[m.q] = m; if (performance.now() - this.lastNeed > 800) { this.lastNeed = performance.now(); this.pub({ t: 'need', from: this.rseq + 1 }); } return; }
+    this.rseq = m.q; this.queue.push(m);
+    while (this.ahead[this.rseq + 1]) { const x = this.ahead[this.rseq + 1]; delete this.ahead[this.rseq + 1]; this.rseq++; this.queue.push(x); }
+    this.process();
+  },
+  process() {
+    if (this.inProc) return;   // nicht verschachtelt abarbeiten (z. B. verfallener Wurf → afterThrow → process) – sonst fiele eine Nachricht weg
+    this.inProc = true;
+    try {
+      let guard = 50;
+      while (this.queue.length && guard--) {
+        const m = this.queue[0];
+        let ok = true;
+        try { ok = this.handle(m); } catch (e) { console.warn('net', e); ok = true; }
+        if (!ok) return;
+        if (this.queue[0] === m) this.queue.shift();
+      }
+    } finally { this.inProc = false; this.standSichern(); }
+  },
+  handle(m) {
+    if (m.t === 'squad') { this.peerSquad = m.sq; this.maybeStart(); return true; }
+    if (m.t === 'vote') { voteRecv(m); return true; }
+    if (m.t === 'cls') { voteCls(m); return true; }
+    if (m.t === 'start') { this.begin(m); return true; }
+    if (m.t === 'again') { this.againPeer = true; if (G.phase === 'end') $('resSub').textContent = `${this.peerName} will eine Revanche!`; this.maybeAgain(); return true; }
+    if (m.t === 'bye') { this.tschuess(m.auf); return true; }
+    if (!this.live || !G.teams.length) return !['throw', 'state', 'sub', 'skip'].includes(m.t);
+    if (['throw', 'state', 'sub', 'skip'].includes(m.t) && m.g !== this.gameId) return true;   // Nachzügler aus einem alten Spiel
+    const tot = this.total();
+    if (m.t === 'skip') {   // Zeit abgelaufen – Wurf verfällt (auch wenn der Gegner das für mich erledigt hat, weil ich weg war)
+      if (m.ti === this.me && this.zurueckBereit(m.n)) { if (G.throwAnim || !['intro', 'aim', 'remote'].includes(G.phase) && !(G.final && G.phase === 'settle')) return false; this.wurfZurueck(); return true; }
+      if (m.n < tot || G.phase === 'end' || G.final) return true;
+      if (m.n > tot || G.throwAnim || !['intro', 'aim', 'remote'].includes(G.phase)) return false;
+      const team = G.teams[m.ti];
+      if (!team || G.turn !== m.ti) return true;
+      if (m.ti === this.me && !this.skipOk()) { console.warn('Wurf zu früh für verfallen erklärt'); return true; }
+      forfeitThrow(team); return true;
+    }
+    if (m.t === 'throw') {
+      if (m.n < tot) return true;
+      if (G.phase !== 'remote' || G.turn !== m.ti || m.n !== tot || G.paused) return false;
+      if (m.ti === this.me) return true;   // für mich wirft nur mein Gerät
+      const team = G.teams[m.ti], P = fairP(team, cleanP(m.P)), s0 = team.ball.s;
+      doThrow(team, P.ang, P.pow, P.spin, P.abw, P);
+      const f = m.fin;   // nur gültige Lage auf der Strecke übernehmen – kaputte Nachricht darf das Spiel nicht zerlegen
+      if (G.throwAnim && f && [f.x, f.y, f.s, f.d].every(Number.isFinite) && f.s >= 0 && f.s <= G.course.n - 1 && Math.abs(f.d) < 120) {
+        const own = G.throwAnim.res.final.s, dir = team.leg === 2 ? -1 : 1, plus = (f.s - own) * dir;   // Meter, die der Gegner mehr meldet, als der Wurf hergibt
+        if (window.__fairSpy) window.__fairSpy(plus, team);   // Test-Schalter
+        if (plus > FAIR.eps && (plus > FAIR.weit || ++this.fouls >= FAIR.mal)) { this.foul(team, (f.s - s0) * dir, (own - s0) * dir); return true; }
+        G.throwAnim.authFin = { x: f.x, y: f.y, s: f.s, d: f.d };
+      }
+      return true;
+    }
+    if (m.t === 'state') { if (m.n < tot) return true; if (m.n > tot || G.throwAnim) return false; this.applyState(m); return true; }
+    if (m.t === 'sub') { const t = G.teams[m.ti]; if (t && m.ti !== this.me && t.subs < BUDGET.subs) { doSub(t, m.outK, m.inK, true); this.subLog.push([m.ti, m.outK, m.inK]); G.preview = null; updateHUD(); } return true; }
+    return true;
+  },
+  // --- Einstellungen & Kader
+  applySet(s) {
+    if (!s) return;
+    if (!this.savedSet) this.savedSet = { leg: G.leg, weather: G.weather, wind: G.wind, time: G.time, zielM: G.zielM, help: G.help };
+    const pick = (v, list, d) => list.includes(v) ? v : d;
+    this.set = { leg: pick(s.leg, LEGS, 1500), weather: pick(s.weather, Object.keys(WEATHER), 'wolken'), wind: pick(s.wind, ['still', 'maessig', 'stark', 'zufall'], 'maessig'), time: pick(s.time, [9, 13], 9), zielM: pick(s.zielM, [100, 150], 150), help: pick(s.help, [0, 1, 2], 1) };
+    Object.assign(G, this.set);
+  },
+  squadSpec(pick, club, bw) {
+    const spec = i => { const w = WERFER[i]; if (!w.custom) return { id: w.id }; const p = MY.players.find(q => q.id === w.id); return { c: 1, id: w.id, name: p.name, role: p.role, quote: p.quote, look: p.look, st: p.st, photo: p.photo || null }; };
+    const sq = { cos: myCos(), club: club ? { name: club.name, short: club.short, c1: club.c1, c2: club.c2, logo: club.logo } : null, start: pick.start.map(spec), bank: pick.bank.map(spec), bw: (bw || []).slice(0, 3).map(w => ({ id: w.id, name: w.name, style: w.style, skill: w.skill, look: w.look, quote: w.quote })) };
+    // Nachricht klein halten (Server-Grenze 256 KB): erst Bank-, dann Startfotos weglassen
+    for (const w of [...sq.bank, ...sq.start].reverse()) { if (JSON.stringify(sq).length < 180000) break; if (w.photo) w.photo = null; }
+    if (JSON.stringify(sq).length >= 180000 && sq.club) sq.club.logo = null;
+    return sq;
+  },
+  resolve(sq, mine) {
+    const club = cleanClub(sq && sq.club);
+    const one = s => {
+      if (!s || typeof s !== 'object') return WERFER.find(w => !w.custom);
+      if (!s.c) return WERFER.find(w => w.id === s.id && !w.custom) || WERFER.find(w => !w.custom);
+      if (mine) { const loc = WERFER.find(w => w.custom && w.id === s.id); if (loc) return loc; }
+      return addWerfer({ name: cleanName(s.name, 28), role: cleanName(s.role, 40) || (club ? club.name : 'Gastwerfer'), quote: cleanName(s.quote, 80), look: cleanLook(s.look), st: cleanSt(s.st), photo: cleanLogo(s.photo), clubObj: club }, (mine ? 'm:' : 'o:') + cleanText(s.id, 20), true);
+    };
+    const start = (Array.isArray(sq && sq.start) ? sq.start : []).slice(0, 4).map(one);
+    while (start.length < 4) start.push(WERFER[start.length]);
+    const bw = (Array.isArray(sq && sq.bw) ? sq.bw : []).slice(0, 3).map(w => w && typeof w === 'object' ? bwObj({ id: (mine ? 'm:' : 'o:') + cleanText(w.id, 20), name: cleanName(w.name, 28) || 'Bahnweiser', style: w.style, skill: w.skill, look: cleanLook(w.look), quote: cleanName(w.quote, 80) }) : null).filter(Boolean);
+    return Object.assign({ club, start, bank: (Array.isArray(sq && sq.bank) ? sq.bank : []).slice(0, BUDGET.nBank).map(one), weiser: bw }, cleanCos(sq && sq.cos));
+  },
+  submitSquad(spec) {
+    this.mySquad = spec;
+    if (this.role === 'host') this.maybeStart(); else this.send({ t: 'squad', sq: spec });
+  },
+  maybeStart() {
+    if (this.role !== 'host' || !this.mySquad || !this.peerSquad || this.started) return;
+    const m = { t: 'start', seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, set: this.set, sq: [this.mySquad, this.peerSquad] };
+    this.send(m); this.begin(m);
+  },
+  begin(m) {
+    if (this.ranked) {   // Einsatz wird beim Anpfiff fällig – gebucht auf dem Server
+      if (!cloudMe() || Acct.kl < KL.entry) { this.leave(); showTitle(); toast('Zu wenig Kluntje', `Für den Wettkampf brauchst du ${KL.entry}`); return; }
+      this.stakeOpen = true; this.rkCode = `${this.code}-${(m.seed >>> 0).toString(36)}`;
+      rkJoin(this.rkCode, this.rkCls, this.peerLid);
+    }
+    this.started = true; this.againMe = false; this.againPeer = false; this.gameId = (m.seed >>> 0) || 1; this.bwPending = null; this.fouls = 0; this.startMsg = m; this.subLog = [];
+    if (this.role === 'guest') this.applySet(m.set); else Object.assign(G, this.set);
+    const a = this.resolve(m.sq[0], this.me === 0), b = this.resolve(m.sq[1], this.me === 1);
+    G.mode = 'online';
+    newTeams(a, b);
+    G.teams.forEach((t, i) => { t.human = i === this.me; t.remote = i !== this.me; });
+    this.live = true; $('bAgain').textContent = this.ranked ? `Revanche – wieder ${KL.entry} Kluntje` : 'Revanche – neue Strecke';
+    if (!this.tempoSaved) this.tempoSaved = G.tempo; G.tempo = 1; $('tempoLbl').textContent = '1x';   // online immer gleich schnell
+    startMatch(m.seed);
+  },
+  // --- im Spiel
+  waiting(team) {
+    const h = $('hint'); h.textContent = `${this.peerName || 'Gegner'} ist dran …`; h.style.opacity = 1;
+    this.turnStart();
+    if (this.bwPending && bwRemote(this.bwPending)) this.bwPending = null;
+    void team; this.process();
+  },
+  aimT: 0,
+  aim() {
+    const now = performance.now(); if (now - this.aimT < 220 || !G.aim) return; this.aimT = now;
+    this.pub({ t: 'aim', g: this.gameId, ti: G.turn, n: this.total(), ang: +G.aim.ang.toFixed(4), pow: +G.aim.pow.toFixed(3), set: !!G.aim.set, abw: +G.abw.toFixed(3), sp: { side: G.spin.side, n: G.spin.n } });
+  },
+  showAim(m) {
+    if (!this.live || G.phase !== 'remote' || G.turn !== m.ti || this.total() !== m.n || !G.aim) return;
+    const live = m.pow > 0.01;
+    Object.assign(G.aim, { ang: +m.ang || 0, pow: clamp(+m.pow || 0, 0, 1), set: !!m.set, active: live, thinking: !live, spin: m.sp && typeof m.sp.side === 'number' ? { side: clamp(m.sp.side, -1, 1), n: clamp(m.sp.n | 0, 0, 2) } : { side: 0, n: 1 } });
+    G.abw = clamp(+m.abw || 0, -1, 1);
+    $('hint').textContent = `${this.peerName || 'Gegner'} zielt …`;
+  },
+  sendThrow(team, n, P, fin) { this.send({ t: 'throw', n, ti: G.teams.indexOf(team), P, fin: fin && isFinite(fin.s) ? { x: fin.x, y: fin.y, s: fin.s, d: fin.d } : null }); },
+  afterThrow(team) {
+    if (!team.remote) this.send({ t: 'state', n: this.total(), tm: G.teams.map(t => ({ s: t.ball.s, d: t.ball.d, leg: t.leg, hist: t.hist, th: t.throws, idx: t.idx, mi: t.miss || 0 })), sw: G.swapped, fin: G.final, last: G.last });
+    this.resumeSave();
+    this.process();
+  },
+  // Ohne Netz geworfen und zu lange weg: Beim Gegner ist dieser Wurf verfallen und seine Uhr gilt. Dann hier den Stand vor dem Wurf wieder herstellen, sonst laufen beide Spiele auseinander
+  merkVor(n) {
+    const F = ['ball', 'leg', 'hist', 'throws', 'idx', 'miss', 'missN', 'legN', 'patzer', 'longest', 'wCount', 'wStat', 'wPatzer'];
+    const uid = cloudMe() ? Cloud.uid : null;
+    this.vor = { n, g: this.gameId, uid, spz: uid && JSON.stringify(spzLies(uid)), my: JSON.stringify(MYST), at: Date.now(), start: this.turnAt, sw: G.swapped, last: G.last, spruch: G.spruch, ol: (G.olog || []).length, tm: JSON.stringify(G.teams.map(t => Object.fromEntries(F.map(k => [k, t[k]])))) };
+  },
+  // Nur, wenn ich vom Wurf an bis zum Ablauf der Wurf-Uhr wirklich keine Verbindung hatte und seitdem nichts weiter geworfen wurde. Sonst könnte ein Gegner einen guten Wurf einfach streichen
+  vorGilt() { const v = this.vor; return !!v && v.g === this.gameId && !!G.teams.length && JSON.parse(v.tm)[1 - this.me].throws === G.teams[1 - this.me].throws; },   // seitdem kein Wurf vom Gegner
+  zurueckBereit(n) {
+    const v = this.vor, w = this.weg; return this.vorGilt() && v.n === n && this.total() > n && G.phase !== 'end' && !!w && w.von <= v.at + 45000 && w.bis >= v.start + (turnS() - 3) * 1000;
+  },
+  // Mein letzter Wurf beendet das Spiel, ist aber vielleicht nie angekommen: mit dem Ergebnis warten, bis die Verbindung wieder da ist und der Gegner antworten konnte
+  endeWarten() {
+    const v = this.vor; return this.live && G.mode === 'online' && this.vorGilt() && Date.now() - v.at < 330000 && (!!this.fort || navigator.onLine === false || !!this.weg && this.weg.bis > v.at && Date.now() < this.weg.bis + 6000);
+  },
+  wurfZurueck() {
+    const v = this.vor, mehr = this.total() - v.n - 1; this.vor = null; G.mid++; G.final = null;
+    JSON.parse(v.tm).forEach((o, i) => { const t = G.teams[i]; for (const k of ['miss', 'missN', 'legN', 'wCount', 'wStat', 'wPatzer']) if (!(k in o)) delete t[k]; const ball = t.ball; Object.assign(t, o); t.ball = Object.assign(ball, o.ball); });
+    G.swapped = v.sw; G.last = v.last; G.spruch = v.spruch; if (G.olog) G.olog.length = Math.min(G.olog.length, v.ol); G.turn = this.me;
+    if (v.my) { MYST = JSON.parse(v.my); store.set('stats', MYST); }   // auch aus den eigenen Zahlen, nur die Spielzeit bleibt
+    const alle = store.get('spz', {}) || {}; if (v.uid && v.spz && alle[v.uid]) { alle[v.uid] = Object.assign(JSON.parse(v.spz), Object.fromEntries(Object.entries(alle[v.uid]).filter(([k]) => k === 's' || k.startsWith('t_')))); store.set('spz', alle); }
+    forfeitThrow(G.teams[this.me]);
+    for (let i = 0; i < mehr && !G.final && whoIsNext() === this.me; i++) { G.mid++; G.turn = this.me; forfeitThrow(G.teams[this.me]); }   // danach hier schon verfallene Würfe: Die hat der Gegner auch bekommen
+  },
+  // Darf der Gegner meinen Wurf für verfallen erklären? Nur wenn meine Zeit um ist oder ich gerade weg war.
+  skipOk() {
+    if (this.backAt && performance.now() - this.backAt < 60000) return true;
+    return this.turnKey === `${this.gameId}:${this.total()}:${G.turn}` && Date.now() - this.turnAt >= (turnS() - 3) * 1000;
+  },
+  // Passt der gemeldete Stand zu meinem? Nach jedem Wurf sind beide Geräte gleichauf, große Sprünge gibt es ehrlich nicht.
+  stateOk(m) {
+    const T = G.teams, opp = 1 - this.me;
+    if (!Array.isArray(m.tm) || m.tm.length !== T.length || !!m.sw !== !!G.swapped) return false;
+    if (m.tm.some((s, i) => !s || !Number.isFinite(s.s) || !Number.isFinite(s.d) || s.leg !== T[i].leg || s.th !== T[i].throws)) return false;
+    const plus = i => PH.progress(G.course, m.tm[i].s, m.tm[i].leg) - uOf(T[i]);
+    if (plus(opp) > FAIR.eps + 3 || plus(this.me) < -FAIR.eps - 3) return false;
+    return !(m.fin && !G.final && m.fin.lead !== this.me);   // Spielende zu seinen Gunsten, das hier nicht ankam
+  },
+  // Unmöglicher Wurf: Partie sofort beenden, sie zählt nicht
+  foul(team, claim, real) {
+    const name = this.peerName || 'Dein Gegner', ranked = this.ranked, stake = this.stakeOpen, cls = this.rkCls, code = this.rkCode, m = v => Math.round(Math.max(0, v));
+    const w = G.showW, txt = `Wurf über ${m(claim)} m, möglich waren ${m(real)} m`;
+    if (G.olog) G.olog.push({ n: this.total(), t: 1 - this.me, w: (w && w.name) || '', m: Math.round(claim * 10) / 10, u: 0, leg: team.leg, wo: 'unmoeglich', ev: 'Unmöglicher Wurf' });
+    if (ranked && stake) this.klRes = 'e';
+    this.foulTxt = txt; this.logGame('unmoeglich');
+    this.stakeOpen = false;
+    if (ranked && stake) rkReport(code, 'd', cls);
+    this.send({ t: 'bye' });
+    this.reset();
+    G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop(); $('hud').classList.remove('on');
+    const msg = `Partie abgebrochen: ${name} meldet einen Wurf über ${m(claim)} m, der so nicht möglich ist. ` + (ranked ? 'Sie zählt nicht, dein Einsatz kommt zurück.' : 'Sie zählt nicht.');
+    if (ranked) { showScreen('scrRanked'); renderRkTop(); rkPlayed = true; rkView(false, msg, 'err'); return; }
+    openOnline(); this.stat(msg, 'err');
+  },
+  applyState(m) {
+    if (!this.stateOk(m)) { console.warn('Spielstand vom Gegner passt nicht, eigener Stand gilt'); return; }
+    const c = G.course; let changed = false;
+    (m.tm || []).forEach((s, i) => {
+      const t = G.teams[i]; if (!t || !isFinite(s.s)) return;
+      if (Math.abs(t.ball.s - s.s) > 0.02 || Math.abs(t.ball.d - s.d) > 0.02 || t.leg !== s.leg || t.throws !== s.th) { Object.assign(t.ball, PH.place(c, s.s, s.d)); changed = true; }
+      t.leg = s.leg; if (Array.isArray(s.hist)) t.hist = s.hist.slice(); t.throws = s.th; t.idx = s.idx; if (s.mi != null) t.miss = clamp(s.mi | 0, 0, 9);
+    });
+    G.swapped = !!m.sw; G.last = m.last;
+    if (m.fin && typeof m.fin === 'object' && !G.final) {   // Endstand vom anderen Gerät: nur gültige Werte übernehmen
+      const f = m.fin, num = (v, a, b) => clamp(Number.isFinite(+v) ? +v : 0, a, b);
+      G.final = { lead: [0, 1].includes(f.lead) ? f.lead : -1, schoet: Math.round(num(f.schoet, 0, 50)), meter: num(f.meter, 0, 10000), note: cleanName(f.note, 300), txt: cleanName(f.txt, 80) };
+      if ([0, 1].includes(f.ahead)) G.final.ahead = f.ahead;
+      if ([0, 1].includes(f.miss)) G.final.miss = f.miss;
+      changed = true;
+    }
+    if (changed) { updateHUD(); if (['intro', 'aim', 'remote'].includes(G.phase)) { G.mid++; nextTurn(false); } }
+  },
+  // Wettkampf abrechnen (Spielende)
+  settle(st) {
+    if (!this.ranked || !this.stakeOpen) return '';
+    this.stakeOpen = false;
+    const res = st.lead < 0 ? 'd' : st.lead === this.me ? 'w' : 'l';
+    rkReport(this.rkCode, res, this.rkCls);
+    if (RkPaar.ehre(this.rkCode)) { this.klRes = 'e'; return `${res === 'w' ? 'Gewonnen' : res === 'd' ? 'Unentschieden' : 'Verloren'} – ab der ${KL.paar + 1}. Partie gegen denselben Gegner geht es um die Ehre, dein Einsatz kommt zurück.`; }
+    if (res === 'd') return `Unentschieden – ${KL.draw} von ${KL.entry} Kluntje kommen zurück.`;
+    this.klRes = res;
+    if (res === 'w') return `Du gewinnst ${KL.pot} Kluntje!`;
+    return st.miss === this.me ? 'Einsatz weg – zu lange weg gewesen.' : `Einsatz weg – beim nächsten Mal!`;
+  },
+  // --- Wieder beitreten (v18.33): App aus Versehen ganz geschlossen → laufendes Online-Spiel bleibt gespeichert.
+  // Gespeichert wird nur ein ruhiger Stand (keine Kugel unterwegs). Beim Wiederkommen: gleiche Kennung, gleicher Kanal,
+  // Spiel aus dem Anpfiff neu aufbauen, Stand einsetzen und beim Gegner alles nachholen, was seitdem passiert ist.
+  RESUME_MAX: 15 * 60 * 1000,
+  resumeClear() { if (store.get('netResume', null)) store.set('netResume', null); rejoinShow(); },
+  rollt: () => !!G.throwAnim || G.phase === 'fly',
+  // Alle 400 ms gefragt: nur sichern, wenn sich etwas geändert hat, und nie, während die Kugel rollt (v18.44). Das Schreiben hält das Bild an, mit Fotos sind es schnell über 100 KB.
+  // Nach der Landung unterscheidet sich der Stand, dann wird einmal gesichert.
+  standSichern() {
+    if (!this.live || !this.started || !this.startMsg || !G.teams.length || G.mode !== 'online' || this.rollt()) return;
+    const z = [this.gameId, this.total(), G.phase === 'end', !!G.final, G.final && G.final.miss, G.turn, G.last, G.swapped, this.seq, this.rseq, this.queue.length, this.fort, this.gez, !!this.vor, this.subLog.length, ...G.teams.map(t => [t.ball.s, t.ball.d, t.leg, t.idx, t.throws, t.hist.length, t.miss, t.missN, t.legN, t.patzer, t.longest])].join();
+    if (z === this.gesichert) return; this.gesichert = z; this.resumeSave();
+  },
+  resumeSave() {
+    if (!this.live || !this.started || !this.startMsg || !G.teams.length || G.mode !== 'online') return;
+    if (G.phase === 'end' || G.final && G.final.miss != null) { this.resumeClear(); return; }
+    if (G.final) {   // erst mit der Ergebnisseite löschen: Vielleicht kam der letzte Wurf nie an. Nach dem Wiedereinstieg wird er nachgespielt, aber nicht nochmal gezählt
+      const o = store.get('netResume', null), z = `${this.gameId}:${this.total() - 1}`; if (o && o.gameId === this.gameId && o.gez !== z) { o.gez = z; store.set('netResume', o); }
+      return;
+    }
+    const old = store.get('netResume', null), still = !G.throwAnim && G.phase !== 'fly';
+    let snap = old && old.gameId === this.gameId ? old.snap : null, rseq = old && old.gameId === this.gameId ? old.rseq : 0, subs = old && old.gameId === this.gameId ? old.subs : [];
+    if (still || !snap) {
+      snap = { n: this.total(), sw: G.swapped, last: G.last, t0: G.t0, olog: (G.olog || []).slice(-400),
+        tm: G.teams.map(t => ({ s: t.ball.s, d: t.ball.d, leg: t.leg, hist: t.hist, th: t.throws, idx: t.idx, mi: t.miss || 0, mn: t.missN || 0, ln: t.legN || 0, pz: t.patzer || 0, lg: t.longest || 0, wc: t.wCount || {}, ws: t.wStat || {}, wp: t.wPatzer || {} })) };
+      rseq = this.rseq - this.queue.length; subs = this.subLog.slice();
+    }
+    const log = this.log.filter(x => x.t !== 'start');
+    const r = { ts: Date.now(), uid: Cloud.sess ? Cloud.sess.uid : null, id: this.id, code: this.code, broker: this.broker, role: this.role, me: this.me, peer: this.peer, peerName: this.peerName, peerLid: this.peerLid,
+      ranked: this.ranked, rkCls: this.rkCls, rkCode: this.rkCode, stakeOpen: this.stakeOpen, expect: this.expect, peerElo: this.peerElo, set: this.set, savedSet: this.savedSet, zh: G.help,
+      gameId: this.gameId, start: this.startMsg, seq: this.seq, log, rseq, subs, snap, vor: this.vor, fort: this.fort, gez: this.gez };
+    if (!store.set('netResume', r)) { r.log = log.slice(-60); r.snap = Object.assign({}, snap, { olog: [] }); store.set('netResume', r); }   // Speicher voll: kürzer
+  },
+  resumeInfo() {
+    const r = store.get('netResume', null);
+    if (!r || !r.start || !r.snap || !r.peer || Date.now() - r.ts > this.RESUME_MAX || this.live) return null;
+    if (r.ranked && r.uid && r.uid !== (Cloud.sess && Cloud.sess.uid)) return null;   // Wettkampf eines anderen Kontos
+    return r;
+  },
+  resume() {
+    const r = this.resumeInfo(); if (!r) { this.resumeClear(); toast('Kein laufendes Spiel', 'Das Online-Spiel ist schon vorbei.', 2600); return; }
+    this.reset(); store.set('netResume', r);   // reset() löscht den Speicher – für einen zweiten Versuch behalten
+    Object.assign(this, { id: r.id, code: r.code, broker: r.broker, role: r.role, me: r.me, peer: r.peer, peerName: r.peerName, peerLid: r.peerLid, ranked: !!r.ranked, rkCls: r.rkCls,
+      rkCode: r.rkCode, stakeOpen: !!r.stakeOpen, expect: r.expect, peerElo: r.peerElo, set: r.set, seq: r.seq | 0, rseq: r.rseq | 0, resuming: true });
+    const start = r.start; this.log = (this.role === 'host' ? [start] : []).concat(r.log || []);
+    this.savedSet = r.savedSet || { leg: G.leg, weather: G.weather, wind: G.wind, time: G.time, zielM: G.zielM, help: G.help };
+    toast('Verbinde …', `Zurück ins Spiel gegen ${this.peerName || 'deinen Gegner'}`, 2200);
+    const bi = clamp(r.broker | 0, 0, BROKERS.length - 1);
+    this.open(bi, () => {
+      try { this.rebuild(r); } catch (e) { console.warn('Wieder beitreten', e); this.reset(); showTitle(); toast('Hat nicht geklappt', 'Das Spiel ließ sich nicht wiederherstellen.', 3000); return; }
+      this.gez = r.gez || '';
+      if (r.vor) { this.vor = r.vor; this.wegMerk(r.fort || r.ts, Date.now()); }
+      const t0 = performance.now(); this.lastSeen = t0; this.backAt = t0; this.peerMsgAt = 0;
+      this.startTimers();
+      this.pub({ t: 'back', name: this.myName() }); this.pub({ t: 'need', from: this.rseq + 1 }); this.ping();
+      this.timers.push(setTimeout(() => {   // Gegner meldet sich nicht: Spiel gibt es nicht mehr
+        if (!this.resuming || this.peerMsgAt >= t0) return;
+        const name = this.peerName || 'Dein Gegner';
+        this.stakeOpen = false; this.reset();
+        G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop(); $('hud').classList.remove('on');
+        showTitle(); toast('Spiel nicht mehr da', `${name} ist nicht mehr im Spiel – es ist schon beendet.`, 3600);
+      }, 15000));
+    }, () => { toast('Keine Verbindung', 'Versuch es gleich nochmal.', 2600); this.reset(); store.set('netResume', r); rejoinShow(); });
+  },
+  rebuild(r) {
+    const m = r.start;
+    this.started = true; this.gameId = r.gameId; this.startMsg = m; this.bwPending = null;
+    this.mySquad = m.sq[this.me]; this.peerSquad = m.sq[1 - this.me];   // für die Revanche
+    if (this.role === 'guest') { const sv = this.savedSet; this.applySet(m.set); this.savedSet = sv; } else Object.assign(G, this.set);
+    if (this.ranked && r.zh === 0) G.help = 0;   // Zielhilfe war ausgeschaltet
+    const a = this.resolve(m.sq[0], this.me === 0), b = this.resolve(m.sq[1], this.me === 1);
+    G.mode = 'online'; newTeams(a, b);
+    G.teams.forEach((t, i) => { t.human = i === this.me; t.remote = i !== this.me; });
+    this.live = true; $('bAgain').textContent = this.ranked ? `Revanche – wieder ${KL.entry} Kluntje` : 'Revanche – neue Strecke';
+    if (!this.tempoSaved) this.tempoSaved = G.tempo; G.tempo = 1; $('tempoLbl').textContent = '1x';
+    startMatch(m.seed);
+    const c = G.course, S = r.snap;
+    for (const [ti, outK, inK] of (r.subs || [])) { const t = G.teams[ti], wO = t && t.werfer[outK], wI = t && t.bank[inK]; if (!wO || !wI) continue; t.werfer[outK] = wI; t.bank.splice(inK, 1); t.out.push(wO); t.subs++; }
+    this.subLog = (r.subs || []).slice();
+    S.tm.forEach((s, i) => {
+      const t = G.teams[i]; if (!t || !isFinite(s.s)) return;
+      Object.assign(t.ball, PH.place(c, s.s, s.d));
+      Object.assign(t, { leg: s.leg, hist: (s.hist || [0]).slice(), throws: s.th | 0, idx: s.idx | 0, miss: s.mi | 0, missN: s.mn | 0, legN: s.ln | 0, patzer: s.pz | 0, longest: +s.lg || 0, wCount: s.wc || {}, wStat: s.ws || {}, wPatzer: s.wp || {} });
+    });
+    G.swapped = !!S.sw; G.last = S.last; G.olog = S.olog || []; if (S.t0) G.t0 = S.t0;
+    G.mid++; nextTurn(false);
+    // Eigener Wurf war schon losgeschickt, aber noch nicht gespeichert: genauso nachspielen, wie der Gegner ihn gesehen hat
+    const pend = this.log.filter(x => x.t === 'throw' && x.g === this.gameId && x.n === this.total() && x.ti === this.me).pop();
+    if (pend) {
+      const go = () => {
+        if (!this.live || G.turn !== this.me || this.total() !== pend.n) return;
+        if (G.phase !== 'aim') { setTimeout(go, 300); return; }
+        const team = G.teams[this.me], P = cleanP(pend.P);
+        doThrow(team, P.ang, P.pow, P.spin, P.abw, P);
+        const f = pend.fin; if (G.throwAnim && f && [f.x, f.y, f.s, f.d].every(Number.isFinite)) G.throwAnim.authFin = { x: f.x, y: f.y, s: f.s, d: f.d };
+      };
+      setTimeout(go, 300);
+    }
+  },
+  rematch() {
+    if (!this.peer) return;
+    if (this.ranked && Acct.kl < KL.entry) { toast('Zu wenig Kluntje', `Für die Revanche brauchst du ${KL.entry}`); return; }
+    this.againMe = true; this.send({ t: 'again' });
+    $('bAgain').textContent = `Warte auf ${this.peerName} …`; this.maybeAgain();
+  },
+  maybeAgain() {
+    if (this.role !== 'host' || !this.againMe || !this.againPeer) return;
+    this.started = false; this.maybeStart();
+  },
+  // Nur ein Menü verlassen: ein gespeichertes Spiel zum Wiederbeitreten bleibt erhalten
+  resetMenu() { const r = !this.live && !this.peer ? store.get('netResume', null) : null; this.reset(); if (r && Date.now() - r.ts <= this.RESUME_MAX) { store.set('netResume', r); rejoinShow(); } },
+  // Das Ziel ist schon gefallen, nur die Ergebnisseite fehlt noch: als normales Ende werten, nicht als Aufgabe
+  fertig() {
+    const st = G.final; statEnd(st);
+    const note = this.ranked ? this.settle(st) : (st.miss == null && Acct.earnGame(st), '');
+    this.logGame('ende', st); G.phase = 'end'; return note;
+  },
+  leave() {
+    if (this.live && G.phase !== 'end' && G.final) { const note = this.fertig(); if (note) toast('Spiel beendet', note, 3400); }
+    const auf = this.live && G.phase !== 'end' ? 1 : 0;   // mitten im Spiel aufgegeben: Der Gegner gewinnt sofort, auch wenn hier noch eine Kugel rollt
+    if (this.live && G.phase !== 'end') { if (this.ranked && this.stakeOpen) this.klRes = 'l'; this.logGame('aufgegeben'); }
+    if (this.ranked && this.stakeOpen && this.live && G.phase !== 'end') { this.stakeOpen = false; rkReport(this.rkCode, 'l', this.rkCls); toast('Wettkampf aufgegeben', RkPaar.ehre(this.rkCode) ? 'Dein Einsatz kommt zurück' : `Dein Einsatz von ${KL.entry} Kluntje ist weg`, 3000); }
+    if (this.peer && this.cl) { const cl = this.cl, bye = { t: 'bye', v: NET_VER, f: this.id, auf }; this.send({ t: 'bye', auf }); [150, 320].forEach(ms => setTimeout(() => { try { cl.pub(bye); } catch (e) { /* weg */ } }, ms)); this.cl = null; setTimeout(() => cl.close(), 500); }
+    this.resetMenu();
+  },
+  // Gegner geht, während hier noch ein Wurf rollt: erst auslaufen lassen, er kann das Spiel entschieden haben. Hat er aufgegeben (auf 1), zählt das sofort,
+  // ebenso bei alten Fassungen ohne diese Angabe: Sie melden beim Verlassen immer eine Niederlage
+  tschuess(auf) {
+    if (auf === undefined && this.queue.some(m => m.t === 'state' && m.fin)) auf = 0;   // alte Fassung, aber das Ergebnis ist schon da: erst ausrollen lassen
+    if (auf !== 0) { this.byeT = 0; this.peerLeft(false, auf === 1); return; }
+    if (!this.byeT) this.byeT = Date.now() + 15000;
+    const rollt = G.throwAnim || G.phase === 'fly' || this.queue.some(m => m.t === 'throw');
+    if (!this.live || G.final || G.phase === 'end' || !rollt || Date.now() > this.byeT) { this.byeT = 0; this.peerLeft(); return; }
+    setTimeout(() => { if (this.byeT) this.tschuess(0); }, 300);
+  },
+  peerLeft(timeout, auf) {
+    const ende = !auf && this.live && G.phase !== 'end' && G.final ? this.fertig() || 'Das Spiel war schon entschieden.' : '';
+    const name = this.peerName || 'Dein Gegner', inGame = this.live && G.phase !== 'end', ranked = this.ranked, stake = this.stakeOpen, cls = this.rkCls, code = this.rkCode;
+    if (inGame) { if (ranked && stake) this.klRes = 'w'; this.logGame('gegner_weg'); }
+    this.stakeOpen = false;
+    this.reset();
+    if (inGame || G.phase === 'end') { G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop(); $('hud').classList.remove('on'); }
+    if (ranked) {
+      showScreen('scrRanked'); renderRkTop(); rkPlayed = true;
+      if (stake && inGame) { rkReport(code, 'w', cls); Snd.cheer(); rkView(false, `${name} ${timeout ? 'ist nicht mehr erreichbar' : 'hat das Spiel verlassen'} – ${RkPaar.ehre(code) ? 'du bekommst deinen Einsatz zurück.' : `du gewinnst ${KL.pot} Kluntje!`}`, 'ok'); }
+      else rkView(false, ende ? `Spiel beendet. ${ende}` : `${name} hat abgebrochen.`, ende ? 'ok' : 'err');
+      return;
+    }
+    openOnline(); this.stat(ende ? `Spiel beendet, ${name} ist schon weg.` : `${name} hat das Spiel verlassen.`, ende ? 'ok' : 'err');
+  },
+};
+window.Net = Net;
+window.addEventListener('pagehide', () => Net.resumeSave());
+// App in den Hintergrund und zurück: Abwesenheit messen (Android hält Zeitgeber im Hintergrund an)
+let netHiddenAt = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) { netHiddenAt = Date.now(); Net.resumeSave(); } else if (netHiddenAt) { const a = Date.now() - netHiddenAt; netHiddenAt = 0; if (Net.peer) Net.resumed(a); } });
+
+// ---------------- Wettkampf: Gegnersuche ----------------
+// Alle Suchenden melden sich alle 2 s in den Such-Kanälen. Wer die kleinere Kennung hat, schlägt ein Spiel vor (Code),
+// der andere bestätigt und tritt bei. Danach läuft alles wie ein normales Online-Spiel – nur mit Einsatz.
+// Seit v18.39 sucht man in beiden Kanälen (Männer und Frauen) zugleich und stimmt danach mit dem Gegner ab (Feld ab: 1).
+// Ältere Versionen kennen nur ihren einen Kanal: Mit ihnen wird ohne Abstimmung die Klasse dieses Kanals gespielt.
+const Match = {
+  links: [], on: false, offer: null, tSeek: null, engaged: false, cls: 'm',
+  start(msg) {
+    this.stop(); this.on = true;
+    rkView(true, msg || 'Verbinde mit dem Spielserver …');
+    this.links = Object.keys(CLS).map(cls => ({ cls, bi: 0, cl: null, tot: false }));
+    for (const L of this.links) this.openLink(L, 0, msg);
+    this.tSeek = setInterval(() => this.seek(), 2000);
+  },
+  openLink(L, i, msg) {
+    if (!this.on || !this.links.includes(L)) return;
+    if (i >= BROKERS.length) {
+      L.tot = true;
+      if (this.links.every(x => x.tot)) { this.stop(); rkView(false, netFailTxt(), 'err'); }   // keiner der beiden Kanäle geht
+      return;
+    }
+    let done = false;
+    const cl = Transport(BROKERS[i], 'fh-' + Net.id + '-mm' + Math.random().toString(36).slice(2, 5), `bosselstuuv/fleuherut/${NET_VER}/rk/${L.cls}`, {
+      up: () => { if (done) return; done = true; clearTimeout(to); L.bi = i; if (!msg && !this.engaged) rkView(true, 'Suche Gegner …'); this.seek(L); },
+      down: () => { if (!done) { done = true; clearTimeout(to); this.openLink(L, i + 1, msg); } else if (this.on && !this.engaged) setTimeout(() => { if (L.cl === cl) cl.connect(); }, 2000); },
+      msg: m => this.recv(m, L),
+    });
+    const to = setTimeout(() => { if (!done) { done = true; cl.close(); this.openLink(L, i + 1, msg); } }, 7000);
+    L.cl = cl; cl.connect();
+  },
+  pub(L, m) { if (L.cl) { m.v = NET_VER; m.f = Net.id; L.cl.pub(m); } },
+  me(cls) { return { name: Acct.me ? Acct.me.name : 'Spieler', elo: Acct.elo(), lid: myLbId(), c: cls, ti: myCos().titel || '', g: myRank().games, ab: 1, rg: Object.keys(CLS).map(() => [myRank().elo, myRank().games]) }; },
+  seek(only) {
+    if (!this.on || this.engaged) return;
+    if (this.offer && performance.now() - this.offer.t > 3500) this.offer = null;
+    if (!this.offer) for (const L of only ? [only] : this.links) this.pub(L, Object.assign({ t: 'seek' }, this.me(L.cls)));
+  },
+  peerOf(m) {
+    const p = { id: m.f, name: cleanName(m.name, 20) || 'Gegner', elo: clamp(+m.elo || 1000, 100, 4000), g: clamp(+m.g || 0, 0, 1e5), ti: titelTxt(m.ti), ab: m.ab === 1, rg: {} };
+    Object.keys(CLS).forEach((k, i) => { const r = Array.isArray(m.rg) && Array.isArray(m.rg[i]) ? m.rg[i] : []; p.rg[k] = [clamp(+r[0] || 1000, 100, 4000), clamp(+r[1] || 0, 0, 1e5)]; });
+    return p;
+  },
+  found(p, cls) {
+    const rang = p.ab ? '' : ` (${rankTxt(rankOf(p.elo, p.g))})`;
+    rkView(true, `Gegner gefunden: ${p.name}${p.ti ? ` „${p.ti}“` : ''}${rang} – ${p.ab ? '' : `gespielt wird ${CLS[cls].name}, `}verbinde …`);
+  },
+  recv(m, L) {
+    if (!m || m.f === Net.id || m.v !== NET_VER || !this.on || this.engaged) return;
+    if (m.lid && isBlocked(m.lid) || m.c && m.c !== L.cls) return;   // blockierte Spieler nicht als Gegner
+    if ((m.t === 'seek' || m.t === 'pair') && (!UUID_RX.test(m.lid || '') || m.lid === myLbId())) return;   // nur Online-Konten, nicht gegen sich selbst
+    if (m.t === 'seek') {
+      if (Net.id < m.f && !this.offer) {
+        const code = Array.from({ length: 4 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('') + (L.bi + 1);
+        this.offer = { to: m.f, code, t: performance.now(), peer: this.peerOf(m), L };
+        this.pub(L, Object.assign({ t: 'pair', to: m.f, code }, this.me(L.cls)));
+      }
+      return;
+    }
+    if (m.to !== Net.id) return;
+    if (m.t === 'pair') {
+      this.engaged = true; this.offer = null; this.cls = L.cls;
+      this.pub(L, { t: 'ok', to: m.f });
+      const peer = this.peerOf(m), code = String(m.code || '');
+      this.found(peer, L.cls);
+      setTimeout(() => { this.close(); if (this.on) Net.join(code, peer); }, 700);
+      return;
+    }
+    if (m.t === 'ok' && this.offer && this.offer.to === m.f && this.offer.L === L) {
+      const o = this.offer; this.engaged = true; this.offer = null; this.cls = L.cls;
+      this.found(o.peer, L.cls);
+      this.close(); Net.hostRanked(o.code, L.bi, o.peer);
+    }
+  },
+  close() { clearInterval(this.tSeek); this.tSeek = null; const l = this.links; this.links = []; for (const L of l) if (L.cl) { const c = L.cl; L.cl = null; c.close(); } },
+  stop() { this.on = false; this.engaged = false; this.offer = null; this.close(); },
+  retry(msg) { const wasOn = this.on; Net.reset(); if (!wasOn) return; this.start(msg); },
+};
+window.Match = Match;
+// ---- Abstimmung im Wettkampf (v18.39): Beide wählen Männer oder Frauen. Sind sie sich einig, gilt das. Sonst lost der
+// Ersteller aus und schickt das Ergebnis, die Animation endet darum auf beiden Geräten auf derselben Klasse.
+// Wer nicht wählt, überlässt dem anderen die Wahl; wählt keiner, wird gelost.
+const VOTE_S = 20;
+const voteNew = peer => peer.ab ? { rg: peer.rg, mine: null, peer: null, peerDone: false, done: false, end: 0 } : null;
+function netReady() { if (Net.ranked && Net.vote) voteOpen(); else netToSquad(); }
+const voteBtn = c => $('voteBox').querySelector(`[data-c="${c}"]`);
+const voteLater = (fn, ms) => { const V = Net.vote; Net.timers.push(setTimeout(() => { if (V && Net.vote === V) fn(V); }, ms)); };
+function voteOpen() {
+  const V = Net.vote; V.end = Date.now() + VOTE_S * 1000;
+  $('voteSub').textContent = `Gegner gefunden: ${Net.peerName}. Wonach wollt ihr spielen?`;
+  const rang = (n, elo, g) => `<span>${n} ${rankBadge(elo, g)}</span>`;
+  $('voteRang').innerHTML = rang('Du', myRank().elo, myRank().games) + rang(escH(Net.peerName), ...V.rg.m);
+  $('voteBox').className = 'votes';
+  $('voteBox').innerHTML = Object.entries(CLS).map(([k, c]) => `<button class="votec" data-c="${k}" aria-pressed="false"><b>${c.name}</b><span class="vm">${c.zielM} m</span><small>je Schööt</small><span class="vw"></span></button>`).join('');
+  $('voteBox').querySelectorAll('.votec').forEach(b => b.onclick = () => votePick(b.dataset.c));
+  $('voteBack').disabled = false;
+  showScreen('scrVote'); voteStat();
+  Net.timers.push(setInterval(() => { if (Net.vote === V && !V.done) voteStat(); }, 500));
+  if (Net.role === 'host') voteLater(voteDecide, VOTE_S * 1000 + 1500);   // kleine Zugabe: Wahl des Gegners kann noch unterwegs sein
+  else voteLater(v => { if (!v.done) voteLost(); }, VOTE_S * 1000 + 15000);
+}
+function voteStat() {
+  const V = Net.vote, left = Math.max(0, Math.ceil((V.end - Date.now()) / 1000)), name = Net.peerName;
+  $('voteStat').textContent = V.mine ? `Du hast ${CLS[V.mine].name} gewählt. Warte auf ${name} … ${left}` : `${V.peerDone ? `${name} hat schon gewählt. ` : ''}Tipp auf deine Wahl … ${left}`;
+}
+function votePick(c) {
+  const V = Net.vote; if (!V || V.mine || V.done || !CLS[c] || Date.now() > V.end) return;
+  V.mine = c; Snd.init(); Snd.clack();
+  $('voteBox').classList.add('zu'); $('voteBox').querySelectorAll('.votec').forEach(b => { b.disabled = true; });
+  const b = voteBtn(c); b.classList.add('mein'); b.setAttribute('aria-pressed', 'true'); b.querySelector('.vw').innerHTML = '<i>Du</i>';
+  Net.send(Net.role === 'host' ? { t: 'vote' } : { t: 'vote', c });   // der Gast erfährt erst nur, DASS gewählt wurde
+  voteStat();
+  if (Net.role === 'host' && V.peer) voteDecide(V);
+}
+function voteRecv(m) {
+  const V = Net.vote; if (!V || V.done) return;
+  V.peerDone = true;
+  if (Net.role === 'host' && CLS[m.c]) { V.peer = m.c; if (V.mine) { voteDecide(V); return; } }
+  voteStat();
+}
+// Nur beim Ersteller: Ergebnis festlegen und dem Gegner schicken
+function voteDecide(V) {
+  if (V.done) return;
+  if (performance.now() - Net.lastSeen > 14000) { voteLost(); return; }
+  const a = V.mine, b = V.peer, los = a === b ? !a : !!(a && b), c = los ? (Math.random() < 0.5 ? 'm' : 'f') : a || b;
+  Net.send({ t: 'cls', c, los: los ? 1 : 0, w: [a, b] });
+  voteShow(c, los, a, b);
+}
+function voteCls(m) {
+  const V = Net.vote; if (!V || V.done || Net.role !== 'guest' || !CLS[m.c]) return;
+  const w = Array.isArray(m.w) ? m.w : [];
+  voteShow(m.c, !!m.los, CLS[w[1]] ? w[1] : null, CLS[w[0]] ? w[0] : null);
+}
+function voteShow(c, los, mine, peer) {
+  const V = Net.vote; V.done = true;
+  Net.rkCls = c; Net.set = Object.assign({}, Net.set, { zielM: CLS[c].zielM }); G.zielM = CLS[c].zielM;
+  const box = $('voteBox'), st = $('voteStat'), name = Net.peerName;
+  box.classList.add('offen'); $('voteBack').disabled = true;
+  box.querySelectorAll('.votec').forEach(b => { b.disabled = true; b.classList.toggle('mein', b.dataset.c === mine); b.querySelector('.vw').innerHTML = (b.dataset.c === mine ? '<i>Du</i>' : '') + (b.dataset.c === peer ? `<i>${escH(name)}</i>` : ''); });
+  const fertig = txt => {
+    box.querySelectorAll('.votec').forEach(b => b.classList.toggle('an', b.dataset.c === c)); box.classList.add('fertig');
+    st.textContent = txt; Snd.horn();
+    voteLater(() => { Net.vote = null; $('voteBack').disabled = false; netToSquad(); }, 1900);
+  };
+  if (!los) { fertig(mine && peer ? `Ihr seid euch einig: ${CLS[c].name}!` : `Nur ${mine ? 'du hast' : name + ' hat'} gewählt: ${CLS[c].name}!`); return; }
+  st.textContent = mine ? 'Ihr seid euch nicht einig – jetzt wird gelost …' : 'Keiner hat gewählt – jetzt wird gelost …';
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { voteLater(() => fertig(`Ausgelost: ${CLS[c].name}!`), 1500); return; }
+  // Licht springt zwischen beiden hin und her, erst ganz schnell, dann immer langsamer, und bleibt auf dem Ergebnis stehen
+  const N = 22, other = c === 'm' ? 'f' : 'm';
+  const step = i => {
+    const an = (N - i) % 2 ? other : c;
+    box.querySelectorAll('.votec').forEach(b => b.classList.toggle('an', b.dataset.c === an)); Snd.tick();
+    if (i === N) voteLater(() => fertig(`Ausgelost: ${CLS[c].name}!`), 650);
+    else voteLater(() => step(i + 1), 65 + 480 * Math.pow(i / (N - 1), 2.8));
+  };
+  voteLater(() => step(1), 900);
+}
+// Gegner ist während der Abstimmung verschwunden: weitersuchen
+function voteLost() {
+  const name = Net.peerName; Net.leave(); showScreen('scrRanked'); renderRkTop();
+  Match.retry(`${name} antwortet nicht – suche weiter …`);
+}
+$('voteBack').onclick = () => { Match.stop(); Net.leave(); openRanked(); };
+function rkView(busy, txt, kind) {
+  $('rkSpin').classList.toggle('off', !busy);
+  const e = $('rkStat'); e.textContent = txt || ''; e.className = 'ostat ' + (kind || '');
+  $('rkBack').textContent = busy ? 'Abbrechen' : 'Zurück';
+  $('rkAgain').style.display = busy ? 'none' : '';
+  $('rkAgain').textContent = rkPlayed ? 'Neuen Gegner suchen' : 'Spiel suchen';
+}
+// Übersicht aller Ränge (Knopf auf der Wettkampf-Seite)
+function rkRanksInfo() {
+  const ich = Acct.me ? myRank() : null, meiner = ich ? rankOf(ich.elo, ich.games).tier : -1, du = tier => meiner >= 0 && tier === meiner;
+  const rows = [];
+  RANKS.forEach(([name, lo, col], t) => {
+    if (t === RANKS.length - 1) { rows.push([name, '', col, `ab ${lo}`, t * 3]); return; }
+    const lo2 = t === 0 ? 750 : lo, span = RANKS[t + 1][1] - lo2;
+    ['I', 'II', 'III'].forEach((dv, d) => rows.push([name, dv, col, d === 0 && t === 0 ? `unter ${Math.round(lo2 + span / 3)}` : `ab ${Math.round(lo2 + d * span / 3)}`, t * 3 + d]));
+  });
+  infoOpen(`<h3 class="iph">Ränge im Wettkampf</h3>
+    <p class="ipsub">Jeder Sieg bringt Wertungspunkte, jede Niederlage kostet welche – gegen Stärkere gibt’s mehr. Ob nach Männer- oder Frauenregel gespielt wird, ist egal: Alles zählt in dieselbe Wertung. Die ersten ${PLACEMENT} Wettkämpfe sind Einstufungsspiele, danach bekommst du deinen Rang. Start: 1000 Punkte.</p>
+    <div class="rklist">${rows.reverse().map(([n, dv, col, pts, tier]) => `<div class="rkrow${du(tier) ? ' me' : ''}"><span class="rkb lg" style="--rc:${col}"><i></i>${escH(n + (dv ? ' ' + dv : ''))}</span><small>${pts} Punkte</small>${du(tier) ? '<em>Du</em>' : ''}</div>`).join('')}</div>
+    ${ich ? `<p class="ipsub">Deine Wertung: <b>${ich.games < PLACEMENT ? `Einstufung ${ich.games}/${PLACEMENT}` : Math.round(ich.elo) + ' Punkte'}</b></p>` : ''}`);
+}
+function renderRkTop() {
+  $('rkPot').innerHTML = `Einsatz <b>${KL.entry}</b> ${KL_SVG} · Sieger bekommt <b>${KL.pot} + ${KL.lohnW}</b>`;
+  $('rkMe').innerHTML = (Acct.me ? `${escH(Acct.me.name)} · ${klTxt(Acct.kl)}<div class="rkbeide"><span>${rankBadge(myRank().elo, myRank().games)}</span></div>` : '') + `<button class="rkinfo" id="rkRanks">🏅 Alle Ränge</button>`;
+  $('rkRanks').onclick = rkRanksInfo;
+  $('rkRule').textContent = 'Strecke 2 × 1,5 km, Wetter und Wind zufällig. Ist ein Gegner da, stimmt ihr ab: Männer (150 m je Schööt) oder Frauen (100 m je Schööt). Seid ihr euch nicht einig, wird gelost. Beides zählt in dieselbe Wertung.';
+}
+function openRanked() {
+  Snd.init();
+  if (!cloudMe()) { openAcct('ranked'); toast(Acct.me ? 'Erst online anmelden' : 'Erst ein Konto', 'Der Wettkampf läuft über den Server – dafür brauchst du ein Online-Konto', 3400); return; }
+  Match.stop(); Net.resetMenu(); showScreen('scrRanked'); G.phase = 'title'; rkPlayed = false;
+  const ready = () => {
+    renderRkTop();
+    if (Match.on) return;
+    if (Acct.kl < KL.entry) { rkView(false, `Du brauchst ${KL.entry} Kluntje. Spiel gegen den Computer oder mit Freunden – dafür gibt’s welche.`, 'err'); $('rkAgain').style.display = 'none'; return; }
+    rkView(false, 'Tipp auf „Spiel suchen“ – wir finden einen Gegner für dich.');
+  };
+  ready();
+  cloudRefresh().then(() => { if ($('scrRanked').classList.contains('on')) ready(); }).catch(() => {});
+}
+// Suche starten (erst auf Knopfdruck)
+let rkPlayed = false;
+function rkSearch() {
+  if (!cloudMe()) { openRanked(); return; }
+  if (Acct.kl < KL.entry) { rkView(false, `Du brauchst ${KL.entry} Kluntje.`, 'err'); $('rkAgain').style.display = 'none'; return; }
+  Net.reset(); Match.start();
+}
+$('bRanked').onclick = () => openRanked();
+$('rkBack').onclick = () => { Match.stop(); Net.leave(); showPlay(); };
+$('rkAgain').onclick = () => rkSearch();
+function netFailTxt() { return 'Keine Verbindung zum Spielserver. Prüfe dein Internet und versuch es gleich nochmal.'; }
+function setSummary(s) {
+  return `Strecke ${strTxt(s.leg, s.zielM)} · ${WEATHER[s.weather].name} · Wind ${{ still: 'still', maessig: 'mäßig', stark: 'stürmisch', zufall: 'zufällig' }[s.wind]} · ${s.time} Uhr · ${s.zielM === 100 ? 'Frauen' : 'Männer'}<br><small>Die Einstellungen kommen von dem, der das Spiel erstellt – festgelegt beim Erstellen des Spiels.</small>`;
+}
+function onView(v) { $('onMenu').style.display = v === 'menu' ? '' : 'none'; $('onWait').style.display = v === 'wait' ? '' : 'none'; }
+function openOnline(code) {
+  Snd.init(); onView('menu'); showScreen('scrOnline'); G.phase = 'title';
+  $('onName').value = Net.name || '';
+  if (code) $('onCode').value = code;
+  Net.stat('');
+}
+function netToSquad() { openSelect('online'); }
+$('onName').addEventListener('input', e => { Net.name = cleanName(e.target.value, 20); store.set('netName', Net.name); });
+$('onCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); });
+$('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('onJoin').click(); });
+$('onHost').onclick = () => { if (!$('onName').value.trim()) { $('onName').value = Net.name || 'Spieler'; Net.name = cleanName($('onName').value, 20); store.set('netName', Net.name); } openLobby('online'); };
+$('onJoin').onclick = () => { if (!$('onName').value.trim()) $('onName').value = Net.name || 'Spieler'; Net.join($('onCode').value); };
+$('onBack').onclick = () => { Net.leave(); showPlay(); };
+$('onShare').onclick = async () => {
+  const url = location.href.split('#')[0].split('?')[0] + '#join=' + Net.code;
+  const text = `Boßel mit mir! Fleu herut! – Code ${Net.code}`;
+  try { if (navigator.share) { await navigator.share({ title: 'Fleu herut!', text, url }); return; } } catch (e) { /* abgebrochen */ }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Kopiert', 'Code und Link sind in der Zwischenablage'); } catch (e) { toast('Code', Net.code); }
+};
+$('bOnline').onclick = () => openOnline();
+// Wieder beitreten (v18.33)
+function rejoinShow() {
+  const b = $('bRejoin'); if (!b || !window.Net) return;
+  const r = Net.resumeInfo();
+  b.style.display = r ? '' : 'none';
+  if (r) $('rejoinSub').textContent = `${r.ranked ? 'Wettkampf' : 'Gegen Freunde'} gegen ${r.peerName || 'deinen Gegner'} läuft noch`;
+}
+$('bRejoin').onclick = () => { Snd.init(); Snd.tick(); Net.resume(); };
+setTimeout(rejoinShow, 300); setInterval(() => { if (G.phase === 'title') rejoinShow(); }, 20000);
+
+// ---------------- Sprüche, Chat & Info-Fenster ----------------
+const EMOTES = ['Moin!', 'Goode Wurf!', 'Gut gemacht!', 'Fleu herut!', 'Wat weer dat denn?!', 'Schlechter Wurf …', 'Pech!', 'Oha!', 'Glückwunsch!', 'Lüch up!', 'Dat geiht beter!', 'Revanche?'];
+const EMOJIS = ['👏', '😂', '😱', '🍀'];
+let emoLog = [], emoT = [0, 0], emoRate = [], emoIn = [];
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+function emoteReset() { emoLog = []; renderChatLog(); ['bubH', 'bubG'].forEach(id => $(id).classList.remove('on')); $('emoPanel').classList.remove('on'); }
+function myTeamIdx() {
+  if (G.mode === 'online') return Net.me;
+  if (G.mode === 'two') { const t = G.teams[G.turn]; return t && t.human ? G.turn : 0; }
+  return 0;
+}
+// Sprechblase am Team (oben links Heim, oben rechts Gast)
+function emoteShow(ti, txt, quote, who) {
+  if (!G.teams.length) return;
+  const e = $(ti ? 'bubG' : 'bubH');
+  e.textContent = txt; e.classList.toggle('quote', !!quote); e.classList.toggle('emoji', EMOJIS.includes(txt));
+  e.classList.remove('on'); void e.offsetWidth; e.classList.add('on');
+  clearTimeout(emoT[ti]); emoT[ti] = setTimeout(() => e.classList.remove('on'), 4000);
+  Snd.osc({ f0: 780, f1: 1250, dur: 0.07, vol: 0.05 }); Snd.osc({ f0: 1250, f1: 1600, dur: 0.06, vol: 0.04, delay: 0.08 });
+  emoLog.push({ ti, txt, who: who || teamLabel(ti) }); if (emoLog.length > 40) emoLog.shift();
+  renderChatLog();
+}
+function renderChatLog() {
+  const box = $('chatLog'); if (!box) return;
+  box.textContent = '';
+  emoLog.slice(-12).reverse().forEach(m => { const d = document.createElement('div'); d.className = m.ti ? 'g' : 'h'; const b = document.createElement('b'); b.textContent = m.who + ': '; d.append(b, document.createTextNode(m.txt)); box.append(d); });
+}
+function sendEmote(txt, preset) {
+  txt = String(txt || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80); if (!txt) return false;
+  if (!preset) txt = clean(txt);   // freier Text: Wortfilter schon beim Senden (vorgegebene Sprüche bleiben unverändert)
+  const now = performance.now(); emoRate = emoRate.filter(t => now - t < 6000);
+  if (emoRate.length >= 5) { toast('Langsam!', 'Nicht so viele Sprüche auf einmal', 1300); return false; }
+  emoRate.push(now);
+  const ti = myTeamIdx();
+  emoteShow(ti, txt, false, G.mode === 'online' ? 'Du' : teamLabel(ti));
+  if (G.mode === 'online' && Net.peer) Net.pub({ t: 'chat', txt, to: Net.peer, p: preset ? 1 : 0 });
+  return true;
+}
+function recvChat(m) {
+  const now = performance.now(); emoIn = emoIn.filter(t => now - t < 6000); if (emoIn.length >= 8) return; emoIn.push(now);
+  const txt = String(m.txt || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80); if (!txt) return;
+  if (!G.teams.length || Net.ranked && !EMOTES.includes(txt) && !EMOJIS.includes(txt) || isBlocked(Net.peerLid)) return;   // Wettkampf: nur vorgegebene Sprüche
+  emoteShow(1 - Net.me, clean(txt), false, Net.peerName || 'Gegner');
+}
+// Computer meldet sich ab und zu
+function cpuReact(team, ev) {
+  if (G.mode !== 'cpu' || Math.random() > 0.45) return;
+  const ti = G.teams.indexOf(team); let txt = null;
+  if (ev.schoet && ev.schoet.team === 1 && ev.schoet.big === 'Schööt!') txt = pickOne(['Schööt för us! 😄', 'Dat weer dat!', 'Oha – Schööt!']);
+  else if (ev.schoet && ev.schoet.team === 0 && ev.schoet.big === 'Schööt!') txt = pickOne(['Mist!', 'Na, töv man …', '😱']);
+  else if (ti === 0 && ev.patzer) txt = pickOne(['😂', 'Wat weer dat denn?!', 'Pech!']);
+  else if (ti === 0 && ev.gained > 170) txt = pickOne(['Goode Wurf!', 'Nich slecht!', '👏']);
+  else if (ti === 1 && ev.patzer) txt = pickOne(['Oha …', 'Dat geiht beter.']);
+  else if (ti === 1 && ev.gained > 175) txt = pickOne(['Fleu herut!', 'Na, wat seggst du nu?']);
+  if (txt) later(() => emoteShow(1, txt, false, 'Computer'), 900);
+}
+function openEmo() {
+  const P = $('emoPanel');
+  if (P.classList.contains('on')) { P.classList.remove('on'); return; }
+  const ti = myTeamIdx(), t = G.teams[ti], w = t && curWerfer(t);
+  const q = w && w.quote ? w.quote.replace(/[„“"]/g, '').trim() : '';
+  $('emoGrid').innerHTML = (q && !(G.mode === 'online' && Net.ranked) ? `<button class="q" data-e="${escH(q)}">„${escH(q)}“<small>Spruch von ${escH(w.name)}</small></button>` : '') + EMOTES.map(e => `<button data-e="${escH(e)}">${escH(e)}</button>`).join('');
+  $('emoJis').innerHTML = EMOJIS.map(e => `<button data-e="${e}">${e}</button>`).join('');
+  P.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { if (sendEmote(b.dataset.e, true)) P.classList.remove('on'); });
+  $('chatRow').style.display = G.mode === 'online' && !Net.ranked ? '' : 'none';
+  $('emoTitle').textContent = G.mode === 'online' ? `Sprüche & Chat mit ${Net.peerName || 'Gegner'}` : 'Sprüche';
+  renderChatLog(); P.classList.add('on');
+}
+$('bEmo').onclick = e => { e.stopPropagation(); openEmo(); };
+$('emoClose').onclick = () => $('emoPanel').classList.remove('on');
+$('chatSend').onclick = () => { const i = $('chatIn'); if (sendEmote(i.value)) { i.value = ''; $('emoPanel').classList.remove('on'); } };
+$('chatIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('chatSend').click(); });
+
+// ---- Info-Fenster: Werfer und Teams
+function infoOpen(html) { $('ipBody').innerHTML = html; $('infoPop').classList.add('on'); $('ipCard').scrollTop = 0; }
+function infoClose() { $('infoPop').classList.remove('on'); }
+const statRowI = (lbl, v) => `<div class="iprow"><span>${lbl}</span>${bar5(v)}<b>${v}</b></div>`;
+function werferInfo(w, ti, back) {
+  const g = gs(w), t = G.teams[ti], ws = t && t.wStat && t.wStat[w.id];
+  const club = w.custom ? (w.clubShort ? ` · ${escH(w.clubShort)}` : '') : '';
+  infoOpen(`<div class="iphead"><div class="ippic">${wPic(w, 'ip' + w.id)}</div><div><div class="iptag">${escH(t ? teamLabel(ti) : '')}${club}</div><h3>${escH(w.name)}</h3><div class="iprole">${escH(w.role || '')}</div>${w.quote ? `<div class="ipq">${escH(w.quote)}</div>` : ''}</div></div>
+    <div class="ipstats">${statRowI('Fahrt', g.fahrt)}${statRowI('Präzision', g.praez)}${statRowI('Konstanz', g.konst)}${statRowI('Drallstärke', g.dstr)}<div class="iprow"><span>Drall</span><b class="wide">${drallTxt(g.drall)}</b></div></div>
+    <div class="ipspez"><b>${SPEZ[g.spez].name}</b><br>${SPEZ[g.spez].txt}</div>
+    <div class="ipmeta">Kosten im Kader: <b>${g.cost} Punkte</b><br>${ws ? `In diesem Spiel: ${ws.n} ${ws.n === 1 ? 'Wurf' : 'Würfe'} · Ø ${fmtM(ws.sum / ws.n)} m · weitester ${fmtM(ws.best)} m${ws.patzer ? ` · ${ws.patzer} Patzer` : ''}` : 'In diesem Spiel noch nicht geworfen.'}</div>
+    ${back ? `<button class="mini ipback" id="ipBack">‹ Zurück zum Team</button>` : ''}`);
+  if (back) $('ipBack').onclick = () => teamInfo(ti);
+}
+function teamInfo(ti) {
+  const t = G.teams[ti]; if (!t) return;
+  const k = t.club, cur = t.idx % t.werfer.length, list = [];
+  const now = G.turn === ti && ['aim', 'remote', 'cpu', 'intro'].includes(G.phase);
+  const line = (w, tag, cls) => {
+    const i = list.push(w) - 1, g = gs(w), ws = t.wStat && t.wStat[w.id];
+    return `<button class="ipw ${cls || ''}" data-i="${i}"><div class="ipwpic">${wPic(w, 'ipw' + ti + i)}</div><div class="ipwt"><b>${escH(w.name)}</b>${tag ? `<i>${tag}</i>` : ''}<small>Fahrt ${g.fahrt} · Präz. ${g.praez} · Konst. ${g.konst} · Drallst. ${g.dstr} · ${drallTxt(g.drall)}</small><small class="sp">${SPEZ[g.spez].name}</small>${ws ? `<small>${ws.n}× geworfen · Ø ${fmtM(ws.sum / ws.n)} m · max. ${fmtM(ws.best)} m</small>` : ''}</div><div class="ipwc">${g.cost} P</div></button>`;
+  };
+  const badge = k ? clubBadge(k, 64) : `<span class="tball bigb ${ti ? 'g' : 'h'}"></span>`;
+  infoOpen(`<div class="iphead team"><div class="ipbadge">${badge}</div><div><div class="iptag">${ti ? 'Gast' : 'Heim'} · ${escH(teamSub(ti))}</div><h3>${escH(k ? k.name : TEAM[ti])}</h3><div class="iprole">${t.throws} ${t.throws === 1 ? 'Wurf' : 'Würfe'} · ${t.subs}/${BUDGET.subs} gewechselt · ${t.patzer} Patzer${k && k.ort ? ' · ' + escH(k.ort) : ''}</div></div></div>
+    ${t.remote && Net.peer ? `<div id="pcStats"><p class="pcnone">Lade Wertung von ${escH(Net.peerName || 'Gegner')} …</p></div>` : ''}
+    <div class="iplbl">Aufstellung (Wurfreihenfolge)</div>${t.werfer.map((w, i) => line(w, i === cur ? (now ? 'wirft jetzt' : 'als Nächstes') : 'Nr. ' + (i + 1))).join('')}
+    ${t.bank.length ? `<div class="iplbl">Bank</div>${t.bank.map(w => line(w, '')).join('')}` : ''}
+    ${t.out.length ? `<div class="iplbl">Ausgewechselt</div>${t.out.map(w => line(w, 'raus', 'out')).join('')}` : ''}
+    ${t.remote && Net.peer ? `<div class="iprep"><button class="mini" id="ipRep">⚑ ${escH(Net.peerName || 'Gegner')} melden</button><button class="mini warn" id="ipBlk">⊘ Blockieren</button></div>` : ''}
+    ${t.weiser && t.weiser.length ? `<div class="iplbl">Bahnweiser</div>${t.weiser.map((z, i) => `<div class="ipw bw"><div class="ipwpic">${wPic(z, 'ipbw' + ti + i)}</div><div class="ipwt"><b>${escH(z.name)}</b><small>${BW_STYLE[z.style].name}: ${BW_STYLE[z.style].txt}</small><small class="sp">${BW_SKILL[z.skill].name}: ${BW_SKILL[z.skill].txt}</small></div></div>`).join('')}` : ''}
+    <p class="iphint">Antippen für alle Werte.</p>`);
+  $('ipBody').querySelectorAll('.ipw').forEach(b => b.onclick = () => werferInfo(list[+b.dataset.i], ti, true));
+  if (t.remote && Net.peer) pcFill(Net.peerLid);
+  if ($('ipRep')) { $('ipRep').onclick = () => reportPlayer(Net.peerLid, Net.peerName, Net.ranked ? 'Wettkampf' : 'Online-Spiel'); $('ipBlk').onclick = () => { blockPlayer(Net.peerLid, Net.peerName); $('ipClose').click(); }; }
+}
+$('ipClose').onclick = infoClose;
+$('infoPop').addEventListener('click', e => { if (e.target === $('infoPop')) infoClose(); });
+$('thrower').addEventListener('click', e => {
+  if (e.target.closest('#bSub') || !G.teams.length) return;
+  const ti = G.turn, t = G.teams[ti]; if (!t) return;
+  werferInfo(G.phase === 'fly' && G.showW ? G.showW : curWerfer(t), ti);
+});
+$('tH').addEventListener('click', () => teamInfo(0));
+$('tG').addEventListener('click', () => teamInfo(1));
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('infoPop').classList.contains('on')) { infoClose(); e.stopImmediatePropagation(); } }, true);
+
+// ---------------- Eigene Statistik, Online-Bestenliste & Teilen ----------------
+// Die Bestenliste liegt als „gemerkte Nachricht“ (retained) je Gerät auf den öffentlichen MQTT-Servern.
+// Adresse des Spiels (seit v18.13 spiel.bosselstuuv.de); im Browser die eigene Adresse, in der App die feste
+const APP_HOME = 'https://spiel.bosselstuuv.de/';
+const APP_URL = /(^|\.)bosselstuuv\.de$|github\.io$/.test(location.hostname) ? location.origin + location.pathname.replace(/index\.html$/, '') : APP_HOME;
+const LB_TOPIC = 'bosselstuuv/fleuherut/lb1';
+const LB_ID = store.get('lbId', null) || (() => { const id = uidC('d').slice(0, 12); store.set('lbId', id); return id; })();
+const ST0 = () => ({ g: 0, w: 0, go: 0, wo: 0, gc: 0, wc: 0, m: 0, n: 0, best: [], wf: {} });
+let MYST = Object.assign(ST0(), store.get('stats', {}));
+let LB = Object.assign({ on: false, sent: 0 }, store.get('lb', {}));
+const isMine = t => { const i = G.teams.indexOf(t); return G.mode === 'cpu' ? i === 0 : G.mode === 'online' ? i === Net.me : false; };
+function statThrow(team, w, gained) {
+  if (!isMine(team) || !(gained > 0)) { if (isMine(team)) MYST.n++; return; }
+  MYST.n++; MYST.m += gained;
+  const k = team.club, row = { m: Math.round(gained * 10) / 10, w: w.name, k: k ? (k.short || k.name).slice(0, 12) : '', o: G.mode === 'online' ? 'on' : 'cpu', d: new Date().toISOString().slice(0, 10) };
+  MYST.best.push(row); MYST.best.sort((x, y) => y.m - x.m); MYST.best = MYST.best.slice(0, 5);
+  const key = String(w.id).replace(/^[mo]:/, ''), f = MYST.wf[key] = MYST.wf[key] || { nm: w.name, k: row.k, m: 0, b: 0, n: 0 };
+  f.nm = w.name; f.k = row.k; f.m += gained; f.n++; f.b = Math.max(f.b, gained);
+  const keys = Object.keys(MYST.wf); if (keys.length > 16) { keys.sort((x, y) => MYST.wf[y].m - MYST.wf[x].m).slice(16).forEach(x => delete MYST.wf[x]); }
+  store.set('stats', MYST);
+}
+function statEnd(st) {
+  if (G.mode === 'two') { spzPlus({ g_zwei: 1 }); spzBald(); }
+  if (G.mode !== 'cpu' && G.mode !== 'online') return;
+  const me = G.mode === 'online' ? Net.me : 0, won = st.lead === me;
+  if (G.mode === 'cpu') spzPlus({ g_cpu: 1, w_cpu: won ? 1 : 0 }); else if (!Net.ranked) spzPlus({ g_fr: 1, w_fr: won ? 1 : 0 });   // Wettkampf zählt der Server selbst
+  spzLauf(won); spzBald();
+  MYST.g++; if (won) MYST.w++;
+  if (G.mode === 'online') { MYST.go++; if (won) MYST.wo++; } else { MYST.gc++; if (won) MYST.wc++; }
+  const k = G.teams[me].club; if (k) MYST.club = { name: k.name, short: k.short, c1: k.c1, c2: k.c2, logo: k.logo };
+  store.set('stats', MYST);
+  if (LB.on) setTimeout(() => lbPublish(), 1200);
+}
+// ---- Spielzeit und eigene Zahlen im Konto (v18.44, supabase/spielzeit.sql) ----
+// Jedes Gerät zählt je Konto für sich und meldet immer seinen ganzen Stand, nie nur den Zuwachs: Doppelt oder gar nicht angekommene Meldungen schaden nicht, Spielen ohne Netz zählt mit.
+// Der Server gibt die Summe der anderen Geräte zurück. s = Sekunden im Spiel, t_… = Sekunden je Bereich, auch in den Menüs (zeigt nur das Admin-Menü), n = Würfe, m = Meter, g_… = Spiele und w_… = Siege je Spielart.
+// Alles mit b vorn ist eine Bestweite in Metern (b = überhaupt, b_regen, b_holz …): davon zählt die größte, sonst die Summe. Neue Zahlen brauchen am Server nichts Neues.
+const SPZ = { ger: store.get('spzGer', null), sek: 0, teil: {}, offen: 0, t: performance.now(), uid: null, lauf: null, wieder: 0 };
+if (!/^[0-9a-f]{24}$/.test(SPZ.ger || '')) { SPZ.ger = rndHex(12); store.set('spzGer', SPZ.ger); }
+const SPZ0 = () => ({ s: 0, n: 0, m: 0, b: 0, seit: Date.now() });
+const spzLies = uid => Object.assign(SPZ0(), (store.get('spz', {}) || {})[uid]);
+const spzRk = () => { const r = rkRec(); return { g: r.w + r.d + r.l, w: r.w }; };   // alle Wettkämpfe, vom Server
+function spzPlus(p, uid) {   // immer frisch aus dem Speicher: ein zweites Fenster zählt vielleicht mit
+  uid = uid || (cloudMe() ? Cloud.uid : null); if (!uid) return;
+  const alle = store.get('spz', {}) || {}, d = Object.assign(SPZ0(), alle[uid]), rein = q => { for (const k in q) if (q[k] > 0) d[k] = k[0] === 'b' ? Math.max(d[k] || 0, Math.round(q[k] * 10) / 10) : (d[k] || 0) + q[k]; };
+  if (!store.get('spzMit', false) && cloudMe() && uid === Cloud.uid) {   // einmal je Gerät: was es vor 18.44 schon gezählt hat, geht an das erste Konto. Spielzeit und Bedingungen waren nicht dabei, Online-Spiele waren mit dem Wettkampf zusammen gezählt
+    const rk = spzRk(); store.set('spzMit', true);
+    rein({ g_cpu: MYST.gc, w_cpu: MYST.wc, g_fr: MYST.go - rk.g, w_fr: Math.min(MYST.wo - rk.w, MYST.go - rk.g), n: MYST.n, m: MYST.m, b: MYST.best[0] ? MYST.best[0].m : 0 });
+  }
+  rein(p); alle[uid] = d; store.set('spz', alle);
+}
+// Siege hintereinander (Computer und Freunde), der laufende Lauf gilt nur auf diesem Gerät
+function spzLauf(won) {
+  const uid = cloudMe() ? Cloud.uid : null; if (!uid || G.mode === 'online' && Net.ranked) return;
+  const a = store.get('spzLauf', {}) || {}; a[uid] = won ? (a[uid] | 0) + 1 : 0; store.set('spzLauf', a); spzPlus({ b_lauf: a[uid] });
+}
+// ein eigener Wurf mit seinen Bedingungen. Wind: Anteil in Wurfrichtung, ab 3 m/s von hinten oder von vorn
+function spzWurf(A, m, uid, zurueck) {
+  const p = { n: 1, m, b: m }, w = G.windNow, l = w && A.thrower ? w.v * Math.cos(angDiff(w.a, A.thrower.h)) : 0;
+  p['b_' + G.course.weather] = m; p['b_' + A.ballType] = m; if (Math.abs(l) >= 3) p[l > 0 ? 'b_rueck' : 'b_gegen'] = m;
+  // fürs Lustige (k_…). Kürzester Wurf als Bestweite „1000 minus Meter“, damit auch hier das Größte zählt
+  const R = A.res || {}, ev = k => (R.events || []).filter(e => e[0] === k).length, gr = R.side === 'graben' && R.stopAt, rad = gr && onBike(R.stopAt.s, R.stopAt.d);
+  Object.assign(p, { k_n: 1, k_kante: ev('kante'), k_loch: ev('loch'), k_pfuetze: ev('pfuetze'), k_graben: gr && !rad ? 1 : 0, k_rad: rad ? 1 : 0, k_patzer: A.patzer ? 1 : 0, k_truech: zurueck ? 1 : 0, k_herut: m > 170 ? 1 : 0, b_kurz: m > 0 && m < 1000 ? 1000 - m : 0 });
+  spzPlus(p, uid);
+}
+function spzFest() {
+  const p = { s: Math.round(SPZ.sek) }; for (const k in SPZ.teil) p[k] = Math.round(SPZ.teil[k]);
+  SPZ.sek = SPZ.offen = 0; SPZ.teil = {}; if (SPZ.uid && Object.values(p).some(n => n > 0)) spzPlus(p, SPZ.uid);
+}
+// Bereich für t_…: im Spiel die Spielart (karteOrt), sonst die offene Seite. Was hier fehlt (Ergebnis, Bestenlisten, Einstellungen …), ist t_rest
+const SPZ_ORT = { scrTitle: 'menu', scrShop: 'shop', scrClub: 'team', scrPlayer: 'team', scrSub: 'team', scrSelect: 'suche', scrLobby: 'suche', scrOnline: 'suche', scrRanked: 'suche', scrVote: 'suche', scrEM: 'suche' };
+const spzOrt = spiel => { const e = document.querySelector('.screen.on'); return 't_' + (spiel ? karteOrt() : e && SPZ_ORT[e.id] || 'rest'); };
+// Spielzeit = Spiel offen und sichtbar, keine Pause und in den letzten 3 Minuten berührt. In den Menüs genauso, das zählt aber nur in t_…, nicht in s
+function spzTakt() {
+  const now = performance.now(), dt = Math.min(now - SPZ.t, 10000) / 1000, uid = cloudMe() ? Cloud.uid : null; SPZ.t = now;
+  if (SPZ.uid !== uid) { spzFest(); SPZ.uid = uid; return; }
+  const spiel = $('hud').classList.contains('on');
+  if (uid && !document.hidden && !(spiel && G.paused) && now - G.lastInput < 180000) {
+    const k = spzOrt(spiel); if (spiel) SPZ.sek += dt; SPZ.teil[k] = (SPZ.teil[k] || 0) + dt; SPZ.offen += dt;
+  } else if (SPZ.offen) spzFest();
+  if (SPZ.offen >= 30) spzFest();
+}
+setInterval(spzTakt, 5000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { spzTakt(); spzFest(); } else SPZ.t = performance.now(); });
+window.addEventListener('pagehide', spzFest);
+const spzBald = () => { $('resErf').innerHTML = ''; setTimeout(() => spzMelden().then(erfPruefen), 2500); };   // nach jedem Spiel, danach zählt der Server die Errungenschaften
+function spzMelden() {
+  if (!cloudMe()) return Promise.resolve();
+  if (SPZ.lauf) { SPZ.wieder = 1; return SPZ.lauf; }
+  spzFest(); spzPlus({});
+  const uid = Cloud.uid, d = spzLies(uid);
+  return SPZ.lauf = Cloud.rpc('spielzeit_melden', { p_geraet: SPZ.ger, p_werte: Object.fromEntries(Object.entries(d).filter(([k, v]) => k !== 'seit' && v > 0).map(([k, v]) => [k, Math.round(v * 10) / 10])) }).then(r => {
+    if (!r || typeof r !== 'object') return;
+    const a = store.get('spzAnd', {}) || {}; a[uid] = r; store.set('spzAnd', a); spzZeig();
+  }).catch(() => { /* offline oder Server ohne Zusatz: eigene Zahlen bleiben auf dem Gerät und gehen später mit */ }).finally(() => { SPZ.lauf = null; if (SPZ.wieder) { SPZ.wieder = 0; spzMelden(); } });
+}
+function spzWeg(uid) { for (const k of ['spz', 'spzAnd', 'spzLauf']) { const a = store.get(k, {}) || {}; delete a[uid]; store.set(k, a); } SPZ.sek = SPZ.offen = 0; SPZ.teil = {}; SPZ.uid = null; }
+const spzDauer = s => { const m = Math.floor(s / 60), h = Math.floor(m / 60); return m < 1 ? (s > 0 ? 'unter 1 Min.' : '0 Min.') : (h ? `${h.toLocaleString('de-DE')} Std. ` : '') + (h && !(m % 60) ? '' : `${m % 60} Min.`); };
+// eigener Stand und die anderen Geräte zusammen
+function spzStand() {
+  const uid = Cloud.uid, d = spzLies(uid), r = (store.get('spzAnd', {}) || {})[uid] || {};
+  return { d, r, z: k => { const a = +d[k] || 0, b = r.werte && +r.werte[k] || 0; return k[0] === 'b' ? Math.max(a, b) : a + b; } };
+}
+const spzMeter = m => m < 10000 ? fmtM(m) + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
+// Lustiges: Schlüssel, Name, Erklärung, Titel, wie oft je Wurf ungefähr üblich ist
+const SPZ_L = [
+  ['k_graben', 'Grabentaucher', 'im Graben gelandet', 'Amtlich geprüfter Grabentaucher', 0.25], ['k_kante', 'Kantenküsser', 'an der Kante abgeprallt', 'Kantenküsser vom Dienst', 0.3],
+  ['k_pfuetze', 'Pfützenplanscher', 'durch eine Pfütze gerollt', 'Pfützenplanscher mit Seepferdchen', 0.03], ['k_loch', 'Schlagloch-Sammler', 'ein Schlagloch getroffen', 'Schlagloch-Beauftragter der Gemeinde', 0.03],
+  ['k_truech', 'Trüch!', 'Kugel ging nach hinten los', 'Meister im Rückwärtswerfen', 0.01], ['k_patzer', 'Patzer', 'Wurf völlig vergeigt', 'Hauptsache, dat maakt Spaaß', 0.08],
+  ['k_rad', 'Radweg-Rambo', 'auf dem Radweg gelandet', 'Schrecken aller Radfahrer', 0.05], ['k_herut', 'Fleu herut!', 'über 170 m geworfen', 'Fleu-herut-Maschine', 0.05]];
+function spzTitel(z) {
+  const n = z('k_n'); if (n < 20) return ['Noch in der Einarbeitung', `Noch ${20 - n} ${n === 19 ? 'Wurf' : 'Würfe'}, dann gibt’s deinen Titel.`];
+  let best = 1, t = 'Grundsolider Straßenboßler'; for (const x of SPZ_L) { const q = z(x[0]) / n / x[4]; if (z(x[0]) >= 3 && q > best) { best = q; t = x[3]; } }
+  if (z('b_lauf') / 4 > best) t = 'Nich to stoppen';
+  return [t, 'Dein Titel, ändert sich mit deinen Würfen.'];
+}
+function spzStrecke(m) {   // Luftlinie, gerundet
+  const x = [[650, 'von Emden bis München'], [62, 'von Emden bis Wilhelmshaven'], [24, 'von Bensersiel bis Aurich'], [4, 'von Esens bis Bensersiel']].find(q => m >= q[0] * 1000);
+  if (!x) return m > 0 ? `Noch ${spzMeter(4000 - m)}, dann hast du von Esens bis Bensersiel geworfen.` : 'Noch keinen Meter geworfen.';

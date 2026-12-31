@@ -1,0 +1,1000 @@
+  if (!t.karte && !(LAND.basis && LAND.basis.offen)) return true;   // die grobe Karte ist inzwischen da
+  const S = BOD.S, m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (tx + 0.5) * S / m, v = (ty + 0.5) * S / m, z = { x: u * ca + v * sa, y: -u * sa + v * ca, a: cam.a, k: cam.k }, W0 = W, H0 = H, hint = G.camHint;
+  try {
+    W = H = S / DPR; G.camHint = PH.project(c, z.x, z.y, hint || 0).i; const C = landCorners(z); if (!c.land || !landNeedFar(c, C)) return true;
+    const b = landBucket(z.k), fehlt = landVisible(z, bbOf(C), b.TS).filter(([x, y]) => { const l = LAND.tiles.get(landKey(b, x, y, false)) || LAND.tiles.get(landKey(b, x, y, true)); return !l || l.alt; });
+    if (fehlt.length) { landStep(c, fehlt.map(([x, y]) => [b, x, y, 0, false]), 2); const jetzt = performance.now(); if (fehlt.every(([x, y]) => LAND.sperre.get(landKey(b, x, y, false)) > jetzt)) t.neu = jetzt + 5000; }   // Land lässt sich gerade nicht zeichnen: diese Kachel zurückstellen, die anderen kommen dran
+    return !fehlt.length;   // eben fertig geworden: gezeichnet wird im nächsten Bild, damit nicht beides zusammenkommt
+  } finally { W = W0; H = H0; G.camHint = hint; }
+}
+function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild da und ist gezeichnet
+  const S = BOD.S, B = BOD; bodenGilt(); B.gebaut = false;
+  B.still = B.pk === cam.k && B.pa === cam.a ? B.still + 1 : 0; B.pk = cam.k; B.pa = cam.a;
+  if (B.k !== cam.k || B.a !== cam.a) {
+    if (B.still < (B.T.size ? 5 : 1)) return false;   // Kamera dreht oder zoomt noch
+    bodenSatz(cam);
+  }
+  bodenKappen(B.max);   // auch wenn unten vorzeitig Schluss ist: beim schnellen Schwenken darf der Vorrat nicht wachsen
+  const x0 = Math.floor(sicht.u / S), x1 = Math.floor((sicht.u + cv.width - 1) / S), y0 = Math.floor(sicht.v / S), y1 = Math.floor((sicht.v + cv.height - 1) / S), t0 = performance.now(), da = [], fehlt = [];
+  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) { const k = tx + '|' + ty, t = B.T.get(k); if (t) { da.push([tx, ty, t]); B.T.delete(k); B.T.set(k, t); } else fehlt.push([tx, ty]); }
+  B.max = (x1 - x0 + 1) * (y1 - y0 + 1) + 2 * (x1 - x0 + y1 - y0) + 6;
+  const mal = (tx, ty) => { const t = bodenKachel(c, cam, tx, ty); B.T.set(tx + '|' + ty, t); da.push([tx, ty, t]); };
+  if (fehlt.length) {   // am Rand kommt eine Reihe dazu: sofort. Nach dem Drehen fehlt alles: je Bild ein paar, so lange live
+    const viel = B.alt || fehlt.length > Math.max(x1 - x0, y1 - y0) + 2; let n = 0; B.gebaut = true;
+    while (fehlt.length && (!viel || n < 1 || n < (B.alt ? 2 : 4) && performance.now() - t0 < (B.alt ? 3 : 5))) { mal(...fehlt.pop()); n++; }
+    if (fehlt.length) return false;
+  } else {   // Je Bild nur eine Arbeit: zuerst die Reihe, in die die Kamera gerade läuft (sonst fehlt sie gleich auf einmal), dann Kacheln mit grober Karte am Rand scharf nachzeichnen
+    const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [], offen = ([tx, ty]) => !B.T.has(tx + '|' + ty);   // noch kein voriges Bild: beides NaN, keine Reihe
+    if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
+    if (Math.abs(dv) > 0.5) for (let tx = x0; tx <= x1; tx++) W2.push([tx, dv > 0 ? y1 + 1 : y0 - 1]);
+    let n = W2.find(offen); const alt = n ? null : da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
+    if (alt) {
+      if (bodenReif(c, cam, alt[2], alt[0], alt[1])) { const t = alt[2], q = bodenKachel(c, cam, alt[0], alt[1]); if (q.fertig || q.karte && !t.karte) { q.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], q); alt[2] = q; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(q.cv); } }
+    } else {
+      if (!W2.length && B.pu != null && G.phase !== 'title' && !G.free && t0 - (B.vor || 0) > 120) { B.vor = t0; for (let tx = x0; tx <= x1; tx++) W2.push([tx, y0 - 1]); n = W2.find(offen); }   // Zielen: Der Wurf geht auf dem Bildschirm nach oben, die Reihe dort liegt dann schon bereit
+      if (n) B.T.set(n[0] + '|' + n[1], bodenKachel(c, cam, n[0], n[1]));
+    }
+  }
+  if (B.alt) { bodenWeg(B.alt.T); B.alt = null; }
+  B.pu = sicht.u; B.pv = sicht.v;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const [tx, ty, t] of da) {
+    const x = tx * S - sicht.u, y = ty * S - sicht.v, f = t.vor ? (t0 - t.neu) / LAND.BLENDE : 1;
+    if (f < 1) { ctx.drawImage(t.vor, x, y); ctx.globalAlpha = Math.max(0, f); ctx.drawImage(t.cv, x, y); ctx.globalAlpha = 1; } else { t.vor = null; ctx.drawImage(t.cv, x, y); }
+  }
+  ctx.restore();
+  bodenKappen(B.max);
+  return true;
+}
+// ---- Kamera dreht, zoomt oder wackelt: vorhandene Kacheln gedreht auflegen, am Rand kommen neue dazu. Rückgabe false: es reicht noch nicht, dann live
+function bodenIm(cam, k, a) {   // Kacheln des Satzes (k, a), die im Bild liegen
+  const S = BOD.S, m = k * DPR, q = k / cam.k, ca = Math.cos(a), sa = Math.sin(a), u = (cam.x * ca - cam.y * sa) * m, v = (cam.x * sa + cam.y * ca) * m, z = cam.a - a, cz = Math.cos(z), sz = Math.sin(z), rand = 6 * DPR;   // Rand: Wackeln und Rundung
+  const hw = (W * DPR / 2 + rand) * q, hh = (H * DPR / 2 + rand) * q, bx = Math.abs(cz) * hw + Math.abs(sz) * hh, by = Math.abs(sz) * hw + Math.abs(cz) * hh, h = S / 2 * (Math.abs(cz) + Math.abs(sz)), out = [];
+  for (let tx = Math.floor((u - bx) / S); tx <= Math.floor((u + bx) / S); tx++) for (let ty = Math.floor((v - by) / S); ty <= Math.floor((v + by) / S); ty++) {
+    const dx = (tx + 0.5) * S - u, dy = (ty + 0.5) * S - v; if (Math.abs(dx * cz - dy * sz) < hw + h && Math.abs(dx * sz + dy * cz) < hh + h) out.push([tx, ty, Math.hypot(dx, dy)]);
+  }
+  return out;
+}
+function bodenLegen(satz, L) {   // zeichnet im Maß der Welt; ein halber Bildpunkt Überlappung, damit keine Fugen durchscheinen
+  const S = BOD.S, m = satz.k * DPR; ctx.save(); ctx.globalAlpha = 1; ctx.rotate(-satz.a); ctx.scale(1 / m, 1 / m);
+  for (const [tx, ty] of L) { const t = satz.T.get(tx + '|' + ty); ctx.drawImage(t.cv, tx * S - 0.5, ty * S - 0.5, S + 1, S + 1); }
+  ctx.restore(); return true;
+}
+// Reichen die Kacheln beim Zoomen oder Schwenken noch nicht, liegt für ein paar Bilder die grobe Karte darunter. Vorher entstanden bis zu fünf Kacheln in einem einzigen
+// Bild (oder der ganze Boden wurde live gezeichnet), das waren am Handy die Hänger von 75 bis 190 ms beim Rauszoomen (v18.44)
+const grobDa = c => !!(c.land && LAND.basis && !LAND.basis.offen);
+function bodenGrob(c, cam) {
+  const bb = bbOf(landCorners(cam)); ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = PAL.meadow; ctx.fillRect(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]);
+  for (const [k] of LAND.basis) { const t = LAND.tiles.get(k); if (!t || t.x0 > bb[2] || t.y0 > bb[3] || t.x0 + t.b.TS < bb[0] || t.y0 + t.b.TS < bb[1]) continue; const z = t.b.TS + 2 * t.pad; ctx.drawImage(t.cv, 0, 0, z * t.b.ppm, z * t.b.ppm, t.x0 - t.pad, t.y0 - t.pad, z, z); }
+  ctx.restore();
+}
+function bodenBewegt(c, cam) {
+  const B = BOD, t0 = performance.now(), T = G.camT || cam; bodenGilt();
+  const weg = Math.hypot(cam.x - (B.x ?? cam.x), cam.y - (B.y ?? cam.y)) * cam.k, dk = (T.k || cam.k) - cam.k || cam.k - (B.mk || cam.k); B.x = cam.x; B.y = cam.y; B.mk = cam.k;
+  const FEIN = [5, 3, 2.5, 2.2], passt = k => cam.k / k > 0.85 && cam.k / k < 1.4 && !FEIN.some(g => cam.k > g && k <= g);   // ab diesen Zoomstufen kommen Gras und Schilf dazu
+  if (!B.k || !passt(B.k)) {   // neuer Satz, der in Zoomrichtung möglichst lange passt
+    let k = dk < 0 ? Math.max(T.k || 0, cam.k / 1.3) : dk > 0 ? Math.min(T.k || 1e9, cam.k / 0.9) : cam.k; for (const g of FEIN) if (cam.k > g && k <= g) { k = g * 1.001; break; }   // Einzelheiten (Gras, Schilf) nicht früher weglassen als beim Zeichnen ohne Vorrat
+    bodenSatz({ a: cam.a, k });
+    if (B.alt && (cam.k / B.alt.k > 2.2 || cam.k / B.alt.k < 0.45)) { bodenWeg(B.alt.T); B.alt = null; }
+  }
+  const L = bodenIm(cam, B.k, B.a), fehlt = L.filter(([x, y]) => !B.T.has(x + '|' + y)).sort((p, q) => q[2] - p[2]);
+  for (const [x, y] of L) { const k = x + '|' + y, t = B.T.get(k); if (t) { B.T.delete(k); B.T.set(k, t); } }   // zuletzt gebraucht ans Ende
+  const A = B.alt && fehlt.length ? bodenIm(cam, B.alt.k, B.alt.a) : null, reicht = A && A.every(([x, y]) => B.alt.T.has(x + '|' + y));   // der vorige Satz füllt das Bild noch
+  if (!B.gebaut && fehlt.length && weg < 200) {   // rast die Kamera quer über die Strecke, lohnt es nicht
+    const alle = !reicht && !grobDa(c) && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < (G.throwAnim && mobileDock() ? 1 : 3) && performance.now() - t0 < 4); n++) { const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
+  } else if (!B.gebaut && !fehlt.length) {   // Kacheln, denen beim Zeichnen noch scharfes Land in der Ferne fehlte, nach und nach erneuern
+    const q = L.find(([x, y]) => { const t = B.T.get(x + '|' + y); return !t.fertig && t0 - t.neu > 300; });
+    if (q && bodenReif(c, B, B.T.get(q[0] + '|' + q[1]), q[0], q[1])) { const k = q[0] + '|' + q[1], t = B.T.get(k), n = bodenKachel(c, B, q[0], q[1]); if (n.fertig || n.karte && !t.karte) { B.T.set(k, n); if (B.frei.length < 6) B.frei.push(t.cv); } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
+  }
+  B.gebaut = false; B.max = L.length + 8; bodenKappen(B.max);
+  if (!fehlt.length) { if (B.alt) { bodenWeg(B.alt.T); B.alt = null; } return bodenLegen(B, L); }
+  if (reicht) return bodenLegen(B.alt, A);
+  if (!grobDa(c)) return false;
+  bodenGrob(c, cam); if (A) bodenLegen(B.alt, A.filter(([x, y]) => B.alt.T.has(x + '|' + y)));
+  return bodenLegen(B, L.filter(([x, y]) => B.T.has(x + '|' + y)));
+}
+const GLANZ = [[0, 0.25], [0.08, 0.25], [0.18, 0.25], [0.3, 0.25]];
+function strassenGlanz(c) { return [-1, 1].map(sg => { const n = c.n, R = new Float32Array(n), Q = new Int8Array(n); for (let i = 0; i < n; i++) R[i] = clamp(-(c.crown[i] * sg + c.tilt[i]) * 18, -0.5, 0.5); for (let i = 0; i < n; i++) { let v = 0, m = 0; for (let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) { v += R[j]; m++; } Q[i] = Math.round(v / m * 16); } return Q; }); }
+const LOWK = 2.0;   // darunter kommt die stillstehende Landschaft komplett aus den Kacheln
+// Nahbereich live (normales Spiel): Felder-Feinschliff, Grundstücke, Gräben, Zufahrten, Straße mit allen Details
+function drawNear(c, cam, A, i0, i1, R, coarse, snow, kd0, inView) {
+  if (G.set.qual !== 'spar') { ctx.save(); ctx.globalAlpha = clamp(cam.k / 6, 0.4, 1); ctx.fillStyle = tex('macro', 170); ctx.fillRect(cam.x - R, cam.y - R, 2 * R, 2 * R); ctx.restore(); }
+  // ---- Grundstücke: Hofstellen und Hausgärten folgen der Straße
+  for (const q of c.plots) { if (q.s1 < i0 || q.s0 > i1) continue; plotDraw(c, q, snow, coarse); }
+  // ---- Bodenschichten: Höfe, Häuser, Kranstellflächen
+  for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+    const o = c.deco[k];
+    if (o.kind === 'farm') sprite(A.farms[o.v].ground, o.x, o.y, o.rot);
+    else if (o.kind === 'house') sprite(A.houses[o.v].ground, o.x, o.y, o.rot);
+    else if (o.kind === 'mill') {
+      if (imBlick(16)(o.x, o.y)) platzZeichnen(ctx, o, snow);
+    }
+  }
+  // ---- Straßengraben & Grünstreifen
+  ribbon(i0, i1, i => -edgeOf(c, i) - 0.65 - 0.25 * Math.sin(i * 0.9), i => edgeOf(c, i) + 0.65 + 0.25 * Math.sin(i * 0.8 + 2), PAL.bank, coarse);
+  ribbon(i0, i1, i => -edgeOf(c, i) + 0.1, i => edgeOf(c, i) - 0.1, PAL.mud, coarse);
+  ribbon(i0, i1, i => -edgeOf(c, i) + 0.55, i => edgeOf(c, i) - 0.55, tex('wasser', 8), coarse);
+  if (!snow && c.weather !== 'frost') for (const sd of [-1, 1]) { polyline(i0, i1, i => sd * (edgeOf(c, i) - 0.62), coarse); ctx.strokeStyle = 'rgba(190,215,225,.22)'; ctx.lineWidth = 0.12; ctx.stroke(); }
+  for (const rr of c.reedRuns) {
+    if (rr.s1 < i0 || rr.s0 > i1) continue;
+    const a = Math.max(rr.s0, i0), b = Math.min(rr.s1, i1), sd = rr.side, j = i => 0.18 * Math.sin(i * 1.9 + sd) + 0.1 * Math.sin(i * 0.7);
+    if (rr.outer) ribbon(a, b, i => sd * (edgeOf(c, i) - 1.05 + j(i)), i => sd * (edgeOf(c, i) - 0.25), tex('schilf', 4), coarse);
+    else ribbon(a, b, i => sd * (c.rw[i] + BANKW + 0.25), i => sd * (c.rw[i] + BANKW + 1.0 + j(i)), tex('schilf', 4), coarse);
+  }
+  ribbon(i0, i1, i => -(c.rw[i] + BANKW + 0.45), i => c.rw[i] + BANKW + 0.45, PAL.mud, coarse);
+  ribbon(i0, i1, i => -(c.rw[i] + BANKW), i => c.rw[i] + BANKW, tex('gruen', 4), coarse);
+  bikeRuns(c, i0, i1, (a, b, sd) => {   // Radweg statt Graben: Rasen, dunkle Kante, Asphalt
+    ribbon(a, b, i => sd * (c.rw[i] + BANKW - 0.05), i => sd * (edgeOf(c, i) + 0.65), tex('gruen', 4), coarse);
+    ribbon(a, b, i => sd * (c.rw[i] + BANKW + BIKE_D0), i => sd * (c.rw[i] + BANKW + BIKE_D1), snow ? 'rgba(200,205,210,.95)' : 'rgba(58,56,52,.55)', coarse);
+    ribbon(a, b, i => sd * (c.rw[i] + BANKW + BIKE_D0 + 0.07), i => sd * (c.rw[i] + BANKW + BIKE_D1 - 0.07), snow ? '#e3e8ec' : tex('teer', 4), coarse);
+  });
+  if (cam.k > 2.2 && G.set.qual !== 'spar') for (let k = lowerBound(c.reeds, i0); k < c.reeds.length && c.reeds[k].s <= i1; k++) { const rd = c.reeds[k], p = PH.pointAt(c, rd.s, rd.d); sprite(A.reeds[rd.v], p.x, p.y, rd.rot, rd.sz); }
+  if (cam.k > 5 && G.set.qual !== 'spar') for (const sd of [-1, 1]) {   // Gras hängt über die Grabenkanten
+    const B = saumBild('g'), frei = zufahrtFrei(c, sd); saum(c, i0, i1, sd, i => c.rw[i] + BANKW - 0.15, B, false, frei, 'a'); saum(c, i0, i1, sd, i => edgeOf(c, i) + 0.35, B, true, frei, 'b');
+  }
+  // ---- Zufahrten (über den Graben)
+  for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+    const o = c.deco[k]; if (o.kind !== 'drive') continue;
+    wegZeichnen(ctx, c, o, snow, imBlick(14));
+  }
+  // ---- Straße: Bankett, Kante, Belag, Querprofil
+  ribbon(i0, i1, i => -roadEdge(c, i) - 0.35, i => roadEdge(c, i) + 0.35, tex('kies', 4), coarse);
+  ribbon(i0, i1, i => -roadEdge(c, i) - 0.08, i => roadEdge(c, i) + 0.08, PAL.edge, coarse);
+  if (cam.k > 5 && G.set.qual !== 'spar') for (const sd of [-1, 1]) saum(c, i0, i1, sd, i => roadEdge(c, i) + 0.4, saumBild('k'), false, zufahrtFrei(c, sd), 'k');   // Gras am Bankett, die Fahrbahnkante bleibt frei
+  const runs = (test, fn) => { let a = -1; for (let i = i0; i <= i1 + 1; i++) { const on = i <= i1 && test(i); if (on && a < 0) a = i; if (!on && a >= 0) { fn(a, i - 1); a = -1; } } };
+  runs(i => c.type[i] === 0, (a, b) => ribbon(Math.max(i0, a - 1), Math.min(i1, b + 1), i => -roadEdge(c, i), i => roadEdge(c, i), tex('teer', 4), coarse));
+  runs(i => c.type[i] === 1, (a, b) => ribbon(Math.max(i0, a - 1), Math.min(i1, b + 1), i => -roadEdge(c, i), i => roadEdge(c, i), tex('weg', 4), coarse));
+  if (!c.glanz) c.glanz = strassenGlanz(c);   // Wölbung und Neigung: helle und dunkle Straßenseite, weich übergehend
+  for (const sg of [-1, 1]) { const Q = c.glanz[sg < 0 ? 0 : 1]; for (let i = i0; i < i1;) { let j = i + 1; while (j < i1 && Q[j] === Q[i]) j++; const v = Q[i] / 16; if (v) for (const [von, m] of GLANZ) ribbon(i, j, q => sg * c.rw[q] * von, q => sg * c.rw[q], v > 0 ? `rgba(255,255,250,${(v * 0.4 * m).toFixed(4)})` : `rgba(0,0,10,${(-v * 0.5 * m).toFixed(4)})`, coarse); i = j; } }
+  runs(i => c.rough[i] > 0.5, (a, b) => ribbon(a, b, q => -c.rw[q], q => c.rw[q], 'rgba(60,50,30,.06)', coarse));
+  // Moos/Gras am Rand der Wirtschaftswege
+  if (!snow) runs(i => c.type[i] === 1, (a, b) => { for (const sd of [-1, 1]) { polyline(a, b, i => sd * (roadEdge(c, i) - 0.12)); ctx.strokeStyle = 'rgba(80,100,40,.35)'; ctx.lineWidth = 0.22; ctx.lineDashOffset = a % 3.2; ctx.setLineDash([0.6, 0.9, 0.3, 1.4]); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; } });
+  // Risse & Flicken
+  if (cam.k > 2.5) {
+    ctx.strokeStyle = snow ? 'rgba(120,125,130,.4)' : 'rgba(18,18,20,.6)'; ctx.lineWidth = 0.045;
+    for (const cr of c.cracks) { if (cr.s < i0 || cr.s > i1) continue; ctx.beginPath(); cr.pts.forEach(([s, d], k) => { const p = PH.pointAt(c, s, d); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }); ctx.stroke(); }
+  }
+  for (const f of c.F.flicken) if (f.s1 >= i0 && f.s0 <= i1) {
+    patch(f.s0, f.s1, f.d0, f.d1, tex('teer', 3.4)); patch(f.s0, f.s1, f.d0, f.d1, snow ? 'rgba(160,166,172,.35)' : 'rgba(10,10,14,.22)');
+    const p0 = PH.pointAt(c, f.s0, f.d0), p1 = PH.pointAt(c, f.s1, f.d0), p2 = PH.pointAt(c, f.s1, f.d1), p3 = PH.pointAt(c, f.s0, f.d1);
+    ctx.strokeStyle = 'rgba(12,12,14,.55)'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath(); ctx.stroke();
+  }
+  // weiße Randlinien (Teer)
+  runs(i => c.type[i] === 0, (a, b) => { for (const sd of [-1, 1]) { polyline(a, b, i => sd * (c.rw[i] - 0.3)); ctx.lineWidth = 0.13; ctx.strokeStyle = snow ? 'rgba(255,255,255,.3)' : 'rgba(240,240,232,.9)'; ctx.stroke(); } });
+  // Spurrillen
+  runs(i => c.rut[i] > 0, (a, b) => {
+    for (const sd of [-1, 1]) {
+      polyline(a, b, i => sd * (c.rw[i] - c.rut[i])); ctx.lineWidth = snow ? 0.6 : 0.5; ctx.strokeStyle = snow ? 'rgba(130,138,148,.45)' : 'rgba(22,22,28,.3)'; ctx.stroke();
+      polyline(a, b, i => sd * (c.rw[i] - c.rut[i]) + 0.2); ctx.lineWidth = 0.07; ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.stroke();
+    }
+  });
+  for (const f of c.F.schotter) if (f.s1 >= i0 && f.s0 <= i1) {
+    const n = 11, cx = (f.s0 + f.s1) / 2, cd = (f.d0 + f.d1) / 2;
+    ctx.fillStyle = tex('schotter', 3); ctx.beginPath();
+    for (let k = 0; k <= n * 2; k++) { const a = k / (n * 2) * TAU, rr = 0.72 + 0.28 * Math.sin(a * 3 + f.s0) * Math.cos(a * 2 + f.s1); const p = PH.pointAt(c, cx + Math.cos(a) * (f.s1 - f.s0) / 2 * rr, cd + Math.sin(a) * (f.d1 - f.d0) / 2 * rr); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+    ctx.fill();
+  }
+  for (const L of c.F.loecher) if (L.s >= i0 && L.s <= i1) {
+    const p = PH.pointAt(c, L.s, L.d), rot = p.h + L.s;
+    ctx.fillStyle = snow ? 'rgba(150,155,160,.6)' : 'rgba(95,92,86,.7)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, L.r * 1.35, L.r * 1.05, rot, 0, TAU); ctx.fill();
+    const g = ctx.createRadialGradient(p.x - 0.04, p.y - 0.04, 0, p.x, p.y, L.r * 1.1); g.addColorStop(0, 'rgba(12,12,12,.95)'); g.addColorStop(0.8, 'rgba(30,30,32,.85)'); g.addColorStop(1, 'rgba(30,30,32,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(p.x, p.y, L.r * 1.1, L.r * 0.85, rot, 0, TAU); ctx.fill();
+    if (c.weather === 'regen') { ctx.fillStyle = 'rgba(120,145,160,.55)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, L.r * 0.7, L.r * 0.5, rot, 0, TAU); ctx.fill(); }
+  }
+  for (const P of c.F.pfuetzen) if (P.s >= i0 && P.s <= i1) {
+    const p = PH.pointAt(c, P.s, P.d), frz = snow || c.weather === 'frost';
+    ctx.fillStyle = frz ? 'rgba(200,220,235,.75)' : 'rgba(70,96,112,.72)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, P.ry, P.rx, p.h, 0, TAU); ctx.fill();
+    ctx.fillStyle = frz ? 'rgba(255,255,255,.5)' : 'rgba(210,228,240,.28)'; ctx.beginPath(); ctx.ellipse(p.x - 0.15, p.y - 0.15, P.ry * 0.5, P.rx * 0.35, p.h, 0, TAU); ctx.fill();
+  }
+}
+// Meter alle 100 m (rausgezoomt seltener, aber größer)
+function markLabels(c, cam, i0, i1) {
+  if (!G.set.showMarks) return;
+  const far = cam.k < 2.6, stepM = cam.k < 1.2 ? 500 : cam.k < 2.6 ? 200 : 100, fs = far ? 15 : 12;
+  for (let m = 100; m < c.leg; m += 100) {
+    if (m % stepM) continue;
+    const s = c.start + m; if (s < i0 || s > i1) continue;
+    const i = Math.round(s), p = PH.pointAt(c, s, 0);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.h + Math.PI / 2);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    if (far) { const w = Math.max(c.rw[i] * 2, 9 / cam.k), t = Math.max(0.24, 2.2 / cam.k); ctx.fillRect(-w / 2, -t / 2, w, t); }
+    else { ctx.fillRect(-c.rw[i] + 0.4, -0.12, 0.9, 0.24); ctx.fillRect(c.rw[i] - 1.3, -0.12, 0.9, 0.24); }
+    ctx.restore();
+    const q = PH.pointAt(c, s, c.rw[i] + 0.8 + (far ? 10 / cam.k : 0));
+    labelUpright(q.x, q.y, String(m), Math.max(0.9, fs / cam.k));
+  }
+  // Einzelmeisterschaft: dazwischen kleine, blasse 50er (150, 250 …) rechts am Rand
+  if (G.mode === 'solo' && !G.tut && stepM === 100) for (let m = 50; m < c.leg; m += 100) {
+    const s = c.start + m; if (s < i0 || s > i1) continue;
+    const i = Math.round(s), p = PH.pointAt(c, s, 0);
+    ctx.save(); ctx.globalAlpha = 0.45; ctx.translate(p.x, p.y); ctx.rotate(p.h + Math.PI / 2);
+    ctx.fillStyle = '#fff'; ctx.fillRect(c.rw[i] - 1.0, -0.08, 0.6, 0.16);
+    ctx.restore();
+    const q = PH.pointAt(c, s, c.rw[i] + 0.7);
+    ctx.save(); ctx.globalAlpha = 0.55; labelUpright(q.x, q.y, String(m), Math.max(0.65, fs * 0.72 / cam.k)); ctx.restore();
+  }
+}
+// Spielgeschehen: Fahnen, Weiser, Werfer, Zielhilfe, Kugeln
+function drawGame(c, cam) {
+  G.teams.forEach(t => { if (!(G.throwAnim && G.throwAnim.team === t)) flag(t); });
+  if (!weiserVorn()) drawWeiser();
+  const team = G.teams[G.turn];
+  if ((G.phase === 'aim' || G.phase === 'cpu' || G.phase === 'remote' || G.phase === 'intro') && team) {
+    drawAbwurfLine(team);
+    const ap = abwurfPoint(team, G.abw);
+    drawThrower(ap.x, ap.y, G.aim ? G.aim.ang : PH.forward(c, team.ball.s, team.leg), curWerfer(team).look, 0);
+  }
+  if (G.throwAnim) { const A2 = G.throwAnim; drawThrower(A2.thrower.x, A2.thrower.y, A2.thrower.h, A2.thrower.look, clamp((G.t - A2.t0) * 1.2, 0, 1)); }
+  if ((G.phase === 'aim' || G.phase === 'cpu' || G.phase === 'remote') && G.aim && (G.aim.active || G.aim.set || G.aim.thinking) && team) drawAim(team);
+  for (const p of G.particles) { ctx.globalAlpha = clamp(p.life, 0, 1); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (G.set.showTrail && G.throwAnim && G.throwAnim.trail) { ctx.fillStyle = 'rgba(255,255,255,.65)'; const rr = Math.max(0.12, 1.5 / cam.k); for (const p of G.throwAnim.trail) { ctx.beginPath(); ctx.arc(p[0], p[1], rr, 0, TAU); ctx.fill(); } }
+  G.teams.forEach((t, ti) => { if (G.throwAnim && G.throwAnim.team === t || G.mode === 'solo' && ti === 1) return; drawBall(t.ball.x, t.ball.y, 0, t, t.ball.rot || 0, (G.phase === 'aim' || G.phase === 'cpu' || G.phase === 'remote' || G.phase === 'intro') && t === team ? 0.55 : 1); });
+  if (G.throwAnim && G.throwAnim.ball) { const A3 = G.throwAnim, b = A3.ball; drawBall(b.x, b.y, b.z * 5, A3.team, b.rot, 1); ballTrail(A3); }
+}
+// Grundstück (Hofstelle / Hausgarten): Rasen bis an die Straße, Hecke hinten und an den Seiten
+function plotDraw(c, q, snow, coarse) {
+  const sd = q.side, f0 = i => sd * (edgeOf(c, i) + q.a), f1 = i => sd * (edgeOf(c, i) + q.b), a = Math.max(0, q.s0), b = Math.min(c.n - 1, q.s1);
+  ribbon(Math.floor(a), Math.ceil(b), f0, f1, tex('wiese', 24), coarse);
+  if (!snow) ribbon(Math.floor(a), Math.ceil(b), f0, f1, 'rgba(170,205,110,.10)', coarse);
+  bauHecke(ctx, c, q);
+}
+// Rausgezoomt: Kugeln, Start und Wende als große, aufrechte Marker (feste Bildschirmgröße)
+function drawMapMarkers(c, cam, t) {
+  const px = 1 / cam.k, up = -cam.a; ctx.save(); ctx.globalAlpha = t;
+  const pin = (x, y, col, txt, ring) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(up); ctx.scale(px, px);
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(1.5, 2, 9, 4, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, -14); ctx.arc(0, -19, 9.5, Math.PI * 0.78, Math.PI * 0.22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (txt) { ctx.font = '400 13px Anton, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#141414'; ctx.strokeText(txt, 0, -38); ctx.fillStyle = '#fff'; ctx.fillText(txt, 0, -38); }
+    if (ring) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -19, 4, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  };
+  const ps = PH.pointAt(c, c.start, 0), pw = PH.pointAt(c, c.wende, 0);
+  pin(ps.x, ps.y, '#141414', 'START', true);
+  pin(pw.x, pw.y, '#d4202c', G.mode === 'solo' && !G.tut ? 'ZIEL' : 'WENDE', true);
+  G.teams.forEach((tm, ti) => {
+    if (G.mode === 'solo' && ti === 1) return;
+    const b = G.throwAnim && G.throwAnim.team === tm && G.throwAnim.ball ? G.throwAnim.ball : tm.ball;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(up); ctx.scale(px, px);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(1.5, 1.5, 10, 0, TAU); ctx.fill();
+    ctx.fillStyle = tm.accent || '#fff'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = tm.leg === 2 ? '#2a2a2a' : '#c8202a'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, TAU); ctx.fill();   // Hinweg Gummi rot, Rückweg Holz schwarz
+    ctx.restore();
+  });
+  ctx.restore();
+}
+// Leitpfosten (Teer) & Weidezäune
+function drawPosts(i0, i1, sv) {   // gleiche Farben gesammelt: ein Befehl statt einer je Pfosten
+  const c = G.course, snow = c.weather === 'schnee', da = imBlick(4), S = [];
+  const eck = (Q, x, y, w, h) => { ctx.beginPath(); for (const p of Q) { const a = Math.cos(p.h), b = Math.sin(p.h); [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].forEach(([u, v], k) => { const X = p.x + a * u - b * v, Y = p.y + b * u + a * v; k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); } ctx.fill(); };
+  for (let m = Math.ceil(i0 / 50) * 50; m <= i1; m += 50) {
+    if (c.type[m] !== 0) continue;
+    for (const sd of [-1, 1]) { const p = PH.pointAt(c, m + (sd > 0 ? 25 : 0), sd * (c.rw[m] + 0.55)); if (da(p.x, p.y)) S.push([p, sd]); }
+  }
+  if (S.length) {
+    const alle = S.map(q => q[0]); ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 0.12; ctx.beginPath(); for (const p of alle) { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + sv.x * 1.1, p.y + sv.y * 1.1); } ctx.stroke();
+    ctx.fillStyle = '#f4f4f0'; eck(alle, -0.09, -0.07, 0.18, 0.14); ctx.fillStyle = '#141414'; eck(alle, -0.09, -0.07, 0.09, 0.14);
+    for (const sd of [-1, 1]) { ctx.fillStyle = sd > 0 ? '#e8a020' : '#e8e8e8'; eck(S.filter(q => q[1] === sd).map(q => q[0]), 0.06, sd > 0 ? 0.03 : -0.07, 0.03, 0.04); }
+  }
+  // Zäune entlang Weiden und als Parzellengrenze
+  ctx.lineWidth = 0.035;
+  for (const p of c.parcels) {
+    if (p.s1 < i0 || p.s0 > i1) continue;
+    if (p.fence) {
+      const a = Math.max(p.s0 + 1, i0), b = Math.min(p.s1 - 1, i1); if (b <= a) continue;
+      const off = i => p.side * (edgeOf(c, i) + 0.9);
+      for (const dz of [-0.06, 0.06]) { polyline(a, b, i => off(i) + dz); ctx.strokeStyle = snow ? 'rgba(90,90,90,.6)' : 'rgba(200,200,200,.55)'; ctx.stroke(); }
+      const Q = []; for (let s = Math.ceil(a / 3) * 3; s <= b; s += 3) { const q = PH.pointAt(c, s, off(s)); if (da(q.x, q.y)) Q.push(q); }
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); for (const q of Q) ctx.rect(q.x + sv.x * 0.6 - 0.07, q.y + sv.y * 0.6 - 0.07, 0.14, 0.14); ctx.fill(); ctx.fillStyle = '#6a5440'; ctx.beginPath(); for (const q of Q) ctx.rect(q.x - 0.08, q.y - 0.08, 0.16, 0.16); ctx.fill();
+    }
+    if (p.bound === 'zaun' && p.s0 >= i0 - 2 && p.s0 > 0) {
+      const e = edgeOf(c, p.s0), L = grenzLinie(c, p, e + 0.8, nearAt(c, p.s0, p.side));
+      ctx.fillStyle = '#6a5440'; ctx.beginPath(); for (const [x, y] of L) ctx.rect(x - 0.08, y - 0.08, 0.16, 0.16); ctx.fill();
+      ctx.strokeStyle = 'rgba(200,200,200,.5)'; gPath(ctx, L); ctx.stroke();
+    }
+  }
+}
+function baleAt(o, j) {
+  const per = o.stack ? 4 : 99, row = Math.floor(j / per), col = j % per, ca = Math.cos(o.rot), sa = Math.sin(o.rot);
+  const lx = (col - (Math.min(o.n, per) - 1) / 2) * 1.55 + (row % 2) * 0.75, ly = row * 0.4;
+  return { x: o.x + ca * lx - sa * ly, y: o.y + sa * lx + ca * ly };
+}
+function drawDeco(o, sv) {
+  const A = G.art, t = G.t, snow = G.course.weather === 'schnee';
+  if (o.kind === 'sheep' || o.kind === 'cow') {
+    if (snow && o.kind === 'cow') return;
+    for (const [dx, dy, a0, v] of o.pts) {
+      const s = o.kind === 'sheep' ? A.sheep[v % 3] : A.cows[v % 3], x = o.x + dx, y = o.y + dy, a = a0 + Math.sin(t * 0.25 + a0 * 3) * 0.25;
+      ctx.globalAlpha = A.sunny ? 0.3 : 0.16; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x + sv.x * 0.7, y + sv.y * 0.7, s.w * 0.36, s.h * 0.3, a, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      sprite(s, x, y, a, 1);
+    }
+  } else if (o.kind === 'geese') {
+    if (!o.fled && G.throwAnim && G.throwAnim.ball) { const b = G.throwAnim.ball; if (Math.hypot(b.x - o.x, b.y - o.y) < 26) { o.fled = G.t; o.dir = Math.atan2(o.y - b.y, o.x - b.x); Snd.honk(); } }
+    if (o.fled) return;
+    for (const [dx, dy, a0, ph] of o.pts) {
+      const x = o.x + dx, y = o.y + dy, up = Math.sin(t * 0.6 + ph) > 0.7;
+      ctx.globalAlpha = A.sunny ? 0.28 : 0.14; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x + sv.x * 0.3, y + sv.y * 0.3, 0.38, 0.2, a0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      sprite(up ? A.gooseUp : A.goose, x, y, a0 + Math.sin(t * 0.4 + ph) * 0.3, 1);
+    }
+  } else if (o.kind === 'fans') {
+    const sd = o.side || 1;
+    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.h);
+    if (figLade()) { ctx.restore(); figFans(o); return; }
+    const near = G.throwAnim && G.throwAnim.ball && Math.hypot(G.throwAnim.ball.x - o.x, G.throwAnim.ball.y - o.y) < 30;
+    for (let i = 0; i < o.n; i++) {
+      const fx = -0.4 + i * 0.85, fy = (i % 2 ? -0.22 : 0.22);
+      const bob = Math.sin(t * (near ? 11 : 4) + i * 1.7 + o.seed) * (near ? 0.12 : 0.04);
+      const sp = A.people[(i + o.seed) % A.people.length];
+      ctx.globalAlpha = A.sunny ? 0.3 : 0.16; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(fx + 0.35, fy + 0.2, 0.36, 0.24, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      sprite(sp, fx, fy + bob, sd > 0 ? -Math.PI / 2 : Math.PI / 2, 1.1);
+    }
+    ctx.restore();
+  } else if (o.kind === 'bales') { for (let j = 0; j < o.n; j++) { const q = baleAt(o, j); sprite(A.bales[o.v], q.x, q.y, o.rot, 1); } }
+  else if (o.kind === 'tractor') { if (!gefaehrt('tr', o.x, o.y, o.rot, 3.4, 0, 'd' + Math.round(o.s))) sprite(A.tractors[o.v], o.x, o.y, o.rot, 1); }
+  else if (o.kind === 'tent') sprite(A.tent, o.x, o.y, o.rot, 1.3);
+}
+function drawGeeseFlying(o, sv) {
+  const A = G.art, tt = G.t - o.fled; if (tt > 10) return;
+  const ca = Math.cos(o.dir), sa = Math.sin(o.dir);
+  for (const [dx, dy, a0, ph] of o.pts) {
+    const ti = Math.max(0, tt - ph * 0.06), d = ti * ti * 2.2 + ti * 3, hgt = Math.min(ti * 5, 25), wob = Math.sin(ti * 2 + ph) * 1.5;
+    const x = o.x + dx + ca * d - sa * wob, y = o.y + dy + sa * d + ca * wob;
+    if (ti <= 0) { sprite(A.gooseUp, x, y, o.dir, 1); continue; }
+    ctx.globalAlpha = (A.sunny ? 0.25 : 0.12) * Math.max(0.3, 1 - hgt / 30); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x + sv.x * hgt, y + sv.y * hgt, 0.5, 0.9, o.dir, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    const flap = 0.55 + 0.45 * Math.sin(G.t * 13 + ph * 3), sc = 1 + hgt * 0.025;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(o.dir); ctx.scale(sc, sc * flap); ctx.drawImage(A.gooseFly.c, -A.gooseFly.w / 2, -A.gooseFly.h / 2, A.gooseFly.w, A.gooseFly.h); ctx.restore();
+  }
+}
+// Windrad: Turm mit Höhenparallaxe, Gondel nach dem Wind, drehender Rotor
+const MILL = { hub: 95, R: 52 };
+function millGeom(o) {
+  const cam = G.cam, wa = G.windNow ? G.windNow.a : 0, wv = G.windNow ? G.windNow.v : 3;
+  const par = 0.42;  // Kamerahöhe: Nabe erscheint nach außen versetzt
+  return { hx: o.x + (o.x - cam.x) * par, hy: o.y + (o.y - cam.y) * par, wa, ph: G.t * (0.25 + wv * 0.09) + o.seed, sc: o.sz };
+}
+// Schatten: Turm, Gondel und Flügel aus denselben Maßen wie das Windrad, die Flügel in derselben Stellung. Ein Umriss, eine Füllung: nichts wird doppelt dunkel
+const MSCH = { turm: [[0, 4.1], [9, 3.3], [95, 2.1]], blatt: [[1.5, 1], [7, 1.3], [12, 1.5], [30, 1], [50, 0.45], [52, 0], [50, -0.4], [30, -1.2], [13, -2.5], [7, -2], [1.5, -1]] };
+function millShadow(o, sv) {
+  if (!ctx.globalAlpha) return; const m = millGeom(o), sc = m.sc, l = Math.hypot(sv.x, sv.y), len = MILL.hub * sc, hx = o.x + sv.x * len, hy = o.y + sv.y * len, cam = G.cam;
+  if (Math.hypot((o.x + hx) / 2 - cam.x, (o.y + hy) / 2 - cam.y) > Math.hypot(W, H) / 2 / cam.k + l * len / 2 + 62) return;
+  const ex = sv.x / l, ey = sv.y / l, u0 = -Math.sin(m.wa), u1 = Math.cos(m.wa), quer = u1 * ex - u0 * ey; if (o.quer0 == null || Math.abs(quer) > 0.15) o.quer0 = quer > 0;
+  const z = o.quer0 ? 1 : -1, a = Math.asin(clamp(z * (u0 * ex + u1 * ey), -1, 1)) / 1.5, co = z * Math.cos(a), si = z * Math.sin(a), ux = -ey * co + ex * si, uy = ex * co + ey * si, fx = -uy, fy = ux;   // Rotorachse wie im Bild nie ganz von der Seite, sonst bliebe vom Rotor nur ein Strich
+  const poly = P => { let f = 0; for (let k = 0; k < P.length; k++) { const p = P[k], q = P[(k + 1) % P.length]; f += p[0] * q[1] - q[0] * p[1]; } if (f < 0) P.reverse(); P.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); };
+  ctx.beginPath();
+  const T = q => MSCH.turm.map(([h, b]) => [o.x + (sv.x * h - ey * b * q) * sc, o.y + (sv.y * h + ex * b * q) * sc]); poly([...T(1), ...T(-1).reverse()]);
+  poly(Array.from({ length: 14 }, (_, k) => { const t = k * TAU / 14, v = Math.cos(t) * 8.2 - 0.8, w = Math.sin(t) * (3.9 - 0.7 * Math.cos(t)); return [hx + (fx * v + ux * w) * sc, hy + (fy * v + uy * w) * sc]; }));
+  const nx = hx + fx * 6.2 * sc, ny = hy + fy * 6.2 * sc;
+  for (let b = 0; b < 3; b++) { const w = m.ph + b * TAU / 3, sn = Math.sin(w), cs = Math.cos(w); poly(MSCH.blatt.map(([r, q]) => { const h = (r * sn + q * cs) * sc, v = (r * cs - q * sn) * sc; return [nx + ux * h + sv.x * v, ny + uy * h + sv.y * v]; })); }
+  ctx.fill();
+}
+function drawMill(o) {
+  const A = G.art, m = millGeom(o), Rr = MILL.R * m.sc;
+  // Turm (verjüngt) vom Fuß zur Nabe
+  const dx = m.hx - o.x, dy = m.hy - o.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  const tg = ctx.createLinearGradient(o.x + nx * 2.2, o.y + ny * 2.2, o.x - nx * 2.2, o.y - ny * 2.2); tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.6, '#dfe3e6'); tg.addColorStop(1, '#a8afb5');
+  ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(o.x + nx * 2.2, o.y + ny * 2.2); ctx.lineTo(m.hx + nx * 1.1, m.hy + ny * 1.1); ctx.lineTo(m.hx - nx * 1.1, m.hy - ny * 1.1); ctx.lineTo(o.x - nx * 2.2, o.y - ny * 2.2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(60,110,70,.85)'; ctx.beginPath(); ctx.moveTo(o.x + nx * 2.2, o.y + ny * 2.2); ctx.lineTo(o.x + nx * 2.0 + dx * 0.06, o.y + ny * 2.0 + dy * 0.06); ctx.lineTo(o.x - nx * 2.0 + dx * 0.06, o.y - ny * 2.0 + dy * 0.06); ctx.lineTo(o.x - nx * 2.2, o.y - ny * 2.2); ctx.closePath(); ctx.fill();
+  // Rotor: Blattspitzen schräg gesehen (gleiche Neigung wie der Turm) – so sieht man ihn drehen
+  const ux = -Math.sin(m.wa), uy = Math.cos(m.wa), lx = dx / (MILL.hub * m.sc), ly = dy / (MILL.hub * m.sc);
+  const fx = Math.cos(m.wa) * 3.2 * m.sc, fy = Math.sin(m.wa) * 3.2 * m.sc;  // Nabe vor der Gondel (gegen den Wind)
+  const hcx = m.hx - fx, hcy = m.hy - fy;
+  const blades = [];
+  for (let i = 0; i < 3; i++) { const a = m.ph + i * TAU / 3, sn = Math.sin(a), cs = Math.cos(a); blades.push({ tx: hcx + ux * Rr * sn + lx * Rr * cs, ty: hcy + uy * Rr * sn + ly * Rr * cs, cs }); }
+  blades.sort((p, q) => p.cs - q.cs);
+  ctx.save(); ctx.translate(m.hx, m.hy); ctx.rotate(m.wa + Math.PI); ctx.scale(m.sc * 1.9, m.sc * 1.9);
+  ctx.drawImage(A.nacelle.c, -A.nacelle.w / 2 + 0.6, -A.nacelle.h / 2, A.nacelle.w, A.nacelle.h);
+  ctx.restore();
+  for (const b of blades) {
+    const bx = b.tx - hcx, by = b.ty - hcy, L = Math.hypot(bx, by) || 1, nx = -by / L, ny = bx / L, w0 = 1.5 * m.sc;
+    const lit = 0.84 + 0.16 * Math.max(0, b.cs);
+    const g = ctx.createLinearGradient(hcx + nx * w0, hcy + ny * w0, hcx - nx * w0, hcy - ny * w0);
+    g.addColorStop(0, `rgb(${255 * lit | 0},${255 * lit | 0},${255 * lit | 0})`); g.addColorStop(1, `rgb(${190 * lit | 0},${196 * lit | 0},${202 * lit | 0})`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(hcx + nx * w0 * 0.6, hcy + ny * w0 * 0.6);
+    ctx.quadraticCurveTo(hcx + bx * 0.25 + nx * w0, hcy + by * 0.25 + ny * w0, b.tx + nx * 0.25, b.ty + ny * 0.25);
+    ctx.lineTo(b.tx - nx * 0.2, b.ty - ny * 0.2); ctx.lineTo(hcx - nx * w0 * 0.5, hcy - ny * w0 * 0.5); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,100,110,.35)'; ctx.lineWidth = 0.15; ctx.stroke();
+    ctx.strokeStyle = '#d4202c'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(b.tx - bx / L * 3, b.ty - by / L * 3); ctx.lineTo(b.tx - bx / L * 0.8, b.ty - by / L * 0.8); ctx.stroke();
+  }
+  const hub = ctx.createRadialGradient(hcx - 0.4, hcy - 0.4, 0.1, hcx, hcy, 1.6 * m.sc); hub.addColorStop(0, '#ffffff'); hub.addColorStop(1, '#b9c0c6');
+  ctx.fillStyle = hub; ctx.beginPath(); ctx.arc(hcx, hcy, 1.5 * m.sc, 0, TAU); ctx.fill();
+}
+// Tönung, Nebel und dunkler Rand ändern sich nicht: einmal klein vorzeichnen und als ein Bild darüberlegen, statt in jedem Bild mehrere bildschirmgroße Verläufe
+const WETTER = { key: '', cv: null, wolke: null, lage: null };
+// Weit draußen lichtet sich der Nebel, sonst ist auf der Übersicht nichts zu erkennen: 1 in normaler Sicht, in kleinen Stufen herunter bis NEBEL_WEIT
+const NEBEL_WEIT = 0.45;
+function nebelStaerke() { const r = G.cam.k / (G.baseK / G.zoom), t = clamp((r - 0.35) / 0.55, 0, 1); return Math.round((NEBEL_WEIT + (1 - NEBEL_WEIT) * t) * 50) / 50; }
+function wetterBild(w, fx) {
+  const nb = fx && w === 'nebel' ? nebelStaerke() : 0, key = [W, H, w, G.time === 9, fx, nb].join('|'); if (WETTER.key === key) return WETTER.cv;
+  const q = WETTER.cv || document.createElement('canvas'), F = 1 / 3; q.width = Math.ceil(W * F); q.height = Math.ceil(H * F); const g = q.getContext('2d'); if (!g) return null; g.scale(q.width / W, q.height / H);
+  const voll = st => { g.fillStyle = st; g.fillRect(0, 0, W, H); };
+  if (G.time === 9) { const v = g.createLinearGradient(W, H, 0, 0); v.addColorStop(0, 'rgba(255,200,140,.10)'); v.addColorStop(1, 'rgba(120,150,200,.10)'); voll(v); } else voll('rgba(255,240,210,.05)');
+  if (w === 'wolken' || w === 'regen' || w === 'nebel') voll(w === 'wolken' ? 'rgba(70,80,90,.07)' : 'rgba(60,70,80,.13)');
+  if (nb) { const v = g.createRadialGradient(W / 2, H * 0.6, Math.min(W, H) * 0.12, W / 2, H * 0.55, Math.max(W, H) * 0.62); v.addColorStop(0, 'rgba(226,230,232,0)'); v.addColorStop(0.55, `rgba(226,230,232,${0.7 * nb})`); v.addColorStop(1, `rgba(226,230,232,${0.96 * nb})`); voll(v); }
+  if (fx && w === 'frost') voll('rgba(220,235,255,.08)');
+  const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.38, W / 2, H / 2, Math.hypot(W, H) * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,20,10,.2)'); voll(v);
+  WETTER.key = key; WETTER.cv = q; return q;
+}
+function drawWeatherFx() {
+  const w = G.course.weather, t = G.t, fx = !!G.set.weatherFx; let lg = null;
+  const lk = [W, H, w, G.time, fx].join('|'), frisch = WETTER.lage && WETTER.lk === lk && Math.abs(t - WETTER.lt) < 0.1;   // Wolken ziehen langsam und liegen weich: zehnmal je Sekunde neu malen reicht (v18.43)
+  if (!frisch) { WETTER.lk = lk; WETTER.lt = t; WETTER.da = false;
+  if (w === 'wolken' || w === 'sonne') { // Wolkenschatten ziehen über die Landschaft
+    if (!WETTER.wolke) { const q = document.createElement('canvas'); q.width = q.height = 130; const g = q.getContext('2d'), v = g && g.createRadialGradient(65, 65, 2.5, 65, 65, 65); if (g) { v.addColorStop(0, 'rgba(20,30,40,.12)'); v.addColorStop(1, 'rgba(20,30,40,0)'); g.fillStyle = v; g.fillRect(0, 0, 130, 130); WETTER.wolke = q; } }
+    const n = !WETTER.wolke ? 0 : w === 'wolken' ? 5 : 2;   // kein Grafikspeicher: ohne Wolken weiter
+    for (let i = 0; i < n; i++) {
+      const x = ((i * 397 + t * 14 * (G.windNow ? G.windNow.v / 4 + 0.3 : 1)) % (W + 600)) - 300, y = (i * 233) % H;
+      if (x < -260 || x > W + 260) continue;
+      if (!lg) { const F = 0.25, q = WETTER.lage || (WETTER.lage = document.createElement('canvas')), a = Math.ceil(W * F), b = Math.ceil(H * F); if (q.width !== a || q.height !== b) { q.width = a; q.height = b; } lg = q.getContext('2d'); if (!lg) { WETTER.lage = null; break; } lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, a, b); lg.setTransform(a / W, 0, 0, b / H, 0, 0); }
+      lg.drawImage(WETTER.wolke, x - 260, y - 260, 520, 520);
+    }
+  } }
+  const wb = wetterBild(w, fx); if (lg) { if (wb) lg.drawImage(wb, 0, 0, W, H); WETTER.da = true; } if (WETTER.da && WETTER.lage) ctx.drawImage(WETTER.lage, 0, 0, W, H); else if (wb) ctx.drawImage(wb, 0, 0, W, H);   // Wolken und Tönung klein zusammenlegen: eine bildschirmgroße Fläche statt bis zu fünf
+  if (!fx) return;
+  if (w === 'regen') {
+    ctx.strokeStyle = 'rgba(200,215,230,.35)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i < 150; i++) { const x = ((i * 97.3 + t * 60 * (i % 3 + 2)) % (W + 60)) - 30, y = ((i * 53.7 + t * 900) % (H + 40)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); }
+    ctx.stroke();
+  }
+  if (w === 'schnee') {
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath();
+    for (let i = 0; i < 120; i++) { const x = ((i * 71.3 + Math.sin(t + i) * 20 + t * 15) % (W + 20)) - 10, y = ((i * 37.9 + t * (40 + i % 5 * 12)) % (H + 20)) - 10, q = 1 + (i % 3) * 0.6; ctx.moveTo(x + q, y); ctx.arc(x, y, q, 0, TAU); }
+    ctx.fill();
+  }
+}
+const GUSTS = Array.from({ length: 60 }, (_, i) => ({ x: Math.random(), y: Math.random(), l: 0.5 + Math.random(), p: i * 0.37 }));
+function drawGusts(R) {
+  if (!G.windNow || G.windNow.v < 1) return;
+  const wa = G.windNow.a, v = G.windNow.v, cam = G.cam;
+  ctx.strokeStyle = G.course && G.course.weather === 'schnee' ? 'rgba(120,140,160,.3)' : 'rgba(255,255,255,.22)'; ctx.lineWidth = Math.max(0.1, 1.1 / cam.k); ctx.lineCap = 'round';
+  const n = Math.min(GUSTS.length, Math.round(v * 5)), F = [];   // acht Helligkeiten, je ein Befehl
+  for (let i = 0; i < n; i++) {
+    const g = GUSTS[i], t = (G.t * (0.15 + v * 0.05) + g.p) % 1;
+    const bx = cam.x + (g.x - 0.5) * 2 * R, by = cam.y + (g.y - 0.5) * 2 * R;
+    const x = bx + Math.cos(wa) * (t - 0.5) * 80, y = by + Math.sin(wa) * (t - 0.5) * 80;
+    const L = (4 + v * 1.2 * g.l) * Math.max(1, 3 / cam.k);
+    const h = Math.round(Math.sin(t * Math.PI) * 8); if (h) (F[h] || (F[h] = [])).push([x, y, L]);
+  }
+  F.forEach((Q, h) => { ctx.globalAlpha = h / 8; ctx.beginPath(); for (const [x, y, L] of Q) { ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(wa) * L, y + Math.sin(wa) * L); } ctx.stroke(); });
+  ctx.globalAlpha = 1;
+}
+function labelUpright(x, y, txt, size) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-G.cam.a);
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#141414';
+  ctx.font = `700 ${size}px "DM Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.lineWidth = size * 0.3; ctx.strokeText(txt, 0, 0); ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function lineAcross(s, kind) {
+  const c = G.course, p = PH.pointAt(c, s, 0), w = c.rw[Math.round(s)], bw = w + BANKW;
+  if (!imBlick(bw + 4 + 80 / G.cam.k)(p.x, p.y)) return;   // Linie und Schrift sicher außerhalb
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.h);
+  if (kind === 'start') {
+    const n = 12, ww = (w * 2) / n;
+    ctx.fillStyle = '#fff'; ctx.fillRect(-0.7, -w, 1.4, 2 * w); ctx.fillStyle = '#141414'; ctx.beginPath(); for (let r = 0; r < 2; r++) for (let i = 1 - r; i < n; i += 2) ctx.rect(-0.7 + r * 0.7, -w + i * ww, 0.7, ww); ctx.fill();   // je Farbe ein Befehl
+    ctx.fillStyle = '#d4202c'; ctx.fillRect(-0.5, -(bw + 0.4), 1, (bw + 0.4) * 2);
+    ctx.rotate(Math.PI / 2); ctx.fillStyle = '#fff'; ctx.font = '400 0.85px Anton, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('START · ZIEL · BOSSELSTUUV', 0, 0.05);
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath(); for (let i = -w; i < w; i += 0.8) ctx.rect(-0.15, i, 0.3, 0.45); ctx.fill();
+    for (const sd of [-1, 1]) { ctx.fillStyle = '#d4202c'; ctx.beginPath(); ctx.arc(0, sd * (w + 0.8), 0.6, 0, TAU); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.arc(0, sd * (w + 0.8), 0.35, 0, TAU); ctx.stroke(); }
+    ctx.rotate(Math.PI / 2); ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#141414'; ctx.lineWidth = 0.3; ctx.font = `400 ${Math.max(1.8, 22 / G.cam.k)}px Anton, Impact, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = Math.max(0.3, 4 / G.cam.k);
+    const wl = G.mode === 'solo' && !G.tut ? 'ZIEL' : 'WENDE'; ctx.strokeText(wl, 0, -0.8); ctx.fillText(wl, 0, -0.8);
+  }
+  ctx.restore();
+}
+function drawAbwurfLine(team) {
+  const c = G.course, s = team.ball.s, w = c.rw[Math.round(s)];
+  const a = PH.pointAt(c, s, -w - 0.2), b = PH.pointAt(c, s, w + 0.2);
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(0.1, 1.6 / G.cam.k); ctx.setLineDash([0.5, 0.35]);
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+}
+function flag(t) {
+  const c = G.course, b = t.ball, w = c.rw[Math.round(clamp(b.s, 0, c.n - 1))];
+  const sd = (b.d || 1) >= 0 ? 1 : -1;
+  const p = PH.pointAt(c, b.s, sd * (w + 0.6));
+  const ca = Math.cos(G.cam.a), sa = Math.sin(G.cam.a), left = (p.x - b.x) * ca - (p.y - b.y) * sa < 0;
+  clubFlag(p.x, p.y, t, Math.max(1, 21 / G.cam.k), 1, left);   // groß genug fürs Wappen/Muster; weht von der Straße weg
+}
+function drawThrowerAlt(x, y, ang, look, fade) {   // einfache Zeichnung, solange nv/figuren-2.webp noch lädt
+  const back = 0.9 + fade * 1.5, sc = Math.max(1, 3 / G.cam.k);
+  const px = x - Math.cos(ang) * back * sc, py = y - Math.sin(ang) * back * sc;
+  ctx.save(); ctx.translate(px, py); ctx.rotate(ang + Math.PI / 2); ctx.scale(sc, sc);
+  ctx.globalAlpha = 1 - fade * 0.4;
+  ctx.fillStyle = 'rgba(15,30,15,.3)'; ctx.beginPath(); ctx.ellipse(0.3, 0.3, 0.75, 0.45, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = look.shirt; ctx.strokeStyle = '#141414'; ctx.lineWidth = 0.08;
+  ctx.beginPath(); ctx.ellipse(0, 0, 0.72, 0.4, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = look.skin; ctx.beginPath(); ctx.arc(0.62, -0.35 - fade * 0.4, 0.15, 0, TAU); ctx.fill();
+  const hat = look.hat;
+  ctx.fillStyle = hat === 'helmet' ? '#f4f4f4' : hat === 'crown' ? '#e7b416' : hat === 'beanie' ? '#d4202c' : hat === 'captain' ? '#1f2f4d' : hat === 'souwester' ? '#f2c230' : hat === 'flatcap' ? '#7b6650' : (look.hair === 'bald' ? look.skin : look.hairColor);
+  ctx.beginPath(); ctx.arc(0, 0, 0.32, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+// Kugel: Hinweg Gummi rot, Rückweg Holz schwarz (für beide Teams gleich) – Team-Akzent als Ring + Muster
+const ballBody = t => t.leg === 1 ? 'gummi' : 'holz';
+function drawBall(x, y, z, t, rot, alpha) {
+  const k = G.cam.k, rr = Math.max(0.36, 9.5 / k) * (1 + z * 0.08), wood = ballBody(t) === 'holz';   // Mindestgröße, damit das Kugel-Muster erkennbar ist
+  ctx.globalAlpha = alpha == null ? 1 : alpha;
+  ctx.fillStyle = 'rgba(15,25,10,.35)';
+  ctx.beginPath(); ctx.ellipse(x + 0.12 + z * 0.4, y + 0.12 + z * 0.4, rr * 0.95, rr * 0.8, 0, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
+  const g = ctx.createRadialGradient(-rr * 0.35, -rr * 0.35, rr * 0.1, 0, 0, rr);
+  if (wood) { g.addColorStop(0, '#5a4c40'); g.addColorStop(0.55, '#26211c'); g.addColorStop(1, '#0d0b0a'); } else { g.addColorStop(0, '#ff7a80'); g.addColorStop(0.6, '#d4202c'); g.addColorStop(1, '#8e1018'); }
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.fill();
+  if (wood) { ctx.strokeStyle = 'rgba(160,130,100,.35)'; ctx.lineWidth = rr * 0.06; for (const o of [-0.45, 0, 0.45]) { ctx.beginPath(); ctx.ellipse(o * rr * 0.4, 0, rr * 0.75, rr * (0.3 + Math.abs(o) * 0.5), 0, 0, TAU); ctx.stroke(); } }
+  ballSkin(t.skin, rr, t.accent);
+  ctx.strokeStyle = t.accent || '#fff'; ctx.lineWidth = rr * 0.16;
+  ctx.beginPath(); ctx.arc(0, 0, rr * 0.95, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = rr * 0.07; ctx.beginPath(); ctx.arc(0, 0, rr * 1.06, 0, TAU); ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+const SPINQ = [0, 0.25, 0.5, 1];
+function drawAim(team) {
+  const a = G.aim, w = curWerfer(team), g = gs(w), c = G.course, k = G.cam.k;
+  if (a.thinking) {
+    const b = team.ball;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(G.t * 4); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2 / k; ctx.setLineDash([6 / k, 6 / k]); ctx.beginPath(); ctx.arc(0, 0, 16 / k, 0, TAU); ctx.stroke(); ctx.restore(); ctx.setLineDash([]); return;
+  }
+  const st = abwurfPoint(team, G.abw);
+  const dx = Math.cos(a.ang), dy = Math.sin(a.ang);
+  const reach = PH.rollDist(PH.vMax(g.fahrt) * (0.22 + 0.78 * a.pow), 1) * 0.9;
+  if (G.help >= 1 || !team.human) {
+    const sp = spread(w, a.pow, team.human || team.remote), L = Math.min(reach, 220);
+    ctx.fillStyle = 'rgba(255,255,255,.13)';
+    ctx.beginPath(); ctx.moveTo(st.x, st.y);
+    ctx.lineTo(st.x + Math.cos(a.ang - 2 * sp.a) * L, st.y + Math.sin(a.ang - 2 * sp.a) * L);
+    ctx.lineTo(st.x + Math.cos(a.ang + 2 * sp.a) * L, st.y + Math.sin(a.ang + 2 * sp.a) * L);
+    ctx.closePath(); ctx.fill();
+  }
+  // Richtungslinie (bildschirmfest gepunktet)
+  const dr = 2.6 / k, step = 13 / k, Lline = Math.max(60, Math.min(reach, 260));
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(20,20,20,.75)'; ctx.lineWidth = 1.2 / k;
+  ctx.beginPath(); for (let d = 24 / k; d < Lline; d += step) { const x = st.x + dx * d, y = st.y + dy * d; ctx.moveTo(x + dr, y); ctx.arc(x, y, dr, 0, TAU); } ctx.fill(); ctx.stroke();
+  const showPath = team.human && (G.help === 2 || g.spez === 'rechnen') && a.pow > 0.05;
+  if (showPath) {
+    const key = a.ang.toFixed(4) + a.pow.toFixed(3) + G.abw.toFixed(2) + G.spin.side + G.spin.n + team.leg;
+    if (!G.preview || G.preview.key !== key) {
+      const r = PH.simThrow(c, st, { ang: a.ang, pow: a.pow, fahrt: g.fahrt, spin: { side: G.spin.side, q: SPINQ[G.spin.n], str: g.dstr }, ball: ballOf(team), holzDelay: 30, wind: G.windVec, dt: 1 / 30, path: true, mods: throwMods(team, w).mods });
+      G.preview = { key, path: r.path };
+    }
+    const P = G.preview.path; ctx.fillStyle = 'rgba(255,216,74,.95)';
+    let dist = 0;
+    for (let i = 1; i < P.length / 3; i++) { dist += Math.hypot(P[i * 3] - P[i * 3 - 3], P[i * 3 + 1] - P[i * 3 - 2]); if (dist > 40) break; if (i % 2) continue; ctx.beginPath(); ctx.arc(P[i * 3], P[i * 3 + 1], dr * 1.2, 0, TAU); ctx.fill(); }
+  }
+  // schlanker Zielanzeiger: dünne Linie mit kleiner Spitze + Kraft-Ring um den Abwurfpunkt
+  const zs = W < 601 ? 0.8 : 1, col = a.pow > 0.9 ? '#ffd84a' : '#ffffff', pw = clamp(a.pow, 0, 1);
+  const L = (20 + pw * 40) * zs / k, hh = 6.5 * zs / k, R0 = 14 * zs / k;
+  const dual = (w1, w2, draw) => { ctx.strokeStyle = 'rgba(20,20,20,.6)'; ctx.lineWidth = w1 / k; draw(); ctx.strokeStyle = col; ctx.lineWidth = w2 / k; draw(); };
+  ctx.save(); ctx.translate(st.x, st.y); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  dual(4.6 * zs, 2.4 * zs, () => { ctx.beginPath(); ctx.arc(0, 0, R0, a.ang - pw * Math.PI, a.ang + pw * Math.PI); ctx.stroke(); });
+  ctx.rotate(a.ang);
+  dual(4 * zs, 2 * zs, () => { ctx.beginPath(); ctx.moveTo(R0 + 3 / k, 0); ctx.lineTo(R0 + L, 0); ctx.moveTo(R0 + L - hh, -hh * 0.8); ctx.lineTo(R0 + L, 0); ctx.lineTo(R0 + L - hh, hh * 0.8); ctx.stroke(); });
+  const sp = a.spin || G.spin;
+  if (sp.side) { const rr = 7 * zs / k; dual(3.6 * zs, 1.8 * zs, () => { ctx.beginPath(); ctx.arc(R0 + L + 3 / k, sp.side < 0 ? -rr : rr, rr, sp.side < 0 ? Math.PI * 0.5 : -Math.PI * 0.5, sp.side < 0 ? Math.PI : -Math.PI, sp.side > 0); ctx.stroke(); }); }
+  ctx.restore();
+}
+
+// ---------------- Schleife ----------------
+let lastT = performance.now(), lastDraw = 0;
+let frameErr = 0;
+// Höchstens 60 Bilder pro Sekunde auf Handys und Tablets (auch bei 90/120 Hz), am PC im Takt des Bildschirms. Ruhige Momente (Zielen,
+// Hauptmenü) laufen genauso flüssig, wenn das Gerät es locker schafft (RUHE), sonst mit gleichmäßigen 30.
+// Akku (v18.44): Der Verbrauch hängt fast nur an der Zahl der gezeichneten Bilder. Auf Handys und Tablets deshalb 60 nur, solange sich wirklich etwas
+// bewegt (Wurf, Kamera, Finger). Steht das Bild beim Zielen oder Warten, reichen 30, nach einer Minute ohne Berührung 20. „Schön“ bleibt beim Zielen
+// bei 60, „Akku sparen“ zeichnet auch den Wurf mit 30.
+G.lastInput = 0;
+for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(ev, e => { if (ev !== 'pointermove' || e.buttons || e.pressure > 0) { G.lastInput = performance.now(); if (e.isTrusted) G.aimN = (G.aimN || 0) + 1; } }, { capture: true, passive: true });
+function camBusy() {
+  const c = G.cam, T = G.camT; if (!T || !c) return false;
+  const k = c.k || 1;
+  return (Math.abs(c.x - T.x) + Math.abs(c.y - T.y)) * k > 0.6 || Math.abs(angDiff(T.a, c.a)) > 0.002 || Math.abs((T.k || G.baseK) - c.k) / k > 0.003;
+}
+// Takt des Bildschirms messen: Nur jedes, jedes zweite, dritte … Bild zeichnen läuft gleichmäßig. Am PC nie unter 60 (75 Hz: 75, 144 Hz: 72)
+const TAKT = { last: 0, g: [], ms: 1000 / 60, voll: false };   // voll: ein Handy mit 90 Hz zeichnet jedes Bild, wenn es das locker schafft, sonst gleichmäßig jedes zweite
+function taktStep(now) {
+  const d = now - TAKT.last; TAKT.last = now; if (d < 3 || d > 60) return;
+  TAKT.g.push(d); if (TAKT.g.length >= 60) { TAKT.ms = Math.min(1000 / 60, TAKT.g.sort((a, b) => a - b)[20]); TAKT.g = []; TAKT.voll = (G.drawMs || 99) < (TAKT.voll ? 7 : 4.5); }   // eher die kurzen Abstände: ausgefallene Bilder zählen nicht
+}
+const fluessig = () => { const n = 1000 / 60 / TAKT.ms; return TAKT.ms * Math.max(1, isTouch() && n > 1.3 && n < 1.88 && !TAKT.voll ? 2 : Math.floor(n + 0.12)); };
+// Schafft das Gerät ruhige Momente flüssig? Gemessen wird der Abstand der gezeichneten Bilder, getrennt für Hauptmenü und Spiel. Fällt mehr als
+// jedes vierte Bild aus: zurück auf 30. Läuft ein späterer Wurf sauber, noch ein Versuch, nach drei Fehlschlägen nicht mehr.
+const RUHE = { spiel: { an: true, fehl: 0 }, title: { an: true, fehl: 0, aus: 0 }, art: '', soll: 0, n: 0, lang: 0 };
+function ruheStep(d, soll) {
+  const art = G.phase === 'title' ? 'title' : 'spiel', wurf = !!G.throwAnim, k = art + wurf; if (RUHE.art !== k || Math.abs(RUHE.soll - soll) > 3) { RUHE.art = k; RUHE.soll = soll; RUHE.n = RUHE.lang = 0; return; }   // Wechsel: Der erste Abstand gehört noch zum alten Takt
+  if (window.__fps || soll > 20 || d > 250 || document.hidden) return;
+  RUHE.n++; if (d > soll * 1.6) RUHE.lang++; if (RUHE.n < 60) return;
+  const q = RUHE.lang / RUHE.n, R = RUHE[art]; RUHE.n = RUHE.lang = 0;
+  if (R.an && q > 0.25) { R.an = false; R.fehl++; R.aus = performance.now(); } else if (!R.an && wurf && q < 0.05 && R.fehl < 3) R.an = true;
+}
+function ruhig60(now) {
+  const T = RUHE.title; if (!T.an && T.fehl < 3 && now - T.aus > 20000) T.an = true;   // im Hauptmenü wird nie geworfen: nach einer Weile neu versuchen
+  if (G.set.qual === 'spar' || !RUHE[G.phase === 'title' ? 'title' : 'spiel'].an) return false;
+  if (!isTouch()) return !((G.drawMs || 0) > 13);
+  return G.set.qual === 'hoch' ? now - G.lastInput < 60000 : G.phase === 'title' && now - G.lastInput < 20000;   // am Handy nur kurz bzw. nur bei „Schön“, dann Akku schonen
+}
+function frameGap(now) {
+  if (window.__fps) return 1000 / window.__fps;
+  const scr = document.querySelector('.screen.on');
+  if (G.phase === 'title') return scr && scr.id !== 'scrTitle' ? 1000 / 4 : ruhig60(now) ? fluessig() : 1000 / 30;
+  if (scr || G.paused) return 1000 / 12;
+  const finger = now - G.lastInput < 1500;
+  if (G.set.qual === 'spar' && isTouch() && !finger && G.phase !== 'intro') return G.throwAnim || now - G.lastInput < 60000 ? 1000 / 30 : 1000 / 20;
+  if (G.throwAnim || G.particles.length || G.shake > 0 || finger || !['aim', 'cpu', 'remote', 'settle', 'end'].includes(G.phase) || camBusy() || ruhig60(now)) return fluessig();
+  return isTouch() && now - G.lastInput > 60000 ? 1000 / 20 : 1000 / 30;
+}
+// Nächstes Bild anfordern. Wer bei 120 Hz jeden Takt nachfragt, hält den Bildschirm auf 120 und den Prozessor wach, auch wenn nur jedes vierte Bild
+// gezeichnet wird. Deshalb in ruhigen Momenten bis kurz vorher schlafen, höchstens 40 ms, damit Tippen und Seitenwechsel sofort ankommen.
+function naechstes(rest) {
+  const w = Math.min(40, rest - TAKT.ms * 1.5);
+  if (!window.__fps && isTouch() && rest > 25 && w > 6 && (TAKT.ms < 12 || rest > 60)) { TAKT.last = 0; setTimeout(() => requestAnimationFrame(frame), w); }   // last 0: dieser Abstand zählt nicht als Bildschirmtakt
+  else requestAnimationFrame(frame);
+}
+// Tempo-Anzeige zum Testen im Browser: ?tempo=1 (bleibt aus, wenn die Seite ohne den Zusatz geladen wird)
+function tempoZeigen(now, d) {
+  const T = TEMPO; T.n++; if (d < 1000) T.max = Math.max(T.max, d); if (now - T.t < 1000) return;
+  if (!T.el) { const e = T.el = document.createElement('div'); e.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99999;background:rgba(0,0,0,.75);color:#fff;font:700 13px sans-serif;padding:4px 9px;border-radius:8px;pointer-events:none;white-space:nowrap'; document.body.append(e); }
+  T.el.textContent = `${String(window.FLEU_VER)} · ${Math.round(T.n * 1000 / (now - T.t))} Bilder/s · längste Pause ${Math.round(T.max)} ms`; T.t = now; T.n = T.max = 0;
+}
+// Handy: Das Bedienfeld unten deckt beim Zielen gut ein Viertel des Bildes zu. Darunter nichts zeichnen, das spart Akku (v18.44). Das Feld ist dafür undurchsichtig (.dock).
+// 24 Punkte Zugabe für die runden Ecken. Klappt das Feld beim Wurf ein, steht G.panelTop sofort auf H, dann wird gleich wieder alles gezeichnet.
+const KANTE = { y: 0, H: 0 };
+function kanteMessen() { const r = $('dock').getBoundingClientRect(); KANTE.H = H; KANTE.y = mobileDock() && r.height ? r.top - cv.getBoundingClientRect().top + 24 : H; }
+if (window.ResizeObserver) new ResizeObserver(kanteMessen).observe($('dock'));
+function malen() {
+  if (KANTE.H !== H) kanteMessen();   // Bildschirm gedreht oder Fenster geändert
+  if (G.phase === 'title' || G.phase === 'end' || G.throwAnim || !(G.panelTop < H) || !(KANTE.y > 0 && KANTE.y < H)) { draw(); return; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#141414'; ctx.fillRect(0, 0, cv.width, cv.height);   // einmal alles deckend füllen (Farbe des Bedienfelds): sonst muss der Grafikchip wegen des Ausschnitts erst das ganze vorige Bild übernehmen. Beim Wurf ohne Ausschnitt
+  ctx.beginPath(); ctx.rect(0, 0, cv.width, Math.ceil(KANTE.y * DPR)); ctx.clip();
+  try { draw(); } finally { ctx.restore(); }
+}
+function frame(now) {
+  taktStep(now);
+  let soll = 1000 / 30; try { titleStep(now); soll = frameGap(now); } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); }
+  const zeichnen = now - lastDraw >= soll - 2;
+  naechstes(zeichnen ? soll : soll - (now - lastDraw));   // Schleife läuft weiter, auch wenn mal etwas schiefgeht
+  if (!zeichnen) return;
+  ruheStep(now - lastDraw, soll); const abstand = now - lastDraw;
+  lastDraw = now; G.fpsN = (G.fpsN || 0) + 1;
+  const dt = Math.min(0.05, (now - lastT) / 1000) * (window.__speed || 1); lastT = now;
+  G.t += dt;
+  try {
+    if (G.course) update(dt);
+    if (!isFinite(G.cam.x) || !isFinite(G.cam.y) || !isFinite(G.cam.k) || !isFinite(G.cam.a)) recoverCam();
+    // Eine Seite (Verein, Bestenliste, Pause …) deckt das Bild ab: einmal zeichnen, dann stehen lassen – spart Akku, nichts ruckelt
+    const cover = !!document.querySelector('.screen.on:not(#scrTitle)');
+    if (cover && G.coverDrawn) return;
+    G.coverDrawn = cover;
+    autoQStep(now, soll); if (TEMPO) tempoZeigen(now, abstand);   // gezeichnete Bilder zählen: Bei 120 Hz lagen dazwischen leere Takte, dann merkte die Automatik nichts (v18.43)
+    const t0 = performance.now(); malen(); const dms = performance.now() - t0; G.drawMs = G.drawMs ? G.drawMs * 0.9 + dms * 0.1 : dms;
+    // Ruhige Momente nutzen, um die weite Landschaft vorzuzeichnen: nur, wenn man so weit überhaupt rauszoomen kann (freie Kamera, kleine Fenster), und nie während einer Bewegung.
+    // Sonst rechnete das Handy beim Zielen nach jedem Wurf rund 60 Kacheln, die keiner zu sehen bekam (v18.43)
+    const c = G.course; if (c && c.land && !G.paused && !G.throwAnim && (G.free || G.baseK * 0.5 / G.zoom < LOWK * 1.1) && now - G.lastInput > 400 && !camBusy() && ['aim', 'intro', 'cpu', 'remote'].includes(G.phase)) landPrefetch(c, G.cam, Math.min(3, 8 - G.drawMs));
+    bwFrame(); rvVis(); rvThru();
+  } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); cv.width = cv.width; recoverCam(); }   // Größe setzen löscht hängen gebliebene Zeichen-Einstellungen (Ausschnitt, Durchsichtigkeit)
+}
+function recoverCam() {
+  const t = G.teams[G.turn] || G.teams[0];
+  if (t && t.ball && !isFinite(t.ball.x)) Object.assign(t.ball, PH.place(G.course, clamp(t.ball.s || G.course.start, 2, G.course.n - 3), 0));
+  const c2 = t && t.ball ? camFor(t.ball, t.leg) : { x: 0, y: 0, a: 0, k: G.baseK };
+  Object.assign(G.cam, c2); Object.assign(G.camT, c2);
+}
+function update(dt) {
+  if (G.paused) return;
+  const cam = G.cam, T = G.camT;
+  if (G.throwAnim) {
+    const A = G.throwAnim, P = A.res.path, n = P.length / 3;
+    const spd = (A.i <= A.res.landIdx ? 1 : A.rate) * G.tempo;
+    A.i += dt * 60 * spd;
+    const i = Math.min(n - 1, Math.floor(A.i));
+    const j = Math.min(n - 1, i + 1), u = clamp(A.i - i, 0, 1);   // zwischen zwei Rechenschritten weiterziehen, sonst zuckt die Kugel bei anderem Takt als 60 Hz
+    const x = lerp(P[i * 3], P[j * 3], u), y = lerp(P[i * 3 + 1], P[j * 3 + 1], u);
+    let z = lerp(P[i * 3 + 2], P[j * 3 + 2], u);
+    // Gummi hüpft nach dem Aufsetzen noch ein paar Mal
+    const prev = A.ball;
+    A.ball = { x, y, z, rot: (prev ? prev.rot : 0) + (prev ? Math.hypot(x - prev.x, y - prev.y) * 2.6 : 0) };
+    A.trail = A.trail || []; if (i % 6 === 0 && (!A.trail.length || A.trail[A.trail.length - 1][2] !== i)) { A.trail.push([x, y, i]); if (A.trail.length > 120) A.trail.shift(); }
+    if (!A.landed && i >= A.res.landIdx) { A.landed = true; Snd.land(A.ballType, 1); dust(x, y, '#cfc6b0', 6); Snd.rollStart(A.ballType); }
+    while (A.evI < A.res.events.length && A.res.landIdx + A.res.events[A.evI][1] <= i) {
+      const e = A.res.events[A.evI][0];
+      if (e === 'loch') { Snd.loch(); dust(x, y, '#555', 5); }
+      if (e === 'hopf') { Snd.land(A.ballType, 0.45); dust(x, y, '#cfc6b0', 3); }
+      if (e === 'gruen') Snd.swish();
+      if (e === 'kante') Snd.kante();
+      if (e === 'schotter') dust(x, y, '#9c8f74', 6);
+      if (e === 'pfuetze') { Snd.splash(0.45); dust(x, y, '#bfe3f5', 8); }
+      if (e === 'schotter') { Snd.crunch(); A.schT = G.t; }
+      A.evI++;
+    }
+    if (i > A.res.landIdx && prev) {
+      const pp = PH.project(G.course, x, y, A.hint || 0); A.hint = pp.i; const ii = clamp(pp.i, 0, G.course.n - 1);
+      const surf = Math.abs(pp.d) > G.course.rw[ii] ? 'gras' : (A.schT != null && G.t - A.schT < 0.8) ? 'schotter' : G.course.type[ii] ? 'weg' : 'teer';
+      Snd.rollLevel(Math.hypot(x - prev.x, y - prev.y) / Math.max(dt, 0.004) / 12, surf);
+    }
+    T.x = x; T.y = y; T.k = G.baseK;
+    T.a = A.camA != null ? A.camA : (A.camA = cam.a);
+    if (i >= n - 1) {
+      if (!A.stopped) { A.stopped = true; Snd.rollStop(); if (A.res.side === 'graben') dust(x, y, onBike(A.res.stopAt.s, A.res.stopAt.d) ? '#b9b4a8' : '#bfe3f5', 10); A.hold = 0.55; }
+      A.hold -= dt * G.tempo;
+      if (A.hold <= 0) finishThrow();
+    }
+  } else if (G.phase === 'aim' || G.phase === 'cpu' || G.phase === 'remote' || G.phase === 'intro') {
+    const team = G.teams[G.turn];
+    if (G.free) { T.x = G.free.x; T.y = G.free.y; T.a = G.free.a; T.k = G.free.k; }
+    else if (team) { const c2 = camFor(team.ball, team.leg); T.x = c2.x; T.y = c2.y; T.a = c2.a; T.k = c2.k; }
+  } else if (G.phase === 'settle') { T.k = G.baseK; }
+  const f = 1 - Math.pow(0.003, dt * Math.max(1, G.tempo * 0.8));
+  cam.x = lerp(cam.x, T.x, f); cam.y = lerp(cam.y, T.y, f); cam.k = lerp(cam.k, T.k || G.baseK, 1 - Math.pow(0.01, dt));
+  cam.a = cam.a + angDiff(T.a, cam.a) * (1 - Math.pow(0.02, dt));
+  if (Math.abs(angDiff(T.a, cam.a)) < 0.0006) cam.a = T.a; { const k = T.k || G.baseK; if (Math.abs(k - cam.k) < k * 0.0008) cam.k = k; }   // ganz ankommen: ab dann reicht das vorgezeichnete Bild vom Boden
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
+  const br = Math.pow(0.92, dt * 60);
+  for (const p of G.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= br; p.vy *= br; p.life -= dt * 1.4; }
+  if (G.particles.length) G.particles = G.particles.filter(p => p.life > 0);
+  if (G.windNow) { const w = ((G.windNow.a + cam.a) * 180 / Math.PI + 90).toFixed(1); if (w !== windAlt) { windAlt = w; $('windArrow').setAttribute('transform', `rotate(${w})`); } }
+}
+let windAlt = '';
+function dust(x, y, col, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 1 + Math.random() * 5; G.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 0.12 + Math.random() * 0.25, life: 0.6 + Math.random() * 0.5, col }); } }
+
+// ---------------- HUD ----------------
+const wPic = (w, uid) => w && w.photo ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="photo"><image href="${w.photo}" x="10" y="0" width="180" height="200" preserveAspectRatio="xMidYMid slice"/></svg>` : portraitSVG(w.look, uid);
+const face = (w, cls, k) => `<div class="tface ${cls || ''}" title="${w.name} – ${SPEZ[gs(w).spez].name}: ${SPEZ[gs(w).spez].txt}">${wPic(w, 'f' + w.id + k)}</div>`;
+const bar5 = n => `<span class="bar5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+function setupHUD() {
+  const c = G.course, prog = $('prog');
+  [0, 1].forEach(i => {
+    const t = G.teams[i], k = t && t.club, tb = document.querySelector((i ? '#tG' : '#tH') + ' .tball');
+    const nm = $(i ? 'nG' : 'nH'); nm.textContent = k ? teamLabel(i) : TEAM[i];
+    const tt = t && typeof titelTxt === 'function' ? titelTxt(t.titel) : '';   // Titel aus dem Shop – sieht auch der Gegner
+    let te = nm.parentNode.querySelector('.tti'); if (!te) { te = document.createElement('div'); te.className = 'tti'; nm.after(te); }
+    te.textContent = tt; te.style.display = tt ? '' : 'none';
+    tb.style.backgroundImage = k && k.logo ? `url("${k.logo}")` : ''; tb.classList.toggle('logo', !!(k && k.logo));
+  });
+  prog.querySelectorAll('.curve').forEach(e => e.remove());
+  for (const k of c.curves) for (const leg of [1, 2]) {
+    let a = PH.progress(c, k.s0, leg) / c.total, b = PH.progress(c, k.s1, leg) / c.total;
+    if (a > b) [a, b] = [b, a];
+    a = clamp(a, 0, 1); b = clamp(b, 0, 1); if (b <= a) continue;
+    const d = document.createElement('div'); d.className = 'curve'; d.style.left = (a * 100) + '%'; d.style.width = Math.max(0.4, (b - a) * 100) + '%';
+    prog.insertBefore(d, prog.querySelector('.wende'));
+  }
+}
+function legTxt(t) {
+  const c = G.course;
+  if (t.leg === 2 && t.ball.s <= c.start) return 'über dem Ziel';
+  if (t.leg === 1 && t.ball.s >= c.wende) return `über der Wende (+${fmtM(t.ball.s - c.wende)} m)`;
+  return t.leg === 1 ? `Hinweg · ${fmtM(Math.max(0, c.wende - t.ball.s))} m bis Wende` : `Rückweg · ${fmtM(Math.max(0, t.ball.s - c.start))} m bis Ziel`;
+}
+function updateHUD() {
+  const [a, b] = G.teams, c = G.course;
+  $('cH').textContent = a.throws; $('cG').textContent = b.throws;
+  $('tH').classList.toggle('active', G.turn === 0); $('tG').classList.toggle('active', G.turn === 1);
+  $('sH').innerHTML = `<span class="hide-m">${teamSub(0)} · </span>${legTxt(a)}`; $('sG').innerHTML = `<span class="hide-m">${teamSub(1)} · </span>${legTxt(b)}`;
+  subUI();
+  $('fH').innerHTML = a.werfer.map((w, i) => face(w, i === a.idx % a.werfer.length ? 'cur' : '', 'h' + i)).join('');
+  $('fG').innerHTML = b.werfer.map((w, i) => face(w, i === b.idx % b.werfer.length ? 'cur' : '', 'g' + i)).join('');
+  $('pbH').style.left = clamp(uOf(a) / c.total, 0, 1) * 100 + '%';
+  $('pbG').style.left = clamp(uOf(b) / c.total, 0, 1) * 100 + '%';
+  const fin = G.final && G.final.txt != null ? G.final : null, st = fin || standingNow(), el = $('lead');   // nach dem Ziel: Endstand (volle 150/100 m schon als Schööt gezählt)
+  el.textContent = st.lead < 0 ? (fin ? 'Unentschieden' : 'Gliek op') : (fin ? 'Sieg ' : 'Führung ') + standTxt(st, mobileDock() || teamLabel(st.lead).length > 16);
+  el.className = 'lead' + (st.lead < 0 ? ' even' : st.lead === 1 ? ' gast' : '');
+  $('hud').classList.toggle('solo', G.mode === 'solo');
+  if (G.mode === 'solo') {
+    const left = Math.max(0, c.wende - a.ball.s);
+    if (G.tut) { $('pbH').style.left = clamp(uOf(a) / c.total, 0, 1) * 100 + '%'; $('sH').innerHTML = 'Übungsrunde · ' + legTxt(a); }
+    else {
+    $('pbH').style.left = clamp(uOf(a) / c.leg, 0, 1) * 100 + '%';
+    $('sH').innerHTML = `Einzelmeisterschaft · ${left > 0 ? 'noch ' + fmtM(left) + ' m bis zum Ziel' : 'im Ziel'}`;
+    }
+    $('nH').textContent = Acct.me ? Acct.me.name : 'Du'; el.textContent = 'Würfe'; el.className = 'lead even';
+  }
+  const t = G.teams[G.turn];
+  const w = (G.phase === 'fly' && G.showW) ? G.showW : curWerfer(t), g = gs(w);
+  $('thPic').innerHTML = wPic(w, 'th' + w.id);
+  $('thName').textContent = w.name; $('thTeam').textContent = G.mode === 'solo' ? (G.tut ? 'Übungsrunde' : 'Einzelmeisterschaft') : teamLabel(G.turn) + ' · ' + teamSub(G.turn);
+  $('thBars').innerHTML = `<span>Fahrt</span>${bar5(g.fahrt)}<span>Präzision</span>${bar5(g.praez)}<span>Konstanz</span>${bar5(g.konst)}<span>Drallstärke</span>${bar5(g.dstr)}`;
+  $('thSpz').textContent = `${drallTxt(g.drall)} · ${SPEZ[g.spez].name}`; $('thSpzT').textContent = SPEZ[g.spez].txt;
+  $('thM').textContent = `Fahrt ${g.fahrt} · Präz. ${g.praez} · Konst. ${g.konst} · Drallst. ${g.dstr}`;
+  $('thrower').title = SPEZ[g.spez].txt;
+  $('thrower').style.borderColor = G.turn === 0 ? '#d4202c' : '#fff';
+  if (G.windNow) {
+    $('windSpeed').textContent = (Math.round(G.windNow.v * 10) / 10).toString().replace('.', ',') + ' m/s';
+    const rel = angDiff(G.windNow.a, PH.forward(c, t.ball.s, t.leg));
+    $('windLbl').textContent = G.windNow.v < 1 ? 'kaum Wind' : Math.abs(rel) < 0.6 ? 'Rückenwind' : Math.abs(rel) > 2.5 ? 'Gegenwind' : (rel > 0 ? 'Wind von links' : 'Wind von rechts');
+  }
+}
+function drawProfile() {
+  const t = G.teams[G.turn], c = G.course, el = $('roadChip'); if (!t || !c || !el) return;
+  const P = roadPlan(t);
+  $('roadView').innerHTML = rvMiniRoad(P);
+  el.setAttribute('aria-label', rvAria(P));
+  rvVis(true);
+  if (rsOn()) rsRender();
+}
+// Vorschau nur beim Zielen zeigen (beim Wurf bleibt die Sicht frei)
+let rvShown = null;
+function rvVis(force) {
+  const on = ['aim', 'cpu', 'remote'].includes(G.phase);
+  if (!force && on === rvShown) return;
+  rvShown = on; $('roadChip').classList.toggle('rvoff', !on);
+}
+// Was kommt: jetzt an der Kugel, Wechsel der Neigung, Kurven, Schotter – und wohin die Kugel ungefähr kommt
+function roadPlan(t) {
+  const c = G.course, R = roadAhead(t), flip = sideSign(t), dir = t.leg === 1 ? 1 : -1;
+  const kAt = m => profShape(c, clamp(Math.round(t.ball.s + dir * m), 0, c.n - 1), flip);
+  const w = c.rw[clamp(Math.round(t.ball.s), 0, c.n - 1)] || 3;
+  const now = { m: 0, kind: 'prof', k: R.secs[0].k, ball: clamp(t.ball.d * flip / w, -1, 1) };
+  const cur = R.curves.filter(k => k.m0 > 8);
+  // Neigungswechsel, die mit einer Kurve kommen, erklärt die Kurve schon
+  const ev = R.secs.slice(1).filter(x => !cur.some(k => x.m0 >= k.m0 - 12 && x.m0 <= k.m1 + 10)).map(x => ({ m: x.m0, kind: 'prof', k: x.k }));
+  cur.forEach(k => ev.push({ m: Math.max(0, k.m0), kind: 'kurve', dir: k.dir, k: curveK(t, k) }));
+  R.schotter.forEach(f => ev.push({ m: f.m, kind: 'schotter', side: f.side, k: kAt(f.m) }));
+  ev.sort((a, b) => a.m - b.m);
+  let reach = 0;
+  if (t.human) reach = reachNow(t) || (G.bw && G.bw.team === G.turn && G.bw.key === bwKey() && G.bw.dist > 3 ? G.bw.dist : 0);
+  return { now, ev, reach, L: R.L, human: t.human, R };
+}
+const RV_TXT = {
+  D: ['Mitte hoch', 'rollt zur Seite, auf der sie liegt'], 'D!': ['Mitte stark hoch', 'rollt zur Seite, auf der sie liegt'],
+  R: ['Hängt rechts', 'Kugel zieht nach rechts'], 'R!': ['Hängt stark rechts', 'zieht deutlich nach rechts'],
+  L: ['Hängt links', 'Kugel zieht nach links'], 'L!': ['Hängt stark links', 'zieht deutlich nach links'],
+};
+// Wie liegt die Straße in einer Kurve? Die vorherrschende Neigung über die ganze Kurve (Kurven hängen meist nach innen)
+function curveK(t, k) {
+  const c = G.course, flip = sideSign(t), dir = t.leg === 1 ? 1 : -1, cnt = {};
+  for (let m = Math.max(0, k.m0); m <= k.m1; m += 6) { const q = profShape(c, clamp(Math.round(t.ball.s + dir * m), 0, c.n - 1), flip); cnt[q] = (cnt[q] || 0) + 1; }
+  const inn = k.dir > 0 ? 'R' : 'L', tot = Object.values(cnt).reduce((a, b) => a + b, 0) || 1;
+  const nIn = (cnt[inn] || 0) + (cnt[inn + '!'] || 0);
+  if (nIn >= tot * 0.3) return inn + ((cnt[inn + '!'] || 0) > nIn / 2 ? '!' : '');
+  return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || 'D';
+}
+const curveSub = e => e.k[0] === (e.dir > 0 ? 'R' : 'L') ? 'hängt nach innen' : e.k[0] === 'D' ? 'Mitte hoch' : 'hängt nach außen';
+const rvTxt = e => e.kind === 'kurve' ? [e.dir > 0 ? 'Rechtskurve' : 'Linkskurve', curveSub(e)] : e.kind === 'schotter' ? [`Schotter ${e.side > 0 ? 'rechts' : 'links'}`, 'bremst die Kugel'] : RV_TXT[e.k] || RV_TXT.D;
+const rvM = m => Math.round(m / 5) * 5;
+// Mini-Straße (v18.21, Tammo & Malte): kleine Straße von oben – Pfeile zeigen, wohin sie hängt; Antippen → genaue Erklärung
+const MS_COL = { D: '#e4e4ea', R: '#f29b38', L: '#6fb1ff', K: '#ff5b5b' };
+function rvMiniRoad(P) {
+  const R = P.R, L = R.L, W = 60, H = 104, x0 = 9, x1 = 51, cx = 30;
+  // Maßstab: die ersten Meter bekommen mehr Platz (dort fällt die Entscheidung)
+  const y = m => +(H - 3 - (H - 6) * Math.pow(clamp(m, 0, L) / L, 0.6)).toFixed(1);
+  const ringY = P.reach > 3 && P.reach < L ? y(P.reach) : -99;
+  const g = [`<rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="#58733a"/>`, `<rect x="${x0}" y="0" width="${x1 - x0}" height="${H}" fill="#47484c"/>`,
+    `<path d="M${x0 + 2} 0V${H}M${x1 - 2} 0V${H}" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/>`];
+  // Kurven: Innenkante rot
+  R.curves.forEach(k => { const ya = y(k.m1), yb = y(Math.max(0, k.m0)); if (yb - ya < 2) return; const xx = k.dir > 0 ? x1 + 2.5 : x0 - 2.5; g.push(`<path d="M${xx} ${ya}V${yb}" stroke="${MS_COL.K}" stroke-width="4" stroke-linecap="round"/>`); });
+  // Gefälle-Pfeile je Abschnitt (Abstand ~15 px, stark = dicker), nicht über dem Ring
+  const chev = (k, yy) => {
+    const b = k[0], sw = k.endsWith('!') ? 3 : 2.1, col = MS_COL[b];
+    const one = (xm, d) => `<path d="M${xm - 4 * d} ${yy - 4.5} L${xm + 2 * d} ${yy} L${xm - 4 * d} ${yy + 4.5}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (b === 'D') return one(cx - 9, -1) + one(cx + 9, 1);
+    const d = b === 'R' ? 1 : -1;
+    return one(cx - 6 * d, d) + one(cx + 4 * d, d);
+  };
+  R.secs.forEach(sec => {
+    const ya = y(sec.m1), yb = y(sec.m0), n = Math.max(1, Math.floor((yb - ya) / 15));
+    for (let q = 0; q < n; q++) { const yy = +(yb - (q + 0.5) * (yb - ya) / n).toFixed(1); if (Math.abs(yy - ringY) > 8 && yy < H - 12) g.push(chev(sec.k, yy)); }
+  });
+  R.schotter.forEach(f => { const xx = f.side > 0 ? x1 + 4 : x0 - 4, yy = y(f.m); g.push(`<circle cx="${xx}" cy="${yy}" r="2.2" fill="#d6c49a" stroke="#1a1612" stroke-width=".6"/><circle cx="${xx + (f.side > 0 ? 1.5 : -1.5)}" cy="${(yy + 4).toFixed(1)}" r="1.7" fill="#d6c49a" stroke="#1a1612" stroke-width=".6"/>`); });
+  if (P.reach > 3) g.push(P.reach >= L ? `<path d="M${cx - 6} 8 L${cx} 2 L${cx + 6} 8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="${cx}" cy="${ringY}" r="6.5" fill="rgba(0,0,0,.25)" stroke="#fff" stroke-width="2.5"/>`);
+  g.push(`<circle cx="${(cx + P.now.ball * 15).toFixed(1)}" cy="${H - 6}" r="4.5" fill="#d4202c" stroke="#fff" stroke-width="1.5"/>`);
+  // Fußzeile: der nächste Wechsel
+  const e = P.ev[0];
+  let foot = '<span class="msx">bleibt so</span>';
+  if (e) {
+    const b = e.kind === 'kurve' ? 'K' : e.kind === 'schotter' ? 'S' : e.k[0];
+    const ic = e.kind === 'kurve' ? (e.dir > 0 ? '↱' : '↰') : e.kind === 'schotter' ? '∴' : b === 'R' ? '→' : b === 'L' ? '←' : '↔';
+    foot = `<span style="color:${b === 'S' ? '#d6c49a' : MS_COL[b] || '#fff'}">${ic} ${rvM(e.m)} m</span>`;
+  }
+  return `<svg class="msv" viewBox="0 0 ${W} ${H}" aria-hidden="true">${g.join('')}</svg><div class="msf">${foot}</div>`;
+}
+function rvAria(P) {
+  const [a] = rvTxt(P.now), e = P.ev[0];
+  return `Straße hier: ${a}` + (e ? `; ab ${rvM(e.m)} m: ${rvTxt(e)[0]}` : '; bleibt so') + (P.reach > 3 ? `; deine Weite etwa ${Math.round(P.reach / 10) * 10} m` : '') + '. Antippen: genau erklärt';
+}
+// Steht der Bahnweiser (Ziel) unter der Vorschau oder zieht man gerade, wird sie durchsichtig – man sieht, wohin es geht
+const RVL = { key: '', t: 0 };
+function rvThru() {
+  const el = $('roadChip'); if (!el || !rvShown) return;
+  let thru = !!drag;
+  const bw = G.bw, key = [G.cam.x, G.cam.y, G.cam.k, G.cam.a, W, H, thru, bw && bw.key, G.turn, G.rvThru].join(), nu = performance.now(); if (key === RVL.key && nu - RVL.t < 400) return; RVL.key = key; RVL.t = nu;
+  if (!thru && bw && bw.pos && G.turn === bw.team && G.set.showWeiser) {
+    const r = el.getBoundingClientRect(), cr = cv.getBoundingClientRect(), p = bwScreen(bw.pos.x, bw.pos.y), x = cr.left + p.x, y = cr.top + p.y;
+    thru = x > r.left - 12 && x < r.right + 12 && y > r.top - 12 && y < r.bottom + 24;
+  }
+  if (thru !== G.rvThru) { G.rvThru = thru; el.classList.toggle('thru', thru); }
+}
+// beim Zielen: „Hier landest du“ mitwandern lassen (höchstens alle 150 ms neu zeichnen)
+let rvT = 0, rvLastReach = -1;
+function rvReach() {
+  const t = G.teams[G.turn]; if (!t || !t.human || G.phase !== 'aim') return;
+  const r = reachNow(t); if (Math.abs(r - rvLastReach) < 4) return;
+  if (rvT) return;
+  rvT = setTimeout(() => { rvT = 0; rvLastReach = reachNow(G.teams[G.turn] || t); drawProfile(); }, 150);
+}
+// ---- Straße voraus (v18.15): Chip oben rechts, Onno sagt Wechsel an, „… erklärt die Straße“ (Blatt von unten)
+const AHEAD = 360;
+// nur die Neigung zählt: D = Mitte hoch, L / R = hängt nach links / rechts, ! = stark
+function profShape(c, i, flip) {
+  const tl = c.tilt[i] * flip, cr = c.crown[i];
+  return Math.abs(tl) > 0.006 ? (tl > 0 ? 'R' : 'L') + (Math.abs(tl) > 0.02 ? '!' : '') : cr > 0.015 ? 'D!' : 'D';
+}
+const ROAD_ICO = {
+  R: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  L: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H6M12 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  D: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h19M7.5 7l-5 5 5 5M16.5 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  KR: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21v-8a6 6 0 0 1 6-6h4M15 3.5L19 7l-4 3.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  KL: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-8a6 6 0 0 0-6-6H6M9 3.5L5 7l4 3.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  S: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="15" r="2.4" fill="currentColor"/><circle cx="11.5" cy="11" r="2.6" fill="currentColor"/><circle cx="16.5" cy="16" r="2.4" fill="currentColor"/><circle cx="18.5" cy="9.5" r="2" fill="currentColor"/></svg>',
+};
+// Die nächsten L Meter ab der Kugel: Abschnitte nach Neigung (kurze Stücke unter 30 m zählen nicht), Kurven, Schotter
+function roadAhead(t, len) {
+  const c = G.course, flip = sideSign(t), dir = t.leg === 1 ? 1 : -1, s0 = t.ball.s, L = len || AHEAD;
+  const at = m => clamp(Math.round(s0 + dir * m), 0, c.n - 1), mOf = s => (s - s0) * dir;
+  // Abschnitte nach Richtung (Mitte hoch / links / rechts); „stark“, wenn der Abschnitt überwiegend stark geneigt ist
+  const smp = []; for (let m = 0; m <= L; m += 6) smp.push({ m, k: profShape(c, at(m), flip) });
+  let secs = [];
+  for (const p of smp) { const b = p.k[0]; if (!secs.length || secs[secs.length - 1].b !== b) secs.push({ b, m0: p.m, n: 0, st: 0 }); const x = secs[secs.length - 1]; x.n++; if (p.k.endsWith('!')) x.st++; }
+  secs.forEach((x, q) => { x.m1 = q < secs.length - 1 ? secs[q + 1].m0 : L; });
+  for (let q = 1; q < secs.length - 1; q++) if (secs[q].m1 - secs[q].m0 < 30) { const a = secs[q - 1]; a.m1 = secs[q].m1; a.n += secs[q].n; secs.splice(q, 1); q--; }
+  for (let q = 1; q < secs.length; q++) if (secs[q].b === secs[q - 1].b) { const a = secs[q - 1]; a.m1 = secs[q].m1; a.n += secs[q].n; a.st += secs[q].st; secs.splice(q, 1); q--; }
+  if (secs.length > 1 && secs[secs.length - 1].m1 - secs[secs.length - 1].m0 < 12) { secs[secs.length - 2].m1 = L; secs.pop(); }
+  secs = secs.map(x => ({ k: x.b + (x.st > x.n / 2 ? '!' : ''), m0: x.m0, m1: x.m1 }));
+  const curves = c.curves.map(k => { const a = mOf(k.s0), b = mOf(k.s1); return { m0: Math.min(a, b), m1: Math.max(a, b), dir: k.dir * dir }; }).filter(k => k.m1 > 0 && k.m0 < L);
+  const schotter = (c.F && c.F.schotter || []).map(f => ({ m: mOf((f.s0 + f.s1) / 2), side: f.side * flip })).filter(f => f.m > 3 && f.m < L);
+  return { secs, curves, schotter, L };
+}
+// Onno: eine Zeile, aber nur, wenn sich bis zur Wurfweite (+30 m) etwas ändert
+function roadLineFor(t, dist) {
+  if (!G.set.showAhead || !t || !t.human || !G.course) return null;
+  const R = roadAhead(t), lim = Math.max(40, (dist || 0) + 30), ev = [];
+  const nx = R.secs.slice(1).find(x => !R.curves.some(k => k.m0 > 8 && x.m0 >= k.m0 - 12 && x.m0 <= k.m1 + 10)); if (nx && nx.m0 <= lim) ev.push({ m: nx.m0, kind: 'prof', k: nx.k });
+  const cv = R.curves.find(k => k.m0 > 8 && k.m0 <= lim); if (cv) ev.push({ m: cv.m0, kind: 'kurve', dir: cv.dir, k: curveK(t, cv) });
+  const sc = R.schotter.find(f => f.m > 15 && f.m <= lim); if (sc) ev.push({ m: sc.m, kind: 'schotter', side: sc.side });
+  if (!ev.length) return null;
+  ev.sort((a, b) => a.m - b.m);
+  const e = ev[0], m = Math.round(e.m);
+  // v18.18: nicht bei jedem Wurf – mal sagt er was, mal nicht. Kurven und Schotter öfter, kleine Wechsel selten,
+  // Gesagtes nicht nochmal, und nach einer Ansage ein, zwei Würfe Ruhe. Pro Wurf nur einmal entscheiden.
+  const c = G.course, nT = G.teams[0].throws + G.teams[1].throws, memo = c._roadMemo || (c._roadMemo = { said: {}, quiet: 0, n: -1, res: null });
+  if (memo.n === nT) return memo.res;
+  memo.n = nT; memo.res = null;
+  const where = Math.round((t.ball.s + (t.leg === 1 ? 1 : -1) * e.m) / 25), key = `${t.leg}|${e.kind}|${where}`;
+  if (memo.said[key]) return null;
+  if (memo.quiet > 0) { memo.quiet--; return null; }
+  const k0 = R.secs[0].k, big = e.kind === 'prof' && (e.k.endsWith('!') || (k0[0] !== e.k[0] && e.k[0] !== 'D' && k0[0] !== 'D'));
+  const chance = e.kind === 'kurve' ? 0.75 : e.kind === 'schotter' ? 0.55 : big ? 0.5 : 0.25;
+  if (Math.random() > chance) return null;
+  memo.said[key] = 1; memo.quiet = Math.random() < 0.5 ? 1 : 2;
+  memo.res = roadLineTxt(e, m, R);
+  return memo.res;
+}
+function roadLineTxt(e, m, R) {
+  if (e.kind === 'kurve') { const sub = curveSub(e); return { ico: e.dir > 0 ? 'KR' : 'KL', cls: 'kv', txt: `In ${m} m kommt eine ${e.dir > 0 ? 'Rechts' : 'Links'}kurve – ${sub === 'Mitte hoch' ? 'dort ist die Mitte höher' : 'sie ' + sub}.` }; }
+  if (e.kind === 'schotter') return { ico: 'S', cls: 'S', txt: `Bei ${m} m liegt ${e.side > 0 ? 'rechts' : 'links'} Schotter – der bremst die Kugel.` };
+  const k = e.k, stark = k.endsWith('!'), k0 = R.secs[0].k, same = k0[0] === k[0];
+  if (k[0] === 'D') return { ico: 'D', cls: 'D', txt: same ? `Ab ${m} m ist die Straße ${stark ? 'stärker' : 'nur noch leicht'} gewölbt – die Kugel läuft zu der Seite, auf der sie liegt.` : `Ab ${m} m ist die Mitte ${stark ? 'deutlich ' : ''}höher – die Kugel läuft zu der Seite, auf der sie liegt.` };
+  const r = k[0] === 'R' ? 'rechts' : 'links';
+  return { ico: k[0], cls: k[0], txt: same ? `Ab ${m} m hängt die Straße ${stark ? 'noch stärker' : 'nur noch leicht'} nach ${r}.` : `Ab ${m} m hängt die Straße ${stark ? 'stark ' : ''}nach ${r} – die Kugel zieht dorthin.` };
+}
+// ---- Gefälle auf der Straße (v18.44): Blau zieht nach links, Orange nach rechts, je kräftiger, desto stärker. Dünne gelbe Linie = hier schlägt es um.
+// Ob und wo der Knopf da ist, steht im Admin-Menü (Seite „Höhenkarte“, supabase/hoehenkarte.sql). Ohne Antwort gilt der letzte bekannte Stand, am Anfang aus.
+// Nur eigene Anzeige, ändert nichts am Wurf. Gilt je Spiel: Umschalten im Admin-Menü wirkt erst ab der nächsten Partie.
+const KARTE = { d: store.get('karteErlaubt', null), t: -1e9, uid: '', busy: false, an: store.get('karte', false), kurs: null, darf: false, key: '', cv: null, fein: null, a: 0, zeit: 0, los: '', marken: [] };
+const KARTE_L = 360, KARTE_COL = { L: [84, 158, 240], R: [240, 150, 60] };
+const karteUid = () => Cloud.sess ? Cloud.sess.uid : '';
+async function karteCheck() {
+  const uid = karteUid(); if (KARTE.busy || document.hidden || (performance.now() - KARTE.t < 600000 && uid === KARTE.uid)) return;   // nach An- oder Abmelden gleich neu fragen
+  KARTE.busy = true; KARTE.uid = uid;
+  try {
+    const d = Cloud.sess ? await Cloud.rpc('hoehenkarte') : await Cloud.raw('/rest/v1/rpc/hoehenkarte', { method: 'POST', body: {} }, false);
+    KARTE.d = d && d.an === true && Array.isArray(d.wo) ? { an: true, wo: d.wo.filter(x => typeof x === 'string'), nur: d.test === true ? uid : null } : null; KARTE.t = performance.now(); store.set('karteErlaubt', KARTE.d);
+  } catch (e) { KARTE.t = performance.now() - 540000; if (e.status === 404) { KARTE.d = null; KARTE.t = performance.now(); } }   // sonst in einer Minute noch einmal
+  finally { KARTE.busy = false; }
+}
+const karteOrt = () => G.tut ? 'uebung' : G.mode === 'solo' ? 'em' : G.mode === 'online' ? (Net.ranked ? 'wettkampf' : 'freunde') : G.mode === 'two' ? 'zwei' : 'cpu';
+function karteDarf() {
+  const c = G.course; if (!c || c.imBau) return false;
+  if (KARTE.kurs !== c) { KARTE.kurs = c; KARTE.darf = !!(KARTE.d && KARTE.d.wo.includes(karteOrt()) && (KARTE.d.nur == null || KARTE.d.nur === karteUid())); KARTE.key = ''; KARTE.P = null; KARTE.a = 0; karteKnopf(); }
+  return KARTE.darf;

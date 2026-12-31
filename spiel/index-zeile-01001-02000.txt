@@ -1,0 +1,1000 @@
+/* Hauptmenü: wie viele sind gerade online */
+.onlinenow { display: none; margin: 10px auto 0; width: max-content; max-width: 92%; align-items: center; gap: 7px; padding: 5px 13px; border-radius: 999px; background: rgba(0,0,0,.5); color: #fff; border: 1px solid rgba(255,255,255,.2); font: 600 13.5px 'DM Sans', sans-serif; }
+.onlinenow.on { display: flex; }
+.onlinenow b { font-weight: 800; }
+.onlinenow i { width: 9px; height: 9px; border-radius: 50%; background: #3ddc6b; flex: none; animation: onlpulse 2s infinite; }
+@keyframes onlpulse { 0% { box-shadow: 0 0 0 0 rgba(61,220,107,.6); } 70% { box-shadow: 0 0 0 7px rgba(61,220,107,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,107,0); } }
+
+
+/* ---------------- Einführung mit dem Bahnweiser (v18.6) ---------------- */
+.tut { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 48; pointer-events: none; display: none; }
+.tut.on { display: block; }
+.tut .tdim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.6); display: none; pointer-events: auto; }
+.tut .tdim.on { display: block; }
+.tut .tring { position: absolute; display: none; border: 3px solid #ffd84a; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0,0,0,.55), 0 0 18px rgba(255,216,74,.75); pointer-events: none; animation: tutPulse 1.4s ease-in-out infinite; }
+.tut .tring.on { display: block; }
+.tut .tring.nodim { box-shadow: 0 0 18px rgba(255,216,74,.75); }
+@keyframes tutPulse { 0%, 100% { border-color: #ffd84a; } 50% { border-color: #fff; } }
+.tut .tcard { position: absolute; left: 8px; right: 8px; top: 90px; margin: 0 auto; max-width: 440px; max-height: calc(100% - 16px); overflow-y: auto; overscroll-behavior: contain;
+  background: #fff; color: #141414; border: 3px solid #141414; border-radius: 16px; box-shadow: 0 6px 0 rgba(0,0,0,.45); padding: 10px 12px 10px; pointer-events: auto; display: none; }
+.tut .tcard.on { display: block; animation: tutIn .25s cubic-bezier(.3,1.5,.5,1); }
+@keyframes tutIn { from { opacity: 0; transform: scale(.92); } }
+.tut .tcard.mini { padding: 6px 8px 6px 8px; border-radius: 22px; }
+.tut .tcard.mini.side { left: 10px; right: auto; margin: 0; max-width: 320px; }
+.tut .thead { display: flex; align-items: center; gap: 9px; }
+.tut .tpic { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: #f4e3c4; border: 2px solid #141414; flex: none; }
+.tut .tpic svg, .tut .tpic img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.tut .tname { min-width: 0; }
+.tut .tname b { display: block; font: 400 16px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+.tut .tname small { display: block; font: 700 11px 'DM Sans', sans-serif; color: #666; }
+.tut .tstep { margin-left: auto; align-self: flex-start; font: 700 11px 'DM Sans', sans-serif; color: #888; white-space: nowrap; }
+.tut .ttitle { font: 400 21px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; margin: 8px 0 5px; color: var(--red); letter-spacing: .01em; }
+.tut .ttext { font: 500 14.5px/1.42 'DM Sans', sans-serif; }
+.tut .ttext b { font-weight: 800; }
+.tut .ttext ul { margin: 6px 0 0; padding-left: 18px; }
+.tut .ttext li { margin: 3px 0; }
+.tut .tdo { margin-top: 9px; background: #fff4c2; border-left: 4px solid #ffd84a; padding: 6px 9px; border-radius: 6px; font: 800 13.5px 'DM Sans', sans-serif; }
+.tut .tdo.ok { background: #dff3d8; border-left-color: #3f8a34; }
+.tut .tbtns { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+.tut .tskip { background: none; border: 0; color: #666; font: 700 12.5px 'DM Sans', sans-serif; text-decoration: underline; cursor: pointer; padding: 8px 2px; }
+.tut .tbtn { margin-left: 0; background: var(--red); color: #fff; border: 2px solid #141414; border-radius: 12px; font: 400 17px/1 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .03em; padding: 10px 16px; cursor: pointer; min-height: 42px; }
+.tut .tbtn.sec { background: #fff; color: #141414; }
+.tut .tbtns .tbtn:last-child { margin-left: auto; }
+.tut .tpill { display: flex; align-items: center; gap: 8px; font: 700 13px 'DM Sans', sans-serif; }
+.tut .tpill .tpic { width: 30px; height: 30px; }
+.tut .tpill .ttx { flex: 1; min-width: 0; line-height: 1.35; }
+.tut .tpill button { background: #141414; color: #fff; border: 0; border-radius: 14px; padding: 6px 10px; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; }
+.tut .tsvg { display: block; width: 100%; height: auto; margin: 8px 0 2px; background: #eef3e6; border-radius: 10px; }
+.tut .thand { position: absolute; width: 44px; height: 44px; margin: -6px 0 0 -14px; display: none; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+.tut .thand.on { display: block; animation: tutDrag 1.8s ease-in-out infinite; }
+.tut .thand.fwd.on { animation-name: tutDragFwd; }
+@keyframes tutDrag { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 65% { transform: translateY(78px); opacity: 1; } 85%, 100% { transform: translateY(78px); opacity: 0; } }
+@keyframes tutDragFwd { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 65% { transform: translateY(-78px); opacity: 1; } 85%, 100% { transform: translateY(-78px); opacity: 0; } }
+@media (max-width: 600px) {
+  .tut .ttext { font-size: 13.5px; }
+  .tut .ttitle { font-size: 19px; margin: 6px 0 4px; }
+  .tut .tpic { width: 36px; height: 36px; }
+}
+/* Werfer erstellen: Bahnweiser erklärt die Werte */
+.pcoach { display: none; margin: 14px 0 4px; background: #fff; color: #141414; border: 3px solid #141414; border-radius: 16px; padding: 10px 12px 12px; box-shadow: 0 5px 0 rgba(0,0,0,.4); }
+.pcoach.on { display: block; }
+.pcoach .thead { display: flex; align-items: center; gap: 9px; }
+.pcoach .tpic { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: #f4e3c4; border: 2px solid #141414; flex: none; }
+.pcoach .tpic svg { width: 100%; height: 100%; display: block; }
+.pcoach .tname b { display: block; font: 400 16px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; }
+.pcoach .tname small { display: block; font: 700 11px 'DM Sans', sans-serif; color: #666; }
+.pcoach .pcx { margin-left: auto; align-self: flex-start; background: none; border: 0; color: #666; font: 700 12px 'DM Sans', sans-serif; text-decoration: underline; cursor: pointer; padding: 4px; }
+.pcoach p { font: 500 14px/1.42 'DM Sans', sans-serif; margin: 8px 0 0; }
+.pcoach dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; font: 500 13.5px/1.35 'DM Sans', sans-serif; }
+.pcoach dt { font-weight: 800; white-space: nowrap; }
+.pcoach dd { margin: 0; }
+.pcoach .ptip { margin-top: 9px; background: #fff4c2; border-left: 4px solid #ffd84a; padding: 6px 9px; border-radius: 6px; font: 700 13px/1.4 'DM Sans', sans-serif; }
+@media (max-width: 600px) { .pcoach dl { grid-template-columns: 1fr; gap: 1px; } .pcoach dd { margin-bottom: 5px; } }
+/* So geiht dat: Einführung starten */
+.tutgo { margin: 4px 0 16px; }
+.tutgo .big small { display: block; font: 600 12px 'DM Sans', sans-serif; text-transform: none; letter-spacing: 0; opacity: .85; margin-top: 3px; }
+/* ---------- v18.15: Straßen-Chip oben rechts, „… erklärt die Straße“, Feedback, Hochformat ---------- */
+.side .prof { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; width: auto; min-width: 104px; padding: 4px 7px 5px; color: #fff; font: inherit; cursor: pointer; pointer-events: auto; -webkit-appearance: none; appearance: none; }
+.side .prof svg { width: 112px; height: 43px; display: block; }
+.side .prof.act { border-color: #ffd84a; background: #1d1a17; }
+.bwroad i svg { width: 100%; height: 100%; }
+.prof .rci { position: absolute; right: -7px; top: -7px; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; background: #ffd84a; border: 2px solid #141414; color: #141414; font: 800 12px/16px 'DM Sans', sans-serif; font-style: normal; text-align: center; }
+@media (max-width: 600px) {
+  .side .prof { min-width: 0; padding: 3px 6px 4px; }
+  .side .prof svg { width: 92px; height: 35px; }
+  .side:not(.open) .prof .wl, .side .prof .wl { display: none; }
+}
+.rsheet { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 42; display: none; pointer-events: none; }
+.rsheet.on { display: block; }
+.rsbg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.5); pointer-events: auto; }
+.rsheet.live .rsbg { display: none; }
+.rsp { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100%, 520px); max-height: 82%; overflow-y: auto; box-sizing: border-box; padding: 8px 16px calc(16px + var(--sa-b)); background: #1d1a17; color: #fff; border: 2px solid rgba(243,234,216,.25); border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -6px 18px rgba(0,0,0,.45); pointer-events: auto; touch-action: pan-y; animation: rsIn .22s ease-out; }
+@keyframes rsIn { from { transform: translate(-50%, 40px); opacity: 0; } }
+.rsgrip { width: 44px; height: 5px; margin: 0 auto 6px; border-radius: 3px; background: rgba(243,234,216,.35); }
+.rshead { display: flex; align-items: center; gap: 9px; }
+.rshead .rspic { width: 38px; height: 38px; border-color: #f3ead8; }
+.rsn { flex: 1; min-width: 0; } .rsn b { display: block; font: 400 20px/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; } .rsn small { display: block; font: 800 10.5px 'DM Sans', sans-serif; color: #ff7a6b; text-transform: uppercase; letter-spacing: .03em; }
+.rsx { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(243,234,216,.45); background: transparent; color: #fff; font: 700 16px 'DM Sans', sans-serif; cursor: pointer; }
+.rsstat { display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; padding: 2px 9px; border-radius: 9px; background: #2c2620; font: 800 10.5px 'DM Sans', sans-serif; color: #d8ccb6; }
+.rsstat::before { content: ''; width: 7px; height: 9px; border-left: 2.5px solid #d8ccb6; border-right: 2.5px solid #d8ccb6; box-sizing: border-box; }
+.rsstat.live { background: #1f4f4a; color: #e6f5ef; } .rsstat.live::before { width: 7px; height: 7px; border: 0; border-radius: 50%; background: #5fe0b0; }
+.rslbl { margin-top: 10px; font: 800 10.5px 'DM Sans', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #cbbfa8; }
+#rsProf { display: block; width: 100%; height: auto; margin-top: 2px; }
+.rssay { margin: 3px 0 0; font: 600 13px/1.4 'DM Sans', sans-serif; color: #e3d8c3; }
+.rstrack { position: relative; min-height: 88px; margin-top: 4px; }
+.rtl { position: absolute; left: 0; right: 0; top: 0; height: 16px; font: 400 12px/16px 'Anton', Impact, sans-serif; color: #cbbfa8; }
+.rtl span { position: absolute; white-space: nowrap; } .rtl .a0 { left: 0; } .rtl .a1 { right: 0; } .rtl .c { transform: translateX(-50%); }
+.rtb { position: absolute; left: 0; right: 0; top: 18px; height: 28px; border-radius: 7px; overflow: hidden; background: #bdb6a8; }
+.rtb div { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 4px; font: 800 11px 'DM Sans', sans-serif; white-space: nowrap; overflow: hidden; box-shadow: inset 1px 0 0 rgba(0,0,0,.25); }
+.rtb div svg { flex: none; width: 15px; height: 15px; }
+.rtb .d { background: #bdb6a8; color: #1a1612; } .rtb .r { background: #f29b38; color: #1a1612; } .rtb .l { background: #3d86d6; color: #fff; }
+.rtk { position: absolute; left: 0; right: 0; top: 49px; height: 17px; }
+.rtk .k { position: absolute; top: 0; height: 17px; border-radius: 5px; background: #b8242c; color: #fff; display: flex; align-items: center; gap: 3px; padding: 0 4px; box-sizing: border-box; font: 800 10px 'DM Sans', sans-serif; white-space: nowrap; overflow: hidden; }
+.rtk .k svg { flex: none; width: 12px; height: 12px; }
+.rtk .s { position: absolute; top: 0; width: 17px; height: 17px; margin-left: -8px; box-sizing: border-box; border-radius: 5px; background: #2c2620; border: 1.5px solid #d6c49a; color: #d6c49a; display: flex; align-items: center; justify-content: center; }
+.rtk .s svg { width: 11px; height: 11px; }
+.rr { position: absolute; top: 14px; height: 56px; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 1px #1a1612; }
+.rp { position: absolute; top: 71px; transform: translateX(-50%); padding: 0 8px; border-radius: 8px; background: #fff; color: #1a1612; font: 400 11px/16px 'Anton', Impact, sans-serif; text-transform: uppercase; white-space: nowrap; }
+.rstrack .rhint { position: static; padding-top: 70px; font: 600 11.5px/1.3 'DM Sans', sans-serif; color: #a89f90; }
+.rsleg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; margin-top: 8px; font: 600 11px/1.25 'DM Sans', sans-serif; color: #e3d8c3; }
+.rsleg div { display: flex; align-items: center; gap: 6px; } .rsleg i { flex: none; display: inline-flex; width: 15px; height: 15px; } .rsleg i svg { width: 100%; height: 100%; }
+.rsleg .lr { color: #f29b38; } .rsleg .lk { color: #ff6b6b; } .rsleg .ls { width: 13px; height: 13px; box-sizing: border-box; border-radius: 4px; background: #2c2620; border: 1.5px solid #d6c49a; } .rsleg .lw { width: 3px; height: 14px; margin: 0 5px; background: #fff; } .rsleg .ld { width: 13px; height: 13px; border-radius: 3px; background: #bdb6a8; }
+/* Onno: Zeile zur Straße und Link zum Blatt */
+.bwroad { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; padding: 5px 6px; border-radius: 8px; background: #f3e6cf; font: 700 12.5px/1.3 'DM Sans', sans-serif; color: #141414; }
+.bwroad i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; color: #141414; }
+.bwroad i svg { width: 14px; height: 14px; }
+.bwroad i.R { background: #f29b38; } .bwroad i.L { background: #3d86d6; color: #fff; } .bwroad i.D { background: #bdb6a8; } .bwroad i.kv { background: #d4202c; color: #fff; } .bwroad i.S { background: #d6c49a; }
+.bwmore { display: inline-block; margin-top: 5px; border: 0; background: none; padding: 2px 0; font: 800 12px 'DM Sans', sans-serif; color: #b3161e; text-decoration: underline; cursor: pointer; }
+@media (max-width: 600px) { .bwroad { font-size: 11.5px; } .bwmore { font-size: 11.5px; } }
+/* Feedback */
+.fbk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.fbk .chip { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin: 0; font: 400 15px/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .03em; }
+.fbk .chip svg { width: 22px; height: 22px; }
+.panel.fbp textarea, .panel.fbp input { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 11px 12px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3); background: #141414; color: #fff; font: 600 15px/1.4 'DM Sans', sans-serif; user-select: text; -webkit-user-select: text; }
+.panel.fbp textarea { min-height: 128px; resize: vertical; }
+.panel.fbp textarea:focus, .panel.fbp input:focus { outline: none; border-color: #ffd84a; }
+.fbcnt { margin-top: 4px; text-align: right; font: 600 11px 'DM Sans', sans-serif; opacity: .65; }
+.fbinfo { margin-top: 14px; padding: 9px 12px; border-radius: 12px; background: #141414; border: 1px solid rgba(255,255,255,.12); font: 600 12.5px/1.45 'DM Sans', sans-serif; color: #e3d8c3; }
+.fbinfo b { display: block; font: 800 10.5px 'DM Sans', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #cbbfa8; }
+.panel.fbp .big { margin-top: 14px; }
+.panel.fbp .ostat a { color: #9fd0ff; }
+/* Handy quer: bitte hochkant halten (wo sich das Drehen nicht sperren lässt) */
+#rotHint { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200; background: #141414; color: #fff; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px; font: 600 15px/1.4 'DM Sans', sans-serif; }
+#rotHint b { font: 400 24px/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .03em; }
+#rotHint svg { width: 64px; height: 64px; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) { #rotHint { display: flex; } }
+/* ---------- v18.16: Hauptmenü kompakt (Entwurf A) + Seite „Wie willst du spielen?“ ---------- */
+#scrTitle .onlinenow { margin: 0 auto 8px; }
+#scrTitle .logo { width: min(330px, 72vw); }
+#scrTitle .acbar { margin-top: 16px; }
+.menu { max-width: 520px; margin: 16px auto 0; }
+.mlbl { margin: 22px 0 8px; font: 800 11px 'DM Sans', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #cbbfa8; }
+
+/* ---------- v18.18: Straßenvorschau als Karten (Entwurf 5) oder Zettel (Entwurf 7), ruhigerer Bahnweiser, Kluntje → Shop ---------- */
+.side .prof.rv { display: block; position: relative; min-width: 0; width: auto; padding: 0; text-align: left; color: #f3ead8; }
+.side .prof.rv.rvoff { display: none; }
+.side .prof.rv { transition: opacity .2s; } .side .prof.rv.thru { opacity: .5; }
+.side .prof.rv-m { width: auto; padding: 5px 5px 4px; background: rgba(22,19,17,.93); border: 2px solid rgba(243,234,216,.25); border-radius: 12px; }
+.side .prof.rv-m .rci { top: -7px; right: -7px; }
+.side .prof.rv-m .msv { display: block; width: 60px; height: 104px; }
+.msf { margin-top: 3px; text-align: center; font: 400 12.5px/1.1 'Anton', Impact, sans-serif; letter-spacing: .02em; white-space: nowrap; }
+.msf .msx { font: 700 10.5px/1.1 'DM Sans', sans-serif; color: #cbbfa8; letter-spacing: 0; }
+@media (min-width: 601px) { .side .prof.rv-m .msv { width: 72px; height: 125px; } .msf { font-size: 14px; } }
+/* Bahnweiser: Straßen-Zeile klein und ohne Kasten */
+.bwroad { gap: 5px; margin-top: 4px; padding: 0; background: none; font: 600 11.5px/1.3 'DM Sans', sans-serif; color: #4a4036; }
+.bwroad i { width: 16px; height: 16px; border-radius: 5px; margin-top: 1px; }
+.bwroad i svg { width: 11px; height: 11px; }
+@media (max-width: 600px) { .bwroad { font-size: 11px; } }
+.bwn b { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .bwn b { font-size: 13px; } }
+/* Kluntje oben antippen → Shop */
+.ackl { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
+.ackl .klplus { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #ffd84a; color: #141414; font: 800 14px/1 'DM Sans', sans-serif; font-style: normal; }
+#shopBal { cursor: pointer; }
+/* ---------- v18.19: Hauptmenü nach Entwurf B – Spielarten als Kacheln ---------- */
+.menu.mb { margin-top: 12px; }
+.mlbl.mb1 { margin: 2px 0 7px; text-align: left; }
+.mtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mtile { min-height: 84px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; padding: 9px 11px; border-radius: 14px; border: 3px solid #fff; background: #2a2a2a; color: #fff; box-shadow: 0 4px 0 #000; text-align: left; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+.mtile:active { transform: translateY(2px); box-shadow: 0 2px 0 #000; }
+.mtile svg { flex: none; width: 26px; height: 26px; }
+.mtile span { display: block; font: 400 18px/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .03em; }
+.mtile small { display: block; margin-top: 2px; font: 600 11px/1.2 'DM Sans', sans-serif; text-transform: none; letter-spacing: 0; opacity: .9; }
+.mtile.cpu { background: #d4202c; }
+.mtile.onl { background: #2f7fbf linear-gradient(135deg, #2f7fbf, #1f4f86); }
+.mtile.rk { background: #f2c230 linear-gradient(135deg, #f2c230, #d99a12); color: #141414; }
+.mtile.rk small { font-weight: 700; opacity: .85; }
+.mtile.em { background: #3f6b3a linear-gradient(135deg, #3f6b3a, #24452a); }
+.mtile.rejoin { background: #e8731a linear-gradient(135deg, #f08a2c, #c4560c); margin-bottom: 10px; animation: rejoinPulse 1.6s ease-in-out infinite; }
+@keyframes rejoinPulse { 50% { box-shadow: 0 4px 0 #000, 0 0 0 5px rgba(240,138,44,.35); } }
+.mtile.wide { grid-column: 1 / -1; min-height: 58px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 11px; padding: 7px 12px; }
+#scrTitle .best { margin: 8px 0 0; font-size: 12px; }
+#scrTitle .best:empty { display: none; }
+.mtiles3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.mt3 { min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; border-radius: 12px; border: 2px solid rgba(255,255,255,.35); background: #2a2a2a; color: #fff; font: 400 13px/1.05 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .03em; text-align: center; cursor: pointer; }
+.mt3 svg { width: 20px; height: 20px; }
+.mt3.shop { background: #9b4fe0 linear-gradient(135deg, #9b4fe0, #2f8fd8); }
+.mrow { display: flex; gap: 8px; margin-top: 10px; }
+.mrow .mini { flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 4px; font-size: 13px; }
+.mrow .mini svg { flex: none; width: 16px; height: 16px; }
+.mrow .mini.fb { border-color: #ffd84a; background: #2a2614; }
+#scrTitle .legalnav #bShareApp { font-weight: 800; }
+#titleVer { margin: 6px auto 0; text-align: center; color: rgba(255,255,255,.7); font: 600 11.5px 'DM Sans', sans-serif; }
+@media (min-width: 601px) { .mtile { min-height: 96px; } .mtile span { font-size: 21px; } .mt3 { min-height: 66px; font-size: 15px; } }
+@media (max-width: 360px) { .mtile span { font-size: 16px; } .mt3 { font-size: 12px; } .mrow .mini { font-size: 12px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="world" aria-label="Boßelstrecke"></canvas>
+
+  <div id="hud">
+    <div class="topbar">
+      <div class="team heim" id="tH"><span class="tball"></span><div class="tinfo"><div class="tname" id="nH">Heim</div><div class="tsub" id="sH">Hinweg</div></div><div class="tfaces" id="fH"></div></div>
+      <div class="center"><div class="throws"><span id="cH">0</span><i>:</i><span id="cG">0</span></div><div class="lead even" id="lead">Gliek op</div></div>
+      <div class="team gast" id="tG"><span class="tball"></span><div class="tinfo"><div class="tname" id="nG">Gast</div><div class="tsub" id="sG">Hinweg</div></div><div class="tfaces" id="fG"></div></div>
+    </div>
+    <div class="prog" id="prog"><div class="bar"></div><div class="wende" title="Wende"></div><div class="goal"></div><div class="pb g" id="pbG"></div><div class="pb h" id="pbH"></div></div>
+    <div class="side">
+      <div class="windsp"><div class="box wind" title="Wind"><svg viewBox="-20 -20 40 40"><circle r="17" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/><g id="windArrow"><path d="M0 13 L0 -9" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M-6 -4 L0 -12 L6 -4" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg><div class="ws" id="windSpeed">0 m/s</div><div class="wl" id="windLbl">Wind</div></div>
+      <button class="ib karte" id="bKarte" type="button" aria-label="Gefälle der Straße zeigen" aria-pressed="false" title="Gefälle der Straße zeigen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M2.5 18.5c3.5-1 4.5-3.5 7.5-3.5s4.5 3 11.5 1.5"/><path d="M2.5 13.5c4-1 4.5-4.5 8-4.5s4 3.5 11 2"/><path d="M2.5 8.5c4-.5 5.5-4.5 9-4.5s4 3 10 1.5"/></svg></button></div>
+      <button class="box prof rv rv-m" id="roadChip" type="button" aria-label="Straße erklären" title="Die Straße voraus – antippen: genau erklärt"><div id="roadView"></div><i class="rci" aria-hidden="true">i</i></button>
+    </div>
+    <div class="dock" id="dock">
+    <div class="thrower" id="thrower"><div class="pic" id="thPic"></div><div><div class="team-tag" id="thTeam">Heim</div><div class="who" id="thName">–</div><div class="bars" id="thBars"></div><div class="mstats" id="thM"></div><div class="spz" id="thSpz"></div><div class="spzt" id="thSpzT"></div><button class="subbtn" id="bSub">⇄ Wechseln <span id="subCnt">0/4</span></button></div></div>
+    <div class="ctrl" id="ctrl">
+      <div class="cgrp g-abw"><div class="clbl">Abwurf <span id="abwLbl">Mitte</span></div><input type="range" id="abw" min="-100" max="100" value="0" step="1" aria-label="Abwurfpunkt links bis rechts"></div>
+      <div class="cgrp g-drall"><div class="clbl">Drall <span id="drLbl">gerade</span></div><div class="spin" id="spin">
+        <button data-s="1" id="spD"><b>Daumen</b><i class="sdots"></i></button><button data-s="0" id="sp0" class="on"><b>Gerade</b></button><button data-s="-1" id="spF"><b>Finger</b><i class="sdots"></i></button>
+      </div></div>
+      <div class="cgrp g-kraft"><div class="clbl">Kraft <span id="powLbl">–</span> · Richtung</div><div class="powrow"><button id="dirL" aria-label="Richtung nach links">◀</button><input type="range" id="kraft" min="0" max="100" value="0" step="1" aria-label="Kraft"><button id="dirR" aria-label="Richtung nach rechts">▶</button></div></div>
+      <div class="cgrp go"><button id="bThrow" class="throw" disabled>Werfen!<small id="ballLbl">Gummi</small></button><button id="bReset" class="reset">Neu zielen</button></div>
+    </div>
+    </div>
+    <div class="hint" id="hint">Ziehen &amp; loslassen zum Werfen</div>
+    <div class="freebar" id="freeBar"><span>🔭 Strecke erkunden · ziehen &amp; zoomen</span><button id="bFreeBack">Zurück zum Werfer</button></div>
+    <div class="bub h" id="bubH"></div><div class="bub g" id="bubG"></div>
+    <div class="bwbub" id="bwBub"><div class="bwh"><span class="bwpic" id="bwPic"></span><div class="bwn"><b id="bwName"></b><small id="bwStyle"></small></div><button class="bwx" id="bwX" aria-label="Tipp ausblenden" title="Für diesen Wurf ausblenden">✕</button></div><div class="bwtip" id="bwTip"></div></div>
+    <div class="emopanel" id="emoPanel">
+      <div class="emohead"><b id="emoTitle">Sprüche</b><button class="ipx" id="emoClose" aria-label="Schließen">✕</button></div>
+      <div class="emogrid" id="emoGrid"></div>
+      <div class="emojis" id="emoJis"></div>
+      <div class="chatrow" id="chatRow"><input id="chatIn" maxlength="80" placeholder="Nachricht schreiben …" enterkeyhint="send" autocomplete="off"><button id="chatSend">Senden</button></div>
+      <div class="chatlog" id="chatLog"></div>
+    </div>
+    <div class="power" id="power"><i id="powerFill"></i><span id="powerTxt"></span></div>
+    <div class="btnrow">
+      <div class="ib tclk" id="tClock" role="timer"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="tcb"/><circle cx="18" cy="18" r="15" class="tcr" id="tClockRing"/></svg><b id="tClockN"></b></div>
+      <button class="ib emo" id="bEmo" aria-label="Sprüche und Chat" title="Sprüche &amp; Chat"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="8" cy="10.5" r="1.4" fill="#141414"/><circle cx="12" cy="10.5" r="1.4" fill="#141414"/><circle cx="16" cy="10.5" r="1.4" fill="#141414"/></svg></button>
+      <button class="ib free" id="bFree" aria-label="Strecke erkunden" title="Strecke erkunden">🔭</button>
+      <button class="ib sub" id="bSubX" aria-label="Auswechseln" title="Auswechseln">⇄</button>
+      <button class="ib" id="bZin" aria-label="Hineinzoomen">+</button>
+      <button class="ib" id="bZout" aria-label="Herauszoomen">−</button>
+      <button class="ib" id="bTempo" aria-label="Tempo"><span id="tempoLbl">1x</span></button>
+      <button class="ib" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#fff"/><path id="sndWave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="sndOff" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
+      <button class="ib" id="bMenu" aria-label="Menü"><svg viewBox="0 0 24 24" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+    </div>
+  </div>
+
+  <div class="banner" id="banner"><div class="b1" id="b1"></div><div class="b2" id="b2"></div></div>
+  <div class="toast" id="toast"></div>
+  <div class="klfx" id="klFx"></div>
+  <div class="giftpop" id="giftPop"><div role="dialog" aria-modal="true" aria-labelledby="gpT" id="gpCard"></div></div>
+  <div class="giftpop updpop" id="updPop"><div role="dialog" aria-modal="true" aria-labelledby="upT" id="upCard"></div></div>
+  <div class="giftpop postpop" id="postPop"><div role="dialog" aria-modal="true" aria-labelledby="poT">
+    <div class="pohead"><h3 id="poT">Nachricht von Bosselstuuv</h3><button class="pox" id="poX" aria-label="Schließen">✕</button></div>
+    <div class="polog" id="poLog" role="log" tabindex="0" aria-label="Unterhaltung"></div>
+    <textarea id="poIn" maxlength="500" placeholder="Deine Antwort …" aria-label="Deine Antwort"></textarea><p id="poErr" role="alert"></p>
+    <button class="posend" id="poSend">Antworten</button></div></div>
+  <div class="postbar" id="postBar" role="status"><button class="pbo" id="pbO"><b>Nachricht von Bosselstuuv</b><span id="pbT"></span></button><button class="pbx" id="pbX" aria-label="Später lesen">✕</button></div>
+  <div class="jubelfx" id="jubelFx"></div>
+  <div class="schoetfx" id="schoetFx"><div class="sfx1" id="sfx1">Schööt!</div><div class="sfx2" id="sfx2"></div></div>
+  <div class="infopop" id="infoPop"><div class="ipcard" id="ipCard"><button class="ipx" id="ipClose" aria-label="Schließen">✕</button><div id="ipBody"></div></div></div>
+  <div class="rsheet" id="roadSheet"><div class="rsbg" id="rsBg"></div><div class="rsp" role="dialog" aria-labelledby="rsName"><div class="rsgrip"></div><div class="rshead"><span class="bwpic rspic" id="rsPic"></span><div class="rsn"><b id="rsName">Die Straße erklärt</b><small id="rsWho"></small></div><button class="rsx" id="rsClose" type="button" aria-label="Schließen">✕</button></div><div class="rsstat" id="rsStat"></div><div class="rslbl" id="rsHere">Hier bei deiner Kugel</div><svg viewBox="0 0 358 100" id="rsProf" role="img" aria-label="Querschnitt der Straße an der Kugel"></svg><p class="rssay" id="rsSay"></p><div class="rslbl">Die nächsten 360 m</div><div class="rstrack" id="rsTrack"></div><div class="rsleg"><div><i class="ld"></i>Mitte hoch: Kugel rollt zur Seite</div><div><i class="lr"><svg viewBox="0 0 24 24"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Hängt: zieht in Pfeilrichtung</div><div><i class="lk"><svg viewBox="0 0 24 24"><path d="M8 21v-8a6 6 0 0 1 6-6h4M15 3.5L19 7l-4 3.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Kurve: hängt nach innen</div><div><i class="ls"></i>Schotter: bremst die Kugel</div><div><i class="lw"></i>Weißer Strich: so weit kommst du</div></div></div></div>
+  <div id="rotHint" role="alert"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="44" rx="5" fill="none" stroke="#fff" stroke-width="4"/><path d="M28 43h8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M8 40a24 24 0 0 0 20 20M8 40l-3 7M8 40l7 2" fill="none" stroke="#ffd84a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Bitte hochkant halten</b><span>Fleu herut! spielt sich auf dem Handy im Hochformat.</span></div>
+  <div class="netstat" id="netStat"></div>
+
+  <!-- Titel -->
+  <section class="screen on" id="scrTitle">
+    <div class="wrap">
+      <div class="onlinenow" id="onlineNow" aria-live="polite"></div>
+      <div class="logo" id="titleLogo"></div>
+      <div class="ribbon">Dat Boßel-Spill</div>
+      <div class="crew" id="crew" style="display:none"></div>
+      <div class="acbar" id="acBar"></div>
+      <div class="menu mb">
+        <div class="mlbl mb1">Spielen</div>
+        <button class="mtile wide rejoin" id="bRejoin" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><span>Wieder beitreten</span><small id="rejoinSub">Dein Online-Spiel läuft noch</small></div></button>
+        <div class="mtiles" id="modeTiles">
+          <button class="mtile cpu" id="bCpu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Gegen den Computer</span></button>
+          <button class="mtile two" id="bTwo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c.8-3.5 3-5 5.5-5s4.7 1.5 5.5 5M11 19c.8-3.5 3-5 5.5-5s4.7 1.5 5.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Zu zweit an einem Gerät</span></button>
+          <button class="mtile onl" id="bOnline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Gegen Freunde<small>online · Code oder Link</small></span></button>
+          <button class="mtile rk" id="bRanked"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10L6 3h4l2 4 2-4h4l-2.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span>Wettkampf<small>online · 10 Kluntje Einsatz</small></span></button>
+          <button class="mtile em wide" id="bEM"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Einzelmeisterschaft<small>allein · jede Woche neue Strecke</small></span></button>
+        </div>
+        <div class="best" id="best"></div>
+        <div class="mtiles3" id="menuGrid">
+          <button class="mt3" id="bClubs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Verein &amp; Werfer</button>
+          <button class="mt3 shop" id="bShop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Shop</button>
+          <button class="mt3" id="bBest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7" fill="none" stroke="#ffd84a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Bestenliste</button>
+        </div>
+        <div class="mrow" id="menuUtil">
+          <button class="mini" id="bRules">So geiht dat</button>
+          <button class="mini" id="bSettings">Einstellungen</button>
+          <button class="mini fb" id="bFeedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z" fill="none" stroke="#ffd84a" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v3.5M12 13.8v.2" stroke="#ffd84a" stroke-width="2.2" stroke-linecap="round"/></svg>Feedback</button>
+        </div>
+      </div>
+      <div class="foot"><img id="bsLogo" alt="Bosselstuuv"><span>Ein Spiel von Bosselstuuv · <a href="https://bosselstuuv.shop" target="_blank" rel="noopener">bosselstuuv.shop</a></span></div>
+      <div class="legalnav"><button id="bShareApp">App teilen</button><a href="impressum.html" data-lg="impressum">Impressum</a><a href="datenschutz.html" data-lg="datenschutz">Datenschutz</a><a href="nutzungsbedingungen.html" data-lg="nutzung">Nutzungsbedingungen</a><a href="konto-loeschen.html" data-lg="loeschen">Konto löschen</a></div>
+      <div id="titleVer"></div>
+    </div>
+  </section>
+
+  <!-- Konto -->
+  <section class="screen glass" id="scrAcct">
+    <div class="wrap" style="max-width:560px">
+      <h2 class="sech" id="acTitle">Mein Konto</h2>
+      <div id="acBody"></div>
+      <div class="selbar"><button class="big dark back" id="acBack" aria-label="Zurück">‹</button><button class="big" id="acGo">Weiter</button></div>
+    </div>
+  </section>
+
+  <!-- Errungenschaften -->
+  <section class="screen glass" id="scrErf">
+    <div class="wrap" style="max-width:560px">
+      <h2 class="sech">Errungenschaften</h2>
+      <div id="erfBody"></div>
+      <div class="selbar"><button class="big dark back" id="erfBack" aria-label="Zurück">‹</button></div>
+    </div>
+  </section>
+
+  <!-- Shop -->
+  <section class="screen" id="scrShop">
+    <div class="wrap" id="shopWrap">
+      <div class="shtop"><div class="shophead"><button class="shzu" id="shopBack" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="sech" id="shopH">Shop</h2><div id="shopBal"></div></div><div class="shtabs" id="shopTabs"></div></div>
+      <div id="shopBody"></div>
+    </div>
+  </section>
+  <div class="shsheet" id="shopSheet" role="dialog" aria-modal="true" aria-labelledby="shsN"></div>
+
+  <!-- Rechtliches -->
+  <section class="screen glass" id="scrLegal">
+    <div class="wrap" style="max-width:680px">
+      <div class="chips lbtabs" id="lgTabs"><button class="chip" data-lg="impressum">Impressum</button><button class="chip" data-lg="datenschutz">Datenschutz</button><button class="chip" data-lg="nutzung">Nutzung</button><button class="chip" data-lg="loeschen">Konto löschen</button></div>
+      <div class="panel legal" id="lgBody"></div>
+      <div class="selbar"><button class="big dark" id="lgBack">Zurück</button></div>
+    </div>
+  </section>
+  <template id="lg-impressum"><h3>Impressum</h3>
+<p><b>Angaben gemäß § 5 DDG</b></p>
+<p>Bosselstuuv GbR<br>vertreten durch die Gesellschafter Tammo Jansen und Malte Janssen<br>Osteries 8<br>26427 Holtgast</p>
+<p><b>Kontakt</b><br>E-Mail: <a href="mailto:bosselstuuv@gmail.com">bosselstuuv@gmail.com</a><br>Telefon: <a href="tel:+4915208897323">0152 08897323</a></p>
+<p><b>Verantwortlich für den Inhalt</b><br>Tammo Jansen und Malte Janssen, Osteries 8, 26427 Holtgast</p>
+<p><b>Verbraucherstreitbeilegung</b><br>Wir sind nicht verpflichtet und nicht bereit, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen. Beschwerden und Fragen gern per E-Mail an bosselstuuv@gmail.com.</p>
+<p><b>Schriften</b><br>Anton und DM Sans, SIL Open Font License 1.1 – lokal eingebunden.</p>
+</template>
+<template id="lg-datenschutz"><h3>Datenschutzerklärung</h3>
+<p class="small">Stand: Dezember 2026</p>
+<h4>1. Wer ist verantwortlich?</h4>
+<p>Bosselstuuv GbR, Gesellschafter Tammo Jansen und Malte Janssen, Osteries 8, 26427 Holtgast, Telefon 0152 08897323, E-Mail: <a href="mailto:bosselstuuv@gmail.com">bosselstuuv@gmail.com</a>.</p>
+<h4>2. Kurz gesagt</h4>
+<p>„Fleu herut!“ nutzt keine Werbe-Netzwerke, keine Analyse- oder Tracking-Dienste und verkauft keine Daten. Wir zählen nur anonym, wie viele gerade online sind (siehe 6a). Banner von Sponsoren auf den Feldern im Spiel sind fest eingebaute Bilder: Dabei werden keine Daten über dich an Sponsoren oder Dritte übertragen; die Bilder kommen von unserem eigenen Server. Ohne Konto bleiben deine Daten auf deinem Gerät. Mit Online-Konto liegen Konto, Kluntje und Ergebnisse auf unserem Server in Frankfurt (EU).</p>
+<h4>3. Daten auf deinem Gerät</h4>
+<p>Im Speicher deines Browsers bzw. der App liegen: Einstellungen, deine Vereine und Werfer, eine zufällige Geräte-Kennung sowie – wenn du angemeldet bist – eine Kopie deines Kontos und dein Anmelde-Schlüssel (kein Passwort). Du kannst diese Daten jederzeit löschen (Abmelden, Einstellungen zurücksetzen oder App-Daten löschen).</p>
+<h4>3a. Online-Konto</h4>
+<p>Für dein Online-Konto speichern wir: E-Mail-Adresse, Passwort (nur verschlüsselt als Hash), Spielername, Verein (Name, Kürzel, Farben, kleines Logo), deinen eigenen Werfer (Name, Spruch, Aussehen, Werte, ggf. Foto), ab Version 18.44 auch alle weiteren Vereine, Werfer und Bahnweiser, die du anlegst (mit Ort, Logo und Fotos, damit du sie auf jedem Gerät hast), Kluntje-Stand mit Buchungen, Vereinsheim (gekaufte, ausgerüstete und zum Erinnern gemerkte Sachen), Wettkampf-Wertung und Ergebnisse der Einzelmeisterschaft, ab Version 18.44 deine Spielzeit und eigene Spielzahlen (Spiele und Siege je Spielart, Würfe, Meter, weitester Wurf auch je Wetter, Wind und Kugel, dazu Kleinigkeiten wie Würfe in den Graben, und wie lange du in welchem Bereich bist, z. B. Hauptmenü, Wettkampf oder gegen den Computer; je Gerät unter einer zufälligen Kennung, damit sie auf allen Geräten zusammen stimmen) und erreichte Errungenschaften mit Zeitpunkt sowie Zeitpunkte von Anmeldung und Änderungen. Spielzeit, Spielzahlen und Errungenschaften sehen andere Spieler nicht (nur einen Titel, wenn du ihn trägst), du findest sie unter „Mein Konto“. Wir sehen Spielzeit und Spielzahlen in unserer Verwaltung bei deinem Spielernamen und nutzen das nur, um zu verstehen, was gern gespielt wird, und das Spiel zu verbessern (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Zweck ist im Übrigen die Bereitstellung des Kontos und der Spielfunktionen (Art. 6 Abs. 1 lit. b DSGVO). Dienstleister ist Supabase Inc. (USA) als Auftragsverarbeiter; die Daten liegen in einem Rechenzentrum in Frankfurt am Main (AWS, Region eu-central-1). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung; für mögliche Zugriffe aus den USA gelten die Standardvertragsklauseln der EU-Kommission. E-Mails zum Bestätigen und zum Zurücksetzen des Passworts verschickt in unserem Auftrag der Dienst Resend (Plus Five Five, Inc., USA). Dafür verarbeitet Resend deine E-Mail-Adresse, den Inhalt der E-Mail und die Angabe, ob sie zugestellt wurde; diese Daten werden in den USA gespeichert. Mit Resend besteht ein Vertrag zur Auftragsverarbeitung mit den Standardvertragsklauseln der EU-Kommission.</p>
+<p><b>Anmelden mit Google oder Apple:</b> Statt mit E-Mail und Passwort kannst du dich mit deinem Google-Konto oder – in der iPhone-App – mit deiner Apple-ID anmelden. Die Anmeldung läuft über ein Fenster von Google (Google Ireland Limited, Irland) bzw. Apple (Apple Distribution International Ltd., Irland); dein Passwort dort erfahren wir nicht. Google übermittelt uns eine Konto-Kennung, deine E-Mail-Adresse sowie Name und Profilbild-Adresse deines Google-Kontos. Apple übermittelt eine Kennung und deine E-Mail-Adresse – auf Wunsch eine von Apple erzeugte Weiterleitungsadresse; deinen Namen fragen wir bei Apple nicht ab. Diese Angaben speichert Supabase mit deinem Konto (siehe oben); im Spiel zeigen wir höchstens die E-Mail-Adresse an. Löschst du ein mit Apple angelegtes Konto in der App, bestätigst du das kurz bei Apple, und wir widerrufen die Verbindung der App zu deiner Apple-ID. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Für die Anmeldung selbst gelten zusätzlich die Datenschutzbestimmungen von Google bzw. Apple.</p>
+<h4>3b. Käufe (Kluntje-Pakete, Fleu-Pass)</h4>
+<p>Kaufst du in der App Kluntje oder den Fleu-Pass, läuft die Bezahlung vollständig über Apple (App Store; Apple Distribution International Ltd., Irland) bzw. Google Play (Google Ireland Limited und Google Commerce Limited, Irland). Zahlungsdaten wie Kartennummer, deine Apple-ID oder dein Google-Konto erhalten wir nicht. Damit der Kauf deinem Spiel-Konto zugeordnet werden kann, gibt die App beim Kauf die zufällige Kennung deines Spiel-Kontos an Apple bzw. Google weiter (keine E-Mail-Adresse). Unser Server fragt den Kauf anschließend mit seiner Kauf-Nummer direkt bei Apple (App Store Server API) bzw. Google (Google Play Developer API) ab und schreibt ihn gut; Verlängerungen, Kündigungen und Erstattungen deines Abos teilt Apple unserem Server mit, bei Google gleicht unser Server sie regelmäßig selbst ab. Wir speichern dazu: Kauf-Nummer, Produkt, Zeitpunkt, ob es ein Test- oder echter Kauf war, beim Abo Stufe, Laufzeit und ob es sich verlängert, sowie eine eventuelle Erstattung. Rechtsgrundlage ist die Erfüllung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO). Beim Löschen deines Kontos wird dein Pass gelöscht; die Kaufeinträge bleiben ohne Bezug zu deinem Konto erhalten, soweit wir sie für Abrechnung und Erstattungen brauchen.</p>
+<h4>3c. Gerät und App-Version</h4>
+<p>Meldest du dich mit deinem Online-Konto an, speichert unser Server (Supabase, Frankfurt, siehe 3a) zu dieser Anmeldung die IP-Adresse und die Angaben, die App oder Browser dabei mitschicken: Gerätetyp, Betriebssystem, Browser und bei manchen Android-Handys das Modell. Ab Version 18.40 meldet das Spiel beim Start mit Konto außerdem App-Version, Betriebssystem und Handymodell; gespeichert wird je Konto nur der letzte Stand für Android-App, iPhone-App und Browser. Wir sehen Gerät und Version in unserer Verwaltung bei deinem Spielernamen und nutzen das nur, um Fehler zu finden, bei Fragen zu helfen und Updates zu planen (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Die Angaben zur Anmeldung werden gelöscht, wenn du dich abmeldest, alles zusammen spätestens, wenn du dein Konto löschst.</p>
+<h4>4. Bereitstellung der App</h4>
+<p>Die Web-Version wird über GitHub Pages (GitHub, Inc., USA) ausgeliefert. Dabei verarbeitet GitHub technisch notwendige Zugriffsdaten wie deine IP-Adresse, Datum und Uhrzeit. Rechtsgrundlage ist unser berechtigtes Interesse an einer sicheren Auslieferung (Art. 6 Abs. 1 lit. f DSGVO). Für Übermittlungen in die USA nutzt GitHub Standardvertragsklauseln der EU-Kommission. Lädst du die App aus dem App Store oder von Google Play, gelten zusätzlich die Datenschutzbestimmungen von Apple bzw. Google.</p>
+<h4>5. Online-Spiele, Wettkampf und Chat</h4>
+<p>Für Spiele gegen Freunde, den Wettkampf und die Gegnersuche verbindet sich die App mit unserem Server (Supabase Realtime, Rechenzentrum Frankfurt am Main, siehe Nr. 3a). Übertragen werden: zufällige Geräte-Kennung (im Wettkampf deine Konto-Kennung), Spielername, Titel, Verein mit Logo, deine Werfer (Name, Aussehen, ggf. Foto), Spielzüge, Wertung sowie Sprüche und Chat-Nachrichten. Die Nachrichten werden nur an die Mitspieler weitergeleitet und nicht gespeichert; die Verbindung ist verschlüsselt (TLS). Einsatz, Ergebnis und Wertung des Wettkampfs werden auf unserem Server gebucht. Rechtsgrundlage ist die Bereitstellung des von dir gewünschten Spiels (Art. 6 Abs. 1 lit. b DSGVO).</p>
+<p>Nur beim Spielen im Browser und nur, wenn unser Server nicht erreichbar ist, weicht das Spiel auf öffentliche Nachrichten-Server aus (MQTT-Server von EMQX, HiveMQ und Eclipse Mosquitto; deren Betreiber sitzen teils außerhalb der EU). Dann sehen deren Betreiber deine IP-Adresse und die genannten Spieldaten; die Nachrichten sind dort nicht Ende-zu-Ende-verschlüsselt. Rechtsgrundlage ist unser berechtigtes Interesse, das Spiel auch bei einer Störung anbieten zu können (Art. 6 Abs. 1 lit. f DSGVO). In der App gibt es diesen Ausweichweg nicht – dort laufen Online-Spiele ausschließlich über unseren Server in Frankfurt.</p>
+<p><b>Spielprotokoll:</b> Am Ende jedes Online-Spiels (auch bei Aufgabe oder Abbruch) schickt jedes beteiligte Gerät einen Spielbericht an unseren Server (Supabase, Frankfurt, siehe 3a): Spielernamen, bei Online-Konto die Konto-Kennung, Modus und Klasse, Strecke, Wetter und Wind, alle Würfe mit Werfer und Weite, ab Version 18.44 auch die Werte und Fähigkeiten der Werfer und Bahnweiser und ob du auf den Bahnweiser gehört hast, verfallene Würfe, Ergebnis, im Wettkampf das Kluntje-Ergebnis, Spieldauer, App-Version und ob App oder Browser. Wir nutzen die Berichte nur, um Fehler zu finden, Schummeln zu erkennen und das Spiel zu verbessern (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Sie sind nicht öffentlich und werden nach zwölf Monaten automatisch gelöscht; löschst du dein Online-Konto, werden die Berichte deiner Spiele sofort mit gelöscht.</p>
+<h4>6. Bestenlisten</h4>
+<p>Mit Online-Konto stehst du in den Bestenlisten „Wettkampf“ und „Einzelmeisterschaft“. Öffentlich sichtbar sind: Spielername, Titel, Verein (Name, Kürzel, Farben, Logo), Name deines Werfers, Wertung, Siege/Unentschieden/Niederlagen bzw. Würfe und Meter sowie das Datum, außerdem eine zufällige Konto-Kennung (zum Melden und Blockieren). Ein goldener Name zeigt, dass jemand gerade den Fleu-Pass Plus hat. Die Listen werden direkt aus unserem Server gelesen. Unter „Mein Konto“ kannst du dich jederzeit ausblenden; deine Einträge sind dann sofort nicht mehr sichtbar. Deine E-Mail-Adresse ist nie öffentlich.</p>
+<h4>6a. Anzeige „Spieler online“</h4>
+<p>Solange das Spiel geöffnet ist, meldet es sich etwa alle 20 Sekunden bei unserem Server (Supabase, Frankfurt) mit einer zufälligen Sitzungs-Kennung, der Angabe „App oder Browser“ und ob gerade gespielt wird; beim Schließen oder Neuladen meldet es sich ab. Die Kennung wird bei jedem Start neu erzeugt, nicht auf deinem Gerät gespeichert und nicht mit deinem Konto oder Namen verbunden. Daraus zählen wir, wie viele gerade online sind (Anzeige im Hauptmenü), und wie viele Besuche es pro Tag gibt. Rechtsgrundlage ist unser berechtigtes Interesse an einer lebendigen Spielgemeinschaft und am stabilen Betrieb (Art. 6 Abs. 1 lit. f DSGVO). Die Einträge werden nach einem Tag gelöscht, die Tageszählung nach 90 Tagen.</p>
+<h4>6b. Feedback</h4>
+<p>Über „Feedback“ kannst du uns Fehler, Verbesserungsvorschläge oder Lob schicken. Dabei speichern wir die Art der Meldung, deinen Text, freiwillig deine E-Mail-Adresse (nur ohne Konto, damit wir antworten können), die App-Version, ob App oder Browser, Gerätetyp und Betriebssystem, die Bildschirmgröße und den zuletzt gespielten Modus; bist du angemeldet, zusätzlich deine Konto-Kennung (damit sehen wir deinen Spielernamen). Wir nutzen das nur, um Fehler zu beheben und das Spiel zu verbessern (Art. 6 Abs. 1 lit. f DSGVO; die E-Mail-Adresse mit deiner Einwilligung, Art. 6 Abs. 1 lit. a DSGVO). Gespeichert wird bei Supabase in Frankfurt (siehe 3a). Über jede neue Meldung benachrichtigt uns der Server mit einer E-Mail an unser Postfach bosselstuuv@gmail.com; sie enthält den Inhalt der Meldung und liegt damit auch bei Google (Gmail). Wir löschen Meldungen und diese E-Mails, sobald die Meldung erledigt ist, spätestens nach 12 Monaten. Ohne Verbindung zum Server kannst du die Meldung stattdessen per E-Mail schicken.</p>
+<h4>6c. Vereins-Gewinnspiel</h4>
+<p>Machst du mit, speichern wir den gewählten Verein, deine Bestätigung zu Alter und Regeln und deine gewerteten Ergebnisse mit den einzelnen Würfen und den Werten deines Werfers. Damit ermitteln und prüfen wir die Gewinner (Art. 6 Abs. 1 lit. b DSGVO) und erkennen Schummeleien (Art. 6 Abs. 1 lit. f DSGVO). Spielername, Verein und Ergebnis sind in der Vereinstabelle öffentlich. Dem Vorstand eines Gewinnervereins nennen wir die Spielernamen der gewerteten Spieler. Die Daten löschen wir spätestens drei Monate nach der Auszahlung, soweit wir sie nicht gesetzlich aufbewahren müssen.</p>
+<h4>6d. Nachrichten vom Team</h4>
+<p>Wir können dir im Spiel eine Nachricht an dein Online-Konto schicken, zum Beispiel wegen einer Rückfrage, und du kannst darauf antworten. Solange das Spiel geöffnet ist und du angemeldet bist, fragt es dafür etwa alle 20 Sekunden auf unserem Server nach neuen Nachrichten. Wir speichern die Nachrichten beider Seiten mit deiner Konto-Kennung, dem Zeitpunkt und ob sie gelesen wurden (Supabase, Frankfurt, siehe 3a). Lesen können sie nur du und wir. Rechtsgrundlage ist die Betreuung deines Kontos (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse, Fragen direkt im Spiel zu klären (Art. 6 Abs. 1 lit. f DSGVO). Wir löschen sie spätestens nach zwölf Monaten; löschst du dein Konto, werden sie sofort mit gelöscht.</p>
+<h4>6e. Push-Nachrichten</h4>
+<p>Ab Version 18.44 kannst du in den Apps Benachrichtigungen einschalten. Dann melden wir uns auf deinem Handy, wenn es neue Strecken gibt, die Einzelmeisterschaft wieder losgeht, dich dort jemand von einem der ersten fünf Plätze verdrängt, dein Verein im Vereins-Gewinnspiel den ersten Platz verliert, eine Aktion im Spiel läuft, ein Artikel im Shop zu haben ist, den du dir gemerkt hast, oder du ein paar Tage nicht gespielt hast. Das machen wir nur mit deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 7 Abs. 2 UWG). Du kannst sie jederzeit unter „Mein Konto“ oder in den Einstellungen deines Handys widerrufen; was bis dahin verschickt wurde, bleibt rechtmäßig. Wir speichern dafür mit deiner Konto-Kennung eine Kennung deines Handys für Push-Nachrichten, das Handymodell, den Zeitpunkt deiner Einwilligung und wann wir dich zuletzt erinnert haben (Supabase, Frankfurt, siehe 3a). Für die Erinnerung schauen wir nach, wann du die App zuletzt geöffnet und zuletzt gespielt hast; für die Meldung, dass dich jemand überholt hat, merken wir uns deinen letzten Platz; für die Meldung zu deinem Verein nutzen wir den Verein, den du beim Gewinnspiel angegeben hast, und merken uns 30 Tage lang, dass du sie bekommen hast. Zugestellt werden die Nachrichten über Apple (Apple Push Notification Service) bzw. Google (Firebase Cloud Messaging; Google Ireland Limited, Irland). Dabei verarbeiten Apple bzw. Google die Kennung deines Handys und den Inhalt der Nachricht, auch in den USA. Auf Android stellt die App die Verbindung zu Firebase erst her, wenn du die Benachrichtigungen einschaltest. Schaltest du sie aus, meldest du dich ab oder löschst du dein Konto, löschen wir die Kennung.</p>
+<h4>7. Fotos</h4>
+<p>Wenn du deinem Werfer ein Foto gibst, wird es verkleinert auf deinem Gerät gespeichert und in Online-Spielen deinem Gegner gezeigt. Lade nur Fotos hoch, an denen du die Rechte hast.</p>
+<h4>8. Schriften und Teilen</h4>
+<p>Die Schriften sind in der App enthalten; es wird keine Verbindung zu Google Fonts aufgebaut. Beim Teilen von Ergebnissen nutzt die App die Teilen-Funktion deines Geräts; was du wohin teilst, entscheidest du.</p>
+<h4>9. Speicherdauer</h4>
+<p>Daten auf deinem Gerät bleiben, bis du sie löschst. Dein Online-Konto bleibt, bis du es löschst (Mein Konto → Konto löschen, oder per E-Mail an uns); dann werden Konto, eigene Vereine, Werfer und Bahnweiser, Kluntje, Vereinsheim, Wertung und Ergebnisse sofort und vollständig gelöscht. Wettkampf-Spiele werden nur für die Abrechnung gespeichert, Spielberichte der Online-Spiele zwölf Monate. Server-Protokolle (z. B. IP-Adressen) löscht der Dienstleister nach kurzer Zeit automatisch.</p>
+<h4>10. Deine Rechte</h4>
+<p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO). Schreib uns dazu an bosselstuuv@gmail.com. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. bei der Landesbeauftragten für den Datenschutz Niedersachsen.</p>
+<h4>11. Kinder und Jugendliche</h4>
+<p>Online-Spiele mit Chat sind für Spielerinnen und Spieler ab 13 Jahren gedacht. Jüngere spielen bitte nur mit Einverständnis der Eltern.</p>
+</template>
+<template id="lg-nutzung"><h3>Nutzungsbedingungen</h3>
+<p class="small">Stand: Dezember 2026</p>
+<h4>1. Das Spiel</h4>
+<p>„Fleu herut!“ ist ein Boßel-Spiel der Bosselstuuv GbR. Die Nutzung ist kostenlos. Wir entwickeln das Spiel laufend weiter und können Funktionen ändern, ergänzen oder einstellen.</p>
+<h4>2. Konto</h4>
+<p>Für Wettkampf, Einzelmeisterschaft und Shop brauchst du ein Online-Konto (E-Mail-Adresse und Passwort) mit eigenem Werfer. Halte dein Passwort geheim; pro Person ist ein Konto erlaubt. Kluntje, Vereinsheim und Wertung werden auf unserem Server geführt – maßgeblich ist der Stand dort. Wähl einen Namen, der niemanden beleidigt und keine Rechte anderer verletzt. Du kannst dein Konto jederzeit in der App unter „Mein Konto → Konto löschen“ löschen.</p>
+<h4>3. Kluntje</h4>
+<p>Kluntje sind eine virtuelle Spielwährung. Du bekommst sie fürs Spielen; in der App kann man sie auch kaufen (App Store, Google Play). Kluntje haben keinen Geldwert, werden nicht ausgezahlt oder in Geld getauscht und sind nicht übertragbar. Beim Löschen des Kontos verfallen sie. Wir dürfen offensichtlich falsche oder durch Fehler bzw. Manipulation entstandene Kontostände korrigieren.</p>
+<h4>4. Wettkampf und Einzelmeisterschaft</h4>
+<p>Im Wettkampf setzen beide Spieler Kluntje ein; der Sieger bekommt den Topf, bei Unentschieden gibt es einen Teil zurück. Zusätzlich gibt es fürs Spielen eine Belohnung in Kluntje, die zum Tageslimit zählt. Ab der sechsten Partie innerhalb von 24 Stunden gegen denselben Gegner bekommen beide nur ihren Einsatz zurück. Wer aufgibt oder drei Würfe hintereinander verpasst (pro Wurf gelten anderthalb Minuten), hat verloren. Die Einzelmeisterschaft läuft jeweils eine Kalenderwoche (Montag bis Sonntag, deutsche Zeit); jeden Tag ist ein Versuch gratis (mit Fleu-Pass Plus zwei), jeder weitere kostet einen Einsatz von 10 Kluntje, es zählt der beste Versuch. In Wochen mit einem Gewinnspiel gelten die Teilnahmeregeln: Dann haben alle gleich viele Gratisversuche am Tag, und weitere Versuche für Kluntje kann es nicht geben. Die Preise in Kluntje werden nach Ende der Woche gutgeschrieben. Es handelt sich um Geschicklichkeitsspiele ohne Geldeinsatz.</p>
+<h4>5. Shop, Kluntje-Käufe und Fleu-Pass</h4>
+<p>Im Shop gibt es nur optische Gegenstände (z. B. Kugel-Muster, Wurfspuren, Titel, Flaggen-Muster); sie verschaffen keinen spielerischen Vorteil. Gekaufte Gegenstände sind an dein Konto gebunden. Kluntje-Pakete und die Abos „Fleu-Pass“ und „Fleu-Pass Plus“ werden ausschließlich in der App über den App Store von Apple bzw. über Google Play bezahlt; es gilt der dort angezeigte Preis. Für die Zahlung gelten zusätzlich die Bedingungen des Stores, bei Apple auch der Standard-Lizenzvertrag für Apps (<a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">EULA</a>). Käufe gehören zu deinem Online-Konto und gelten auf allen Geräten, auf denen du damit angemeldet bist; ein Abo kann nur zu einem Spiel-Konto gehören. Der Fleu-Pass verlängert sich monatlich automatisch und kann jederzeit in den Abo-Einstellungen deines Apple- bzw. Google-Kontos gekündigt werden; die Vorteile gelten bis zum Ende des bezahlten Zeitraums. Gekaufte Kluntje und Pass-Vorteile werden sofort nach dem Kauf bereitgestellt. Die Monats-Sachen aus dem Pass (z. B. Kugel-Muster, Wurfspur, Titel) bleiben in deinem Vereinsheim, auch wenn das Abo endet. Erstattungen beantragst du beim jeweiligen Store; erstattet der Store einen Kauf, werden die dafür gutgeschriebenen Kluntje wieder abgezogen bzw. endet der Pass.</p>
+<h4>6. Fair Play</h4>
+<p>Keine Beleidigungen, keine Belästigung, keine anstößigen Namen, Logos oder Fotos, kein Schummeln oder Manipulieren. Du kannst Spieler melden und blockieren (Namen in der Bestenliste oder den Gegner im Spiel antippen). Gemeldete Inhalte prüfen wir zeitnah und können Einträge löschen oder Spieler ausschließen.</p>
+<h4>7. Haftung</h4>
+<p>Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit sowie bei Verletzung von Leben, Körper oder Gesundheit. Im Übrigen haften wir nur für die Verletzung wesentlicher Pflichten und begrenzt auf den typischen, vorhersehbaren Schaden. Für verlorene Spielstände oder Kluntje durch technische Probleme übernehmen wir keine Haftung, soweit gesetzlich zulässig.</p>
+<h4>8. Schlussbestimmungen</h4>
+<p>Es gilt deutsches Recht. Zwingende Verbraucherschutzvorschriften deines Wohnsitzlandes bleiben unberührt.</p>
+</template>
+<template id="lg-gewinnspiel"><h3>Teilnahmeregeln Vereins-Gewinnspiel</h3>
+<h4>1. Wer veranstaltet das?</h4>
+<p>Veranstalter ist die Bosselstuuv GbR, Tammo Jansen und Malte Janssen, Osteries 8, 26427 Holtgast, bosselstuuv@gmail.com. Apple und Google sind weder Sponsor noch in irgendeiner Weise an diesem Gewinnspiel beteiligt.</p>
+<h4>2. Wann läuft es?</h4>
+<p>Von Montag, 4. Januar 2027, 0:00 Uhr bis Sonntag, 10. Januar 2027, 23:59 Uhr (deutsche Zeit).</p>
+<h4>3. Wer kann mitmachen?</h4>
+<ul><li>Mitspielen kannst du ab 14 Jahren mit einem Online-Konto in Fleu herut. Bist du unter 18, brauchst du das Einverständnis deiner Eltern.</li>
+<li>Mitmachen können Vereine aus dem Friesischen Klootschießerverband (FKV), also aus Ostfriesland und Oldenburg. Du wählst deinen Verein aus der Liste in der App.</li>
+<li>Du musst in dem Verein Mitglied sein oder zu ihm gehören, zum Beispiel als Familie, Helfer oder Fan.</li>
+<li>Pro Person ist ein Konto erlaubt. Bis zum 4. Januar kannst du deinen Verein noch ändern. In der Woche selbst steht er ab deiner ersten Wahl fest.</li>
+<li>Spielgemeinschaften treten nicht gemeinsam an. Wähle deinen Heimatverein.</li>
+<li>Fehlt dein Verein in der Liste? Schreib uns bis Mittwoch, 6. Januar, 20 Uhr, dann prüfen wir das und tragen ihn nach.</li>
+<li>Tammo und Malte spielen außer Wertung.</li></ul>
+<h4>4. Was kostet das?</h4>
+<p>Nichts. Du hast jeden Tag drei kostenlose Versuche in der Einzelmeisterschaft. Das ist für alle gleich, auch mit Fleu-Pass Plus. Weitere Versuche, auch für Kluntje, gibt es in dieser Woche nicht.</p>
+<h4>5. Wie wird gewertet?</h4>
+<ol><li>Von jedem Spieler zählt der beste gewertete Versuch der Woche: möglichst wenige Würfe bis ins Ziel, bei gleicher Wurfzahl mehr Meter übers Ziel.</li>
+<li>Von jedem Verein zählen die besten acht Spieler. Vorn liegt zuerst der Verein mit mehr Spielern im Ziel, wobei höchstens acht zählen. Vereine mit weniger als acht stehen also hinter allen vollen Achtern.</li>
+<li>Bei gleich vielen Spielern gewinnt der Verein mit den wenigsten Würfen zusammen.</li>
+<li>Bei gleicher Wurfzahl entscheiden die meisten Meter übers Ziel zusammen.</li>
+<li>Steht es auch dann gleich, werden die Preise der betroffenen Plätze zusammengelegt und gleich aufgeteilt.</li></ol>
+<h4>6. Was gibt es zu gewinnen?</h4>
+<p>Für die Jugend des Vereins:</p>
+<ul><li>Platz 1: 150 €</li><li>Platz 2: 100 €</li><li>Platz 3: 50 €</li></ul>
+<p>Das Geld geht an den Verein und ist für seine Jugendarbeit bestimmt. Einzelne Spieler bekommen kein Geld. Die Kluntje-Preise der Einzelmeisterschaft gibt es wie gewohnt zusätzlich.</p>
+<h4>7. Wie geht es nach dem Ende weiter?</h4>
+<ul><li>Die Tabelle in der App ist vorläufig, bis wir die Ergebnisse geprüft haben. Die Gewinner geben wir bis Freitag, 15. Januar 2027, in der App und auf unseren Kanälen bekannt.</li>
+<li>Wir melden uns beim Vorstand der drei Vereine. Der Vorstand bestätigt uns, dass hinter den acht gewerteten Konten acht verschiedene Leute aus dem Verein stecken.</li>
+<li>Danach überweisen wir innerhalb von 14 Tagen auf das Vereinskonto. Meldet sich ein Verein nicht innerhalb von 14 Tagen oder kann er die acht nicht bestätigen, rückt der nächste nach.</li></ul>
+<h4>8. Fair Play</h4>
+<p>Wir streichen Ergebnisse, die manipuliert sind, von mehreren Konten derselben Person stammen oder im Spiel nicht möglich sind. Bei Betrug können wir den Spieler ausschließen, bei Beteiligung des Vereins auch den Verein. Fällt das Spiel wegen einer Störung länger aus, können wir die Woche verlängern oder verschieben. Das sagen wir dann in der App.</p>
+<h4>9. Deine Daten</h4>
+<p>Für das Gewinnspiel nutzen wir deinen Spielernamen, deinen gewählten Verein und deine Ergebnisse. In der Vereinstabelle sind sie öffentlich zu sehen. Dem Vorstand eines Gewinnervereins nennen wir die Spielernamen der acht Gewerteten zur Bestätigung. Spätestens drei Monate nach der Auszahlung löschen wir die Vereinswertung. Mehr steht in der Datenschutzerklärung.</p>
+<h4>10. Hinweis zu Instagram</h4>
+<p>Werben wir auf Instagram für das Gewinnspiel, gilt: Es steht in keiner Verbindung zu Instagram und wird nicht von Instagram gesponsert, unterstützt oder organisiert. Mit der Teilnahme stellst du Instagram von allen Ansprüchen aus dem Gewinnspiel frei.</p>
+</template>
+<template id="lg-loeschen"><h3>Konto und Daten löschen</h3>
+<p><b>In der App:</b> Mein Konto → „Konto löschen“ (zweimal tippen, du musst angemeldet sein). Dabei werden dein Online-Konto mit E-Mail-Adresse, eigenem Werfer, Kluntje-Stand, Vereinsheim (Sachen aus dem Shop), Wertung und Ergebnissen sofort und vollständig von unserem Server gelöscht, ebenso deine Einträge in den Bestenlisten.</p>
+<p><b>Ohne App:</b> Schreib von der E-Mail-Adresse deines Kontos eine E-Mail an <a href="mailto:bosselstuuv@gmail.com?subject=Konto%20l%C3%B6schen%20%E2%80%93%20Fleu%20herut!">bosselstuuv@gmail.com</a> mit dem Betreff „Konto löschen – Fleu herut!“ und deinem Spielernamen (die Konto-Kennung steht in der App unter „Mein Konto“). Wir löschen dein Konto und alle auf unserem Server gespeicherten Daten innerhalb von 30 Tagen und bestätigen dir das per E-Mail.</p>
+<p>Gelöscht werden: E-Mail-Adresse, Passwort-Hash, Spielername, Vereine mit Logo, Werfer- und Bahnweiser-Daten, Kluntje mit Buchungen, Vereinsheim (Sachen aus dem Shop), Wertung, Ergebnisse. Gesetzlich aufzubewahrende Daten (z. B. zu Käufen) bewahren wir nur so lange auf, wie es vorgeschrieben ist.</p>
+</template>
+
+
+  <!-- Einzelmeisterschaft -->
+  <section class="screen glass" id="scrEM">
+    <div class="wrap" style="max-width:560px">
+      <h2 class="sech" id="emTitle">Einzelmeisterschaft</h2>
+      <p class="osub" id="emSub"></p>
+      <div id="emWahl" hidden></div>
+      <div class="panel gwp" id="emGw" hidden></div>
+      <div class="panel" id="emInfo"></div>
+      <div class="panel" id="emPreisP"><div class="lbl">Preise nach Wochenende (Sonntag 24 Uhr)</div><ul class="acearn" id="emPrizes"></ul></div>
+      <div class="panel" id="emListeP"><div class="lbl">Bestenliste · <span id="emMon"></span></div><div class="lblist" id="emList"></div></div>
+      <div class="selbar"><button class="big dark back" id="emBack" aria-label="Zurück">‹</button><button class="big" id="emGo">Los geiht’s</button></div>
+    </div>
+  </section>
+
+  <!-- Vereins-Gewinnspiel: Verein wählen und Rangliste -->
+  <section class="screen glass" id="scrGw">
+    <div class="wrap" style="max-width:560px">
+      <h2 class="sech" id="gwTitle">Vereins-Gewinnspiel</h2>
+      <p class="osub" id="gwSub"></p>
+      <div class="panel" id="gwBody"></div>
+      <div class="selbar"><button class="big dark back" id="gwBack" aria-label="Zurück">‹</button><button class="big" id="gwGo" hidden>Verein nehmen</button></div>
+    </div>
+  </section>
+
+  <!-- Wettkampf: Gegnersuche -->
+  <section class="screen glass" id="scrRanked">
+    <div class="wrap" style="max-width:520px">
+      <h2 class="sech">Wettkampf</h2>
+      <div class="panel rk">
+        <div class="rkpot" id="rkPot"></div>
+        <div class="rkme" id="rkMe"></div>
+        <div class="rkspin" id="rkSpin"><i></i><i></i><i></i></div>
+        <p class="ostat" id="rkStat">Suche Gegner …</p>
+        <ul class="rkrules">
+          <li>Einsatz 10 Kluntje – der Sieger bekommt 20. Dazu gibt’s fürs Spielen 15 für den Sieger und 8 für den anderen (ab 3 Minuten Spielzeit, zählt zum Tageslimit).</li>
+          <li>Pro Wurf 1,5 Minuten – sonst verfällt der Wurf (zählt, Kugel bleibt liegen).</li>
+          <li>Wer aufgibt oder 3 Würfe hintereinander verpasst, hat verloren.</li>
+          <li>Unentschieden: Jeder bekommt 8 seiner 10 Kluntje zurück, dazu 8 fürs Spielen.</li>
+          <li>Ab der 6. Partie in 24 Stunden gegen denselben Gegner geht es nur um die Ehre: Jeder bekommt seinen Einsatz zurück.</li>
+          <li id="rkRule"></li>
+        </ul>
+      </div>
+      <div class="selbar"><button class="big dark" id="rkBack">Abbrechen</button><button class="big" id="rkAgain" style="display:none">Neuen Gegner suchen</button></div>
+    </div>
+  </section>
+
+  <!-- Wettkampf: Gegner gefunden, beide stimmen über die Klasse ab -->
+  <section class="screen glass" id="scrVote">
+    <div class="wrap" style="max-width:520px">
+      <h2 class="sech">Männer oder Frauen?</h2>
+      <p class="votesub" id="voteSub"></p>
+      <div class="rkbeide voterang" id="voteRang"></div>
+      <div class="votes" id="voteBox"></div>
+      <p class="ostat" id="voteStat" role="status"></p>
+      <div class="selbar"><button class="big dark" id="voteBack">Abbrechen</button></div>
+    </div>
+  </section>
+
+  <!-- Lobby: Einstellungen je Spielart -->
+  <section class="screen glass" id="scrLobby">
+    <div class="wrap lobby" style="max-width:560px">
+      <h2 id="lbyTitle">Gegen den Computer</h2>
+      <p class="osub" id="lbySub">Stell ein, wie gespielt wird.</p>
+      <div class="panel">
+        <div class="lbl">Strecke (hin und zurück)</div>
+        <div class="chips" id="chLen">
+          <button class="chip" data-v="500">Schnupper<small>2 × 500 m</small></button>
+          <button class="chip" data-v="1500">3 km<small>2 × 1,5 km</small></button>
+          <button class="chip" data-v="3000">6 km<small>2 × 3 km</small></button>
+          <button class="chip real" id="chMore"><span id="chMoreT">Weitere Strecken ▾</span><small id="chMoreSub">Bensersiel · Uttel</small></button>
+        </div>
+        <div class="chips realpick" id="chReal" style="display:none"></div>
+        <div class="lbl">Abwurf</div>
+        <div class="chips" id="chTime">
+          <button class="chip" data-v="9">Vormittag<small>9 Uhr</small></button>
+          <button class="chip" data-v="13">Nachmittag<small>13 Uhr</small></button>
+        </div>
+        <div class="lbl">Klasse (Zielwertung)</div>
+        <div class="chips" id="chZiel">
+          <button class="chip" data-v="150">Männer<small>150-m-Regel am Ziel</small></button>
+          <button class="chip" data-v="100">Frauen<small>100-m-Regel am Ziel</small></button>
+        </div>
+        <div class="lbl">Wetter</div>
+        <div class="chips" id="chWeather">
+          <button class="chip" data-v="sonne">Sonnig</button>
+          <button class="chip" data-v="wolken">Bewölkt</button>
+          <button class="chip" data-v="regen">Regen</button>
+          <button class="chip" data-v="schnee">Schnee</button>
+          <button class="chip" data-v="nebel">Nebel</button>
+          <button class="chip" data-v="frost">Frost</button>
+        </div>
+        <div class="lbl">Wind</div>
+        <div class="chips" id="chWind">
+          <button class="chip" data-v="still">Still</button>
+          <button class="chip" data-v="maessig">Mäßig</button>
+          <button class="chip" data-v="stark">Stürmisch</button>
+          <button class="chip" data-v="zufall">Zufall</button>
+        </div>
+        <div class="lbl lb-cpu">Gegner (Computer)</div>
+        <div class="chips lb-cpu" id="chDiff">
+          <button class="chip" data-v="0">Lütt<small>gemütlich</small></button>
+          <button class="chip" data-v="1">Middel<small>Vereinsniveau</small></button>
+          <button class="chip" data-v="2">Hart<small>Landesliga</small></button>
+        </div>
+        <div class="lbl lb-cpu" id="gegLbl">Gegner-Mannschaft</div>
+        <div class="chips lb-cpu" id="chGeg"></div>
+        <div class="lbl">Zielhilfe</div>
+        <div class="chips" id="chHelp">
+          <button class="chip" data-v="0">Nur Pfeil</button>
+          <button class="chip" data-v="1">Streuung<small>heller Fächer</small></button>
+          <button class="chip" data-v="2">Lernhilfe<small>erste 40 m</small></button>
+        </div>
+      </div>
+      <div class="selbar"><button class="big dark back" id="lbyBack" aria-label="Zurück">‹</button><button class="big" id="lbyGo">Weiter zur Aufstellung</button></div>
+    </div>
+  </section>
+
+  <!-- Werfer-Auswahl -->
+  <section class="screen" id="scrSelect">
+    <div class="wrap">
+      <div class="sel-h"><h2 id="selTitle">Stell dien Kader op</h2><p class="selset" id="selSet"></p><p id="selSub"></p></div>
+      <div class="chips clubpick" id="selClub"></div>
+      <div class="selweiser" id="selWeiser"></div>
+      <div class="budget" id="selBudget"></div>
+      <div class="chips clubpick sortpick" id="selSort"></div>
+      <div class="grid" id="grid"></div>
+      <div class="selbar"><button class="big dark back" id="selBack" aria-label="Zurück">‹</button><button class="big dark" id="bRand">Zufall</button><button class="big" id="bGo" disabled>Los geiht’s!</button></div>
+    </div>
+  </section>
+
+  <!-- Online -->
+  <section class="screen glass" id="scrOnline">
+    <div class="wrap online" style="max-width:560px">
+      <h2>Online spielen</h2>
+      <p class="osub">Zwei Geräte, ein Spiel – über das Internet. Einer erstellt das Spiel, der andere tritt mit dem Code bei.</p>
+      <div id="onMenu">
+        <label class="olbl">Dein Name<input id="onName" maxlength="20" autocomplete="nickname" placeholder="z. B. Tammo"></label>
+        <button class="big" id="onHost">Spiel erstellen</button>
+        <div class="odiv"><span>oder</span></div>
+        <div class="ojoin"><input id="onCode" placeholder="CODE" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Spielcode"><button class="big dark" id="onJoin">Beitreten</button></div>
+        <p class="onote">Strecke, Wetter, Wind und Klasse stellt der ein, der das Spiel erstellt. Dein Verein mit Logo und deine eigenen Werfer kommen mit. Pro Wurf hat jeder 1,5 Minuten – sonst verfällt der Wurf; wer 3 Würfe hintereinander verpasst, beendet das Spiel.</p>
+      </div>
+      <div id="onWait" style="display:none">
+        <div class="ocodel">Spielcode</div>
+        <div class="ocode" id="onCodeBig">----</div>
+        <button class="mini" id="onShare">Code &amp; Link teilen</button>
+        <div class="oset" id="onSet"></div>
+      </div>
+      <div class="ostat" id="onStat"></div>
+      <div class="panel" style="margin-top:16px"><button class="big dark" id="onBack">Zurück</button></div>
+    </div>
+  </section>
+
+  <!-- Bestenliste -->
+  <section class="screen glass" id="scrBest">
+    <div class="wrap best" style="max-width:720px">
+      <h2>🏆 Bestenliste</h2>
+      <div class="chips lbtabs" id="lbTabs"></div>
+      <div class="chips lbtabs lbmon" id="lbMon"></div>
+      <div class="lbme" id="lbMe"></div>
+      <div class="lblist" id="lbList"></div>
+      <p class="onote" id="lbNote"></p>
+      <div class="selbar"><button class="big dark" id="lbBack">Zurück</button><button class="big" id="lbReload">Aktualisieren</button></div>
+    </div>
+  </section>
+
+  <!-- Mein Verein -->
+  <section class="screen glass" id="scrClub">
+    <div class="wrap clubw" style="max-width:760px">
+      <h2>Mein Verein</h2>
+      <div class="clublist" id="clubList"></div>
+      <p class="cempty" id="clubEmpty">Leg deinen Verein an – mit Namen, Farben und Logo. Danach kannst du eigene Werfer erstellen und sie in jedem Spiel aufstellen, auch online.</p>
+      <div id="clubEdit">
+        <div class="cform">
+          <div class="clogo-box"><div id="cLogoPrev"></div><label class="mini file">Logo hochladen<input type="file" id="cLogo" accept="image/*"></label><button class="mini" id="cLogoDel">Logo entfernen</button></div>
+          <div class="cfields">
+            <label>Vereinsname<input id="cName" maxlength="40"></label>
+            <div class="crow"><label>Kürzel<input id="cShort" maxlength="5"></label><label>Ort<input id="cOrt" maxlength="40"></label></div>
+            <div class="crow"><label>Farbe 1<input type="color" id="cC1"></label><label>Farbe 2<input type="color" id="cC2"></label></div>
+            <label class="tog"><input type="checkbox" id="cActive"><span>Mein Standard-Verein (wird bei der Aufstellung vorgewählt)</span></label>
+          </div>
+        </div>
+        <h3 class="rh">Eigene Werfer</h3>
+        <div class="cplayers" id="cPlayers"></div>
+        <h3 class="rh">Bahnweiser</h3>
+        <p class="pnote">Bahnweiser stehen auf der Straße und zeigen die Linie. Sie kosten keine Punkte.</p>
+        <div class="cplayers" id="cWeiser"></div>
+        <button class="mini warn" id="cDel">Verein löschen</button>
+      </div>
+      <div class="panel" style="margin-top:18px"><button class="big" id="bClubBack">Fertig</button></div>
+    </div>
+  </section>
+
+  <!-- Werfer-Editor -->
+  <section class="screen glass" id="scrPlayer">
+    <div class="wrap pedit" style="max-width:760px">
+      <h2 id="pTitle">Werfer erstellen</h2>
+      <div class="pe-grid">
+        <div class="pphoto"><div class="pprev" id="pPrev"></div><div class="ppside"><b class="ppname" id="pNameLive"></b><label class="mini file">Foto hochladen<input type="file" id="pPhoto" accept="image/*"></label><button class="mini" id="pPhotoDel">Foto entfernen</button></div></div>
+        <div class="pe-main">
+        <div class="cfields">
+          <label>Name<input id="pName" maxlength="28"></label>
+          <label>Rolle / Beschreibung<input id="pRole" maxlength="40" placeholder="z. B. Werfer seit 1998"></label>
+          <label>Spruch<input id="pQuote" maxlength="80" placeholder="z. B. Lüch up un fleu herut!"></label>
+        </div>
+      <h3 class="rh">Aussehen</h3>
+      <p class="pnote" id="pLookNote">Mit Foto wird auf den Karten das Foto gezeigt – die Zeichnung gilt dann nur für die Figur auf der Straße.</p>
+      <div class="plook" id="pLook"></div>
+      <div class="pcoach" id="pCoach"></div>
+      <h3 class="rh" id="pStatsH">Fähigkeiten</h3>
+      <p class="pnote" id="pStatsNote">Du hast <b>15 Punkte</b> für Fahrt, Präzision, Konstanz und Drallstärke. Fahrt 4 und 5 kosten je einen Punkt extra, Finger &amp; Daumen auch – wer volle Fahrt hat, kann nicht auch noch alles andere voll haben.</p>
+      <div class="pstats" id="pStats"></div>
+        </div>
+      </div>
+      <div class="selbar"><button class="big dark" id="pCancel">Abbrechen</button><button class="mini warn" id="pDel">Löschen</button><button class="big" id="pSave">Speichern</button></div>
+    </div>
+  </section>
+
+  <!-- Auswechseln -->
+  <section class="screen glass" id="scrSub">
+    <div class="wrap subw">
+      <div class="sel-h"><h2>Auswechseln</h2><p id="subInfo"></p></div>
+      <div class="chips subteams" id="subTeams"></div>
+      <div class="lbl">Wer geht raus?</div><div class="subrow" id="subOut"></div>
+      <div class="lbl">Wer kommt rein?</div><div class="subrow" id="subIn"></div>
+      <div class="selbar"><button class="big dark" id="subCancel">Zurück</button><button class="big" id="subGo" disabled>Wechseln</button></div>
+    </div>
+  </section>
+
+  <!-- Ergebnis -->
+  <section class="screen glass" id="scrResult">
+    <div class="wrap res">
+      <div class="rt" id="resTitle">Wunnen!</div>
+      <div class="rs" id="resSub"></div>
+      <div class="tbl"><div class="tc r"><b id="resH">0</b><span id="resHn">Heim · Würfe</span></div><div class="tc"><b id="resG">0</b><span id="resGn">Gast · Würfe</span></div></div>
+      <div class="facts" id="resFacts"></div>
+      <div id="resErf" role="status"></div>
+      <div class="panel" style="margin-top:20px">
+        <button class="big" id="bAgain">Nochmal – neue Strecke</button>
+        <button class="big dark" id="bHome">Zum Hauptmenü</button>
+        <button class="big online" id="bCopy" style="min-height:52px;font-size:20px">Ergebnis teilen</button>
+        <a class="big dark" id="bSaveImg" download="fleu-herut-ergebnis.png" style="display:none;min-height:46px;font-size:17px;line-height:40px;text-align:center;text-decoration:none;color:#fff">Bild speichern</a>
+        <div class="share" id="shareTxt"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Regeln -->
+  <section class="screen glass" id="scrRules">
+    <div class="wrap rules" style="max-width:680px">
+      <h2>So geiht dat</h2>
+      <div class="tutgo" id="rulesTut"><button class="big" id="bTutStart">Einführung starten<small>Übungsrunde mit dem Bahnweiser · etwa 5 Minuten</small></button></div>
+      <ol>
+        <li><b>Boßeln:</b> Heim gegen Gast, je 4 Werfer im Wechsel, dazu Ersatzleute auf der Bank. Geworfen wird bis zur <b>Wende</b> und wieder zurück. Wer die Strecke mit den <b>wenigsten Würfen</b> schafft, gewinnt.</li>
+        <li><b>Kader &amp; Punkte:</b> Jeder Werfer kostet Punkte – starke mehr, schwächere weniger. Dein Kader (4 Starter + bis zu 4 Ersatz) darf das <b>Budget</b> nicht überschreiten. Im Spiel darfst du <b>4 Mal auswechseln</b> – jederzeit über ⇄, und zwar jeden der vier, nicht nur den, der gerade dran ist. Der Neue wirft an dessen Platz in der Reihenfolge. Wer raus ist, kommt nicht wieder rein.</li>
+        <li><b>Heim wirft ab.</b> Danach wirft immer die Mannschaft, deren Kugel <b>hinten</b> liegt.</li>
+        <li><b>Schööt &amp; Meter:</b> Bleibt die hintere Mannschaft mit einem Wurf mehr immer noch hinten, hat der Gegner einen <b>Schööt</b> gut. Bei gleich vielen Würfen zählt der Vorsprung in Metern.</li>
+        <li><b>Abwurf:</b> Abgeworfen wird auf der Linie quer über die Straße, wo die Kugel liegt – ob links, Mitte oder rechts, stellst du mit dem Regler <b>Abwurf</b> ein.</li>
+        <li><b>Weitester Punkt zählt:</b> Rollt die Kugel am Ende ein Stück zurück (Wind, Pfahl, Kante), wird trotzdem ab dem <b>weitesten Punkt</b> weitergeworfen. Nur wenn sie gar nicht nach vorn kam, gilt „Trüch“ – zurück auf den Abwurfpunkt.</li>
+        <li><b>Zielen:</b> Aufs Feld tippen und <b>nach hinten ziehen</b> – Pfeil = Richtung und Kraft. Danach kannst du in Ruhe Abwurf, Drall, Kraft und Richtung nachstellen und wirfst mit <b>„Werfen!“</b>. „Neu zielen“ setzt zurück. Die Kugel setzt nach ein paar Metern auf und <b>rollt</b> dann.</li>
+        <li><b>Drall:</b> <b>Finger</b> zieht nach links, <b>Daumen</b> nach rechts – mit 25 %, 50 % oder 100 % (nochmal tippen). <b>Hin wird mit Gummi geworfen</b>, die nimmt den Drall einmal beim Aufsetzen an. <b>Zurück mit Holz</b>: läuft erst 10–50 m gerade, dann greift der Drall. Nicht jeder Werfer kann beides.</li>
+        <li><b>Kugeln:</b> Die Gummikugel springt nach dem Aufsetzen 2–3 Mal, die Holzkugel hüpft nur einmal flach und rollt auf glattem Teer weiter – auf rauen Wegen bremst sie dafür stärker. In überhöhten Kurven hält die Neigung die Kugel nur bei passendem Tempo, zu schnell geht sie oben raus.</li>
+        <li><b>Wende:</b> Wirft die <b>führende Mannschaft</b> über die Wende, werden die Kugeln <b>getauscht</b>: Sie übernimmt den Platz der hinteren, die hintere wirft von hinter der Wende zurück. Der Stand bleibt dabei gleich. Wirft die hintere Mannschaft zuerst drüber, wird noch nicht getauscht – dann muss die führende Mannschaft weiterwerfen, bis sie über der Wende ist, und erst dann wird getauscht.</li>
+        <li><b>Ziel:</b> Wer genau <b>auf</b> der Ziellinie liegt, ist drüber. Das Spiel ist vorbei, wenn die <b>führende Mannschaft übers Ziel</b> ist. Gewertet wird ganz normal: die Schööt und die <b>Meter zwischen den Kugeln</b> (Beispiel: Gegner 108 m vor dem Ziel, du 8 m dahinter → 116 m). Liegt der Gegner schon hinterm Ziel und deine Kugel bleibt hinter seiner, gibt’s <b>einen Schööt weniger</b> und dein Rückstand wird von <b>150 m (Männer)</b> bzw. <b>100 m (Frauen)</b> abgezogen. Wirft die hintere Mannschaft zuerst übers Ziel, geht’s weiter, bis die führende drüber ist.</li>
+        <li><b>Die Straße:</b> Fast jede Straße hängt zu einer Seite oder ist in der Mitte etwas höher – die Kugel rollt deshalb am Ende fast immer rechts oder links raus. Kunst ist, sie so lange wie möglich auf der Straße zu halten. Oben rechts siehst du die nächsten 360 m als <b>kleine Straße</b> von oben. Die Pfeile zeigen, wohin die Straße hängt und die Kugel rollt: <b>orange</b> nach rechts, <b>blau</b> nach links, <b>helle Pfeile nach außen</b> = Mitte hoch (die Kugel rollt zu der Seite, auf der sie liegt). Rote Kante = Kurve, Punkte am Rand = Schotter. Unten liegt deine Kugel, der <b>weiße Ring</b> zeigt, wie weit sie mit der eingestellten Kraft ungefähr kommt. Darunter steht der nächste Wechsel. <b>Tipp drauf</b>, dann erklärt dir dein Bahnweiser die Straße genau. Ab und zu sagt er dir auch in seiner Sprechblase, was sich bis zu deiner Wurfweite ändert.</li>
+        <li><b>Teerstraße</b> (breit, glatt, weißer Strich) und <b>Landstraße</b> (schmal, holprig, mehr Löcher). <b>Spurrillen</b> führen die Kugel weit, <b>Schotter</b> an Feldeinfahrten bremst, <b>Schlaglöcher</b> lenken ab.</li>
+        <li><b>Wetter &amp; Wind:</b> Regen bremst etwas und der Drall greift schlechter, Schnee bremst stark (in den Fahrspuren läuft’s), bei Frost greift der Drall kaum und langsame Kugeln prallen an der Frostkante ab, Nebel versteckt die Strecke. Wind schiebt die rollende Kugel.</li>
+        <li><b>Werfer:</b> Fahrt (Weite), Präzision (Streuung), Konstanz (wie selten ein Patzer passiert), Drall-Arten und eine Spezialfähigkeit.</li>
+        <li><b>Eigener Verein:</b> Unter „Mein Verein“ legst du deinen Verein mit Namen, Kürzel, Farben und Logo an und erstellst eigene Werfer – Aussehen, Spruch, Werte und Spezialfähigkeit. Für die Werte gibt es <b>15 Punkte</b>; Fahrt 4 und 5 kosten je einen Punkt extra, Finger &amp; Daumen auch. Wer volle Fahrt hat, kann also nicht alles andere auch voll haben. Starke Werfer kosten im Kader mehr Punkte.</li>
+        <li><details class="spezall"><summary><b>Alle Spezialfähigkeiten</b> (nach Kader-Punkten sortiert)</summary><div id="spezAll"></div></details></li>
+        <li><b>Bahnweiser:</b> Er steht auf der Straße, zeigt dir die Linie und ruft dir Tipps zu. <b>Sicher</b> hält die Kugel auf der Straße, <b>Riskant</b> geht auf Weite, <b>Mittel</b> liegt dazwischen. Zielen musst du selbst – wirfst du ungefähr in seine Richtung und mit der Kraft, die er meint, wirkt seine <b>Fähigkeit</b>. Jedes Team hat einen Bahnweiser, er kostet keine Punkte. Den Bahnweiser vom Gegner siehst du auch – samt dem, was er ruft. Ändert sich die Straße bis zu deiner Wurfweite, sagt er es dir. Blase weggetippt? <b>Tipp auf den Bahnweiser</b>, dann kommt sie wieder. Eigene Bahnweiser legst du unter „Mein Verein“ an.</li>
+        <li><b>Infos im Spiel:</b> Tipp unten auf die <b>Werferkarte</b>, um Werte und Fähigkeit zu sehen. Tipp oben auf einen <b>Vereinsnamen</b>, um den ganzen Kader mit Bank, Ausgewechselten und Wurfstatistik zu sehen. Über die <b>Sprechblase</b> schickst du Sprüche – online auch eigene Nachrichten.</li>
+        <li><b>Online:</b> Einer erstellt unter „Online gegen Freunde“ ein Spiel und gibt den Code weiter, der andere tritt mit dem Code bei. Jeder stellt seinen Kader auf – mit Verein, Logo und eigenen Werfern. Strecke, Wetter und Klasse kommen vom Ersteller. Online geht in der App und im Browser – auch gemischt.</li>
+        <li><b>Fehler oder Ideen?</b> Über <b>„Feedback“</b> unten im Hauptmenü oder im Menü ☰ schickst du uns Fehler, Verbesserungsvorschläge oder Lob direkt aus dem Spiel.</li>
+      </ol>
+      <h3 class="rh">Alle Werfer &amp; Fähigkeiten</h3>
+      <div class="spezlist" id="spezList"></div>
+      <div class="tip">Tastatur: ← → Richtung, ↑ ↓ Kraft, A / D Abwurfpunkt, F Finger, G gerade, H Daumen, + / − Zoom, Leertaste oder Enter wirft, Esc zielt neu. Zoomen geht auch mit zwei Fingern oder dem Mausrad.</div>
+      <div class="panel" style="margin-top:18px"><button class="big" id="bRulesBack">Verstanden – Lüch up!</button></div>
+    </div>
+  </section>
+
+  <!-- Einstellungen -->
+  <section class="screen glass" id="scrSettings">
+    <div class="wrap sets" style="max-width:640px">
+      <h2>Einstellungen</h2>
+      <div class="stabs" id="setTabs" role="tablist" aria-label="Bereiche der Einstellungen">
+        <button type="button" role="tab" id="stSpiel" data-t="spiel" aria-controls="spSpiel">Spiel</button>
+        <button type="button" role="tab" id="stAnzeige" data-t="anzeige" aria-controls="spAnzeige">Anzeige</button>
+        <button type="button" role="tab" id="stTon" data-t="ton" aria-controls="spTon">Ton</button>
+        <button type="button" role="tab" id="stGrafik" data-t="grafik" aria-controls="spGrafik">Grafik</button>
+      </div>
+      <div class="sgrp" id="spSpiel" data-p="spiel" role="tabpanel" aria-labelledby="stSpiel">
+        <div class="srow"><span>Zielhilfe <small id="setHelpNote"></small></span><div class="chips" id="setHelp"><button class="chip" data-v="0">Nur Pfeil</button><button class="chip" data-v="1">Streuung</button><button class="chip" data-v="2">Lernhilfe</button></div></div>
+        <div class="srow"><span>Zielen</span><div class="chips" id="setDrag"><button class="chip" data-v="back">Ziehen<small>nach hinten</small></button><button class="chip" data-v="fwd">Wischen<small>nach vorne</small></button></div></div>
+        <div class="srow"><span>Tempo der Würfe <small id="setTempoNote"></small></span><div class="chips" id="setTempo"><button class="chip" data-v="1">1×</button><button class="chip" data-v="2">2×</button><button class="chip" data-v="3">3×</button></div></div>
+        <div class="srow reg"><span>Zoom <b id="zoomVal"></b></span><input type="range" id="setZoom" min="50" max="450" step="5" aria-label="Zoom"><button class="mini" id="setZoomReset">Standard</button></div>
+        <label class="tog"><span>Werfen-Knopf links <small>für Linkshänder</small></span><input type="checkbox" data-set="leftHand"></label>
+        <label class="tog" id="vibRow"><span>Vibration</span><input type="checkbox" data-set="vibrate"></label>
+      </div>
+      <div class="sgrp" id="spAnzeige" data-p="anzeige" role="tabpanel" aria-labelledby="stAnzeige">
+        <div class="srow"><span>Bahnweiser</span><div class="chips" id="setWeiser"><button class="chip" data-v="aus">Aus</button><button class="chip" data-v="linie">Nur Linie</button><button class="chip" data-v="tipps">Mit Tipps</button></div></div>
+        <label class="tog"><span>Straße ansagen <small>wenn sich vorne etwas ändert</small></span><input type="checkbox" data-set="showAhead"></label>
+        <label class="tog"><span>Wind und Straße <small>oben rechts</small></span><input type="checkbox" data-set="showInfo"></label>
+        <label class="tog breit"><span>Werferkarte</span><input type="checkbox" data-set="showCard"></label>
+        <label class="tog"><span>Meter auf der Straße</span><input type="checkbox" data-set="showMarks"></label>
+        <label class="tog"><span>Spur der Kugel</span><input type="checkbox" data-set="showTrail"></label>
+        <label class="tog"><span>Hinweise beim Zielen</span><input type="checkbox" data-set="showHints"></label>
+      </div>
+      <div class="sgrp" id="spTon" data-p="ton" role="tabpanel" aria-labelledby="stTon">
+        <label class="tog"><span>Ton</span><input type="checkbox" data-set="sound"></label>
+        <div id="tonMehr">
+          <div class="srow reg"><span>Musik</span><input type="range" id="setVolMus" min="0" max="100" step="5" aria-label="Musik"></div>
+          <div class="srow reg"><span>Wurf und Jubel</span><input type="range" id="setVolFx" min="0" max="100" step="5" aria-label="Wurf und Jubel"></div>
+          <div class="srow reg"><span>Rollende Kugel</span><input type="range" id="setVolRoll" min="0" max="100" step="5" aria-label="Rollende Kugel"></div>
+          <div class="srow reg"><span>Umgebung</span><input type="range" id="setVolWx" min="0" max="100" step="5" aria-label="Umgebung"></div>
+          <label class="tog"><span>Musik auch beim Werfen</span><input type="checkbox" data-set="musInGame"></label>
+        </div>
+      </div>
+      <div class="sgrp" id="spGrafik" data-p="grafik" role="tabpanel" aria-labelledby="stGrafik">
+        <div class="srow"><span>Qualität</span><div class="chips" id="setQual"><button class="chip" data-v="spar">Akku sparen</button><button class="chip" data-v="mittel">Ausgewogen</button><button class="chip" data-v="hoch">Schön</button></div><p class="snote" id="qualNote"></p></div>
+        <label class="tog"><span>Wetter zeigen <small>Regen, Schnee und Nebel</small></span><input type="checkbox" data-set="weatherFx"></label>
+        <label class="tog" id="fullRow"><span>Vollbild beim Spielen</span><input type="checkbox" data-set="fullscreen"></label>
+      </div>
+      <details class="smehr"><summary>Zurücksetzen und Rechtliches</summary>
+        <div class="srow"><button class="mini" id="setResetAll">Einstellungen zurücksetzen</button><button class="mini" id="setResetBest">Bestleistung löschen</button></div>
+        <div class="legalnav"><button data-lg="impressum">Impressum</button><button data-lg="datenschutz">Datenschutz</button><button data-lg="nutzung">Nutzungsbedingungen</button><button data-lg="loeschen">Konto löschen</button></div>
+      </details>
+      <div class="selbar"><button class="big" id="bSetBack">Fertig</button></div>
+    </div>
+  </section>
+
+  <!-- Feedback -->
+  <section class="screen glass" id="scrFeedback">
+    <div class="wrap" style="max-width:560px">
+      <h2 class="sech">Feedback</h2>
+      <p class="acintro">Fehler gefunden, eine Idee oder einfach Lob? Schreib es uns – wir lesen alles.</p>
+      <div class="panel fbp">
+        <div class="lbl" style="margin-top:0">Worum geht es?</div>
+        <div class="fbk" id="fbKind" role="group" aria-label="Art der Meldung">
+          <button class="chip" type="button" data-k="fehler"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13.5" rx="5" ry="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v13M7 11H3.5M7 16H3.5M17 11h3.5M17 16h3.5M9 6.5L7 4M15 6.5L17 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Fehler</button>
+          <button class="chip" type="button" data-k="vorschlag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17h6M10 20.5h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Vorschlag</button>
+          <button class="chip" type="button" data-k="lob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Lob</button>
+        </div>
+        <label class="lbl" for="fbText">Was ist passiert? Was wünschst du dir?</label>
+        <textarea id="fbText" maxlength="1000" rows="5" placeholder="z. B. In der Kurve blieb die Kugel einfach stehen, obwohl noch Fahrt drauf war …"></textarea>
+        <div class="fbcnt" id="fbCnt">0 / 1000</div>
+        <div id="fbMailRow"><label class="lbl" for="fbMail">E-Mail für Rückfragen (freiwillig)</label>
+        <input id="fbMail" type="email" maxlength="120" autocomplete="email" placeholder="nur, wenn wir dir antworten sollen"></div>
+        <div class="fbinfo"><b>Kommt automatisch mit</b><span id="fbAuto"></span></div>
+        <button class="big" id="fbSend">Abschicken</button>
+        <p class="ostat" id="fbStat" aria-live="polite"></p>
+      </div>
+      <div class="selbar"><button class="big dark" id="fbBack">Zurück</button></div>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section class="screen glass" id="scrPause">
+    <div class="wrap" style="max-width:520px;padding-top:12vh">
+      <div class="ribbon" style="margin-bottom:24px">Pause</div>
+      <div class="panel">
+        <button class="big" id="bResume">Weiterspielen</button>
+        <button class="big dark" id="bPauseRules">So geiht dat</button>
+        <button class="big dark" id="bPauseSet">Einstellungen</button>
+        <button class="big dark" id="bPauseFb">Feedback / Fehler melden</button>
+        <button class="big dark" id="bQuit">Spiel beenden</button>
+        <p class="acnote" id="pauseRk" style="display:none;text-align:center">Wettkampf läuft: Wer jetzt aufhört, hat verloren – der Einsatz ist dann weg.</p>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+// SCHÖT! – gemeinsame Spieldaten (Kartenspiel + Browser-Spiel)
+// Bosselstuuv GbR
+
+const WERFER = [
+  { id: 'hinnerk', name: 'Hinnerk Hammer', role: 'De Hammer',
+    quote: '„Wat mutt, dat mutt!“',
+    look: { skin: '#f2c4a0', hair: 'bald', hairColor: '#c2552b', beard: 'full', beardColor: '#c2552b', shirt: '#2b3a4a', collar: 'work', brows: 'heavy', mouth: 'grin', neck: 'thick' } },
+  { id: 'trientje', name: 'Oma Trientje', role: 'Boßelt siet ’58',
+    quote: '„Ik boßel al, as du noch in de Weeg legen hest.“',
+    look: { skin: '#f4cfb3', hair: 'bun', hairColor: '#d9d9d9', glasses: 'round', shirt: '#d4202c', collar: 'cardigan', mouth: 'smile', wrinkles: true, earring: true } },
+  { id: 'jan', name: 'Jan Windmööl', role: 'Schruuver an de Windpark',
+    quote: '„Wind is keen Gegner – dat is mien Kolleeg.“',
+    look: { skin: '#e8b48f', hair: 'short', hairColor: '#5b3a22', hat: 'helmet', stubble: true, shirt: '#e8571e', collar: 'vest', mouth: 'smile' } },
+  { id: 'gesche', name: 'Gesche Gauß', role: 'Rekent jede Kurv ut',
+    quote: '„Eerst rekenen, denn smieten.“',
+    look: { skin: '#f6d2b8', hair: 'long', hairColor: '#6b3e26', glasses: 'square', shirt: '#1d1d1d', collar: 'blazer', mouth: 'smirk', pencil: true } },
+  { id: 'kalle', name: 'Kalle Kohlkönig', role: 'Amtierende Kohlkönig',
+    quote: '„Eerst Grönkohl, denn de Kugel!“',
+    look: { skin: '#f0b99a', hair: 'short', hairColor: '#3a2a1e', hat: 'crown', mustache: 'walrus', mustacheColor: '#3a2a1e', shirt: '#f4f1ea', collar: 'sash', mouth: 'open', cheeks: true, face: 'round' } },
+  { id: 'fenna', name: 'Fenna Flitzebogen', role: 'De junge Wilde',
+    quote: '„Un weg is se!“',
+    look: { skin: '#f7d7c0', hair: 'ponytail', hairColor: '#e8c25a', hat: 'beanie', shirt: '#1d1d1d', collar: 'hoodie', mouth: 'grin', freckles: true } },
+  { id: 'eilert', name: 'Diekgraaf Eilert', role: 'De Ruhe sülvst',
+    quote: '„Ruhig, ruhig – de Diek hollt.“',
+    look: { skin: '#eebfa0', hair: 'short', hairColor: '#e6e6e6', hat: 'captain', beard: 'chin', beardColor: '#f0f0f0', shirt: '#1f2f4d', collar: 'pea', mouth: 'calm', wrinkles: true } },
+  { id: 'tjark', name: 'Tjark Tüdelkram', role: 'Keeneen weet, wohen',
+    quote: '„Wohen? Keen Ahnung – aber wiet!“',
+    look: { skin: '#f1c8a8', hair: 'wild', hairColor: '#2a2a2a', shirt: '#d4202c', collar: 'scarf', mouth: 'grin', eyes: 'wild' } },
+  { id: 'antje', name: 'Antje Ahoi', role: 'Fischersch van ’t Sieler Haven',
+    quote: '„Rin in ’t Tief? Haal ik di rut.“',
+    look: { skin: '#eab894', hair: 'braid', hairColor: '#8a4b2a', hat: 'souwester', shirt: '#f2c230', collar: 'raincoat', mouth: 'smile', freckles: true } },
+  { id: 'harm', name: 'Harm Hartkopp', role: 'Stur as ’n Trecker',
+    quote: '„Nee. Dat maak ik so.“',
+    look: { skin: '#e9b08c', hair: 'short', hairColor: '#4a3524', hat: 'flatcap', stubble: true, shirt: '#7a1d1d', collar: 'check', mouth: 'frown', brows: 'angry', neck: 'thick' } },
+  { id: 'wiebke', name: 'Wiebke Wattwurm', role: 'Wattföhrersch ut Bensersiel',
+    quote: '„Bloots nich slapp maken!“',
+    look: { skin: '#f5cdb0', hair: 'curly', hairColor: '#c2552b', headband: true, shirt: '#2a6b8a', collar: 'jacket', mouth: 'grin', freckles: true, binoculars: true } },
+  { id: 'ubbo', name: 'Unkel Ubbo', role: '1. Vörsitter siet 1983',
+    quote: '„As Vörsitter segg ik: Lüch up!“',
+    look: { skin: '#f0c2a2', hair: 'side', hairColor: '#bdbdbd', glasses: 'half', mustache: 'big', mustacheColor: '#bdbdbd', shirt: '#1d1d1d', collar: 'suit', mouth: 'calm', wrinkles: true, pin: true } },
+
+  // ---- Neu im Kader (Browser-Spiel) ----
+  { id: 'okko', name: 'Okko Ossenstark', role: 'Bulle vom Hof Ossenstark',
+    quote: '„Wat? Dat weer doch blots warm maakt.“',
+    look: { skin: '#e6ac84', hair: 'short', hairColor: '#3b2a1c', beard: 'full', beardColor: '#4a3120', shirt: '#3f6b3a', collar: 'jacket', mouth: 'grin', brows: 'heavy', neck: 'thick', face: 'round' } },
+  { id: 'bauke', name: 'Bauke Butterfahrt', role: 'Kaptein vun de Utflugsdamper',
+    quote: '„Leinen los – un ab dor mit!“',
+    look: { skin: '#eab08e', hair: 'side', hairColor: '#e8e8e8', beard: 'full', beardColor: '#efefef', shirt: '#2a3f6b', collar: 'pea', mouth: 'smile', wrinkles: true, cheeks: true } },
+  { id: 'swantje', name: 'Swantje Spökenkieker', role: 'Sücht dat Lock, ehr dat dor is',
+    quote: '„Dor achtern, dor is ’n Lock. Glööv mi.“',
+    look: { skin: '#f3d0b6', hair: 'long', hairColor: '#1e1a18', glasses: 'round', shirt: '#5b3a6b', collar: 'scarf', mouth: 'smirk', earring: true } },
+  { id: 'hilke', name: 'Hilke Holtwurm', role: 'Dischlersch ut Esens',
+    quote: '„Holt is ehrlich. Gummi springt blots rum.“',
+    look: { skin: '#f0c4a4', hair: 'bun', hairColor: '#7a4a28', shirt: '#8a5a34', collar: 'vest', mouth: 'calm', freckles: true, pencil: true } },
+  { id: 'gerd', name: 'Gerd Gummibeer', role: 'Jugendwart mit Gummikugel',
+    quote: '„Wat springt, dat flüggt!“',
+    look: { skin: '#f6d6be', hair: 'short', hairColor: '#e2b64a', shirt: '#2f7fbf', collar: 'hoodie', mouth: 'grin', cheeks: true } },
+  { id: 'mettje', name: 'Mettje Moorkieker', role: 'Ruhig as dat Moor',
+    quote: '„Dat Enn’ is dat Wichtigste.“',
+    look: { skin: '#f2c8aa', hair: 'braid', hairColor: '#cfcfcf', shirt: '#4b6b3a', collar: 'cardigan', mouth: 'calm', wrinkles: true, glasses: 'half' } },
+  { id: 'fokko', name: 'Fokko Frostbüdel', role: 'Winterswimmer siet 1999',
+    quote: '„Koolt? Dat is doch Badeweer!“',
+    look: { skin: '#f2bfa6', hair: 'bald', hairColor: '#8a4b2a', beard: 'chin', beardColor: '#8a4b2a', shirt: '#2a6b8a', collar: 'raincoat', mouth: 'open', cheeks: true, brows: 'heavy' } },
+  { id: 'rieke', name: 'Rieke Rennsemmel', role: 'Bäckerlehrling, immer fix',
+    quote: '„Fröh up, fix weg!“',
+    look: { skin: '#f7d2b8', hair: 'ponytail', hairColor: '#b8431e', shirt: '#f4f1ea', collar: 'jacket', mouth: 'grin', freckles: true, headband: true } },
+  { id: 'enno', name: 'Enno Eerdbeer', role: 'Hofladen an de B 461',
+    quote: '„Lang’sam, aber seker.“',
+    look: { skin: '#efc0a0', hair: 'bald', hairColor: '#bdbdbd', glasses: 'half', mustache: 'big', mustacheColor: '#d0d0d0', shirt: '#c0392b', collar: 'cardigan', mouth: 'smile', wrinkles: true } },
+  { id: 'tomke', name: 'Tomke Teeblatt', role: 'Wirtsch vun de Teestuuv',
+    quote: '„Eerst ’n Koppke Tee – denn flach un fein.“',
+    look: { skin: '#f4cdb2', hair: 'bun', hairColor: '#e6c068', shirt: '#d4202c', collar: 'cardigan', mouth: 'smile', earring: true } },
+  { id: 'jelto', name: 'Jelto Jachtmann', role: 'Segelt lever as he loppt',
+    quote: '„Hart an ’n Wind – hart an de Kant.“',
+    look: { skin: '#e8b48f', hair: 'short', hairColor: '#2d2a26', stubble: true, shirt: '#1d4e6b', collar: 'jacket', mouth: 'smirk' } },
+  { id: 'wuebke', name: 'Wübke Wiedblick', role: 'Lüchtturmwachtersch',
+    quote: '„Ik seh’ dat Ziel al – ji noch nich?“',
+    look: { skin: '#f1c6a6', hair: 'curly', hairColor: '#a8927a', shirt: '#2f5f8a', collar: 'scarf', mouth: 'grin', binoculars: true } },
+  { id: 'hauke', name: 'Hauke Haudrauf', role: 'Deichbauer mit Oberarmen',
+    quote: '„Eerste Wurf – dicke Wurf!“',
+    look: { skin: '#eab894', hair: 'short', hairColor: '#d8b25a', beard: 'full', beardColor: '#c99a3e', shirt: '#3d5a3a', collar: 'work', neck: 'thick', mouth: 'grin', brows: 'heavy' } },
+  { id: 'imke', name: 'Imke Inselwind', role: 'Fährfrau vun de Insel',
+    quote: '„Gegenwind? Kenn ik vun de Fähr.“',
+    look: { skin: '#f3cfb3', hair: 'braid', hairColor: '#b98a4a', shirt: '#1f4fa0', collar: 'raincoat', mouth: 'smile', freckles: true } },
+  { id: 'menno', name: 'Menno Mullwarp', role: 'Torfstecher in Rente',
+    quote: '„Langsaam, man stetig.“',
+    look: { skin: '#e9b596', hair: 'bald', hairColor: '#cfcfcf', hat: 'flatcap', mustache: 'walrus', mustacheColor: '#d9d9d9', shirt: '#6d5a3e', collar: 'check', mouth: 'calm', wrinkles: true } },
+  { id: 'thale', name: 'Thale Teebüdel', role: 'Chefin vun de Teestuuv',
+    quote: '„Eerst en Koppke Tee – denn kiek wi mal.“',
+    look: { skin: '#f4d2b8', hair: 'bun', hairColor: '#9b6b43', glasses: 'half', shirt: '#7a1f2b', collar: 'cardigan', mouth: 'smirk', earring: true } },
+  { id: 'gerrit', name: 'Gerrit Grootmuul', role: 'Lautsprecher vom Vereinsheim',
+    quote: '„Dat was nix! Kiek mal, wo ik ligg!“',
+    look: { skin: '#f0bf9c', hair: 'wild', hairColor: '#4a3222', stubble: true, shirt: '#d4202c', collar: 'trikot', mouth: 'open', brows: 'angry' } },
+  { id: 'jantje', name: 'Jantje Jachtfalk', role: 'Schnellste Läuferin im Kreis',
+    quote: '„Noch mal? Geern!“',
+    look: { skin: '#f6d6bf', hair: 'ponytail', hairColor: '#2e2018', headband: true, shirt: '#ffd84a', collar: 'tshirt', mouth: 'grin' } },
+  { id: 'tamme', name: 'Tamme Trecker', role: 'Lohnunternehmer',
+    quote: '„Wat in de Weg steiht, wird överrullt.“',
+    look: { skin: '#e2ac86', hair: 'short', hairColor: '#3a2a1e', hat: 'beanie', beard: 'chin', beardColor: '#3a2a1e', shirt: '#2f6f3a', collar: 'vest', mouth: 'smirk', neck: 'thick' } },
+  { id: 'wilma', name: 'Wilma Wattläufer', role: 'Wattführerin',
+    quote: '„Schietwedder gifft dat nich – blot verkehrt Tüüg.“',
+    look: { skin: '#f5d0b5', hair: 'ponytail', hairColor: '#c2552b', shirt: '#e8571e', collar: 'raincoat', mouth: 'smile', freckles: true } },
+  { id: 'focke', name: 'Focke Flutlicht', role: 'Platzwart mit Taschenlampe',
+    quote: '„Bi Frost löppt de Kugel erst recht.“',
+    look: { skin: '#ecbc9c', hair: 'side', hairColor: '#7a7a7a', glasses: 'square', shirt: '#1d1d1d', collar: 'pea', mouth: 'calm', mustache: 'big', mustacheColor: '#7a7a7a' } },
+  { id: 'sieke', name: 'Sieke Sünnschien', role: 'Immer gut gelaunt',
+    quote: '„In de Kurv weer ik eerst richtig wach!“',
+    look: { skin: '#f7d9c4', hair: 'curly', hairColor: '#e0b84a', shirt: '#ff8fa3', collar: 'blouse', mouth: 'grin', cheeks: true } },
+  { id: 'reent', name: 'Reent Regenjack', role: 'Spielt am liebsten bei Schietwetter',
+    quote: '„Gummi hen, Holt torüch – so mutt dat!“',
+    look: { skin: '#e8b48f', hair: 'short', hairColor: '#6b4a2e', hat: 'souwester', shirt: '#ffd84a', collar: 'raincoat', mouth: 'smile' } },
+  { id: 'okka', name: 'Okka Ossenkopp', role: 'Starke Fru vom Hof',
+    quote: '„Wenn ik smiet, denn smiet ik.“',
+    look: { skin: '#eec0a0', hair: 'braid', hairColor: '#e8c25a', shirt: '#3d5a3a', collar: 'work', mouth: 'grin', brows: 'heavy', cheeks: true } },
+  { id: 'hero', name: 'Hero Holtschoh', role: 'Holzschuhmacher',
+    quote: '„Holt is mien Ding – in de Schoh un in de Hand.“',
+    look: { skin: '#e5b18c', hair: 'short', hairColor: '#a37a4c', beard: 'full', beardColor: '#a37a4c', shirt: '#6d4c2f', collar: 'vest', mouth: 'smile', pencil: true } },
+  { id: 'frauke', name: 'Frauke Feldkante', role: 'Kennt jede Bankette',
+    quote: '„De Kant is mien Fründ.“',
+    look: { skin: '#f2cdb0', hair: 'bob', lashes: true, hairColor: '#3a2a1e', glasses: 'round', shirt: '#4fc3b8', collar: 'jacket', mouth: 'smirk' } },
+  { id: 'lueppo', name: 'Lüppo Lüttjepott', role: 'Lütt Kerl, groot Wurf',
+    quote: '„Ik bün lütt, man de Kugel nich!“',
+    look: { skin: '#f4cdb1', hair: 'wild', hairColor: '#e2b64a', hat: 'beanie', shirt: '#a45cff', collar: 'hoodie', mouth: 'open', freckles: true, eyes: 'wild' } },
+  { id: 'gretje', name: 'Gretje Grönkohl', role: 'Kocht nach dem Boßeln',
+    quote: '„Mit elk Wurf warrt dat beter – as mien Grönkohl.“',
+    look: { skin: '#f4cfb3', hair: 'bun', hairColor: '#d9d9d9', shirt: '#2f6f3a', collar: 'cardigan', mouth: 'smile', wrinkles: true, glasses: 'round' } },
+];
+
+// SCHÖT! – SVG-Portrait-Generator für die Werfer
+// portraitSVG(look, uid) -> SVG-String (viewBox 0 0 200 200)
+
+function portraitSVG(L, uid) {
+  uid = uid || ('p' + Math.random().toString(36).slice(2, 7));
+  const K = '#141414';          // Outline
+  const SW = 4;                 // Strichstärke
+  const o = `stroke="${K}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round"`;
+  const o2 = `stroke="${K}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
+  const COL6 = /^#[0-9a-fA-F]{3,8}$/;   // fehlende Farben (z. B. vom Gegner-Gerät) dürfen das Bild nicht abbrechen
+  const skin = COL6.test(L.skin || '') ? L.skin : '#f0c4a4', hc = L.hairColor || '#333';
+  const shade = (hex, f) => {
+    const n = parseInt(COL6.test(hex || '') ? hex.slice(1) : '808080', 16);
+    let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    r = Math.max(0, Math.min(255, Math.round(r * f)));
+    g = Math.max(0, Math.min(255, Math.round(g * f)));
+    b = Math.max(0, Math.min(255, Math.round(b * f)));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  };
+  const skinD = shade(skin, 0.86);
+  const round = L.face === 'round', narrow = L.face === 'long';
+  const fx = 100, fy = 96, frx = round ? 45 : narrow ? 36 : 40, fry = round ? 46 : narrow ? 51 : 49;
+  let defs = '', back = '', body = '', head = '', front = '';
+
+  // ---------- Kleidung / Oberkörper ----------
+  const neckW = L.neck === 'thick' ? 25 : 16;
+  const shirt = COL6.test(L.shirt || '') ? L.shirt : '#d4202c';
+  const torso = `M8 214 C10 178 30 160 64 152 L136 152 C170 160 190 178 192 214 Z`;
+  body += `<path d="M${100 - neckW} 128 L${100 - neckW} 158 Q100 170 ${100 + neckW} 158 L${100 + neckW} 128 Z" fill="${skinD}" ${o}/>`;
+  const col = L.collar;
+  if (col === 'check') {
+    defs += `<pattern id="chk${uid}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="${shirt}"/><rect width="8" height="16" fill="#000" opacity=".28"/><rect width="16" height="8" fill="#000" opacity=".28"/><rect x="0" y="7" width="16" height="2" fill="#fff" opacity=".25"/><rect x="7" y="0" width="2" height="16" fill="#fff" opacity=".25"/></pattern>`;
+    body += `<path d="${torso}" fill="url(#chk${uid})" ${o}/>`;
+    body += `<path d="M76 152 L100 176 L90 186 L68 160 Z" fill="url(#chk${uid})" ${o2}/><path d="M124 152 L100 176 L110 186 L132 160 Z" fill="url(#chk${uid})" ${o2}/>`;
+    body += `<circle cx="100" cy="192" r="3" fill="#fff" ${o2}/>`;
+  } else if (col === 'cardigan') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M78 152 L100 200 L122 152 Z" fill="#f6f2ea" ${o2}/>`;

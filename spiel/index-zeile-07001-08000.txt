@@ -1,0 +1,1000 @@
+  try {
+    const uid = Cloud.sess.uid; let l = await Cloud.rpc('post_neu');
+    if (!cloudMe() || Cloud.sess.uid !== uid || !Array.isArray(l)) return;
+    if (POST.uid !== uid) Object.assign(POST, { uid, bar: 0, da: null, zu: 0 });
+    if (l.some(x => x.id <= POST.zu)) Cloud.rpc('post_gelesen', { p_bis: POST.zu }).catch(() => {});   // schon geschlossen, das Merken kam nicht an
+    l = l.filter(x => x.id > POST.zu); if (!l.length) { postBarZu(); return; }
+    POST.da = true; const id = l[l.length - 1].id;
+    if (postOffen()) { if (id > POST.bis) await postLaden(); return; }
+    if ($('giftPop').classList.contains('on') || verOffen() || G.tut) { POST.t = -1e9; return; }
+    if ($('scrTitle').classList.contains('on')) { postBarZu(); await postAuf(true); }
+    else if (id > POST.bar) { POST.bar = id; $('pbT').textContent = spText(l[l.length - 1].text, 90); $('postBar').classList.add('on'); Snd.kl(); clearTimeout(POST.barT); POST.barT = setTimeout(postBarZu, 12000); }
+  } catch (e) { if (e.status === 404) POST.fehlt = Date.now() + 600000; /* sonst: beim nächsten Mal */ } finally { POST.busy = false; }
+}
+function postBarZu() { clearTimeout(POST.barT); $('postBar').classList.remove('on'); }
+async function postLaden() {   // Unterhaltung holen und zeichnen, der angefangene Text im Feld bleibt stehen
+  const uid = Cloud.sess && Cloud.sess.uid, l = await Cloud.rpc('post_verlauf');
+  if (!uid || !Cloud.sess || Cloud.sess.uid !== uid || !Array.isArray(l)) return false;
+  POST.uid = uid; POST.da = l.some(x => x.team);
+  const box = $('poLog'); box.textContent = '';
+  for (const x of l) {
+    const d = document.createElement('div'), z = document.createElement('small'); if (!x.team) d.className = 'ich';
+    d.textContent = String(x.text).slice(0, 500); z.textContent = `${x.team ? 'Bosselstuuv' : 'Du'} · ${new Date(x.zeit).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+    d.append(z); box.append(d); if (x.team) POST.bis = Math.max(POST.bis, x.id);
+  }
+  box.scrollTop = box.scrollHeight; return POST.da;
+}
+async function postAuf(vonSelbst) {
+  POST.bis = 0; if (!await postLaden()) return false;
+  if (vonSelbst && !(giftFrei())) { POST.t = -1e9; return false; }   // inzwischen woanders: beim nächsten Mal
+  if (!postOffen()) { postBarZu(); $('poErr').textContent = ''; $('postPop').classList.add('on'); $('poLog').scrollTop = 1e6; Snd.kl(); $('poX').focus({ preventScroll: true }); }
+  clearInterval(POST.uhr); POST.uhr = setInterval(() => { if (!cloudMe()) postZu(); else postCheck(4000); }, 5000);   // offen: schneller nachsehen
+  return true;
+}
+function postGelesen() { if (POST.bis && cloudMe() && Cloud.sess.uid === POST.uid) { POST.zu = Math.max(POST.zu, POST.bis); Cloud.rpc('post_gelesen', { p_bis: POST.bis }).catch(() => {}); } }
+function postZu() { clearInterval(POST.uhr); $('postPop').classList.remove('on'); $('poIn').blur(); POST.t = performance.now(); postGelesen(); giftCheck(4000); }
+$('postPop').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });   // Feld behält den Fokus, sonst rutscht der Knopf unter dem Finger weg
+$('poX').onclick = postZu; $('pbX').onclick = postBarZu;
+$('pbO').onclick = () => postAuf().catch(e => toast('Klappt gerade nicht', cloudMsg(e), 2600));
+$('poSend').onclick = async () => {
+  const t = $('poIn').value.trim(), b = $('poSend'); if (!t || b.disabled) { $('poIn').focus(); return; }
+  b.disabled = true; $('poErr').textContent = '';
+  try { await Cloud.rpc('post_antwort', { p_text: t }); $('poIn').value = ''; postGelesen(); await postLaden().catch(() => {}); }
+  catch (e) { $('poErr').textContent = cloudMsg(e); } finally { b.disabled = false; }
+};
+$('postPop').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') postZu(); else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('poSend').click(); });
+// Knopf in „Mein Konto“, sobald es eine Unterhaltung gibt
+function postKnopf() {
+  const b = $('acPost'); if (!b) return; b.style.display = POST.uid === (Cloud.sess || {}).uid && POST.da ? '' : 'none';
+  b.onclick = () => postAuf().then(ok => { if (!ok) postKnopf(); }).catch(e => toast('Klappt gerade nicht', cloudMsg(e), 2600));
+  if (cloudMe() && (POST.da === null || POST.uid !== Cloud.sess.uid) && Date.now() > POST.fehlt) { POST.fehlt = Date.now() + 5000; postLaden().then(postKnopf).catch(e => { if (e.status === 404) POST.fehlt = Date.now() + 600000; }); }
+}
+// neuen Kontostand vom Server übernehmen und die Änderung zeigen
+// ---- Käufe (v18.29 iPhone, v18.30 Android): Kluntje-Pakete und Fleu-Pass über den App Store bzw. Google Play (eigenes Plugin FleuStore).
+// Die App kauft bei Apple und schickt nur die Kauf-Nummer an den Server (Edge Function „iap“). Der fragt Apple
+// selbst nach dem Kauf und bucht ihn (jeden Kauf genau einmal). Erst danach wird der Kauf bei Apple abgeschlossen –
+// klappt der Server gerade nicht, bleibt der Kauf offen und wird beim nächsten Start nachgeholt.
+// Der Fleu-Pass gehört zum Spiel-Konto: gekauft auf dem iPhone, gilt er auch im Browser (Tagesbonus vom Server).
+const IAP_PACKS = [['kluntje_500', 500, '0,99'], ['kluntje_1200', 1200, '1,99', '+20 %'], ['kluntje_3500', 3500, '4,99', '+75 %'], ['kluntje_8000', 8000, '9,99', 'Bester Wert']];
+const packBonus = n => Math.round(n * 0.25);   // 25 % Bonus bucht der Server beim Kauf dazu
+const IAP_SUBS = [['fleupass', 1, '0,99'], ['fleupass_plus', 2, '1,99']];
+const IAP = { prod: {}, busy: '', seen: {}, t: 0, init: false, pass: null };
+window.IAP = IAP;
+(() => { const p = store.get('fleuPass', null); if (p && p.uid && Cloud.sess && p.uid === Cloud.sess.uid) IAP.pass = p.pass; })();
+let _stp = null;
+const storePlug = () => {
+  const C = window.Capacitor; if (_stp || !(iosApp() || androidApp()) || !C) return _stp;
+  _stp = capP().FleuStore || (C.isPluginAvailable && C.isPluginAvailable('FleuStore') && C.registerPlugin ? C.registerPlugin('FleuStore') : null);
+  return _stp;
+};
+const iapOn = () => !!storePlug();
+// Wo gekauft wird: iPhone → App Store, Android-App → Google Play (v18.30)
+const iapStore = () => iosApp() ? 'apple' : 'google';
+const iapAcct = (fall) => iosApp() ? { gen: 'deines Apple-Accounts', akk: 'deinen Apple-Account', dat: 'diesem Apple-Account' }[fall] : { gen: 'deines Google-Kontos', akk: 'dein Google-Konto', dat: 'diesem Google-Konto' }[fall];
+const iapIsSub = id => IAP_SUBS.some(x => x[0] === id);
+const passOn = () => !!(IAP.pass && IAP.pass.aktiv && Cloud.on);
+function iapSetPass(p) {
+  IAP.pass = p && typeof p === 'object' ? p : null;
+  store.set('fleuPass', Cloud.sess ? { uid: Cloud.sess.uid, pass: IAP.pass } : null);
+}
+const iapPrice = (id, fb) => (IAP.prod[id] && IAP.prod[id].price) || `${fb} €`;
+// Nach dem Start bzw. beim Öffnen des Shops: Preise aus dem App Store, offene Käufe nachholen, Pass-Stand vom Server
+async function iapRefresh(force) {
+  if (!force && Date.now() - IAP.t < 60000) return; IAP.t = Date.now();
+  const P = storePlug();
+  if (P && !IAP.init) {
+    IAP.init = true;
+    try { P.addListener('tx', t => iapHandle(t, true)); } catch (e) { /* egal */ }
+  }
+  if (P && !Object.keys(IAP.prod).length) {
+    try { const r = await P.products({ ids: [...IAP_PACKS, ...IAP_SUBS].map(x => x[0]), subs: IAP_SUBS.map(x => x[0]) }); ((r && r.products) || []).forEach(p => { IAP.prod[p.id] = p; }); } catch (e) { /* ohne Preise: Knöpfe bleiben aus */ }
+  }
+  if (P && cloudMe()) { try { const r = await P.unfinished(); for (const t of (r && r.list) || []) await iapHandle(t, true); } catch (e) { /* egal */ } }
+  await iapPassLoad();
+  if ($('scrShop').classList.contains('on') && shopTab === 'pass') renderShop();
+}
+async function iapPassLoad() {
+  if (!cloudMe()) { IAP.pass = null; return; }
+  try { iapSetPass(await Cloud.rpc('my_pass')); } catch (e) { /* Server ohne Käufe-Zusatz: kein Pass */ }
+}
+// Pass-Tagesbonus (+20 bzw. +50 zum normalen Tagesbonus) – einmal am Tag, nach claim_daily
+async function iapBonus() {
+  if (!cloudMe()) return;
+  try { const r = await Cloud.rpc('claim_pass_bonus'); if (r && Array.isArray(r.inv) && Acct.me) { Acct.me.inv = r.inv; Acct.save(); } if (r && r.n > 0) { cloudKl(r.kl, r.stufe === 2 ? 'Fleu-Pass Plus' : 'Fleu-Pass'); if (IAP.pass) { IAP.pass.bonus = false; iapSetPass(IAP.pass); } } } catch (e) { /* egal */ }
+}
+// Einen Kauf beim Server einreichen. bg = im Hintergrund (ohne Hinweise bei Fehlern)
+async function iapHandle(t, bg) {
+  if (!t || !t.tx || IAP.seen[t.tx] || !cloudMe()) return null;
+  if (t.state === 'pending') return null;   // Google: Zahlung noch nicht bestätigt (z. B. Barzahlung) – kommt später als „tx“
+  if (t.account && t.account !== Cloud.sess.uid) return null;   // gehört zu einem anderen Spiel-Konto: liegen lassen
+  IAP.seen[t.tx] = 1;
+  const P = storePlug(), done = () => { if (P) P.finish({ tx: t.tx, kind: t.kind || '' }).catch(() => {}); };
+  let r;
+  try { r = await Cloud.req('/functions/v1/iap', { method: 'POST', body: { store: t.store || iapStore(), tx: String(t.tx), env: t.env || '', id: t.id || '', kind: t.kind || '' } }); }
+  catch (e) {
+    delete IAP.seen[t.tx];
+    if (!bg) toast('Kauf noch nicht gutgeschrieben', 'Der Server ist gerade nicht erreichbar. Dein Kauf ist sicher – wir holen ihn automatisch nach.', 5000);
+    return null;
+  }
+  if (r && r.ok && r.art === 'kluntje') {
+    done();
+    if (r.neu) cloudKl(r.kl, 'Kluntje gekauft'); else if (typeof r.kl === 'number') cloudKl(r.kl);
+  } else if (r && r.ok && r.art === 'pass') {
+    done();
+    const neu = !passOn() || (IAP.pass && r.pass && r.pass.stufe > IAP.pass.stufe);
+    iapSetPass(r.pass);
+    if (!bg && neu && passOn()) { Snd.kl(); toast(IAP.pass.stufe === 2 ? 'Fleu-Pass Plus aktiv!' : 'Fleu-Pass aktiv!', 'Danke für deine Unterstützung. Den Tagesbonus holst du dir jeden Tag automatisch ab.', 4500); }
+    await iapBonus();
+    cloudRefresh().catch(() => {});   // Pass-Sachen (Kugel-Muster, Wurfspur, Titel) liegen jetzt im Vereinsheim
+  } else if (r && r.fehler === 'anderes_konto') {
+    if (t.kind === 'sub') done();
+    if (!bg) toast('Gehört zu einem anderen Konto', 'Dieser Kauf wurde mit einem anderen Spiel-Konto gemacht. Melde dich mit dem Konto an, mit dem du gekauft hast.', 5000);
+  } else if (r && ['erstattet', 'falsche_app', 'unbekanntes_produkt'].includes(r.fehler)) {
+    done();
+  } else {
+    delete IAP.seen[t.tx];   // z. B. Apple kennt den Kauf noch nicht → später nochmal
+  }
+  renderAcctBar();
+  if ($('scrShop').classList.contains('on')) renderShop();
+  return r;
+}
+async function iapBuy(id) {
+  const P = storePlug(); if (!P || IAP.busy) return;
+  if (!cloudMe()) { openAcct(); toast('Erst online anmelden', 'Käufe gehören zu deinem Online-Konto – so hast du sie auch auf anderen Geräten.', 3500); return; }
+  IAP.busy = id; renderShop();
+  try {
+    const r = await P.buy({ id, account: Cloud.sess.uid, sub: iapIsSub(id) });
+    if (r && r.status === 'ok') await iapHandle(r, false);
+    else if (r && r.status === 'owned') {   // Google: noch nicht verbuchter Kauf desselben Pakets → erst nachholen
+      const u = await P.unfinished(); for (const t of (u && u.list) || []) { delete IAP.seen[t.tx]; await iapHandle(t, false); }
+    }
+    else if (r && r.status === 'pending') toast('Kauf wartet auf Freigabe', 'Sobald er bestätigt ist (z. B. „Kaufen erlauben“ in der Familie), bekommst du ihn automatisch.', 5000);
+  } catch (e) {
+    if (!/cancel/i.test(String((e && (e.code || e.message)) || ''))) toast('Kauf hat nicht geklappt', (e && e.message) || 'Bitte später nochmal versuchen.', 4000);
+  } finally { IAP.busy = ''; renderShop(); }
+}
+async function iapRestore() {
+  const P = storePlug(); if (!P || IAP.busy) return;
+  if (!cloudMe()) { openAcct(); return; }
+  IAP.busy = 'restore'; renderShop();
+  let n = 0, cancel = false;
+  try {
+    const r = await P.restore(); cancel = r && r.status === 'cancel';
+    for (const t of (r && r.list) || []) { delete IAP.seen[t.tx]; const x = await iapHandle(t, true); if (x && x.ok) n++; }
+    const u = await P.unfinished(); for (const t of (u && u.list) || []) { const x = await iapHandle(t, true); if (x && x.ok) n++; }
+  } catch (e) { toast('Wiederherstellen ging nicht', (e && e.message) || '', 4000); cancel = true; }
+  finally { IAP.busy = ''; }
+  await iapPassLoad(); renderShop();
+  if (!cancel) toast(n ? 'Wiederhergestellt' : 'Nichts gefunden', n ? (passOn() ? 'Dein Fleu-Pass läuft wieder auf diesem Konto.' : '') : `Mit ${iapAcct('dat')} läuft gerade kein Fleu-Pass. Kluntje-Pakete werden direkt beim Kauf gutgeschrieben.`, 4500);
+}
+const openExt = url => { const B = capP().Browser; if (inApp() && B && B.open) B.open({ url }).catch(() => { location.href = url; }); else window.open(url, '_blank', 'noopener'); };
+function iapManage() {
+  const P = storePlug();
+  const url = iapStore() === 'google' ? 'https://play.google.com/store/account/subscriptions?package=shop.bosselstuuv.fleuherut' : 'https://apps.apple.com/account/subscriptions';
+  if (P) P.manage({ id: (IAP.pass && IAP.pass.produkt) || '' }).catch(() => openExt(url));
+  else openExt(url);
+}
+const dateTxt = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
+function renderPassTab(B) {
+  const P = storePlug(), canBuy = !!P && cloudMe(), pass = passOn() ? IAP.pass : null, web = !inApp(), S = iapStore();
+  const otherStore = !!(P && pass && pass.store && pass.store !== S);   // Pass läuft über den anderen Store: dort verwalten, hier kein zweites Abo
+  if (P) iapRefresh();
+  const note = P ? (cloudMe() ? '' : '<p class="lbmsg">Kaufen geht mit Online-Konto. <button class="mini" id="shopAcct">Anmelden</button></p>')
+    : `<p class="onote" style="margin-top:0">${web ? 'Kluntje und den Fleu-Pass kaufst du in der App. Ein Fleu-Pass gilt für dein Konto – auch hier im Browser.' : 'Kluntje kaufen geht hier bald.'} Kluntje gibt es außerdem für den Tagesbonus, das erste Spiel am Tag, jedes weitere Spiel und die Einzelmeisterschaft.</p>`;
+  const packs = IAP_PACKS.map(([id, n, p, tag]) => {
+    const ok = canBuy && !!IAP.prod[id], busy = IAP.busy === id;
+    return `<button class="spack ${ok ? 'buy' : ''} ${busy ? 'busy' : ''}" ${ok && !IAP.busy ? `data-buy="${id}"` : 'disabled'}>${tag ? `<i>${tag}</i>` : ''}${klTxt(n)}<small>+ ${packBonus(n).toLocaleString('de-DE')} Bonus</small><b>${busy ? '…' : P ? iapPrice(id, p) : p + ' €'}</b></button>`;
+  }).join('');
+  const subBtn = (id, stufe) => {
+    if (pass && pass.stufe === stufe) return `<p class="pst">${pass.verlaengert ? `Aktiv · verlängert sich am ${dateTxt(pass.bis)}` : `Gekündigt · läuft bis ${dateTxt(pass.bis)}`}</p>${P && pass.store === S ? '<button class="big ghost" data-mng="1">Abo verwalten</button>' : pass.store === 'apple' ? '<p class="pst">Verwalten in den Abo-Einstellungen deines Apple-Accounts</p>' : '<p class="pst">Verwalten über Google Play</p>'}`;
+    if (!P) return `<button class="big" disabled>${web ? 'In der App' : 'Bald verfügbar'}</button>`;
+    if (otherStore) return `<button class="big" disabled>Wechsel über ${pass.store === 'apple' ? 'den App Store' : 'Google Play'}</button>`;
+    const ok = canBuy && !!IAP.prod[id], busy = IAP.busy === id, txt = pass ? (stufe > pass.stufe ? 'Auf Plus wechseln' : 'Zu Fleu-Pass wechseln') : 'Abonnieren';
+    return `<button class="big" ${ok && !IAP.busy ? `data-buy="${id}"` : 'disabled'}>${busy ? 'Einen Moment …' : txt}</button>`;
+  };
+  const price = (id, p) => `${P ? iapPrice(id, p) : p + ' €'} <small>/ Monat</small>`;
+  B.innerHTML = `${note}<div class="shead"><b>Kluntje</b><span>${P ? 'einmaliger Kauf' : web ? 'in der App' : 'bald verfügbar'}</span></div>
+      <div class="sgrid packs">${packs}</div>
+      <div class="shead"><b>Fleu-Pass</b><span>Abo, monatlich kündbar</span></div>
+      <div class="passes">
+        <div class="pass ${pass && pass.stufe === 1 ? 'on' : ''}"><h4>Fleu-Pass</h4><div class="pp">${price('fleupass', '0,99')}</div><ul><li>jeden Monat <b>300</b> Kluntje auf einen Schlag</li><li>Tagesbonus <b>30</b> statt 10 Kluntje</li><li>jeden Monat ein exklusives Kugel-Muster (diesen Monat: Möwe)</li><li>Titel „Fleu-Pass-Boßler“</li></ul>${subBtn('fleupass', 1)}</div>
+        <div class="pass plus ${pass && pass.stufe === 2 ? 'on' : ''}"><h4>Fleu-Pass Plus</h4><div class="pp">${price('fleupass_plus', '1,99')}</div><ul><li>jeden Monat <b>600</b> Kluntje auf einen Schlag</li><li>Tagesbonus <b>60</b> statt 10 Kluntje</li><li>alles aus dem Fleu-Pass</li><li>jeden Monat zusätzlich eine exklusive Wurfspur (diesen Monat: Goldstaub)</li><li>2 Gratisversuche pro Tag in der Einzelmeisterschaft statt 1</li><li>goldener Name in den Bestenlisten</li></ul>${subBtn('fleupass_plus', 2)}</div>
+      </div>
+      ${P ? `<p class="onote" style="text-align:center"><button class="mini" id="iapRestore" ${IAP.busy ? 'disabled' : ''}>${IAP.busy === 'restore' ? 'Einen Moment …' : 'Käufe wiederherstellen'}</button></p>` : ''}
+      <p class="onote">Nur Optik und Kluntje – kein Vorteil beim Werfen. ${P ? `Bezahlt wird über ${iapAcct('akk')}.` : 'Bezahlt wird über den App Store bzw. Google Play.'} Das Abo verlängert sich jeden Monat automatisch zum angezeigten Preis und lässt sich jederzeit in den Abo-Einstellungen ${P ? iapAcct('gen') : 'deines Apple- bzw. Google-Kontos'} kündigen${P && S === 'google' ? '' : ' (spätestens 24 Stunden vor Ablauf)'}. Gekaufte Kluntje und der Fleu-Pass gehören zu deinem Online-Konto. Es gelten unsere <a href="#" data-lg3="nutzung">Nutzungsbedingungen</a> und die <a href="#" data-lg3="datenschutz">Datenschutzerklärung</a>.</p>`;
+  B.querySelectorAll('[data-lg3]').forEach(a => a.onclick = e => { e.preventDefault(); openLegal(a.dataset.lg3, 'scrShop'); });
+  B.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => iapBuy(b.dataset.buy));
+  B.querySelectorAll('[data-mng]').forEach(b => b.onclick = () => iapManage());
+  if ($('iapRestore')) $('iapRestore').onclick = () => iapRestore();
+}
+function cloudKl(kl, why) {
+  if (!Acct.me || typeof kl !== 'number') return;
+  const d = kl - Acct.me.kl; Acct.me.kl = kl; Acct.save();
+  if (d) klFx(d, why || '');
+  if (cloudMe()) cloudLog();
+}
+function cloudLoggedOut() {
+  PUSH.st = null; pushWeg();
+  iapSetPass(null);
+  if (Acct.me && Acct.me.uid) {
+    const { uid, wid, club } = Acct.me; if (offen('werferNeu', uid) || offen('vereinNeu', uid)) store.set('kontoAlt', Object.assign(jeKonto('kontoAlt'), { [uid]: { uid, wid, club } }));
+    Acct.me = null; store.set('acct', null);
+  }
+  Cloud.needProfile = false; renderAcctBar();
+}
+
+// ---- Bestenlisten vom Server (öffentliche Ansichten lb_rk / lb_em)
+function srvHead(r) {
+  if (!r || !UUID_RX.test(r.id) || isBlocked(r.id)) return null;
+  const c = r.club && typeof r.club === 'object' && r.club.n ? r.club : null;
+  const k = c ? { n: clean(cleanText(c.n, 40)), s: cleanName(c.s, 5), c1: LOOK_OK(c.c1) ? c.c1 : '#2a2a2a', c2: LOOK_OK(c.c2) ? c.c2 : '#fff', l: cleanLogo(c.l) } : null;
+  return { id: r.id, nm: cleanName(r.name, 20) || 'Spieler', ti: titelTxt(r.ti), k, wn: cleanName(r.wn, 28), u: Date.parse(r.u || r.d || '') || 0, gd: r.gd === true };
+}
+const srvRk = r => { const h = srvHead(r); return h && (r.cls === 'm' || r.cls === 'f') ? Object.assign(h, { c: r.cls, elo: clamp(Math.round(+r.elo || 1000), 100, 4000), w: +r.w || 0, d: +r.d || 0, l: +r.l || 0 }) : null; };
+const srvEm = r => { const h = srvHead(r); return h && +r.t > 0 ? Object.assign(h, { mo: r.month, t: +r.t, m: +r.m || 0, dt: r.d || '', place: r.place, prize: r.prize }) : null; };
+// Erst alle Spieler nur mit Ergebnis holen (klein, für die Plätze), dann Name, Verein und Logo nur für die Zeilen, die man sehen kann
+const LB_TOP = 100, LB_UM = 2;   // so viele Zeilen oben, so viele Nachbarn um den eigenen Platz weiter hinten
+async function srvList(sicht, wo, felder, order, bau, sortFn) {
+  const alle = new Map(), je = 1000;   // der Server gibt höchstens 1000 Zeilen auf einmal heraus
+  for (let ab = 0; ab < 20 * je; ab += je) {
+    const x = await Cloud.view(`${sicht}?select=${felder}&${wo}&order=${order},id.asc&limit=${je}&offset=${ab}`) || [];
+    for (const r of x) { const z = bau(r); if (z) alle.set(z.id, z); }
+    if (x.length < je) break;
+  }
+  const rang = [...alle.values()].sort(sortFn), ich = rang.findIndex(r => r.id === myLbId());
+  // etwas Vorrat, damit nach dem Blockieren keine Zeile ohne Namen nachrückt
+  const ids = rang.filter((r, i) => i < LB_TOP + 10 || (ich >= 0 && Math.abs(i - ich) <= LB_UM + 6)).map(r => r.id);
+  if (ids.length) for (const r of await Cloud.view(`${sicht}?select=*&${wo}&id=in.(${ids.join(',')})`) || []) { const z = bau(r); if (z) alle.set(z.id, z); }
+  return [...alle.values()];
+}
+// Eine Wertung für alle Wettkämpfe (v18.44). Der Server führt sie für ältere Apps unter m und f mit gleichem Stand, hier zählt m
+const srvRkList = () => srvList('lb_rk', 'cls=eq.m', 'id,cls,elo,w,d,l', 'elo.desc,w.desc', srvRk, rkSort);
+const srvEmList = mo => srvList('lb_em', `month=eq.${mo}`, 'id,month,t,m,d', 't.asc,m.desc,d.asc', srvEm, emSort);
+
+// ---- Einzelmeisterschaft: eigene Ergebnisse & Preise
+async function emSyncMine() {
+  if (!cloudMe()) return [];
+  const r = await Cloud.req(`/rest/v1/em_results?select=month,tries,used,t,m,d,place,prize&user_id=eq.${Cloud.sess.uid}&order=month.desc&limit=12`);
+  const e = {};
+  for (const x of Array.isArray(r) ? r : []) e[x.month] = { best: x.t != null ? { t: x.t, m: x.m, d: x.d } : null, tries: x.tries, used: x.used, paid: x.place ? { place: x.place, prize: x.prize } : null };
+  Acct.me.em = e; Acct.save();
+  return Array.isArray(r) ? r : [];
+}
+let emPaying = false;
+async function emPayout() {
+  if (!cloudMe() || emPaying) return;
+  emPaying = true;
+  try {
+    const rows = await emSyncMine(), cur = emMonth();
+    let got = 0;
+    for (const x of rows) if (x.month < cur && x.t != null && !x.place) {
+      const r = await Cloud.rpc('em_settle', { p_month: x.month });
+      const me = r && r.mine;
+      if (me && me.prize) { got++; toast(me.place <= 3 ? `Platz ${me.place}!` : 'Einzelmeisterschaft', `${emName(x.month)}: Platz ${me.place} · ${me.prize} Kluntje für dich`, 4000); }
+    }
+    if (got) { await emSyncMine(); await cloudRefresh('Einzelmeisterschaft'); }
+  } catch (e) { /* später nochmal */ }
+  emPaying = false;
+  if ($('scrEM').classList.contains('on')) renderEM();
+}
+
+// ---- Wettkampf: Einsatz buchen und Ergebnis melden
+// Partien je Gegner in 24 Stunden, nur für die Anzeige. Der Server zählt selbst und gibt ab der 6. beiden den Einsatz zurück.
+const RkPaar = {
+  alle() { const o = store.get('rkPaare', {}), n = {}, ab = Date.now() - 864e5; for (const k in o && typeof o === 'object' ? o : {}) { const l = (Array.isArray(o[k]) ? o[k] : []).filter(x => x && x.t > ab); if (l.length) n[k] = l; } return n; },
+  key: opp => `${Cloud.sess && Cloud.sess.uid}/${opp}`,
+  neu(opp, code) { const o = this.alle(), k = this.key(opp), l = o[k] || (o[k] = []); if (!l.some(x => x.c === code)) l.push({ t: Date.now(), c: code }); store.set('rkPaare', o); },
+  ehre(code) { const o = this.alle(); return Object.values(o).some(l => l.findIndex(x => x.c === code) >= KL.paar); },
+};
+const rkJoins = {};
+function rkJoin(code, cls, opp) { return (rkJoins[code] = rkJoinDo(code, cls, opp)); }
+async function rkJoinDo(code, cls, opp) {
+  if (!cloudMe() || !UUID_RX.test(opp || '')) { if (Net.rkCode === code) Net.stakeOpen = false; toast('Wettkampf zählt nicht', 'Dein Gegner hat kein gültiges Online-Konto', 3500); return false; }
+  for (let i = 0; i < 5; i++) {
+    try { const r = await Cloud.rpc('rk_join', { p_code: code, p_cls: cls, p_opp: opp }); cloudKl(r.kl, 'Wettkampf-Einsatz'); RkPaar.neu(opp, code); return true; }
+    catch (e) { if (/zu wenig|gesperrt/.test(e.message)) { if (/gesperrt/.test(e.message)) { if (Net.rkCode === code) Net.stakeOpen = false; toast('Wettkampf zählt nicht', cloudMsg(e), 5000); return false; } break; } await sleep(900 + i * 700); }
+  }
+  if (Net.rkCode === code) Net.stakeOpen = false;
+  toast('Wettkampf zählt nicht', 'Der Einsatz konnte nicht gebucht werden – das Spiel geht ohne Wertung weiter', 4000);
+  return false;
+}
+function rkMsg(before) {
+  const r = rkRec(), g1 = r.w + r.d + r.l, g0 = before.w + before.d + before.l;
+  if (g1 <= g0) return '';
+  const b = rankOf(before.elo, g0), a = rankOf(r.elo, g1), d = r.elo - before.elo;
+  const t = b.tier < 0 && a.tier >= 0 ? `Eingestuft: ${rankTxt(a)}!` : a.tier > b.tier && b.tier >= 0 ? `Aufgestiegen: ${rankTxt(a)}!` : a.tier < b.tier && a.tier >= 0 ? `Abgestiegen: ${rankTxt(a)}` : '';
+  return (t ? t + ' · ' : '') + `Wertung ${r.elo} (${d >= 0 ? '+' : '−'}${Math.abs(d)})`;
+}
+async function rkReport(code, res, cls) {
+  if (window.__rkSpy) window.__rkSpy(code, res, cls);   // Test-Schalter: Meldung mitschneiden
+  if (!code || !cloudMe()) return;
+  const uid = Cloud.uid;
+  if (rkJoins[code] && !(await rkJoins[code])) return;   // Einsatz nie gebucht → nichts zu melden
+  const before = rkSnap(), why = res === 'w' ? 'Wettkampf gewonnen' : res === 'd' ? 'Wettkampf unentschieden' : 'Wettkampf';
+  for (let i = 0; i < 4; i++) {
+    if (Cloud.uid !== uid) return;   // inzwischen anderes Konto
+    try { await Cloud.rpc('rk_report', { p_code: code, p_res: res }); break; }
+    catch (e) { if (i === 3) return; await sleep(1500 * (i + 1)); }
+  }
+  // Der Server rechnet ab, sobald beide gemeldet haben (sonst nach spätestens 10 Minuten)
+  for (const ms of [1500, 5000, 15000, 40000]) {
+    await sleep(ms); if (Cloud.uid !== uid) return;
+    try { await cloudRefresh(why); } catch (e) { continue; }
+    const m = rkMsg(before);
+    if (m) { toast(res === 'w' ? 'Sieg gewertet' : res === 'd' ? 'Unentschieden gewertet' : 'Wettkampf gewertet', m, 4200); if ($('scrRanked').classList.contains('on')) renderRkTop(); return; }
+  }
+}
+
+// ---- Tippfehler in der E-Mail-Adresse (v18.38): „name@gmail.con“ → „name@gmail.com“. Ohne Verdacht: ''
+const MAIL_DOMS = ['gmail.com', 'googlemail.com', 'gmx.de', 'gmx.net', 'web.de', 't-online.de', 'ewetel.net', 'ewe.net', 'outlook.de', 'outlook.com', 'hotmail.de', 'hotmail.com', 'live.de', 'live.com', 'yahoo.de', 'yahoo.com', 'icloud.com', 'freenet.de', 'aol.com', 'posteo.de', 'arcor.de'];
+const MAIL_OK = new Set([...MAIL_DOMS, 'osnanet.de', 'nwn.de', 'gmx.at', 'gmx.ch', 'gmx.com', 'gmx.info', 'mail.com', 'mail.de', 'email.de', 'me.com', 'mac.com', 'aol.de', 'ymail.com', 'online.de', 'live.nl', 'hotmail.nl', 'outlook.at', 'yahoo.fr', 'yahoo.it']);
+const MAIL_ENDE = { con: 'com', cim: 'com', cok: 'com', cpm: 'com', vom: 'com', xom: 'com', cmo: 'com', ocm: 'com', comm: 'com', dee: 'de', ed: 'de', dr: 'de', nett: 'net', ner: 'net' };   // alles keine echten Endungen
+// Zahl der Tippfehler zwischen zwei Wörtern (falscher, fehlender, doppelter oder vertauschter Buchstabe)
+function tippAbstand(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+function mailTipp(mail) {
+  const at = mail.lastIndexOf('@'); if (at < 1) return '';
+  const roh = mail.slice(at + 1).toLowerCase(), fertig = d => d === roh ? '' : mail.slice(0, at + 1) + d;
+  const dom = roh.replace(/,/g, '.').replace(/\.{2,}/g, '.').replace(/^\.|\.$/g, '');
+  if (!dom || MAIL_OK.has(dom)) return dom ? fertig(dom) : '';
+  if (dom === 'gmail.de') return fertig('gmail.com');
+  if (/^web\.co[mn]$/.test(dom)) return fertig('web.de');
+  if (!dom.includes('.')) { const k = MAIL_DOMS.find(d => d.split('.')[0] === dom); return k ? fertig(k) : ''; }
+  let best = '', n = 9;
+  for (const d of MAIL_DOMS) { const x = tippAbstand(dom, d); if (x < n) { n = x; best = d; } }
+  if (n <= (best.length >= 9 ? 2 : 1)) return fertig(best);
+  const p = dom.lastIndexOf('.'), e = MAIL_ENDE[dom.slice(p + 1)];
+  return fertig(e ? dom.slice(0, p + 1) + e : dom);
+}
+
+// ---- Anmelde-Formular (in „Mein Konto“)
+let cloudMode = 'login', cloudInfo = '', mailOk = '';   // mailOk: Adresse, die der Spieler trotz Rückfrage so haben will
+function cloudBox() {
+  if (Cloud.on && Cloud.hashType === 'recovery') return `<div class="panel cloud"><div class="lbl">Neues Passwort</div>
+      <input id="ccPw" type="password" autocomplete="new-password" placeholder="Neues Passwort (mind. 8 Zeichen)">
+      <button class="big" id="ccSetPw">Passwort speichern</button><p class="ostat" id="ccStat">${escH(cloudInfo)}</p></div>`;
+  if (Cloud.on) return `<div class="panel cloud"><div class="lbl">Online-Konto</div>
+      <p class="acnote" style="margin-top:0">Angemeldet ${appleUser() ? 'mit <b>Apple</b>' : `als <b>${escH(Cloud.sess.email || 'Spieler')}</b>`} · Kluntje, Werfer und Wertung liegen sicher auf dem Server.</p>
+      <div class="acbtns"><button class="mini" id="ccOut">Abmelden</button><button class="mini" id="ccSync">Aktualisieren</button></div></div>`;
+  return `<div class="panel cloud"><div class="lbl">Online-Konto</div>
+      <p class="acnote" style="margin-top:0">Mit Online-Konto ist alles auf jedem Handy und PC dabei. <b>Wettkampf und Einzelmeisterschaft</b> gehen nur damit.</p>
+      <div class="chips cctabs"><button class="chip ${cloudMode === 'login' ? 'on' : ''}" data-cm="login">Anmelden</button><button class="chip ${cloudMode === 'signup' ? 'on' : ''}" data-cm="signup">Neu registrieren</button></div>
+      ${cloudMode !== 'reset' && ((Cloud.prov.google && (!inApp() || appSso())) || (Cloud.prov.apple && appleNative())) ? `${Cloud.prov.apple && appleNative() ? '<button class="big dark ccsso ccapl" id="ccApple" aria-label="Mit Apple anmelden"><b class="apl"></b> Mit Apple anmelden</button>' : ''}${Cloud.prov.google && (!inApp() || appSso()) ? '<button class="big dark ccsso" id="ccGoogle"><b class="gg">G</b> Mit Google anmelden</button>' : ''}<div class="ccor">oder mit E-Mail</div>` : ''}
+      <input id="ccMail" type="email" autocomplete="email" placeholder="E-Mail" value="${escH(store.get('ccMail', ''))}">
+      ${cloudMode === 'reset' ? '' : `<input id="ccPw" type="password" autocomplete="${cloudMode === 'signup' ? 'new-password' : 'current-password'}" placeholder="Passwort${cloudMode === 'signup' ? ' (mind. 8 Zeichen)' : ''}">`}
+      <button class="big" id="ccGo">${cloudMode === 'signup' ? 'Registrieren' : cloudMode === 'reset' ? 'Link zum Zurücksetzen schicken' : 'Anmelden'}</button>
+      <div id="ccTipp" class="cctipp" role="alert" hidden></div>
+      <p class="ostat" id="ccStat">${escH(cloudInfo)}</p>
+      ${cloudMode === 'login' ? '<a href="#" class="cclink" id="ccForgot">Passwort vergessen?</a>' : cloudMode === 'reset' ? '<a href="#" class="cclink" data-cm2="login">Zurück zur Anmeldung</a>' : ''}</div>`;
+}
+function bindCloudBox(root) {
+  const st = (t, k) => { cloudInfo = t; const e = $('ccStat'); if (e) { e.textContent = t; e.className = 'ostat ' + (k || ''); } };
+  root.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { cloudMode = b.dataset.cm; cloudInfo = ''; renderAcct(); });
+  root.querySelectorAll('[data-cm2]').forEach(b => b.onclick = e => { e.preventDefault(); cloudMode = b.dataset.cm2; cloudInfo = ''; renderAcct(); });
+  if ($('ccGoogle')) $('ccGoogle').onclick = () => oauthGo('google');
+  if ($('ccApple')) { $('ccApple').onclick = () => appleSignIn(); aplButton(); }
+  if ($('ccForgot')) $('ccForgot').onclick = e => { e.preventDefault(); cloudMode = 'reset'; cloudInfo = ''; renderAcct(); };
+  const tippWeg = () => { const t = $('ccTipp'); if (t) { t.hidden = true; t.innerHTML = ''; } };
+  const tippFrage = (mail, neu) => {
+    const t = $('ccTipp'); st('');
+    t.innerHTML = `<p>Meintest du <b>${escH(neu)}</b>?</p><div class="acbtns"><button class="mini" id="ccTippJa">Ja, ändern</button><button class="mini" id="ccTippNein">Nein, stimmt so</button></div>`;
+    t.hidden = false;
+    $('ccTippJa').onclick = () => { $('ccMail').value = neu; mailOk = neu; tippWeg(); $('ccGo').click(); };
+    $('ccTippNein').onclick = () => { mailOk = mail; tippWeg(); $('ccGo').click(); };
+    t.scrollIntoView({ block: 'center' });
+  };
+  if ($('ccMail')) $('ccMail').addEventListener('input', tippWeg);
+  if ($('ccGo')) $('ccGo').onclick = async () => {
+    tippWeg();
+    const mail = $('ccMail').value.trim(), pw = $('ccPw') ? $('ccPw').value : '';
+    const neu = cloudMode === 'signup' && mail !== mailOk && !/\s/.test(mail) ? mailTipp(mail) : '';
+    if (neu) { tippFrage(mail, neu); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { st('Bitte eine gültige E-Mail eingeben.', 'err'); return; }
+    if (cloudMode !== 'reset' && pw.length < (cloudMode === 'signup' ? 8 : 1)) { st(cloudMode === 'signup' ? 'Das Passwort braucht mindestens 8 Zeichen.' : 'Bitte Passwort eingeben.', 'err'); return; }
+    store.set('ccMail', mail); $('ccGo').disabled = true; st('Einen Moment …');
+    try {
+      if (cloudMode === 'signup') {
+        const j = await Cloud.signUp(mail, pw);
+        if (Cloud.on) { cloudInfo = ''; await cloudSync(); toast('Registriert!', 'Du bist angemeldet', 2600); }
+        else st(j && j.identities && !j.identities.length ? 'Mit dieser E-Mail gibt es schon ein Konto – melde dich an.' : `Fast geschafft: Wir haben eine E-Mail an ${mail} geschickt. Tipp auf den Link darin – dann bist du angemeldet. Nichts angekommen? Schau im Spam-Ordner nach. Ist die Adresse falsch, ändere sie oben und registrier dich nochmal.`, 'ok');
+      } else if (cloudMode === 'reset') { await Cloud.recover(mail); st('Wenn es das Konto gibt, ist jetzt eine E-Mail mit Link unterwegs.', 'ok'); }
+      else { await Cloud.signIn(mail, pw); cloudInfo = ''; await cloudSync(); toast('Angemeldet', Cloud.sess.email, 2200); }
+    } catch (e) { st(cloudMsg(e), 'err'); }
+    if ($('ccGo')) $('ccGo').disabled = false;
+    renderAcct();
+  };
+  if ($('ccSetPw')) $('ccSetPw').onclick = async () => {
+    const pw = $('ccPw').value; if (pw.length < 8) { st('Mindestens 8 Zeichen.', 'err'); return; }
+    try { await Cloud.setPassword(pw); Cloud.hashType = null; cloudInfo = ''; toast('Passwort gespeichert', '', 2200); renderAcct(); } catch (e) { st(cloudMsg(e), 'err'); }
+  };
+  if ($('ccOut')) $('ccOut').onclick = async () => { await Cloud.signOut(); cloudLoggedOut(); toast('Abgemeldet', 'Dein Werfer bleibt auf diesem Gerät', 2400); showTitle(); };
+  if ($('ccSync')) $('ccSync').onclick = () => cloudSync();
+}
+// Startet: Anmeldung aus der Mail übernehmen, Profil holen
+setTimeout(() => {
+  if (Cloud.hashErr) toast('Link ungültig', Cloud.hashErr, 3500);
+  if (!Cloud.on) return;
+  cloudSync({ quiet: true }).then(p => {
+    if (Cloud.hashType === 'recovery') { openAcct(); return; }
+    if (Cloud.hashType) { toast(Cloud.hashType === 'signup' ? 'E-Mail bestätigt' : 'Angemeldet', Cloud.sess.email || 'Willkommen!', 2800); if (!p && !Acct.me) openAcct(); }
+  });
+}, 300);
+window.__cloud = { emPayout, emSyncMine, cloudSync, cloudRefresh, rkReport, rkJoin };
+
+// ---------------- Eigene Vereine & eigene Werfer ----------------
+const MY = { clubs: store.get('clubs', []), players: store.get('mywerfer', []), activeClub: store.get('activeClub', null) };
+const SKILL = { max: 15, min: 1, top: 5 };   // Fahrt + Präzision + Konstanz + Drallstärke ≤ 15 · Fahrt 4 und 5 kosten je 1 extra · Finger & Daumen +1
+const SPEZ_BONUS = { hinter: 1.5, nerv: 1.5, gegen: 1, uhrwerk: 1, sprueche: 1.5, bahn: 1, dampf: 3, bulle: 3, wild: 3, ruhe: 3, lang: 3, koenig: 2.5, kurve: 1.5, gefuehl: 1.5, rille: 1.5, holz: 1.5, gummi: 1.5, schluss: 1.5, wetter: 1.5, kalt: 1.5, loch: 1.5, rechnen: 1, kante: 1, start: 1, stur: 1, wind: 1, wind2: 0.5, flach: 0.5, lernend: 0, tuedel: 0 };
+const uidC = p => p + Math.random().toString(36).slice(2, 8);
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+// Spezialfähigkeiten nach Kader-Punkten gruppiert, darin alphabetisch
+function spezGroups() {
+  const g = {};
+  for (const k of Object.keys(SPEZ)) { const c = SPEZ_BONUS[k] || 0; (g[c] = g[c] || []).push(k); }
+  return Object.keys(g).map(Number).sort((a, b) => a - b).map(c => [c, g[c].sort((a, b) => SPEZ[a].name.localeCompare(SPEZ[b].name, 'de'))]);
+}
+function skillUsed(st) { return st.fahrt + Math.max(0, st.fahrt - 3) + st.praez + st.konst + st.dstr + (st.drall === 'FD' ? 1 : 0); }
+function customCost(st) { return clamp(Math.round(Math.pow(st.fahrt, 1.75) * 1.75 + st.praez * 1.4 + st.konst * 1.0 + st.dstr * 0.4 + (st.drall === 'FD' ? 1 : 0) + (SPEZ_BONUS[st.spez] || 0)), 8, 40); }
+function saveMy() { store.set('clubs', MY.clubs); store.set('mywerfer', MY.players); store.set('activeClub', MY.activeClub); registerCustom(); abgMerken(); abgBald(); }
+const clubById = id => MY.clubs.find(c => c.id === id) || null;
+// Eigene Werfer in die Werferliste einhängen (eingebaute behalten ihre Plätze)
+function registerCustom() {
+  for (let i = WERFER.length - 1; i >= 0; i--) if (WERFER[i].custom) { delete GS[WERFER[i].id]; WERFER.splice(i, 1); }
+  for (const p of MY.players) addWerfer(p, p.id, false);
+}
+function addWerfer(p, id, remote) {
+  const club = remote ? p.clubObj : clubById(p.club);
+  const w = { id, name: String(p.name || 'Werfer').slice(0, 28), role: String(p.role || (club ? club.name : 'Eigener Werfer')).slice(0, 40), quote: String(p.quote || '').slice(0, 80), look: p.look || {}, photo: p.photo || null, custom: true, remote: !!remote, clubShort: p.me && !remote ? 'Du' : club ? club.short : '' };
+  GS[id] = { fahrt: p.st.fahrt, praez: p.st.praez, konst: p.st.konst, drall: p.st.drall, dstr: p.st.dstr, spez: p.st.spez, cost: customCost(p.st) };
+  if (!remote) { const ex = WERFER.findIndex(x => x.id === id); if (ex >= 0) WERFER.splice(ex, 1); WERFER.push(w); }
+  return w;
+}
+// Werte eines fremden Werfers prüfen (Online): nur gültige Werte, sonst wird gekappt
+function cleanSt(st) {
+  st = st || {}; const n = v => clamp(Math.round(+v || 1), SKILL.min, SKILL.top);
+  const o = { fahrt: n(st.fahrt), praez: n(st.praez), konst: n(st.konst), dstr: n(st.dstr), drall: ['F', 'D', 'FD'].includes(st.drall) ? st.drall : 'F', spez: SPEZ[st.spez] ? st.spez : 'lernend' };
+  while (skillUsed(o) > SKILL.max) { const k = ['dstr', 'konst', 'praez', 'fahrt'].find(x => o[x] > 1); if (!k) break; o[k]--; }
+  return o;
+}
+// ---- Logo: Datei → kleines quadratisches Bild (data-URL)
+function readLogo(file, cb, size) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const n = size || 112, cvL = document.createElement('canvas'); cvL.width = n; cvL.height = n;
+      const g = cvL.getContext('2d'), s = Math.min(img.width, img.height);
+      g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n);
+      let url = cvL.toDataURL('image/webp', 0.82);
+      if (!url.startsWith('data:image/webp')) url = cvL.toDataURL('image/jpeg', 0.85);
+      cb(url);
+    };
+    img.onerror = () => cb(null);
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+const clubBadge = (club, size) => club && club.logo ? `<img class="clogo" src="${club.logo}" alt="" style="width:${size}px;height:${size}px">` : `<span class="clogo gen" style="width:${size}px;height:${size}px;background:${escH(club ? club.c1 : '#d4202c')};color:${escH(club ? club.c2 : '#fff')}">${escH(club ? (club.short || club.name || '?').slice(0, 3) : '?')}</span>`;
+
+// ---- Vereinsseite
+let clubSel = null, editPlayer = null, delArm = null, clubBack = 'title';
+const noTags = s => String(s).replace(/[<>&"'`\\]/g, '');
+function openClubs() { Snd.init(); clubSel = MY.activeClub && clubById(MY.activeClub) ? MY.activeClub : (MY.clubs[0] ? MY.clubs[0].id : null); renderClubs(); showScreen('scrClub'); $('scrClub').scrollTop = 0; abgSchau(10000, true); }
+function renderClubTabs() {
+  $('clubList').innerHTML = MY.clubs.map(k => `<button class="clubtab ${k.id === clubSel ? 'on' : ''}" data-id="${k.id}">${clubBadge(k, 30)}<span class="cn">${escH(k.name)}</span></button>`).join('') + `<button class="clubtab add" id="clubNew">+ Neuer Verein</button>`;
+  $('clubList').querySelectorAll('.clubtab[data-id]').forEach(b => b.onclick = () => { clubSel = b.dataset.id; delArm = null; renderClubs(); });
+  $('clubNew').onclick = () => { const k = { id: uidC('k_'), name: 'Mein Verein', short: 'MVB', c1: '#d4202c', c2: '#ffffff', logo: null, ort: '' }; MY.clubs.push(k); clubSel = k.id; MY.activeClub = k.id; saveMy(); renderClubs(); };
+}
+function renderClubs() {
+  const c = clubById(clubSel);
+  renderClubTabs();
+  $('clubEdit').style.display = c ? '' : 'none'; $('clubEmpty').style.display = c ? 'none' : '';
+  if (!c) return;
+  $('cName').value = c.name; $('cShort').value = c.short; $('cOrt').value = c.ort || ''; $('cC1').value = c.c1; $('cC2').value = c.c2;
+  $('cLogoPrev').innerHTML = clubBadge(c, 72);
+  $('cActive').checked = MY.activeClub === c.id;
+  const mine = MY.players.filter(p => p.club === c.id);
+  $('cPlayers').innerHTML = mine.map(p => { const g = GS[p.id]; return `<button class="pcard" data-id="${p.id}"><div class="im">${wPic(p, 'cp' + p.id)}</div><div class="nm">${escH(p.name)}</div><div class="mini">Fahrt ${p.st.fahrt} · Präz. ${p.st.praez} · Konst. ${p.st.konst} · Drallst. ${p.st.dstr}<br><b>${SPEZ[p.st.spez].name}</b> · ${g ? g.cost : customCost(p.st)} P</div></button>`; }).join('') + `<button class="pcard add" id="pNew"><span>+</span>Neuer Werfer</button>`;
+  $('cPlayers').querySelectorAll('.pcard[data-id]').forEach(b => b.onclick = () => openPlayer(MY.players.find(p => p.id === b.dataset.id)));
+  $('pNew').onclick = () => openPlayer(null);
+  const bws = (MY.weiser || []).filter(w => w.club === c.id);
+  $('cWeiser').innerHTML = bws.map(w => `<button class="pcard bwcard" data-bw="${w.id}"><div class="im">${wPic(w, 'cbw' + w.id)}</div><div class="nm">${escH(w.name)}</div><div class="mini">${BW_STYLE[w.style].name}<br><b>${BW_SKILL[w.skill].name}</b></div></button>`).join('') + `<button class="pcard add" id="bwNew"><span>+</span>Neuer Bahnweiser</button>`;
+  $('cWeiser').querySelectorAll('[data-bw]').forEach(b => b.onclick = () => openPlayer(MY.weiser.find(w => w.id === b.dataset.bw), 'bw'));
+  $('bwNew').onclick = () => openPlayer(null, 'bw');
+  $('cDel').textContent = delArm === c.id ? 'Wirklich löschen? (mit allen Werfern)' : 'Verein löschen';
+}
+function bindClubForm() {
+  const upd = (k, v) => { const c = clubById(clubSel); if (!c) return; c[k] = v; if (cloudMe() && Acct.me.club === c.id && k !== 'ort') offenSetz('vereinNeu', Cloud.uid, true); saveMy(); $('cLogoPrev').innerHTML = clubBadge(c, 72); renderClubTabs(); };
+  $('cName').addEventListener('input', e => upd('name', noTags(e.target.value).slice(0, 40)));
+  $('cShort').addEventListener('input', e => { const v = noTags(e.target.value).toUpperCase().slice(0, 5); e.target.value = v; upd('short', v); });
+  $('cOrt').addEventListener('input', e => upd('ort', noTags(e.target.value).slice(0, 40)));
+  $('cC1').addEventListener('input', e => upd('c1', e.target.value));
+  $('cC2').addEventListener('input', e => upd('c2', e.target.value));
+  $('cLogo').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; readLogo(f, url => { if (url) upd('logo', url); e.target.value = ''; }); });
+  $('cLogoDel').onclick = () => upd('logo', null);
+  $('cActive').addEventListener('change', e => { MY.activeClub = e.target.checked ? clubSel : null; saveMy(); });
+  $('cDel').onclick = () => {
+    if (delArm !== clubSel) { delArm = clubSel; renderClubs(); return; }
+    if (ABG.fremd) { const id = clubSel; abgNeuLesen(); if (clubSel !== id || !clubById(id)) { delArm = null; renderClubs(); return; } }   // im zweiten Fenster schon gelöscht
+    const mein = Acct.me && Acct.me.wid; for (const p of MY.players) if (p.id === mein && p.club === clubSel) p.club = null;   // der Konto-Werfer bleibt
+    abgWeg([...[...MY.players, ...(MY.weiser || [])].filter(p => p.club === clubSel && !p.me).map(p => p.id), clubSel]);   // Verein zuletzt, sonst bekämen seine Werfer auf anderen Geräten kurz einen neuen
+    MY.players = MY.players.filter(p => p.club !== clubSel); MY.clubs = MY.clubs.filter(k => k.id !== clubSel); MY.weiser = (MY.weiser || []).filter(w => w.club !== clubSel); saveWeiser();
+    if (Acct.me && Acct.me.club === clubSel) { Acct.me.club = null; Acct.save(); if (cloudMe()) offenSetz('vereinNeu', Cloud.uid, true); }   // Konto-Verein: auch im Profil löschen, sonst käme er von dort zurück
+    if (MY.activeClub === clubSel) MY.activeClub = null; clubSel = MY.clubs[0] ? MY.clubs[0].id : null; delArm = null; saveMy(); renderClubs();
+  };
+  $('bClubBack').onclick = () => { if (clubBack === 'select' && $('scrSelect')) { renderSelect(); showScreen('scrSelect'); } else showTitle(); };
+}
+
+// ---- Werfer-Editor
+const LOOKS = {
+  skin: ['#fbe3d1', '#f6d6be', '#f0c4a4', '#e8b48f', '#d49a6a', '#a8714a', '#7a4b2e', '#5a3520'],
+  face: [['', 'Normal'], ['round', 'Rund'], ['long', 'Schmal']],
+  hair: [['short', 'Kurz'], ['side', 'Seitenscheitel'], ['pixie', 'Kurzhaar-Pony'], ['bob', 'Bob'], ['wild', 'Wuschel'], ['curly', 'Locken'], ['long', 'Lang'], ['wavy', 'Lang gewellt'], ['ponytail', 'Pferdeschwanz'], ['pigtails', 'Zwei Zöpfe'], ['braid', 'Flechtzopf'], ['bun', 'Dutt'], ['bald', 'Glatze']],
+  hairColor: ['#1e1a18', '#3b2a1c', '#7a4a28', '#9b6b3d', '#b8431e', '#e2b64a', '#f0d58c', '#a8927a', '#cfcfcf', '#f2f2f2', '#d66aa0', '#3a6fb5'],
+  eyes: [['', 'Normal'], ['happy', 'Fröhlich'], ['wild', 'Verrückt']],
+  brows: [['', 'Normal'], ['heavy', 'Buschig'], ['angry', 'Grimmig']],
+  lips: ['', '#e07a8a', '#c2185b', '#d4202c', '#8e2c48'],
+  earring: [['', 'Keine'], ['stud', 'Stecker'], ['hoop', 'Creolen']],
+  beard: [['', 'Kein Bart'], ['chin', 'Kinnbart'], ['full', 'Vollbart'], ['stubble', 'Stoppeln']],
+  mustache: [['', 'Kein Schnauzer'], ['big', 'Schnauzer'], ['walrus', 'Walross']],
+  hat: [['', 'Ohne'], ['beanie', 'Mütze'], ['cap', 'Basecap'], ['flatcap', 'Schiebermütze'], ['sunhat', 'Sonnenhut'], ['captain', 'Kapitänsmütze'], ['souwester', 'Südwester'], ['helmet', 'Helm'], ['crown', 'Krone']],
+  glasses: [['', 'Keine'], ['round', 'Rund'], ['square', 'Eckig'], ['half', 'Lesebrille'], ['sun', 'Sportbrille']],
+  collar: [['signal', 'Signaljacke'], ['trikot', 'Trikot'], ['tshirt', 'T-Shirt'], ['blouse', 'Bluse'], ['jacket', 'Jacke'], ['hoodie', 'Hoodie'], ['check', 'Karohemd'], ['cardigan', 'Strickjacke'], ['vest', 'Weste'], ['pea', 'Seemannsjacke'], ['raincoat', 'Regenjacke'], ['scarf', 'Schal'], ['blazer', 'Sakko'], ['sash', 'Schärpe']],
+  mouth: [['smile', 'Lächeln'], ['grin', 'Grinsen'], ['calm', 'Ruhig'], ['smirk', 'Schief'], ['open', 'Offen'], ['frown', 'Grummelig']],
+  shirt: ['#d4202c', '#141414', '#2f7fbf', '#3f6b3a', '#f2c230', '#f4f1ea', '#7a1d1d', '#e86a1c', '#5b3a6b', '#1f2f4d', '#e07aa8', '#1f8a8a', '#9a7fc9', '#8fcfb0'],
+};
+let pAuf = '';   // offener Bereich unter „Aussehen“
+// Bild oben: mit Foto zeigt es beim Bearbeiten die Zeichnung groß und das Foto klein, sonst sähe man die Änderung nicht
+function playerBild() {
+  const p = editPlayer; if (!p) return;
+  const foto = wPic(p, 'pe' + p.id);
+  $('pPrev').innerHTML = p.photo && pAuf ? portraitSVG(p.look, 'pz' + p.id) + `<div class="pmini">${foto}</div>` : foto;
+  $('pNameLive').textContent = p.name;
+}
+function playerAuf(k) {   // Bereich auf- oder zuklappen, es ist immer nur einer offen
+  pAuf = pAuf === k ? '' : k; renderPlayer();
+  const S = $('scrPlayer'), g = $('pLook').querySelector(`[data-g="${k}"]`); if (!g) return;
+  g.firstElementChild.focus({ preventScroll: true });
+  if (!pAuf) return;
+  const bar = $('pPrev').parentElement, o = S.getBoundingClientRect().top;   // Überschrift gleich unter das Bild holen
+  const oben = innerWidth <= 600 ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 8 : 12;
+  const y = g.getBoundingClientRect(), unten = $('pSave').parentElement.offsetHeight;
+  if (y.top - o < oben || y.bottom - o > S.clientHeight - unten) S.scrollTop += y.top - o - oben;
+}
+function openPlayer(p, kind) {
+  pAuf = '';
+  if (kind === 'me') {   // eigener Werfer fürs Konto (Verein darf fehlen)
+    const cid = Acct.me ? Acct.me.club : Acct.pending && Acct.pending.club, k = cid && clubById(cid);
+    const nm = Acct.me ? Acct.me.name : Acct.pending && Acct.pending.name;
+    editPlayer = p ? Object.assign(JSON.parse(JSON.stringify(p)), { me: true }) : { id: uidC('me_'), club: k ? k.id : null, me: true, name: nm || 'Ich', role: k ? k.name : 'Mein Werfer', quote: 'Fleu herut!', look: { skin: '#f0c4a4', hair: 'short', hairColor: '#3b2a1c', shirt: k ? k.c1 || '#d4202c' : '#d4202c', collar: 'trikot', num: '7', mouth: 'grin' }, st: { fahrt: 3, praez: 3, konst: 3, dstr: 3, drall: 'F', spez: 'kurve' }, isNew: !p };
+    delArm = null; renderPlayer(); showScreen('scrPlayer'); $('scrPlayer').scrollTop = 0; return;
+  }
+  const c = clubById(clubSel); if (!c) return;
+  if (kind === 'bw') {
+    editPlayer = p ? Object.assign(JSON.parse(JSON.stringify(p)), { kind: 'bw' }) : { kind: 'bw', id: uidC('bwc'), club: c.id, name: 'Neuer Bahnweiser', quote: '', look: BWLOOK({}), style: 'mittel', skill: 'auge', isNew: true };
+    delArm = null; renderPlayer(); showScreen('scrPlayer'); $('scrPlayer').scrollTop = 0; return;
+  }
+  editPlayer = p ? JSON.parse(JSON.stringify(p)) : { id: uidC('c_'), club: c.id, name: 'Neuer Werfer', role: '', quote: '', look: { skin: '#f0c4a4', hair: 'short', hairColor: '#3b2a1c', shirt: c.c1 || '#d4202c', collar: 'jacket', mouth: 'smile' }, st: { fahrt: 3, praez: 3, konst: 3, dstr: 3, drall: 'F', spez: 'kurve' }, isNew: !p };
+  delArm = null; renderPlayer(); showScreen('scrPlayer'); $('scrPlayer').scrollTop = 0;
+}
+function renderPlayer() {
+  const p = editPlayer, L = p.look, isBw = p.kind === 'bw', st = p.st || { fahrt: 3, praez: 3, konst: 3, dstr: 3, drall: 'F', spez: 'kurve' }, used = skillUsed(st), left = isBw ? 0 : SKILL.max - used;
+  $('pTitle').textContent = isBw ? 'Bahnweiser erstellen' : p.me ? (Acct.me ? 'Mein Werfer' : 'Dein eigener Werfer') : 'Werfer erstellen';
+  $('pStatsH').textContent = isBw ? 'Art & Fähigkeit' : 'Fähigkeiten';
+  $('pStatsNote').innerHTML = isBw ? 'Ein Bahnweiser kostet keine Punkte. Er zeigt die Linie je nach Art <b>sicher</b>, <b>mittel</b> oder <b>riskant</b> – und seine Fähigkeit wirkt, wenn der Werfer auf ihn hört.' : 'Du hast <b>15 Punkte</b> für Fahrt, Präzision, Konstanz und Drallstärke. Fahrt 4 und 5 kosten je einen Punkt extra, Finger &amp; Daumen auch – wer volle Fahrt hat, kann nicht auch noch alles andere voll haben.';
+  $('pRole').parentElement.style.display = isBw ? 'none' : '';
+  tutCoachPlayer(p);
+  playerBild();
+  $('pPhotoDel').style.display = p.photo ? '' : 'none';
+  $('pLookNote').style.display = p.photo ? '' : 'none';
+  $('pName').value = p.name; $('pRole').value = p.role || ''; $('pQuote').value = p.quote || '';
+  const cur = key => key === 'earring' ? (L.earring === true ? 'stud' : (L.earring || '')) : (L[key] || '');
+  const opt = (key, list) => list.map(([v, t]) => `<button class="chip ${(cur(key) === v && !(key === 'beard' && L.stubble)) || (key === 'beard' && v === 'stubble' && L.stubble) ? 'on' : ''}" data-k="${key}" data-v="${v}">${t}</button>`).join('');
+  const sw = (key, list) => list.map(v => `<button class="sw ${L[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}" style="background:${v}" aria-label="${v}"></button>`).join('');
+  const nm = key => { const e = LOOKS[key].find(x => x[0] && x[0] === cur(key)); return e ? e[1] : ''; };
+  const kurz = (...a) => a.filter(Boolean).join(', ');   // steht rechts in der Zeile, was gerade gewählt ist
+  const grp = (k, t, info, inhalt) => `<div class="pgrp ${pAuf === k ? 'auf' : ''}" data-g="${k}"><button class="pgh" aria-expanded="${pAuf === k}"><b>${t}</b><small>${pAuf === k ? '' : escH(info)}</small><i></i></button>${pAuf === k ? `<div class="pgb">${inhalt}</div>` : ''}</div>`;
+  $('pLook').innerHTML = [
+    grp('kopf', 'Kopf', nm('hat') || 'Ohne Mütze', `
+      <div class="lrow"><span>Haut</span><div>${sw('skin', LOOKS.skin)}</div></div>
+      <div class="lrow"><span>Gesichtsform</span><div class="chips">${opt('face', LOOKS.face)}</div></div>
+      <div class="lrow"><span>Mütze und Hut</span><div class="chips">${opt('hat', LOOKS.hat)}</div></div>
+      ${L.hat === 'cap' ? `<div class="lrow"><span>Cap-Farbe</span><div>${sw('hatColor', LOOKS.shirt)}</div></div>` : ''}`),
+    grp('haare', 'Haare und Bart', kurz(nm('hair'), L.stubble ? 'Stoppeln' : nm('beard'), nm('mustache')), `
+      <div class="lrow"><span>Frisur</span><div class="chips">${opt('hair', LOOKS.hair)}</div></div>
+      <div class="lrow"><span>Haarfarbe</span><div>${sw('hairColor', LOOKS.hairColor)}</div></div>
+      <div class="lrow"><span>Bart</span><div class="chips">${opt('beard', LOOKS.beard)}${opt('mustache', LOOKS.mustache)}</div></div>`),
+    grp('gesicht', 'Gesicht', kurz(nm('eyes'), nm('brows'), nm('glasses') && 'Brille', nm('mouth')), `
+      <div class="lrow"><span>Augen</span><div class="chips">${opt('eyes', LOOKS.eyes)}<button class="chip ${L.lashes ? 'on' : ''}" data-t="lashes">Wimpern</button></div></div>
+      <div class="lrow"><span>Augenbrauen</span><div class="chips">${opt('brows', LOOKS.brows)}</div></div>
+      <div class="lrow"><span>Brille</span><div class="chips">${opt('glasses', LOOKS.glasses)}</div></div>
+      <div class="lrow"><span>Mund</span><div class="chips">${opt('mouth', LOOKS.mouth)}</div></div>
+      <div class="lrow"><span>Lippenstift</span><div>${LOOKS.lips.map(v => `<button class="sw ${(L.lips || '') === v ? 'on' : ''} ${v ? '' : 'none'}" data-k="lips" data-v="${v}" style="background:${v || 'transparent'}" aria-label="${v || 'ohne'}">${v ? '' : '✕'}</button>`).join('')}</div></div>
+      <div class="lrow"><span>Haut-Details</span><div class="chips"><button class="chip ${L.freckles ? 'on' : ''}" data-t="freckles">Sommersprossen</button><button class="chip ${L.wrinkles ? 'on' : ''}" data-t="wrinkles">Falten</button><button class="chip ${L.cheeks ? 'on' : ''}" data-t="cheeks">Rote Wangen</button></div></div>`),
+    grp('kleidung', 'Kleidung', kurz(nm('collar'), L.collar === 'trikot' && 'Nr. ' + (L.num || '7')), `
+      <div class="lrow"><span>Oberteil</span><div class="chips">${opt('collar', LOOKS.collar)}</div></div>
+      ${L.collar === 'trikot' ? `<div class="lrow"><span>Trikot-Nr.</span><div><input class="numin" id="pNum" inputmode="numeric" maxlength="2" value="${escH(L.num || '7')}"></div></div>` : ''}
+      <div class="lrow"><span>Farbe</span><div>${sw('shirt', LOOKS.shirt)}</div></div>`),
+    grp('schmuck', 'Schmuck und Extras', kurz(cur('earring') && 'Ohrringe', L.necklace && 'Perlenkette', L.flower && 'Blume', L.headband && 'Stirnband', L.binoculars && 'Fernglas', L.pencil && 'Bleistift') || 'Nichts', `
+      <div class="lrow"><span>Schmuck</span><div class="chips">${opt('earring', LOOKS.earring)}<button class="chip ${L.necklace ? 'on' : ''}" data-t="necklace">Perlenkette</button><button class="chip ${L.flower ? 'on' : ''}" data-t="flower">Blume im Haar</button><button class="chip ${L.headband ? 'on' : ''}" data-t="headband">Stirnband</button></div></div>
+      <div class="lrow"><span>Extras</span><div class="chips"><button class="chip ${L.binoculars ? 'on' : ''}" data-t="binoculars">Fernglas</button><button class="chip ${L.pencil ? 'on' : ''}" data-t="pencil">Bleistift</button></div></div>`)
+  ].join('');
+  $('pLook').querySelectorAll('.pgh').forEach(b => b.onclick = () => playerAuf(b.parentElement.dataset.g));
+  $('pLook').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    const k = b.dataset.k, v = b.dataset.v;
+    if (k === 'beard') { L.stubble = v === 'stubble'; L.beard = v === 'stubble' ? '' : v; if (L.beard) L.beardColor = L.hairColor; }
+    else if (k === 'mustache') { L.mustache = v; L.mustacheColor = L.hairColor; }
+    else if (k === 'earring') L.earring = v === 'stud' ? true : v;
+    else { L[k] = v; if (k === 'hairColor') { if (L.beard) L.beardColor = v; if (L.mustache) L.mustacheColor = v; } }
+    renderPlayer();
+  });
+  $('pLook').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t; L[t] = !L[t]; renderPlayer(); });
+  if ($('pNum')) $('pNum').addEventListener('input', e => { const v = e.target.value.replace(/[^0-9]/g, '').slice(0, 2); e.target.value = v; L.num = v || '7'; playerBild(); });
+  if (isBw) {
+    $('pStats').innerHTML = `<div class="strow col"><div><b>Art</b></div><div class="chips">${Object.entries(BW_STYLE).map(([k, v]) => `<button class="chip ${p.style === k ? 'on' : ''}" data-sty="${k}">${v.name}<small>${v.txt}</small></button>`).join('')}</div></div>
+      <div class="strow col"><div><b>Fähigkeit</b></div><select id="pBwSkill">${Object.entries(BW_SKILL).sort((a, b) => a[1].name.localeCompare(b[1].name, 'de')).map(([k, v]) => `<option value="${k}" ${p.skill === k ? 'selected' : ''}>${v.name}</option>`).join('')}</select><small class="bwsk">${BW_SKILL[p.skill].txt}</small></div>
+      <div class="strow col"><div><b>Fahne</b><small>Farbe der Fahne auf dem Bild (auf der Straße trägt er die Vereinsfahne)</small></div><div>${['#d4202c', '#ffd84a', '#2f7fbf', '#3f6b3a', '#141414', '#f4f1ea'].map(v => `<button class="sw ${(L.flagColor || '#d4202c') === v ? 'on' : ''}" data-k="flagColor" data-v="${v}" style="background:${v}" aria-label="${v}"></button>`).join('')}<button class="chip ${L.flagpole ? 'on' : ''}" data-t="flagpole" style="margin-left:6px">Fahne zeigen</button></div></div>`;
+    $('pStats').querySelectorAll('[data-sty]').forEach(b => b.onclick = () => { p.style = b.dataset.sty; renderPlayer(); });
+    $('pBwSkill').onchange = e => { p.skill = e.target.value; renderPlayer(); };
+    $('pStats').querySelectorAll('[data-k="flagColor"]').forEach(b => b.onclick = () => { L.flagColor = b.dataset.v; renderPlayer(); });
+    $('pStats').querySelectorAll('[data-t="flagpole"]').forEach(b => b.onclick = () => { L.flagpole = !L.flagpole; renderPlayer(); });
+    $('pDel').style.display = p.isNew ? 'none' : '';
+    $('pDel').textContent = delArm === p.id ? 'Wirklich löschen?' : 'Löschen';
+    $('pSave').disabled = !p.name.trim(); $('pSave').textContent = 'Speichern';
+    return;
+  }
+  // Werte mit Punktekonto
+  const incCost = k => { const t = Object.assign({}, st); t[k] = Math.min(SKILL.top, t[k] + 1); return skillUsed(t) - used; };
+  const statRow = (k, label, hint) => `<div class="strow"><div><b>${label}</b><small>${hint}</small></div><div class="step"><button data-s="${k}" data-d="-1" ${st[k] <= SKILL.min ? 'disabled' : ''} aria-label="${label} weniger">−</button><span class="pips">${'●'.repeat(st[k])}<i>${'○'.repeat(5 - st[k])}</i></span><button data-s="${k}" data-d="1" ${st[k] >= SKILL.top || incCost(k) > left ? 'disabled' : ''} aria-label="${label} mehr">+</button></div></div>`;
+  $('pStats').innerHTML = `<div class="pts ${left < 0 ? 'over' : ''}">Fähigkeitspunkte: <b>${used}</b> von ${SKILL.max} vergeben · noch <b>${left}</b></div>
+    ${statRow('fahrt', 'Fahrt', 'Weite · Stufe 4 und 5 je 2 Punkte')}${statRow('praez', 'Präzision', 'wenig Streuung')}${statRow('konst', 'Konstanz', 'selten Patzer')}${statRow('dstr', 'Drallstärke', 'wie stark der Drall zieht')}
+    <div class="strow col"><div><b>Drall</b><small>beides kostet 1 Punkt extra</small></div><div class="chips">${[['F', 'Finger'], ['D', 'Daumen'], ['FD', 'Beides']].map(([v, t]) => `<button class="chip ${st.drall === v ? 'on' : ''}" data-dr="${v}" ${v === 'FD' && st.drall !== 'FD' && left < 1 ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>
+    <div class="strow col"><div><b>Spezialfähigkeit</b><small>sortiert nach Kader-Punkten, dann nach Namen</small></div><select id="pSpez">${spezGroups().map(([c, ks]) => `<optgroup label="${c ? '+' + String(c).replace('.', ',') + ' Kader-Punkte' : 'kostet nichts extra'}">${ks.map(k => `<option value="${k}" ${st.spez === k ? 'selected' : ''}>${SPEZ[k].name} – ${SPEZ[k].txt}</option>`).join('')}</optgroup>`).join('')}</select><small class="bwsk">${SPEZ[st.spez].txt}</small></div>
+    <div class="pcost">Kader-Kosten: <b>${customCost(st)} Punkte</b> <small>(starke Werte und starke Fähigkeiten kosten mehr)</small></div>`;
+  $('pStats').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s, d = +b.dataset.d; const nv = clamp(st[k] + d, SKILL.min, SKILL.top); if (d > 0 && incCost(k) > left) return; st[k] = nv; renderPlayer(); });
+  $('pStats').querySelectorAll('[data-dr]').forEach(b => b.onclick = () => { if (b.dataset.dr === 'FD' && st.drall !== 'FD' && left < 1) return; st.drall = b.dataset.dr; renderPlayer(); });
+  $('pSpez').onchange = e => { st.spez = e.target.value; renderPlayer(); };
+  $('pDel').style.display = p.isNew || p.me ? 'none' : '';
+  $('pDel').textContent = delArm === p.id ? 'Wirklich löschen?' : 'Löschen';
+  $('pSave').disabled = left < 0 || !p.name.trim();
+  $('pSave').textContent = p.me && !Acct.me ? 'Fertig – Konto anlegen' : 'Speichern';
+}
+function bindPlayerForm() {
+  $('pName').addEventListener('input', e => { editPlayer.name = noTags(e.target.value).slice(0, 28); $('pNameLive').textContent = editPlayer.name; $('pSave').disabled = !editPlayer.name.trim() || (editPlayer.kind !== 'bw' && skillUsed(editPlayer.st) > SKILL.max); });
+  $('pRole').addEventListener('input', e => { editPlayer.role = noTags(e.target.value).slice(0, 40); });
+  $('pQuote').addEventListener('input', e => { editPlayer.quote = noTags(e.target.value).slice(0, 80); });
+  $('pSave').onclick = () => {
+    if (ABG.fremd) abgNeuLesen();   // in einem zweiten Fenster geändert: nur diesen einen Eintrag ersetzen, nicht die ganze Liste
+    const p = editPlayer;
+    if (p.kind === 'bw') { delete p.isNew; delete p.kind; const i = MY.weiser.findIndex(q => q.id === p.id); if (i >= 0) MY.weiser[i] = p; else MY.weiser.push(p); saveWeiser(); renderClubs(); showScreen('scrClub'); return; }
+    if (skillUsed(p.st) > SKILL.max) return; delete p.isNew;
+    const i = MY.players.findIndex(q => q.id === p.id); if (i >= 0) MY.players[i] = p; else MY.players.push(p);
+    saveMy();
+    if (p.me) { acctWerferSaved(p); return; }
+    renderClubs(); showScreen('scrClub');
+  };
+  $('pCancel').onclick = () => { if (editPlayer && editPlayer.me) openAcct(); else showScreen('scrClub'); };
+  $('pPhoto').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; readLogo(f, url => { if (url) { editPlayer.photo = url; renderPlayer(); } e.target.value = ''; }, 128); });
+  $('pPhotoDel').onclick = () => { editPlayer.photo = null; renderPlayer(); };
+  $('pDel').onclick = () => {
+    if (delArm !== editPlayer.id) { delArm = editPlayer.id; renderPlayer(); return; }
+    if (ABG.fremd) abgNeuLesen();
+    if (editPlayer.kind === 'bw') { abgWeg([editPlayer.id]); MY.weiser = MY.weiser.filter(q => q.id !== editPlayer.id); saveWeiser(); delArm = null; renderClubs(); showScreen('scrClub'); return; }
+    abgWeg([editPlayer.id]); MY.players = MY.players.filter(q => q.id !== editPlayer.id); delArm = null; saveMy(); renderClubs(); showScreen('scrClub');
+  };
+}
+// Computer-Gegner bekommen erfundene Vereinsnamen
+const CPU_CLUBS = [['KBV Utkieker', 'UTK', '#2f7fbf'], ['Boßelfrünnen Achtersiel', 'BFA', '#3f6b3a'], ['KBV De Flinken Kugels', 'DFK', '#e86a1c'], ['Klootscheeters Moorhusen', 'KSM', '#7a1d1d'], ['BV Gröön Strand', 'BGS', '#1f8a6a'], ['KBV Windkant', 'KWK', '#5b3a6b']];
+function cpuClub() { const k = CPU_CLUBS[Math.floor(Math.random() * CPU_CLUBS.length)]; return { name: k[0], short: k[1], c1: k[2], c2: '#ffffff', logo: null }; }
+registerCustom();
+bindClubForm(); bindPlayerForm();
+$('bClubs').onclick = () => { clubBack = 'title'; openClubs(); };
+
+// ---------------- Vereine zur Auswahl (ausgedacht) & Vereinswappen ----------------
+const CLUB_CAT = [
+  ['KBV Kluntje 09 Fleuhusen', 'KLU', '#ffffff', '#1f4fa0'], ['Boßelfreunde Schietwetter', 'BFS', '#2f3b4c', '#ffd84a'], ['BV Teetied Deichhusen', 'TEE', '#8b1e2d', '#ffffff'],
+  ['KV Grabenkieker', 'GRK', '#2f6f3a', '#ffffff'], ['Fleu op Moorkuhl', 'FOM', '#d4202c', '#ffffff'], ['SV Sturmflut Wattwarf', 'STF', '#1e88e5', '#ffffff'],
+  ['Boßelclub Grönkohl', 'GRÖ', '#3f7d20', '#f4e04d'], ['KBV Gummikugel Siel', 'GUM', '#ff5a1f', '#141414'], ['De Holtköpp', 'HLT', '#6d4c2f', '#fff3c4'],
+  ['Rillenrutscher Kluntjehörn', 'RIL', '#444444', '#ffd84a'], ['BV Möwenschreck', 'MÖW', '#ffffff', '#e53950'], ['Teepott-Boßler', 'TPB', '#c62828', '#ffffff'],
+  ['KBV Deichgraf Grabensiel', 'DGF', '#0d47a1', '#ffd84a'], ['Wind un Wedder', 'WUW', '#546e7a', '#ffffff'], ['Plattsnacker Boßelclub', 'PLB', '#7b1fa2', '#ffffff'],
+  ['Schööt-Jäger', 'SJÄ', '#141414', '#ff5a1f'], ['Kluntjeklopper', 'KLK', '#fafafa', '#141414'], ['Wattwurm-Werfer', 'WWW', '#8d6e63', '#ffffff'],
+  ['KBV Krabbenkutter', 'KRK', '#b71c1c', '#ffffff'], ['Bohnsoppen-Boßler', 'BSB', '#f9a825', '#141414'], ['Sünnschien Siel', 'SÜN', '#ffd84a', '#d4202c'],
+  ['Nordseeperlen', 'NSP', '#00897b', '#ffffff'], ['Ackerkrumen', 'ACK', '#5d4037', '#a5d6a7'], ['Fiete Flutschers', 'FFL', '#26c6da', '#141414'],
+].map(([name, short, c1, c2]) => ({ name, short, c1, c2 }));
+// Wappen als kleines Bild (Schild in den Vereinsfarben mit Kürzel und Boßelkugel)
+function crestLogo(k, n) {
+  n = n || 112; const cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const g = cv.getContext('2d'), s = n / 112;
+  g.scale(s, s);
+  const shield = () => { g.beginPath(); g.moveTo(14, 10); g.lineTo(98, 10); g.lineTo(98, 52); g.quadraticCurveTo(98, 88, 56, 104); g.quadraticCurveTo(14, 88, 14, 52); g.closePath(); };
+  shield(); g.fillStyle = k.c1; g.fill();
+  g.save(); shield(); g.clip(); g.globalAlpha = 0.18; g.fillStyle = k.c2; g.beginPath(); g.moveTo(14, 70); g.lineTo(98, 30); g.lineTo(98, 46); g.lineTo(14, 86); g.fill(); g.restore();
+  shield(); g.lineWidth = 6; g.strokeStyle = k.c2; g.stroke();
+  const t = String(k.short || k.name || '?').slice(0, 3).toUpperCase();
+  g.fillStyle = k.c2; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fs = 34; g.font = `400 ${fs}px Anton, Impact, sans-serif`; while (g.measureText(t).width > 70 && fs > 18) { fs -= 2; g.font = `400 ${fs}px Anton, Impact, sans-serif`; }
+  g.fillText(t, 56, 44);
+  g.beginPath(); g.arc(56, 78, 11, 0, Math.PI * 2); g.fillStyle = '#d4202c'; g.fill(); g.lineWidth = 3; g.strokeStyle = k.c2; g.stroke();
+  g.fillStyle = '#ffffff'; g.fillRect(45.5, 75.5, 21, 5);
+  return cv.toDataURL('image/png');
+}
+// Auswahl beim Einrichten des Kontos und im Konto: ohne Verein · eigenen gründen · aus der Liste
+function clubPickHtml(st) {
+  const tab = (m, t) => `<button class="chip ${st.mode === m ? 'on' : ''}" data-cpm="${m}">${t}</button>`;
+  let body = '';
+  if (st.mode === 'new') body = `<div class="cpnew"><input id="cpName" maxlength="40" placeholder="Name, z. B. KBV Fleu op" value="${escH(st.nn.name)}">
+      <div class="cprow"><input id="cpShort" maxlength="4" placeholder="Kürzel" value="${escH(st.nn.short)}"><label>Farbe 1<input type="color" id="cpC1" value="${st.nn.c1}"></label><label>Farbe 2<input type="color" id="cpC2" value="${st.nn.c2}"></label><span class="cpprev" id="cpPrev"></span></div>
+      <small class="acnote">Ein eigenes Logo kannst du später unter „Verein“ hochladen – bis dahin gibt’s ein Wappen in deinen Farben.</small></div>`;
+  else if (st.mode === 'list') body = `<div class="cplist">${CLUB_CAT.map((k, i) => `<button class="cpk ${st.cat === i ? 'on' : ''}" data-cpk="${i}"><img src="${crestCache(i)}" alt=""><span>${escH(k.name)}</span></button>`).join('')}</div>`;
+  return `<div class="chips cptabs">${tab('none', 'Ohne Verein')}${tab('new', 'Eigenen Verein gründen')}${tab('list', 'Verein aus der Liste')}</div>${body}`;
+}
+const CREST = {};
+const crestCache = i => CREST[i] || (CREST[i] = crestLogo(CLUB_CAT[i], 64));
+function bindClubPick(root, st, rerender) {
+  root.querySelectorAll('[data-cpm]').forEach(b => b.onclick = () => { st.mode = b.dataset.cpm; rerender(); });
+  root.querySelectorAll('[data-cpk]').forEach(b => b.onclick = () => { st.cat = +b.dataset.cpk; root.querySelectorAll('[data-cpk]').forEach(x => x.classList.toggle('on', x === b)); });
+  const prev = () => { const e = root.querySelector('#cpPrev'); if (e) e.innerHTML = `<img src="${crestLogo({ name: st.nn.name, short: st.nn.short || st.nn.name, c1: st.nn.c1, c2: st.nn.c2 }, 48)}" alt="">`; };
+  const inp = (id, k, f) => { const e = root.querySelector('#' + id); if (e) e.addEventListener('input', () => { st.nn[k] = f ? f(e.value) : e.value; prev(); }); };
+  inp('cpName', 'name', v => noTags(v).slice(0, 40)); inp('cpShort', 'short', v => noTags(v).toUpperCase().slice(0, 4)); inp('cpC1', 'c1'); inp('cpC2', 'c2');
+  prev();
+}
+const clubPickNew = () => ({ mode: 'list', cat: null, nn: { name: '', short: '', c1: '#d4202c', c2: '#ffffff' } });
+// Auswahl → Verein auf dem Gerät (anlegen, falls nötig); null = ohne Verein; false = unvollständig
+function clubPickResolve(st) {
+  if (st.mode === 'none') return null;
+  let k;
+  if (st.mode === 'list') { if (st.cat == null) return false; const c = CLUB_CAT[st.cat]; k = MY.clubs.find(x => x.name === c.name) || null; if (!k) { k = { id: uidC('k_'), name: c.name, short: c.short, c1: c.c1, c2: c.c2, logo: crestLogo(c), ort: '' }; MY.clubs.push(k); } }
+  else {
+    const name = clean(st.nn.name.trim()); if (name.length < 3) return false;
+    k = { id: uidC('k_'), name, short: clean(st.nn.short.trim() || name.replace(/[^A-Za-zÄÖÜäöü]/g, '').slice(0, 3)).toUpperCase(), c1: st.nn.c1, c2: st.nn.c2, logo: null, ort: '' };
+    k.logo = crestLogo(k); MY.clubs.push(k);
+  }
+  saveMy(); return k.id;
+}
+
+// ---------------- Online-Spiel (zwei Geräte über das Internet) ----------------
+// Läuft über unseren eigenen Server (Supabase Realtime, Frankfurt). Nur wenn der nicht erreichbar ist,
+// weichen beide auf öffentliche MQTT-Server aus (der Spiel-Code sagt dem Gegner, welcher Weg genommen wurde).
+// Wer wirft, rechnet den Wurf aus und schickt Parameter + Ergebnis; das andere Gerät spielt ihn nach.
+const NET_VER = 'fh18';
+// Öffentliche Ausweich-Server nur im Browser – die App spricht ausschließlich mit unserem Server (Tammo, 04.12.: Datensicherheit „Geteilt: Nein“)
+const MQTT_BROKERS = inApp() ? [] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const BROKERS = (() => {
+  try {
+    if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) throw 0;   // Test-Schalter nur lokal – ein fremder Link darf keine Partie umleiten
+    const sp = new URLSearchParams(location.search), q = sp.get('broker'), rt = sp.get('rt');
+    if (rt && /^wss?:\/\/[\w.:-]+(\/[\w./-]*)?$/.test(rt)) return ['rt:' + rt + '?apikey=' + SUPA.key + '&vsn=1.0.0', ...(q ? [q] : [])];
+    if (q) return [q];
+  } catch (e) { /* egal */ }
+  return ['rt:' + SUPA.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(SUPA.key) + '&vsn=1.0.0', ...MQTT_BROKERS];
+})();
+// Verbindung zum Kanal „topic“: Realtime (rt:…) oder MQTT – beide mit derselben Schnittstelle
+const Transport = (url, cid, topic, on) => url.startsWith('rt:') ? Rt(url.slice(3), topic, on) : Mqtt(url, cid, topic, on);
+function Rt(url, topic, on) {
+  const T = 'realtime:' + topic.replace(/^bosselstuuv\/fleuherut\//, 'fh:').replace(/\//g, ':');
+  let ws = null, up = false, closed = false, ref = 0, joinRef = null, hbT = null, verbT = null, offen = 0;   // offen: Herzschläge ohne irgendeine Antwort
+  const send = o => { try { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } } catch (e) { /* egal */ } return false; };
+  // Leitung still abgerissen (WLAN gewechselt, Funkloch): Der Browser meldet das oft minutenlang nicht. Alten Socket abklemmen und neu verbinden (v18.44)
+  const loesen = () => { const w = ws; ws = null; up = false; offen = 0; clearInterval(hbT); clearTimeout(verbT); if (w) { w.onopen = w.onmessage = w.onclose = w.onerror = null; try { w.close(); } catch (e) { /* egal */ } } };
+  const tot = () => { const was = up; loesen(); if (!closed) on.down(was ? 'lost' : 'fail'); };
+  const o = {
+    lastOk: 0,
+    connect() {
+      loesen(); closed = false; verbT = setTimeout(() => { if (!up) tot(); }, 10000);
+      try { ws = new WebSocket(url); } catch (e) { clearTimeout(verbT); on.down('blocked'); return; }
+      ws.onopen = () => {
+        joinRef = String(++ref);
+        send({ topic: T, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { enabled: false }, private: false } }, ref: joinRef, join_ref: joinRef });
+      };
+      ws.onmessage = ev => {
+        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (!m || typeof m !== 'object') return; offen = 0;
+        if (m.event === 'phx_reply') {
+          o.lastOk = performance.now();
+          if (m.topic === T && m.ref === joinRef && !up) {
+            if (m.payload && m.payload.status === 'ok') {
+              up = true; clearInterval(hbT); clearTimeout(verbT);
+              hbT = setInterval(() => { if (offen >= 2) { tot(); return; } offen++; send({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) }); }, 5000);
+              on.up();
+            } else { closed = true; clearTimeout(verbT); try { ws.close(); } catch (e) { /* egal */ } on.down('refused'); }
+          }
+          return;
+        }
+        if (m.event === 'broadcast' && m.topic === T && m.payload && m.payload.payload && typeof m.payload.payload === 'object') { o.lastOk = performance.now(); on.msg(m.payload.payload); return; }
+        if ((m.event === 'phx_error' || m.event === 'phx_close') && m.topic === T && !closed) { try { ws.close(); } catch (e) { /* egal */ } }
+      };
+      ws.onclose = () => { const was = up; up = false; clearInterval(hbT); clearTimeout(verbT); if (!closed) on.down(was ? 'lost' : 'fail'); };
+      ws.onerror = () => { /* onclose folgt */ };
+    },
+    get up() { return up; },
+    pub(obj) { return up && send({ topic: T, event: 'broadcast', payload: { type: 'broadcast', event: 'm', payload: obj }, ref: String(++ref), join_ref: joinRef }); },
+    pubTo() { return false; },
+    close() { closed = true; const was = up; up = false; clearInterval(hbT); clearTimeout(verbT); if (was) send({ topic: T, event: 'phx_leave', payload: {}, ref: String(++ref), join_ref: joinRef }); setTimeout(() => { try { ws && ws.close(); } catch (e) { /* egal */ } }, was ? 120 : 0); },
+  };
+  return o;
+}
+const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const cleanText = (s, n) => String(s == null ? '' : s).replace(/[<>&"'`\\]/g, '').slice(0, n || 40);
+// einfacher Wortfilter für Namen, Vereine und Sprüche anderer Spieler
+const BADW = ['fick', 'ficken', 'fotze', 'hure', 'hurensohn', 'wichser', 'schlampe', 'nutte', 'spast', 'missgeburt', 'arschloch', 'schwuchtel', 'neger', 'nigger', 'nigga', 'kanake', 'nazi', 'hitler', 'heil', 'sieg heil', 'judensau', 'kinderficker', 'fuck', 'cunt', 'bitch', 'whore', 'faggot', 'retard', 'pussy', 'penis', 'vagina', 'porno', 'sex'];
+const BADRX = new RegExp('(' + BADW.slice().sort((a, b) => b.length - a.length).map(w => w.replace(/ /g, '\\s*')).join('|') + ')', 'gi');   // lange Wörter zuerst („Hurensohn“ ganz, nicht nur „Hure“)
+const clean = s => String(s || '').replace(BADRX, m => '*'.repeat(m.length));
+const cleanName = (s, n) => clean(cleanText(s, n));
+const LOOK_ENUM = /^[a-z]{0,12}$/, LOOK_COL = /^#[0-9a-fA-F]{3,8}$/;
+function cleanLook(L) {
+  const o = {}; if (!L || typeof L !== 'object') return o;
+  for (const k of Object.keys(L).slice(0, 40)) {
+    if (!/^[a-zA-Z]{1,16}$/.test(k)) continue;
+    const v = L[k];
+    if (typeof v === 'boolean' || typeof v === 'number') o[k] = typeof v === 'number' ? clamp(v, -5, 5) : v;
+    else if (typeof v === 'string' && (LOOK_COL.test(v) || LOOK_ENUM.test(v) || /^[0-9]{1,2}$/.test(v))) o[k] = v;
+  }
+  return o;
+}
+const cleanLogo = s => typeof s === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length < 90000 ? s : null;
+const num = (v, lo, hi, d) => { v = +v; return isFinite(v) ? clamp(v, lo, hi) : d; };
+function cleanP(P) {
+  P = P || {}; const mods = {};
+  if (P.mods && typeof P.mods === 'object') for (const k of ['spin', 'wind', 'wx', 'slope', 'rut', 'holes', 'angle', 'kante']) if (k in P.mods) mods[k] = num(P.mods[k], 0, 3, 1);
+  const sp = P.spin || {};
+  return { ang: num(P.ang, -50, 50, 0), pow: num(P.pow, 0, 1, 0.5), spin: { side: num(sp.side, -1, 1, 0) | 0, n: num(sp.n, 0, 2, 1) | 0 }, abw: num(P.abw, -1, 1, 0),
+    a2: num(P.a2, -50, 50, 0), p2: num(P.p2, 0.05, 1, 0.5), vMul: num(P.vMul, 0.5, 1.5, 1), q: num(P.q, 0, 1.2, 0), note: cleanText(P.note, 30), patzer: !!P.patzer,
+    seed: num(P.seed, 0, 1e10, 1) | 0, hd: num(P.hd, 0, 80, 30), wind: { x: num(P.wind && P.wind.x, -30, 30, 0), y: num(P.wind && P.wind.y, -30, 30, 0) }, mods };
+}
+// --- Würfe des Gegners selbst nachrechnen (Physik und Werte sind seit v18.26 auf allen Geräten gleich)
+// Höchste Zusatzkraft und erlaubte Abweichungen je Spezialität, passend zu throwMods()
+const SPEZ_V = { dampf: 1.08, koenig: 1.08, bulle: 1.12, holz: 1.06, gummi: 1.06, kalt: 1.08, start: 1.1, lernend: 1.1, lang: 1.06, hinter: 1.07, bahn: 1.12, wild: 1.2, tuedel: 1.2 };
+const SPEZ_M = { gefuehl: { spin: 1.4 }, wind: { wind: 0.5 }, ruhe: { wx: 0.5 }, wetter: { wx: 0 }, stur: { slope: 0.75 }, rille: { rut: 1.6 }, kurve: { spin: 1.3 }, wind2: { wind: 2 }, loch: { holes: 0.3 }, kalt: { wx: 0.5 }, flach: { angle: 0.45 }, kante: { kante: 2 }, gegen: { wind: 0.3 } };
+const FAIR = { eps: 5, weit: 40, mal: 3 };   // Meter: so viel Abweichung ist egal · ab hier sofort Schluss · so oft kleine Abweichungen
+function fairP(team, P) {
+  const g = gs(curWerfer(team)), sk = (team.weiser || []).map(b => b && b.skill), sm = SPEZ_M[g.spez] || {};
+  const vMax = (SPEZ_V[g.spez] || 1) * (sk.includes('dampf') ? 1.04 : sk.includes('holz') && team.leg === 2 ? 1.03 : 1);
+  P.vMul = Math.min(P.vMul, vMax + 1e-6);
+  P.hd = clamp(P.hd, 5, 50);
+  for (const k of Object.keys(P.mods)) {
+    const ok = [1, sm[k] == null ? 1 : sm[k]]; if (k === 'wind' && sk.includes('wind')) ok.push(ok[0] * 0.7, ok[1] * 0.7);
+    if (!ok.some(v => Math.abs(v - P.mods[k]) < 1e-6)) delete P.mods[k];
+  }
+  if (G.windVec) P.wind = { x: G.windVec.x, y: G.windVec.y };   // Wind kommt aus der Strecke, nicht vom Gegner
+  return P;
+}
+const cleanClub = k => k && typeof k === 'object' ? { name: cleanName(k.name, 40) || 'Verein', short: cleanName(k.short, 5), c1: LOOK_COL.test(k.c1) ? k.c1 : '#2a2a2a', c2: LOOK_COL.test(k.c2) ? k.c2 : '#ffffff', logo: cleanLogo(k.logo) } : null;
+
+// --- schlanker MQTT-3.1.1-Client über WebSocket (nur QoS 0)
+function Mqtt(url, cid, topic, on) {
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let ws = null, buf = new Uint8Array(0), up = false, pingT = null, closed = false;
+  const str = s => { const b = enc.encode(s), o = new Uint8Array(2 + b.length); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; };
+  const varint = n => { const o = []; do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; o.push(d); } while (n > 0); return o; };
+  const pkt = (h, parts) => { const len = parts.reduce((t, p) => t + p.length, 0), vi = varint(len), o = new Uint8Array(1 + vi.length + len); o[0] = h; o.set(vi, 1); let k = 1 + vi.length; for (const p of parts) { o.set(p, k); k += p.length; } return o; };
+  const raw = b => { try { if (ws && ws.readyState === 1) { ws.send(b); return true; } } catch (e) { /* egal */ } return false; };
+  function parse() {
+    while (buf.length >= 2) {
+      let mul = 1, len = 0, i = 1, b;
+      do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * mul; mul *= 128; } while (b & 128);
+      if (buf.length < i + len) return;
+      const h = buf[0], body = buf.slice(i, i + len); buf = buf.slice(i + len);
+      const type = h >> 4;
+      if (type === 2) {   // CONNACK
+        if (body[1] === 0) raw(pkt(0x82, [new Uint8Array([0, 1]), str(topic), new Uint8Array([0])]));
+        else { closed = true; try { ws.close(); } catch (e) { /* egal */ } on.down('refused'); }
+      } else if (type === 9) {   // SUBACK
+        up = true; clearInterval(pingT); pingT = setInterval(() => raw(new Uint8Array([0xC0, 0])), 20000); on.up();
+      } else if (type === 3) {   // PUBLISH
+        const tl = (body[0] << 8) | body[1]; let k = 2 + tl; if ((h >> 1) & 3) k += 2;
+        let m = null; try { m = JSON.parse(dec.decode(body.subarray(k))); } catch (e) { m = null; }
+        if (m) on.msg(m);
+      }
+    }
+  }
+  return {
+    connect() {
+      closed = false; buf = new Uint8Array(0);
+      try { ws = new WebSocket(url, ['mqtt']); } catch (e) { on.down('blocked'); return; }
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => raw(pkt(0x10, [str('MQTT'), new Uint8Array([4, 2, 0, 30]), str(cid)]));
+      ws.onmessage = ev => { const d = new Uint8Array(ev.data), nb = new Uint8Array(buf.length + d.length); nb.set(buf); nb.set(d, buf.length); buf = nb; parse(); };
+      ws.onclose = () => { const was = up; up = false; clearInterval(pingT); if (!closed) on.down(was ? 'lost' : 'fail'); };
+      ws.onerror = () => { /* onclose folgt */ };
+    },
+    get up() { return up; },
+    pub(obj) { return up && raw(pkt(0x30, [str(topic), enc.encode(JSON.stringify(obj))])); },
+    pubTo(tp, txt, retain) { return up && raw(pkt(retain ? 0x31 : 0x30, [str(tp), enc.encode(txt)])); },
+    close() { closed = true; up = false; clearInterval(pingT); raw(new Uint8Array([0xE0, 0])); try { ws && ws.close(); } catch (e) { /* egal */ } },
+  };
+}
+
+const Net = {
+  live: false, role: null, me: 0, code: '', cl: null, id: uidC('p'), peer: null, peerName: '', name: store.get('netName', ''),
+  seq: 0, log: [], rseq: 0, ahead: {}, queue: [], lastSeen: 0, lastNeed: 0, set: null, savedSet: null, turnAt: 0, turnKey: '', holdT: 0, tickAt: 0, peerMsgAt: 0, backAt: 0, awayLong: false, fort: 0, weg: null, vor: null, gez: '',
+  mySquad: null, peerSquad: null, started: false, againMe: false, againPeer: false, timers: [], broker: 0, retry: 0,
+  total() { return G.teams.length ? G.teams[0].throws + G.teams[1].throws : 0; },
+  stat(txt, kind) { const e = $(this.ranked ? 'rkStat' : 'onStat'); if (e) { e.textContent = txt; e.className = 'ostat ' + (kind || ''); } },
+  bar(txt) { const e = $('netStat'); if (!e) return; e.textContent = txt || ''; e.classList.toggle('on', !!txt); },
+  reset() {
+    this.timers.forEach(t => clearInterval(t)); this.timers = []; this.fort = 0; this.weg = null; this.vor = null; this.gez = ''; this.gesichert = '';
+    if (this.cl) this.cl.close(); this.cl = null;
+    Object.assign(this, { live: false, role: null, peer: null, peerName: '', seq: 0, log: [], rseq: 0, ahead: {}, queue: [], mySquad: null, peerSquad: null, started: false, againMe: false, againPeer: false, retry: 0, bwPending: null, fouls: 0, ranked: false, stakeOpen: false, expect: null, peerElo: 1000, rkCode: null, klRes: '', vote: null, turnKey: '', holdT: 0, tickAt: 0, peerMsgAt: 0, backAt: 0, awayLong: false, startMsg: null, subLog: [], resuming: false, byeT: 0 });
+    this.resumeClear();
+    if ($('tClock')) $('tClock').classList.remove('on');
+    if (this.tempoSaved) { G.tempo = this.tempoSaved; this.tempoSaved = 0; $('tempoLbl').textContent = G.tempo + 'x'; }
+    this.bar('');
+    if (this.savedSet) { Object.assign(G, this.savedSet); this.savedSet = null; }
+  },
+  // --- Verbindung
+  open(brokerIdx, onUp, onFail) {
+    const topic = `bosselstuuv/fleuherut/${NET_VER}/${this.code}`;
+    let done = false;
+    const cl = Transport(BROKERS[brokerIdx], 'fh-' + this.id + '-' + Math.random().toString(36).slice(2, 6), topic, {
+      up: () => { if (!done) { done = true; clearTimeout(to); onUp(); } else this.reconnected(); },
+      down: why => { if (!done) { done = true; clearTimeout(to); onFail(why); } else this.lost(); },
+      msg: m => this.recv(m),
+    });
+    const to = setTimeout(() => { if (!done) { done = true; cl.close(); onFail('timeout'); } }, 7000);
+    this.cl = cl; cl.connect();
+  },
+  lost() {
+    if (!this.cl) return;
+    this.fort = this.fort || Date.now();
+    this.bar('Verbindung weg – verbinde neu …');
+    const cl = this.cl, wait = Math.min(8000, 1000 * Math.pow(1.6, this.retry++));
+    setTimeout(() => { if (this.cl === cl) cl.connect(); }, wait);
+  },
+  // Länger ohne Verbindung: jetzt nicht werfen. Sonst rollt die Kugel nur hier, beim Gegner verfällt der Wurf, und beide Spiele laufen auseinander
+  ohneNetz() { return this.live && G.mode === 'online' && (navigator.onLine === false || !!this.fort && Date.now() - this.fort > 5000); },
+  // Letzte Zeitspanne ohne Verbindung (dicht aufeinander folgende zählen als eine)
+  wegMerk(von, bis) { const w = this.weg; this.weg = w && von <= w.bis + 15000 ? { von: Math.min(w.von, von), bis: Math.max(w.bis, bis) } : { von, bis }; },
+  reconnected() { if (this.fort) this.wegMerk(this.fort, Date.now()); this.fort = 0; this.retry = 0; this.holdT = Math.max(this.holdT, Date.now() + 4000); this.bar(''); this.pub({ t: 'need', from: this.rseq + 1 }); this.ping(); },
+  pub(m) { if (!this.cl) return; m.v = NET_VER; m.f = this.id; this.cl.pub(m); },
+  send(m) { if (['throw', 'state', 'sub', 'skip'].includes(m.t)) m.g = this.gameId; m.q = ++this.seq; this.log.push(m); if (this.log.length > 400) this.log.splice(0, this.log.length - 400); this.pub(m); this.resumeSave(); },
+  ping() { this.pub({ t: 'ping', q: this.seq, to: this.peer }); },
+  startTimers() {
+    this.tickAt = Date.now();
+    this.timers.push(setInterval(() => {
+      const nowD = Date.now();
+      if (this.tickAt && nowD - this.tickAt > 12000) this.resumed(nowD - this.tickAt);   // Gerät war eingefroren (App im Hintergrund)
+      this.tickAt = nowD;
+      if (!this.peer) return;
+      this.ping();
+      const quiet = performance.now() - this.lastSeen;
+      if (this.cl && this.cl.up) this.bar(quiet > 15000 ? `${this.peerName || 'Gegner'} antwortet nicht – warte …` : '');
+      // Lange weg gewesen und der Gegner meldet sich nicht mehr: Spiel vorbei, aber KEIN Sieg melden (der Gegner hat die Würfe verfallen lassen)
+      if (this.awayLong && performance.now() - this.backAt > 20000) { this.awayLong = false; if (this.peerMsgAt < this.backAt) this.goneAway(); }
+      if (!this.rollt()) this.resumeSave();
+    }, 4000));
+    this.timers.push(setInterval(() => this.process(), 400));
+    this.timers.push(setInterval(() => this.tickTurn(), 500));
+  },
+  // --- Wurf-Uhr: 1,5 Minuten pro Wurf
+  turnStart() { const k = `${this.gameId}:${this.total()}:${G.turn}`; if (k !== this.turnKey) { this.turnKey = k; this.turnAt = Date.now(); } this.clock(); },
+  clock() {   // kleines Uhr-Symbol oben in der Knopfspalte: Ring läuft ab, Zahl = Sekunden; grau = Gegner ist dran
+    const el = $('tClock'); if (!el) return;
+    const team = G.teams[G.turn], on = this.live && !G.final && team && ['aim', 'remote'].includes(G.phase) && this.turnKey;
+    if (!on) { if (el.classList.contains('on')) el.classList.remove('on'); return; }
+    const tot = turnS(), left = Math.max(0, Math.ceil(tot - (Date.now() - this.turnAt) / 1000)), txt = String(left);
+    if ($('tClockN').textContent !== txt) {
+      $('tClockN').textContent = txt; $('tClockRing').style.strokeDashoffset = (94.25 * (1 - left / tot)).toFixed(1);
+      el.title = team.human ? `Noch ${left} s für deinen Wurf` : `${this.peerName || 'Gegner'}: noch ${left} s`; el.setAttribute('aria-label', el.title);
+    }
+    el.classList.add('on'); el.classList.toggle('opp', !team.human); el.classList.toggle('warn', !!team.human && left <= 15);
+  },
+  tickTurn() {
+    const nowD = Date.now(), gap = nowD - (this.ttAt || nowD); this.ttAt = nowD;
+    if (gap > 5000) { this.resumed(gap); return; }   // Gerät war eingefroren: erst nachholen, was der Gegner geschickt hat
+    this.clock();
+    if (!this.live || G.final || !G.teams.length || G.throwAnim || !this.turnKey || Date.now() < this.holdT) return;
+    const team = G.teams[G.turn], n = this.total(), el = Date.now() - this.turnAt;
+    if (!team || this.turnKey !== `${this.gameId}:${n}:${G.turn}`) return;
+    if (G.phase === 'aim' && team.human && el >= turnS() * 1000) this.skip(team, n);
+    // Gegner wirft nicht und meldet sich nicht: sein Wurf verfällt (sein Gerät erledigt das sonst selbst nach 90 s)
+    else if (this.cl && this.cl.up && G.phase === 'remote' && team.remote && el >= (turnS() + TURN_GRACE) * 1000 && !G.paused && !this.queue.some(m => m.n >= n && ['throw', 'skip', 'state'].includes(m.t))) this.skip(team, n);
+  },
+  skip(team, n) { this.send({ t: 'skip', n, ti: G.teams.indexOf(team) }); forfeitThrow(team); },
+  // App kommt aus dem Hintergrund zurück: Gegner nicht für „weg“ halten, erst alles nachholen

@@ -1,0 +1,1000 @@
+    body += `<path d="M82 150 Q90 166 100 160 Q110 166 118 150" fill="#fff" ${o2}/>`;
+    body += `<circle cx="104" cy="188" r="3" fill="#fff" ${o2}/><circle cx="108" cy="204" r="3" fill="#fff" ${o2}/>`;
+    body += `<path d="M30 190 Q40 182 50 190 M150 190 Q160 182 170 190" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="3"/>`;
+  } else if (col === 'vest') {
+    body += `<path d="${torso}" fill="#5d6670" ${o}/>`;
+    body += `<path d="M40 166 C52 158 64 154 78 152 L92 214 L34 214 Z" fill="${shirt}" ${o2}/><path d="M160 166 C148 158 136 154 122 152 L108 214 L166 214 Z" fill="${shirt}" ${o2}/>`;
+    body += `<path d="M40 186 L88 186 M38 200 L90 200 M112 186 L160 186 M110 200 L162 200" stroke="#e9eef2" stroke-width="5"/>`;
+  } else if (col === 'blazer' || col === 'suit') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M80 152 L100 196 L120 152 Z" fill="#fff" ${o2}/>`;
+    if (col === 'suit') body += `<path d="M95 158 L105 158 L108 196 L100 206 L92 196 Z" fill="#d4202c" ${o2}/>`;
+    body += `<path d="M76 152 L94 196 L74 172 L80 162 Z" fill="${shade(shirt, 1.6)}" ${o2}/><path d="M124 152 L106 196 L126 172 L120 162 Z" fill="${shade(shirt, 1.6)}" ${o2}/>`;
+    if (L.pin) body += `<circle cx="136" cy="180" r="6" fill="#d4202c" ${o2}/><circle cx="134" cy="178" r="1.2" fill="#111"/><circle cx="138" cy="178" r="1.2" fill="#111"/><circle cx="136" cy="182" r="1.2" fill="#111"/>`;
+  } else if (col === 'sash') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M48 160 L70 152 L160 214 L128 214 Z" fill="#d4202c" ${o2}/>`;
+    body += `<path d="M66 154 Q100 196 134 154" fill="none" stroke="#e7b416" stroke-width="5"/><path d="M66 154 Q100 196 134 154" fill="none" stroke="${K}" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    body += `<circle cx="100" cy="184" r="12" fill="#e7b416" ${o2}/><path d="M94 182 Q100 174 106 182 Q100 192 94 182 Z" fill="#4c8a2e" stroke="${K}" stroke-width="1.5"/>`;
+  } else if (col === 'hoodie') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M62 154 Q100 184 138 154 Q130 146 100 160 Q70 146 62 154 Z" fill="#2b2b2b" ${o2}/>`;
+    body += `<path d="M90 166 L88 196 M110 166 L112 196" stroke="#f4f1ea" stroke-width="3"/>`;
+    body += `<circle cx="100" cy="196" r="9" fill="#d4202c" ${o2}/><circle cx="97" cy="193" r="1.5" fill="#111"/><circle cx="103" cy="193" r="1.5" fill="#111"/><circle cx="100" cy="199" r="1.5" fill="#111"/>`;
+  } else if (col === 'pea') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M74 152 L100 176 L126 152 L140 158 L112 194 L100 182 L88 194 L60 158 Z" fill="${shade(shirt, 1.3)}" ${o2}/>`;
+    body += `<path d="M84 152 Q100 166 116 152" fill="#f4f1ea" ${o2}/>`;
+    [[88, 198], [112, 198]].forEach(([x, y]) => body += `<circle cx="${x}" cy="${y}" r="4" fill="#d9b43a" ${o2}/>`);
+  } else if (col === 'scarf') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    defs += `<pattern id="scf${uid}" width="24" height="10" patternUnits="userSpaceOnUse"><rect width="24" height="10" fill="#2f7fbf"/><rect width="8" height="10" fill="#f2c230"/><rect x="8" width="8" height="10" fill="#3ea35a"/></pattern>`;
+    body += `<path d="M66 150 Q100 172 134 150 L138 164 Q100 188 62 164 Z" fill="url(#scf${uid})" ${o2}/>`;
+    body += `<path d="M112 168 L126 214 L108 214 L100 172 Z" fill="url(#scf${uid})" ${o2}/>`;
+  } else if (col === 'raincoat') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M70 152 L100 174 L130 152 L136 160 L100 190 L64 160 Z" fill="${shade(shirt, 0.9)}" ${o2}/>`;
+    body += `<path d="M100 186 L100 214" ${o2}/>`;
+    [[92, 198], [108, 198]].forEach(([x, y]) => body += `<rect x="${x - 4}" y="${y - 2}" width="8" height="4" rx="2" fill="#f4f1ea" ${o2}/>`);
+  } else if (col === 'signal') {
+    const or = '#ff5a1f', dk = '#26262a';
+    body += `<path d="${torso}" fill="${or}" ${o}/>`;
+    body += `<path d="M8 214 C9 200 12 192 16 186 L184 186 C188 192 191 200 192 214 Z" fill="${dk}"/>`;
+    body += `<path d="M14 192 L186 192" stroke="#d9dde2" stroke-width="7"/><path d="M14 192 L186 192" stroke="#fff" stroke-width="2" opacity=".8"/>`;
+    body += `<path d="M70 156 L70 214 M130 156 L130 214" stroke="#d9dde2" stroke-width="7"/>`;
+    body += `<path d="M72 150 L100 170 L128 150 L130 142 L100 160 L70 142 Z" fill="${dk}" ${o2}/>`;
+    body += `<path d="M100 170 L100 214" ${o2}/><path d="M52 150 L150 214" stroke="${dk}" stroke-width="6" opacity=".85"/>`;
+  } else if (col === 'tshirt') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M80 150 Q100 176 120 150" fill="${skinD}" ${o2}/>`;
+    body += `<path d="M38 182 Q44 200 46 214 M162 182 Q156 200 154 214" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="3"/>`;
+  } else if (col === 'blouse') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M84 150 L100 168 L116 150 Z" fill="${skinD}" ${o2}/>`;
+    body += `<path d="M76 150 Q72 172 98 170 L100 160 Z" fill="#fff" ${o2}/><path d="M124 150 Q128 172 102 170 L100 160 Z" fill="#fff" ${o2}/>`;
+    [178, 192, 206].forEach(y => body += `<circle cx="100" cy="${y}" r="2.6" fill="#fff" ${o2}/>`);
+  } else if (col === 'trikot') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M36 176 L60 160 L64 214 L40 214 Z M164 176 L140 160 L136 214 L160 214 Z" fill="${COL6.test(L.akz || '') ? L.akz : shade(shirt, 0.6)}" opacity=".9"/>`;
+    body += `<path d="M78 152 Q100 172 122 152 L118 148 Q100 164 82 148 Z" fill="#fff" ${o2}/>`;
+    body += `<text x="100" y="197" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="26" fill="${COL6.test(L.akz || '') ? L.akz : '#fff'}" stroke="${K}" stroke-width="2" paint-order="stroke">${String(L.num || '7').replace(/[^0-9]/g, '').slice(0, 2)}</text>`;
+  } else if (col === 'jacket') {
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M72 152 L100 168 L128 152 L126 146 L100 160 L74 146 Z" fill="${shade(shirt, 0.8)}" ${o2}/>`;
+    body += `<path d="M100 168 L100 214" ${o2}/><path d="M60 180 L140 180" stroke="#f4f1ea" stroke-width="4" opacity=".7"/>`;
+  } else { // work
+    body += `<path d="${torso}" fill="${shirt}" ${o}/>`;
+    body += `<path d="M70 150 L100 170 L130 150 L140 160 L100 184 L60 160 Z" fill="${shade(shirt, 1.4)}" ${o2}/>`;
+    body += `<path d="M100 178 L100 214" ${o2}/><rect x="116" y="186" width="20" height="14" fill="${shade(shirt, 1.2)}" ${o2}/>`;
+  }
+  if (L.necklace) {
+    for (let i = 0; i <= 10; i++) { const u = i / 10, x = (1 - u) * (1 - u) * 80 + 2 * (1 - u) * u * 100 + u * u * 120, y = (1 - u) * (1 - u) * 150 + 2 * (1 - u) * u * 178 + u * u * 150; body += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#f6f0e4" stroke="${K}" stroke-width="1.2"/>`; }
+  }
+  if (L.binoculars) {
+    body += `<path d="M70 152 Q100 190 130 152" fill="none" stroke="#3a3a3a" stroke-width="3"/>`;
+    body += `<rect x="84" y="182" width="14" height="22" rx="4" fill="#2a2a2a" ${o2}/><rect x="102" y="182" width="14" height="22" rx="4" fill="#2a2a2a" ${o2}/>`;
+  }
+
+  // ---------- Haare hinten ----------
+  if (L.hair === 'long') back += `<path d="M54 80 C50 140 46 168 58 176 L142 176 C154 168 150 140 146 80 Z" fill="${hc}" ${o}/>`;
+  if (L.hair === 'ponytail') back += `<path d="M138 98 C168 110 170 150 150 178 C146 160 140 140 132 120 Z" fill="${hc}" ${o}/>`;
+  if (L.hair === 'braid') {
+    for (let i = 0; i < 5; i++) back += `<ellipse cx="${146 + i * 2}" cy="${118 + i * 13}" rx="9" ry="8" fill="${hc}" ${o2}/>`;
+    back += `<path d="M146 186 l6 6 l-10 0 z" fill="#d4202c" ${o2}/>`;
+  }
+  if (L.hair === 'bun') back += `<circle cx="100" cy="40" r="18" fill="${hc}" ${o}/><path d="M86 36 Q100 28 114 36" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="3"/>`;
+  if (L.hair === 'bob') back += `<path d="M${fx - frx - 6} 96 C${fx - frx - 10} 56 ${fx - 22} 40 100 40 C${fx + 22} 40 ${fx + frx + 10} 56 ${fx + frx + 6} 96 L${fx + frx + 10} 134 Q${fx + frx} 142 ${fx + frx - 8} 136 L${fx - frx + 8} 136 Q${fx - frx} 142 ${fx - frx - 10} 134 Z" fill="${hc}" ${o}/>`;
+  if (L.hair === 'wavy') back += `<path d="M52 82 C42 108 60 120 50 140 C42 160 54 178 70 178 L130 178 C146 178 158 160 150 140 C140 120 158 108 148 82 Z" fill="${hc}" ${o}/>`;
+  if (L.hair === 'pigtails') {
+    back += `<ellipse cx="44" cy="124" rx="13" ry="24" transform="rotate(18 44 124)" fill="${hc}" ${o}/><ellipse cx="156" cy="124" rx="13" ry="24" transform="rotate(-18 156 124)" fill="${hc}" ${o}/>`;
+    back += `<circle cx="54" cy="102" r="5" fill="#d4202c" ${o2}/><circle cx="146" cy="102" r="5" fill="#d4202c" ${o2}/>`;
+  }
+  if (L.hair === 'curly') {
+    [[58, 70], [64, 110], [142, 70], [136, 110], [62, 130], [138, 130]].forEach(([x, y]) => back += `<circle cx="${x}" cy="${y}" r="16" fill="${hc}" ${o}/>`);
+  }
+
+  // ---------- Kopf ----------
+  head += `<ellipse cx="${fx - frx + 2}" cy="100" rx="9" ry="13" fill="${skin}" ${o}/><ellipse cx="${fx + frx - 2}" cy="100" rx="9" ry="13" fill="${skin}" ${o}/>`;
+  if (L.earring === 'hoop') head += `<circle cx="${fx - frx + 1}" cy="120" r="7" fill="none" stroke="#e7b416" stroke-width="3.5"/><circle cx="${fx + frx - 1}" cy="120" r="7" fill="none" stroke="#e7b416" stroke-width="3.5"/>`;
+  else if (L.earring) head += `<circle cx="${fx - frx + 1}" cy="116" r="3.5" fill="#e7b416" ${o2}/><circle cx="${fx + frx - 1}" cy="116" r="3.5" fill="#e7b416" ${o2}/>`;
+  head += `<ellipse cx="${fx}" cy="${fy}" rx="${frx}" ry="${fry}" fill="${skin}" ${o}/>`;
+  if (L.stubble) head += `<path d="M${fx - frx + 6} 106 Q${fx - frx + 10} 144 100 ${fy + fry - 1} Q${fx + frx - 10} 144 ${fx + frx - 6} 106 Q100 126 ${fx - frx + 6} 106 Z" fill="#000" opacity=".12"/>`;
+  if (L.cheeks || L.mouth === 'grin') head += `<circle cx="74" cy="114" r="8" fill="#e8706a" opacity=".35"/><circle cx="126" cy="114" r="8" fill="#e8706a" opacity=".35"/>`;
+  if (L.freckles) [[74, 108], [79, 112], [70, 113], [126, 108], [121, 112], [130, 113]].forEach(([x, y]) => head += `<circle cx="${x}" cy="${y}" r="1.4" fill="#8a4b2a" opacity=".8"/>`);
+  if (L.wrinkles) head += `<path d="M64 88 l-6 -2 M64 94 l-6 1 M136 88 l6 -2 M136 94 l6 1 M86 64 Q100 60 114 64" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>`;
+
+  // Augen
+  if (L.eyes === 'happy') {
+    head += `<path d="M77 96 Q84 87 91 96 M109 96 Q116 87 123 96" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round"/>`;
+  } else if (L.eyes === 'wild') {
+    head += `<circle cx="84" cy="94" r="8" fill="#fff" ${o2}/><circle cx="118" cy="92" r="9" fill="#fff" ${o2}/>`;
+    head += `<circle cx="87" cy="96" r="3.5" fill="${K}"/><circle cx="114" cy="90" r="3.8" fill="${K}"/>`;
+  } else {
+    head += `<ellipse cx="84" cy="94" rx="4.5" ry="5.5" fill="${K}"/><ellipse cx="116" cy="94" rx="4.5" ry="5.5" fill="${K}"/>`;
+    head += `<circle cx="85.5" cy="92" r="1.5" fill="#fff"/><circle cx="117.5" cy="92" r="1.5" fill="#fff"/>`;
+  }
+  if (L.lashes) head += `<path d="M79 90 L74 86 M81 88.5 L78 83.5 M121 90 L126 86 M119 88.5 L122 83.5" stroke="${K}" stroke-width="2.6" stroke-linecap="round"/>`;
+  // Augenbrauen
+  const bc = (L.hair === 'bald' ? (L.beardColor || hc) : hc);
+  if (L.brows === 'angry') head += `<path d="M74 80 L92 86 M126 80 L108 86" stroke="${bc}" stroke-width="5.5" stroke-linecap="round"/>`;
+  else if (L.brows === 'heavy') head += `<path d="M72 82 Q83 75 93 81 M107 81 Q117 75 128 82" fill="none" stroke="${bc}" stroke-width="6.5" stroke-linecap="round"/>`;
+  else head += `<path d="M75 82 Q84 77 92 81 M108 81 Q116 77 125 82" fill="none" stroke="${bc}" stroke-width="3.5" stroke-linecap="round"/>`;
+  // Nase
+  head += `<path d="M100 98 Q96 112 101 114 Q105 115 106 112" fill="none" ${o2}/>`;
+
+  // Bart (vor dem Mund)
+  if (L.beard === 'full') {
+    head += `<path d="M${fx - frx + 2} 98 Q${fx - frx + 2} 156 100 160 Q${fx + frx - 2} 156 ${fx + frx - 2} 98 Q${fx + frx - 8} 120 118 118 Q100 112 82 118 Q${fx - frx + 8} 120 ${fx - frx + 2} 98 Z" fill="${L.beardColor}" ${o}/>`;
+    head += `<path d="M80 118 Q100 108 120 118 Q112 124 100 122 Q88 124 80 118 Z" fill="${shade(L.beardColor, 0.85)}" ${o2}/>`;
+  } else if (L.beard === 'chin') {
+    head += `<path d="M${fx - frx + 2} 102 Q${fx - frx + 6} 150 100 154 Q${fx + frx - 6} 150 ${fx + frx - 2} 102 Q${fx + frx - 10} 130 100 136 Q${fx - frx + 10} 130 ${fx - frx + 2} 102 Z" fill="${L.beardColor}" ${o}/>`;
+  }
+  // Mund
+  const m = L.mouth, lip = L.lips && /^#[0-9a-fA-F]{3,8}$/.test(L.lips) ? L.lips : null;
+  if (lip) {
+    const dm = m === 'smirk' ? 'M88 124 Q102 128 114 119' : m === 'frown' ? 'M88 128 Q100 120 112 128' : m === 'calm' ? 'M90 125 Q100 128 110 125' : m === 'open' ? null : m === 'grin' ? null : 'M86 121 Q100 132 114 121';
+    if (dm) head += `<path d="${dm}" fill="none" stroke="${lip}" stroke-width="8" stroke-linecap="round"/>`;
+    else head += `<ellipse cx="100" cy="${m === 'grin' ? 128 : 128}" rx="${m === 'grin' ? 18 : 12}" ry="${m === 'grin' ? 10 : 10}" fill="${lip}"/>`;
+  }
+  if (m === 'grin') head += `<path d="M84 120 Q100 122 116 120 Q112 136 100 136 Q88 136 84 120 Z" fill="#7a1d1d" ${o2}/><path d="M87 121 Q100 123 113 121 L112 125 Q100 127 88 125 Z" fill="#fff"/>`;
+  else if (m === 'open') head += `<ellipse cx="100" cy="128" rx="9" ry="7" fill="#7a1d1d" ${o2}/>`;
+  else if (m === 'smirk') head += `<path d="M88 124 Q102 128 114 119" fill="none" ${o2}/>`;
+  else if (m === 'frown') head += `<path d="M88 128 Q100 120 112 128" fill="none" ${o2}/>`;
+  else if (m === 'calm') head += `<path d="M90 125 Q100 128 110 125" fill="none" ${o2}/>`;
+  else head += `<path d="M86 121 Q100 132 114 121" fill="none" ${o2}/>`;
+  // Schnurrbart
+  if (L.mustache === 'walrus') head += `<path d="M78 120 Q86 108 100 114 Q114 108 122 120 Q114 118 108 122 Q100 118 92 122 Q86 118 78 120 Z" fill="${L.mustacheColor}" ${o2}/>`;
+  if (L.mustache === 'big') head += `<path d="M74 124 Q82 108 100 113 Q118 108 126 124 Q116 118 100 121 Q84 118 74 124 Z" fill="${L.mustacheColor}" ${o2}/>`;
+
+  // ---------- Haare vorne ----------
+  const cap = (yTop) => `M${fx - frx - 1} 98 C${fx - frx - 4} 60 ${fx - 24} ${yTop} 100 ${yTop} C${fx + 24} ${yTop} ${fx + frx + 4} 60 ${fx + frx + 1} 98 C${fx + frx - 6} 80 ${fx + 20} 66 100 70 C${fx - 20} 66 ${fx - frx + 6} 80 ${fx - frx - 1} 98 Z`;
+  if (L.hair === 'short') front += `<path d="${cap(44)}" fill="${hc}" ${o}/>`;
+  if (L.hair === 'long') front += `<path d="M${fx - frx - 2} 104 C${fx - frx - 6} 56 ${fx - 20} 42 100 44 C${fx + 30} 42 ${fx + frx + 6} 60 ${fx + frx + 2} 104 C${fx + frx - 4} 80 ${fx + 26} 70 112 62 C104 72 84 74 ${fx - frx + 4} 88 Z" fill="${hc}" ${o}/>`;
+  if (L.hair === 'bun' || L.hair === 'ponytail' || L.hair === 'braid' || L.hair === 'pigtails') front += `<path d="${cap(46)}" fill="${hc}" ${o}/>`;
+  if (L.hair === 'bob') front += `<path d="M${fx - frx - 4} 100 C${fx - frx - 8} 58 ${fx - 22} 44 100 44 C${fx + 22} 44 ${fx + frx + 8} 58 ${fx + frx + 4} 100 C${fx + frx - 2} 86 ${fx + frx - 6} 76 ${fx + frx - 12} 72 L${fx - frx + 12} 72 C${fx - frx + 6} 76 ${fx - frx + 2} 86 ${fx - frx - 4} 100 Z" fill="${hc}" ${o}/>`;
+  if (L.hair === 'pixie') front += `<path d="${cap(46)}" fill="${hc}" ${o}/><path d="M${fx - frx + 2} 88 C${fx - frx + 8} 64 ${fx + 4} 56 ${fx + frx - 6} 70 C${fx + 8} 66 ${fx - 14} 72 ${fx - frx + 10} 92 Z" fill="${hc}" ${o2}/>`;
+  if (L.hair === 'wavy') front += `<path d="M${fx - frx - 2} 104 C${fx - frx - 6} 56 ${fx - 20} 42 100 44 C${fx + 30} 42 ${fx + frx + 6} 60 ${fx + frx + 2} 104 C${fx + frx - 4} 80 ${fx + 26} 70 112 62 C104 72 84 74 ${fx - frx + 4} 88 Z" fill="${hc}" ${o}/><path d="M${fx - frx - 1} 104 Q${fx - frx - 8} 116 ${fx - frx - 2} 126 M${fx + frx + 1} 104 Q${fx + frx + 8} 116 ${fx + frx + 2} 126" fill="none" stroke="${K}" stroke-width="2.5" stroke-linecap="round"/>`;
+  if (L.hair === 'wild') {
+    let d = `M${fx - frx - 2} 102`;
+    const spikes = [[44, 78], [40, 54], [60, 46], [66, 22], [86, 38], [100, 14], [114, 38], [136, 20], [140, 46], [162, 50], [156, 76]];
+    spikes.forEach(([x, y]) => d += ` L${x} ${y}`);
+    d += ` L${fx + frx + 2} 102 C${fx + frx - 6} 80 ${fx + 20} 66 100 70 C${fx - 20} 66 ${fx - frx + 6} 80 ${fx - frx - 2} 102 Z`;
+    front += `<path d="${d}" fill="${hc}" ${o}/>`;
+  }
+  if (L.hair === 'curly') {
+    [[66, 60], [84, 48], [102, 44], [120, 48], [136, 60], [76, 70], [126, 70]].forEach(([x, y]) => front += `<circle cx="${x}" cy="${y}" r="15" fill="${hc}" ${o}/>`);
+  }
+  if (L.hair === 'side') front += `<path d="M${fx - frx - 1} 104 C${fx - frx - 4} 84 ${fx - frx} 70 ${fx - frx + 12} 64 C${fx - frx + 8} 78 ${fx - frx + 8} 92 ${fx - frx + 6} 104 Z" fill="${hc}" ${o2}/><path d="M${fx + frx + 1} 104 C${fx + frx + 4} 84 ${fx + frx} 70 ${fx + frx - 12} 64 C${fx + frx - 8} 78 ${fx + frx - 8} 92 ${fx + frx - 6} 104 Z" fill="${hc}" ${o2}/>`;
+  if (L.hair === 'bald') front += `<path d="M${fx - frx + 2} 102 C${fx - frx} 88 ${fx - frx + 4} 80 ${fx - frx + 8} 76 L${fx - frx + 10} 102 Z M${fx + frx - 2} 102 C${fx + frx} 88 ${fx + frx - 4} 80 ${fx + frx - 8} 76 L${fx + frx - 10} 102 Z" fill="${hc}" ${o2}/><path d="M80 60 Q90 54 98 58" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>`;
+  if (L.flower) front += `<g transform="translate(${fx + frx - 10} 62)">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(Math.cos(a * Math.PI / 180) * 7).toFixed(1)}" cy="${(Math.sin(a * Math.PI / 180) * 7).toFixed(1)}" r="6" fill="#f07aa8" stroke="${K}" stroke-width="2"/>`).join('')}<circle r="4.5" fill="#f2c230" stroke="${K}" stroke-width="2"/></g>`;
+  if (L.headband) front += `<path d="M${fx - frx} 76 Q100 50 ${fx + frx} 76 L${fx + frx - 2} 86 Q100 62 ${fx - frx + 2} 86 Z" fill="#d4202c" ${o2}/>`;
+
+  // ---------- Hüte ----------
+  const h = L.hat;
+  const hatShift = { helmet: -13, beanie: -13, captain: -11, souwester: -12, flatcap: -5, crown: -2, sunhat: -8, cap: -9 }[h] || 0;
+  front += `<g transform="translate(0 ${hatShift})">`;
+  if (h === 'helmet') {
+    front += `<path d="M52 82 C52 40 148 40 148 82 Z" fill="#f4f4f4" ${o}/><path d="M42 84 L158 84 Q160 92 150 92 L50 92 Q40 92 42 84 Z" fill="#e6e6e6" ${o}/><path d="M100 44 L100 82" stroke="#cfcfcf" stroke-width="6"/>`;
+    front += `<g transform="translate(124 66)"><circle r="2.5" fill="#d4202c"/><path d="M0 0 L0 -10 M0 0 L9 5 M0 0 L-9 5" stroke="#d4202c" stroke-width="2.6" stroke-linecap="round"/></g>`;
+  } else if (h === 'crown') {
+    front += `<path d="M58 74 L54 34 L74 54 L88 26 L100 50 L112 26 L126 54 L146 34 L142 74 Z" fill="#e7b416" ${o}/>`;
+    front += `<circle cx="100" cy="64" r="5" fill="#d4202c" ${o2}/><circle cx="76" cy="66" r="4" fill="#3ea35a" ${o2}/><circle cx="124" cy="66" r="4" fill="#3ea35a" ${o2}/>`;
+  } else if (h === 'beanie') {
+    front += `<path d="M54 84 C50 30 150 30 146 84 Z" fill="#d4202c" ${o}/><path d="M50 78 L150 78 L150 94 L50 94 Z" fill="#f4f1ea" ${o}/>`;
+    front += `<path d="M70 48 L72 76 M86 40 L87 76 M100 38 L100 76 M114 40 L113 76 M130 48 L128 76" stroke="#000" stroke-opacity=".2" stroke-width="3"/><circle cx="100" cy="30" r="12" fill="#f4f1ea" ${o}/>`;
+  } else if (h === 'captain') {
+    front += `<path d="M50 70 C56 42 144 42 150 70 L146 82 L54 82 Z" fill="#1f2f4d" ${o}/><path d="M54 76 L146 76 L146 84 L54 84 Z" fill="#111" ${o2}/>`;
+    front += `<path d="M56 84 Q100 100 144 84 Q140 96 100 98 Q60 96 56 84 Z" fill="#111" ${o2}/><path d="M60 74 Q100 82 140 74" fill="none" stroke="#e7e7e7" stroke-width="3"/>`;
+    front += `<g transform="translate(100 62)"><path d="M0 -8 L0 8 M-6 -3 L6 -3 M-7 4 Q0 12 7 4" fill="none" stroke="#e7b416" stroke-width="2.6" stroke-linecap="round"/></g>`;
+  } else if (h === 'souwester') {
+    front += `<path d="M58 80 C56 34 144 34 142 80 Z" fill="#f2c230" ${o}/><path d="M34 86 Q100 66 166 86 Q172 104 150 98 Q100 84 50 98 Q28 104 34 86 Z" fill="#f2c230" ${o}/><path d="M64 62 Q100 50 136 62" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="3"/>`;
+  } else if (h === 'sunhat') {
+    front += `<ellipse cx="100" cy="80" rx="74" ry="17" fill="#e9cf8f" ${o}/><path d="M62 80 C60 38 140 38 138 80 Z" fill="#e9cf8f" ${o}/><path d="M63 70 Q100 62 137 70 L138 80 Q100 72 62 80 Z" fill="#d4202c" ${o2}/>`;
+    front += `<path d="M48 84 Q100 92 152 84" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="3"/>`;
+  } else if (h === 'cap') {
+    const cc = /^#[0-9a-fA-F]{3,8}$/.test(L.hatColor || '') ? L.hatColor : '#2f7fbf';
+    front += `<path d="M56 84 C52 38 148 38 144 84 Z" fill="${cc}" ${o}/><path d="M58 82 Q100 72 142 82 Q150 96 100 98 Q50 96 58 82 Z" fill="${shade(cc, 0.75)}" ${o}/><circle cx="100" cy="44" r="5" fill="${shade(cc, 0.75)}" ${o2}/><path d="M100 46 L100 80" stroke="#000" stroke-opacity=".2" stroke-width="3"/>`;
+  } else if (h === 'flatcap') {
+    front += `<path d="M52 80 C46 44 120 30 150 60 L152 78 Z" fill="#7b6650" ${o}/><path d="M60 78 Q120 66 166 80 Q160 92 120 88 Q80 86 60 84 Z" fill="#6a5743" ${o}/><path d="M62 66 Q100 50 140 62" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="2" stroke-dasharray="3 3"/>`;
+  }
+
+  front += `</g>`;
+
+  // Brille
+  if (L.glasses === 'round') front += `<circle cx="84" cy="94" r="11" fill="#fff" fill-opacity=".15" ${o2}/><circle cx="116" cy="94" r="11" fill="#fff" fill-opacity=".15" ${o2}/><path d="M95 93 Q100 89 105 93" fill="none" ${o2}/>`;
+  if (L.glasses === 'square') front += `<rect x="70" y="84" width="27" height="19" rx="3" fill="#fff" fill-opacity=".15" stroke="${K}" stroke-width="3.5"/><rect x="103" y="84" width="27" height="19" rx="3" fill="#fff" fill-opacity=".15" stroke="${K}" stroke-width="3.5"/><path d="M97 92 L103 92" stroke="${K}" stroke-width="3"/>`;
+  if (L.glasses === 'half') front += `<path d="M71 94 L97 94 L95 104 Q84 108 73 104 Z M103 94 L129 94 L127 104 Q116 108 105 104 Z" fill="#fff" fill-opacity=".15" ${o2}/><path d="M97 95 L103 95" ${o2}/>`;
+  if (L.flagpole) {
+    front += `<path d="M168 214 L150 40" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M168 214 L150 40" stroke="#555" stroke-width="3.5" stroke-linecap="round"/>`;
+    front += `<path d="M150 40 C134 44 120 36 106 44 L112 70 C126 62 138 70 154 66 Z" fill="${/^#[0-9a-fA-F]{3,8}$/.test(L.flagColor || '') ? L.flagColor : '#d4202c'}" ${o2}/>`;
+  }
+  if (L.glasses === 'sun') front += `<path d="M66 86 Q100 80 134 86 L132 98 Q120 106 104 99 L100 95 L96 99 Q80 106 68 98 Z" fill="#2b1d2e" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M74 88 Q84 86 92 89" stroke="#ff6b4a" stroke-width="2.5" opacity=".8"/><path d="M108 89 Q118 86 126 88" stroke="#5aa0ff" stroke-width="2.5" opacity=".8"/>`;
+  if (L.pencil) front += `<g transform="translate(140 78) rotate(-35)"><rect x="-3" y="-20" width="6" height="34" fill="#f2c230" ${o2}/><path d="M-3 14 L0 22 L3 14 Z" fill="#f2d6a8" ${o2}/></g>`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs>${defs}</defs>${back}${body}${head}${front}</svg>`;
+}
+
+
+// Boßel-Spiel v3 – Strecke & Physik (ohne DOM, auch in Node testbar)
+// Kugel fliegt höchstens ~10 m, danach rollt sie. Querneigung, Wind, Drall (Finger/Daumen) und Straßenzustand bestimmen den Lauf.
+const PH = (() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function gauss(r) { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); }
+  const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+
+  const G = 9.81, SK = 5 / 7;        // rollende Vollkugel: a = 5/7 · g · Gefälle
+  const BANKW = 1.3, DITCHW = 2.4;   // Grünstreifen- und Grabenbreite
+  const START = 420;                 // Auslauf hinter Start/Ziel
+  const ROAD = {
+    teer: { name: 'Teerstraße', rw: 4.65, lines: true },     // um eine halbe Straßenbreite breiter (vorher 3,1)
+    land: { name: 'Landstraße', rw: 3.0, lines: false },     // vorher 2,0
+  };
+  // Rollwiderstand: a = f · (A0 + A1·v + A2·v²)
+  const A0 = 0.075, A1 = 0.04, A2 = 0.0016;   // A0 ≈ Rollreibung 0,008·g; A1/A2 = Verluste durch Asphalt-Rauheit bei Tempo
+  const decel = v => A0 + A1 * v * Math.min(1, v / 3) + A2 * v * v;   // Rauheitsverluste klingen beim Ausrollen ab
+  function rollDist(v0, f) { let v = v0, x = 0; const dt = 1 / 60; while (v > 0.03) { x += v * dt; v -= f * decel(v) * dt; } return x; }
+  // Fahrt 1…5 → Startgeschwindigkeit, so dass auf glatter, ebener Teerstraße ca. 150…300 m möglich sind
+  const TARGET = { 1: 180, 2: 218, 3: 255, 4: 288, 5: 320 };   // ergibt Abwurftempo ≈ 13–23 m/s
+  const VK = {};
+  for (const k in TARGET) { let lo = 2, hi = 60; for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (rollDist(m, 1) < TARGET[k]) lo = m; else hi = m; } VK[k] = (lo + hi) / 2; }
+  const vMax = fahrt => { const f = clamp(fahrt, 1, 6), a = Math.floor(f), b = Math.min(6, a + 1); const va = VK[Math.min(5, a)] || VK[5], vb = VK[Math.min(5, b)] || VK[5] * 1.08; return lerp(va, vb, f - a) * (f > 5 ? 1.05 : 1); };
+
+  // Wetter: Reibung, Drall-Wirkung, Schnee in den Spuren
+  // Kugel-Presets: Rückprall, Aufprall-Reibung, Rollwiderstand, Empfindlichkeit für rauen Asphalt
+  const BALL = {
+    gummi: { e: 0.5, mu: 0.42, roll: 1.0, rough: 0.3, maxHops: 3 },   // 2–3 lange Hopser, Drall greift sofort
+    holz: { e: 0.22, mu: 0.28, roll: 0.93, rough: 0.6, maxHops: 2 },   // 1 flacher Hopser, rollt lang, Risse bremsen mehr
+  };
+  const WEATHER = {
+    sonne: { name: 'Sonnig', fric: 1, spin: 1 },
+    wolken: { name: 'Bewölkt', fric: 1, spin: 1 },
+    regen: { name: 'Regen', fric: 1.18, spin: 0.7, puddles: true },
+    schnee: { name: 'Schnee', fric: 1.9, spin: 0.6, snow: true },
+    nebel: { name: 'Nebel', fric: 1.04, spin: 0.95, fog: true },
+    frost: { name: 'Frost', fric: 0.78, spin: 0.5, frost: true },
+  };
+
+  // ---------------- Echte Strecken (aus der Karte nachgebaut) ----------------
+  // Bensersiel: Bensersieler Str. 43A (L5) → Westbense → Ostbense bis „Wende Männer I“ (Google Maps, 2,9 km)
+  // Ganze Strecke ist die L5 (Mittelstrich, Randlinien, Leitpfosten, Gräben mit Schilf). Start: nach dem Kreisel Richtung Westbense.
+  const BENS = {
+    id: 'bens', name: 'Bensersiel', leg: 2850, h0: 27.03,
+    ops: [['g', 178], ['k', 17.29, 150], ['g', 801], ['k', 19.26, 250], ['g', 1426], ['k', 16.42, 300], ['g', 231]],
+    crown: 0.010, bank: 0.026,                               // Dachprofil · Kurven hängen nach innen
+    rough: [[0, 560, 0], [560, 1080, 0.35], [1080, 1640, 0], [1640, 2280, 0.35], [2280, 2620, 0], [2620, 3100, 0.35]],   // stellenweise glatt, stellenweise geflickt mit Schlaglöchern
+    ruts: [[2625, 3000, 0.6]],                               // zwei kleine Rillen am Mittelstrich auf der Geraden oben vor der Wende
+    farms: [{ s: 205, side: 1 }, { s: 650, side: -1 }, { s: 990, side: 1 }, { s: 1200, side: 1 }, { s: 1690, side: -1 }, { s: 1700, side: 1 }, { s: 2800, side: -1 }],
+    houses: [{ s: -60, side: -1, n: 3 }, { s: -40, side: 1, n: 2 }, { s: 2555, side: -1, n: 1 }, { s: 2840, side: 1, n: 2 }],
+    roads: [{ s: 262, side: -1, len: 90 }, { s: 262, side: 1, len: 70 }, { s: 925, side: -1, len: 80 }, { s: 1758, side: -1, len: 90 }, { s: 1758, side: 1, len: 90 }],
+    noMills: true, wLeg: 2620,
+  };
+  // Uttel (KBV „Einigkeit“ Uttel, Strecke Männer I): Negenbarger Str. (K51) ab Einmündung Warnsath/Hausnr. 68 → Jacksteder Weg
+  // durch Jackstede bis zur Wende am Jacksteder Weg 9 (Google Maps 3,8 km). Verlauf aus dem Satellitenbild alle 10 m (turns = Grad je 10 m).
+  // Links der K51 ein Radweg (bis zum Landhaus), danach Jacksteder Weg ohne Radweg; Geest mit Wallhecken und Wald.
+  const UTTEL = {
+    id: 'uttel', name: 'Uttel', leg: 3820, wLeg: 2610, h0: 217.51, step: 10,
+    turns: [-1.04,-0.96,-0.8,-0.64,-0.48,-0.33,-0.17,0,0.14,0.29,0.45,0.6,0.76,0.92,1.08,1.25,1.39,1.4,1.22,0.97,0.73,0.49,0.25,0,-0.23,-0.47,-0.7,-0.82,-0.81,-0.78,-0.74,-0.7,-0.66,-0.62,-0.58,-0.54,-0.5,-0.46,-0.42,-0.38,-0.34,-0.3,-0.26,-0.22,-0.18,-0.14,-0.1,-0.06,0,0,0,0.09,0.12,0.18,0.28,0.41,0.54,0.68,0.82,0.97,1.12,1.27,1.43,1.6,1.77,1.94,2.11,2.28,2.44,2.53,2.45,2.26,2.07,1.88,1.7,1.52,1.35,1.19,1.04,0.89,0.75,0.61,0.48,0.35,0.23,0.11,0,-0.14,-0.27,-0.4,-0.53,-0.67,-0.81,-0.96,-1.11,-1.27,-1.42,-1.58,-1.74,-1.9,-2.04,-2.18,-2.26,-2.17,-1.93,-1.66,-1.41,-1.16,-0.93,-0.7,-0.49,-0.28,-0.07,0.14,0.34,0.55,0.76,0.98,1.19,1.26,1.05,0.68,0.3,-0.08,-0.47,-0.79,-0.9,-0.84,-0.76,-0.68,-0.61,-0.53,-0.46,-0.38,-0.31,-0.23,-0.16,-0.09,0,0.06,0.13,0.21,0.28,0.36,0.43,0.51,0.58,0.66,0.74,0.82,0.9,0.97,1,0.96,0.9,0.84,0.78,0.72,0.66,0.6,0.54,0.48,0.42,0.36,0.3,0.24,0.18,0.12,0.06,0,-0.06,-0.12,-0.18,-0.24,-0.3,-0.36,-0.42,-0.48,-0.54,-0.6,-0.66,-0.72,-0.78,-0.81,-0.8,-0.76,-0.72,-0.68,-0.64,-0.59,-0.55,-0.51,-0.47,-0.43,-0.39,-0.35,-0.31,-0.27,-0.23,-0.19,-0.15,-0.12,-0.08,0,0,0,0.08,0.11,0.13,0.16,0.19,0.22,0.24,0.25,0.25,0.24,0.24,0.24,0.23,0.23,0.23,0.22,0.22,0.22,0.21,0.19,0.11,0,-0.15,-0.28,-0.42,-0.55,-0.69,-0.83,-0.97,-1.11,-1.25,-1.4,-1.54,-1.68,-1.81,-1.94,-2.02,-2.01,-1.93,-1.86,-1.79,-1.72,-1.67,-1.62,-1.58,-1.54,-1.51,-1.48,-1.46,-1.45,-1.42,-1.38,-1.34,-1.3,-1.25,-1.2,-1.14,-1.09,-1.03,-0.98,-0.92,-0.86,-0.8,-0.74,-0.69,-0.63,-0.57,-0.52,-0.46,-0.41,-0.35,-0.3,-0.24,-0.19,-0.14,-0.08,0,0,0.07,0.11,0.12,0.12,0.13,0.13,0.14,0.14,0.14,0.15,0.15,0.16,0.16,0.16,0.17,0.17,0.18,0.18,0.18,0.19,0.19,0.2,0.2,0.21,0.21,0.22,0.22,0.22,0.23,0.23,0.24,0.24,0.24,0.25,0.25,0.26,0.26,0.26,0.27,0.27,0.28,0.28,0.28,0.29,0.29,0.3,0.3,0.29,0.27,0.25,0.22,0.2,0.18,0.16,0.14,0.12,0.1,0.08,0.06,0,0,0,0,0,-0.07,-0.09,-0.11,-0.13,-0.15,-0.17,-0.19,-0.21,-0.24,-0.26,-0.28,-0.3,-0.32,-0.34,-0.36,-0.38,-0.4,-0.42,-0.44,-0.46,-0.48,-0.51,-0.53,-0.55,-0.56,-0.58,-0.6,-0.62,-0.64,-0.66,-0.67,-0.69,-0.71,-0.72,-0.73],
+    curves: [[580, 800, 1, 344], [930, 1090, -1, 356], [2330, 2680, -1, 401]],   // nur die echten Kurven (Rest: sanfte Bögen)
+    crown: 0.010, bank: 0.015,
+    rough: [[-200, 420, 0.35], [420, 900, 0], [900, 1300, 0.35], [1300, 1950, 0], [1950, 2450, 0.2], [2450, 3000, 0], [3000, 3450, 0.35], [3450, 4400, 0]],
+    bike: [[-120, 1950, -1]],                                // Radweg links mit Grünstreifen (statt Graben)
+    farms: [{ s: 290, side: 1 }, { s: 1400, side: -1 }, { s: 1700, side: -1 }, { s: 2565, side: -1 }, { s: 2865, side: -1 }, { s: 3000, side: 1 }, { s: 3140, side: -1 }],
+    houses: [{ s: -2, side: 1, n: 1 }, { s: 212, side: -1, n: 1 }, { s: 380, side: -1, n: 2 }, { s: 470, side: 1, n: 2 }, { s: 570, side: -1, n: 2 }, { s: 640, side: 1, n: 1 }, { s: 655, side: -1, n: 1 },
+      { s: 805, side: -1, n: 2 }, { s: 900, side: 1, n: 2 }, { s: 975, side: 1, n: 1 }, { s: 1000, side: -1, n: 1 }, { s: 1062, side: 1, n: 1 }, { s: 1228, side: 1, n: 1 }, { s: 1330, side: 1, n: 1 },
+      { s: 1500, side: 1, n: 1 }, { s: 1590, side: 1, n: 3 }, { s: 1905, side: 1, n: 2 }, { s: 1998, side: 1, n: 1 }, { s: 2050, side: -1, n: 6 }, { s: 2415, side: -1, n: 2 }, { s: 3195, side: 1, n: 1 }, { s: 3766, side: 1, n: 1 }],
+    roads: [{ s: -32, side: 1, len: 120 }, { s: 172, side: -1, len: 90 }, { s: 712, side: -1, len: 90 }, { s: 772, side: -1, len: 100 }, { s: 772, side: 1, len: 80 }, { s: 1015, side: 1, len: 90 },
+      { s: 2020, side: -1, len: 100 }, { s: 2020, side: 1, len: 100 }, { s: 2388, side: -1, len: 100 }, { s: 2388, side: 1, len: 120 }, { s: 2942, side: 1, len: 100 }, { s: 3200, side: -1, len: 100 }, { s: 3460, side: -1, len: 80 }],
+    rows: [[600, 680, 1, 'wald'], [1080, 1240, -1, 'wald'], [3505, 3720, -1, 'wald'], [3740, 3790, -1, 'wald'], [140, 260, -1, 'allee'], [2640, 2770, 1, 'allee'], [2950, 3060, -1, 'allee'],
+      [3390, 3500, -1, 'allee'], [3610, 3790, 1, 'allee'], [3800, 3920, -1, 'allee'], [3800, 3920, 1, 'allee'], [440, 530, 1, 'hecke'], [1420, 1560, 1, 'hecke']],
+    noMills: true, houseGap: 31,   // Häuser in einer Reihe: Abstand so, dass jedes Haus Platz hat
+  };
+  const REAL = {
+    2850: BENS,
+    2620: Object.assign({}, BENS, { leg: 2620, women: true }),   // Frauenwende: in der letzten Kurve, gut 200 m vor der Männerwende
+    3820: UTTEL,
+    2610: Object.assign({}, UTTEL, { leg: 2610, women: true }),  // Frauenwende (KBV Uttel, Frauen I): am Jacksteder Weg hinter der Kurve in Jackstede
+  };
+  const REAL_LIST = [BENS, UTTEL];   // „Weitere Strecken“ in der Lobby (Männer-Länge = Kennung)
+  const realCourse = leg => REAL[leg] || null;
+
+  // ---------------- Strecke ----------------
+  function buildCourse(leg, seed, weather) {
+    const r = rng(seed), RC = realCourse(leg);
+    const xs = [], ys = [], hs = [];
+    let x = 0, y = 0, h = -Math.PI / 2;
+    const curves = [], segs = [];
+    const push = () => { xs.push(x); ys.push(y); hs.push(h); };
+    push();
+    const straight = n => { const s0 = xs.length - 1; for (let i = 0; i < n; i++) { x += Math.cos(h); y += Math.sin(h); push(); } segs.push({ s0, s1: xs.length - 1, kind: 'gerade' }); };
+    const curve = (ang, rad, kind) => {
+      const n = Math.max(4, Math.round(Math.abs(ang) * rad)), dh = ang / n, s0 = xs.length - 1;
+      for (let i = 0; i < n; i++) { h += dh; x += Math.cos(h); y += Math.sin(h); push(); }
+      const c = { s0, s1: xs.length - 1, dir: Math.sign(ang), rad, kind };
+      curves.push(c); segs.push({ s0, s1: c.s1, kind: 'kurve', curve: c });
+    };
+    const total = START + leg + 420;   // Auslauf hinter der Wende
+    if (RC) {
+      h = -Math.PI / 2 + RC.h0 * Math.PI / 180; hs[0] = h;
+      straight(START);
+      if (RC.turns) {   // Verlauf als sanfte Bögen je RC.step Meter; als „Kurve“ zählen nur die Stellen aus RC.curves
+        const bend = (ang, n) => { const dh = ang / n, s0 = xs.length - 1; for (let i = 0; i < n; i++) { h += dh; x += Math.cos(h); y += Math.sin(h); push(); } segs.push({ s0, s1: xs.length - 1, kind: 'gerade' }); };
+        for (const t of RC.turns) bend(t * Math.PI / 180, RC.step);
+        for (const [a, b, dir, rad] of RC.curves || []) curves.push({ s0: START + a, s1: START + b, dir, rad, kind: rad >= 200 ? 'sanft' : 'normal' });
+      } else for (const o of RC.ops) { if (o[0] === 'g') straight(o[1]); else curve(o[1] * Math.PI / 180, o[2], o[2] >= 200 ? 'sanft' : 'normal'); }
+      while (xs.length < total + 2) straight(Math.max(10, total + 2 - xs.length));
+    } else straight(START + 80 + Math.floor(r() * 120));
+    while (xs.length < total) {
+      const dev = angDiff(h, -Math.PI / 2);
+      let dir = r() < 0.5 ? -1 : 1;
+      if (dev > 0.7) dir = -1; if (dev < -0.7) dir = 1;
+      const t = r();
+      if (t < 0.5) curve(dir * (0.25 + r() * 0.55), 200 + r() * 450, 'sanft');          // langgezogene Kurven
+      else if (t < 0.78) curve(dir * (0.35 + r() * 0.55), 60 + r() * 90, 'normal');
+      else if (t < 0.87) curve(dir * (1.35 + r() * 0.3), 14 + r() * 12, 'eng');
+      else { const a = 0.4 + r() * 0.45, rr = 40 + r() * 50; curve(dir * a, rr, 's'); straight(10 + Math.floor(r() * 30)); curve(-dir * a, rr, 's'); }
+      straight(80 + Math.floor(r() * 380));
+    }
+    const n = total;
+    const c = {
+      xs: Float64Array.from(xs.slice(0, n)), ys: Float64Array.from(ys.slice(0, n)), hs: Float64Array.from(hs.slice(0, n)), n,
+      curves: curves.filter(k => k.s0 < START + leg), segs, start: START, wende: START + leg, leg, total: 2 * leg, seed,
+      weather: WEATHER[weather || 'sonne'] ? (weather || 'sonne') : 'sonne', real: RC,
+    };
+    buildRoad(c, r);
+    if (RC) realRoad(c, RC);
+    buildFeatures(c, r);
+    if (RC) realFeatures(c, RC);
+    return c;
+  }
+  // Straßenart & Querprofil der echten Strecke (Wölbung/Gefälle: Standardwerte, bis wir es genau wissen)
+  function realRoad(c, RC) {
+    const N = c.n, rAt = s => { const q = RC.rough.find(x => s >= x[0] && s < x[1]); return q ? q[2] : 0; };
+    for (let i = 0; i < N; i++) { c.type[i] = 0; c.rw[i] = ROAD.teer.rw; c.rough[i] = rAt(i - START); c.crown[i] = RC.crown; c.tilt[i] = 0; }
+    // Kurven: nach innen überhöht, Dachprofil dort fast weg – mit 20 m Übergang
+    for (const k of c.curves) for (let i = Math.max(0, k.s0 - 20); i <= Math.min(N - 1, k.s1 + 20); i++) {
+      const f = i < k.s0 ? (i - (k.s0 - 20)) / 20 : i > k.s1 ? ((k.s1 + 20) - i) / 20 : 1;
+      c.tilt[i] = k.dir * RC.bank * f; c.crown[i] = lerp(RC.crown, RC.crown * 0.15, f);
+    }
+    const parts = []; let a = 0;
+    for (let i = 1; i <= N; i++) if (i === N || (c.rough[i] > 0.2) !== (c.rough[a] > 0.2)) { parts.push({ s0: a, s1: i - 1, type: 0, old: c.rough[a] > 0.2 }); a = i; }
+    c.parts = parts;
+    // Radweg neben der Straße (statt Graben): -1 links, +1 rechts in Wurfrichtung auf dem Hinweg
+    if (RC.bike) { c.bike = new Int8Array(N); for (const [b0, b1, sd] of RC.bike) for (let i = Math.max(0, START + b0); i <= Math.min(N - 1, START + b1); i++) c.bike[i] = sd; }
+  }
+  function realFeatures(c, RC) {
+    for (const [a, b, d] of RC.ruts || []) for (let i = START + a; i <= Math.min(c.n - 1, START + b); i++) c.rut[i] = c.rw[i] - d;
+
+  }
+
+  // Straßenart, Breite, Querprofil und Rauheit je Meter
+  function buildRoad(c, r) {
+    const N = c.n;
+    const rw = new Float32Array(N), crown = new Float32Array(N), tilt = new Float32Array(N), rough = new Float32Array(N), type = new Uint8Array(N);
+    // Straßenabschnitte: Teer (0) / Land (1); Wechsel gern an engen Ecken
+    const parts = [];
+    let s = 0, cur = r() < 0.55 ? 0 : 1;
+    const corners = c.curves.filter(k => k.kind === 'eng').map(k => k.s1);
+    while (s < N) {
+      let L = 500 + Math.floor(r() * 1100);
+      const nextCorner = corners.find(k => k > s + 250);
+      if (nextCorner && nextCorner - s < L + 300 && r() < 0.7) L = nextCorner - s;
+      const old = cur === 0 ? r() < 0.5 : true;   // Teer: neu oder geflickt
+      parts.push({ s0: s, s1: Math.min(N - 1, s + L), type: cur, old });
+      s += L; cur = 1 - cur;
+    }
+    c.parts = parts;
+    // Querprofil-Stützstellen
+    const ctrl = [];
+    for (const g of c.segs) {
+      const part = parts.find(p => g.s0 >= p.s0 && g.s0 <= p.s1) || parts[0];
+      const land = part.type === 1;
+      const pieces = g.kind === 'kurve' ? [[g.s0, g.s1]] : (() => { const a = []; let q = g.s0; while (q < g.s1) { const L = 60 + Math.floor(r() * 160); a.push([q, Math.min(g.s1, q + L)]); q += L; } return a; })();
+      for (const [a, b] of pieces) {
+        let cr, tl = 0;
+        cr = land ? 0.006 + r() * 0.028 : 0.004 + r() * 0.01;           // Landstraße oft stärker gewölbt
+        if (g.kind === 'kurve') {
+          const inner = g.curve.dir, t = r();
+          if (t < (land ? 0.35 : 0.7)) { tl = inner * (land ? 0.01 + r() * 0.02 : 0.02 + r() * 0.03); cr *= 0.15; }   // überhöht nach innen (Teer 2–5 %), einseitig statt Dachprofil
+          else if (t < (land ? 0.75 : 0.85)) tl = 0;
+          else tl = -inner * (0.008 + r() * 0.015);                       // hängt nach außen
+        } else if (r() < (land ? 0.35 : 0.6)) {
+          tl = (r() < 0.5 ? -1 : 1) * (0.006 + r() * 0.02);               // Straße hängt (Wasserablauf)
+        }
+        ctrl.push({ s: a, cr, tl });
+      }
+    }
+    ctrl.push({ s: N, cr: 0.008, tl: 0 });
+    ctrl.sort((a, b) => a.s - b.s);
+    let j = 0;
+    for (let i = 0; i < N; i++) {
+      while (j < ctrl.length - 2 && ctrl[j + 1].s <= i) j++;
+      const a = ctrl[j], b = ctrl[j + 1] || a;
+      const span = Math.max(1, b.s - a.s), ramp = Math.min(15, span), ff = clamp((i - (b.s - ramp)) / ramp, 0, 1);
+      crown[i] = lerp(a.cr, b.cr, ff); tilt[i] = lerp(a.tl, b.tl, ff);
+    }
+    // Breite & Rauheit mit weichem Übergang
+    for (const p of parts) for (let i = p.s0; i <= p.s1 && i < N; i++) { type[i] = p.type; rough[i] = p.type === 1 ? 1 : (p.old ? 0.35 : 0); }
+    for (let i = 0; i < N; i++) {
+      let acc = 0, n = 0;
+      for (let k = -12; k <= 12; k += 3) { const q = clamp(i + k, 0, N - 1); acc += type[q] ? ROAD.land.rw : ROAD.teer.rw; n++; }
+      rw[i] = acc / n;
+    }
+    // erhöhter Grünstreifen („Kante“): stellenweise
+    const kante = new Uint8Array(N);
+    for (let q = 50 + Math.floor(r() * 150); q < N; q += 120 + Math.floor(r() * 300)) { const L = 40 + Math.floor(r() * 160); for (let i = q; i < Math.min(N, q + L); i++) kante[i] = 1; }
+    c.rw = rw; c.crown = crown; c.tilt = tilt; c.rough = rough; c.type = type; c.kante = kante;
+  }
+
+  // Besonderheiten: Spurrillen, Flicken, Schlaglöcher, Schotter (Feldeinfahrten), Pfützen
+  function buildFeatures(c, r) {
+    const N = c.n;
+    const F = { rillen: [], flicken: [], loecher: [], schotter: [], pfuetzen: [] };
+    for (const g of c.segs) {
+      if (g.s1 - g.s0 < 60) continue;
+      if (r() < 0.22) {
+        const s0 = g.s0 + 10 + Math.floor(r() * Math.max(1, g.s1 - g.s0 - 60)), L = 30 + Math.floor(r() * 110);
+        const i = clamp(s0, 0, N - 1), land = c.type[i] === 1;
+        F.rillen.push({ s0, s1: Math.min(g.s1, s0 + L), off: land ? 0.7 : 0.75 });   // Abstand vom Rand (am weißen Strich / Treckerspur)
+      }
+    }
+    for (let s = 40 + r() * 80; s < N - 10; s += 50 + r() * 180) {
+      const i = Math.floor(s), land = c.type[i] === 1, old = c.rough[i] > 0.2;
+      if (!land && !old && r() < 0.7) continue;                         // neue Teerstraße: kaum Schäden
+      const w = c.rw[i];
+      if (r() < 0.55) F.flicken.push({ s0: s, s1: s + 2 + r() * 9, d0: (r() * 2 - 1) * w * 0.6 - 0.8, d1: 0, w: 0.8 + r() * 1.8 });
+      if (r() < (land ? 0.8 : 0.45)) F.loecher.push({ s: s + r() * 20, d: (r() * 2 - 1) * (w - 0.4), r: 0.16 + r() * 0.24 });
+    }
+    for (const f of F.flicken) { f.d1 = f.d0 + f.w; }
+    // kleine Schotter-/Dreckflecken an Feldeinfahrten (immer am Rand)
+    for (let s = 120 + r() * 200; s < N - 10; s += 150 + r() * 320) {
+      const i = Math.floor(s), w = c.rw[i], side = r() < 0.5 ? -1 : 1;
+      const L = 2.5 + r() * 4, depth = 0.6 + r() * 1.0;
+      F.schotter.push({ s0: s, s1: s + L, d0: side > 0 ? w - depth : -w, d1: side > 0 ? w : -w + depth, side, entry: true });
+    }
+    if (WEATHER[c.weather].puddles) for (let s = 60 + r() * 80; s < N - 10; s += 60 + r() * 140) {
+      const i = Math.floor(s), w = c.rw[i], side = r() < 0.5 ? -1 : 1;
+      F.pfuetzen.push({ s, d: side * (w - 0.5 - r() * 0.8), rx: 1 + r() * 2.2, ry: 0.4 + r() * 0.5 });
+    }
+    // Buckets je Meter für schnelle Abfrage
+    const buckets = Array.from({ length: N }, () => null);
+    const addB = (s0, s1, item) => { for (let i = Math.max(0, Math.floor(s0) - 1); i <= Math.min(N - 1, Math.ceil(s1) + 1); i++) (buckets[i] || (buckets[i] = [])).push(item); };
+    F.flicken.forEach(f => addB(f.s0, f.s1, ['flick', f]));
+    F.loecher.forEach(f => addB(f.s - f.r, f.s + f.r, ['loch', f]));
+    F.schotter.forEach(f => addB(f.s0, f.s1, ['schotter', f]));
+    F.pfuetzen.forEach(f => addB(f.s - f.rx, f.s + f.rx, ['pfuetze', f]));
+    const rut = new Float32Array(N);                // Abstand der Rillen vom Rand (0 = keine)
+    F.rillen.forEach(f => { for (let i = Math.floor(f.s0); i <= Math.min(N - 1, f.s1); i++) rut[i] = f.off; });
+    if (WEATHER[c.weather].snow) for (let i = 0; i < N; i++) rut[i] = rut[i] || 1.0; // Fahrspuren im Schnee
+    c.F = F; c.buckets = buckets; c.rut = rut;
+  }
+
+  function project(c, x, y, hint) {
+    const N = c.n;
+    let lo = Math.max(0, (hint | 0) - 10), hi = Math.min(N - 1, (hint | 0) + 10);
+    let best = 1e18, bi = lo;
+    const scan = (a, b) => { for (let i = a; i <= b; i++) { const dx = x - c.xs[i], dy = y - c.ys[i], d = dx * dx + dy * dy; if (d < best) { best = d; bi = i; } } };
+    scan(lo, hi);
+    if ((bi === lo && lo > 0) || (bi === hi && hi < N - 1)) {
+      lo = Math.max(0, bi - 80); hi = Math.min(N - 1, bi + 80); best = 1e18; scan(lo, hi);
+      if ((bi === lo && lo > 0) || (bi === hi && hi < N - 1)) { best = 1e18; scan(0, N - 1); }
+    }
+    const h = c.hs[bi], tx = Math.cos(h), ty = Math.sin(h), dx = x - c.xs[bi], dy = y - c.ys[bi];
+    return { i: bi, s: bi + dx * tx + dy * ty, d: -dx * ty + dy * tx };
+  }
+  function pointAt(c, s, d) {
+    const i = clamp(Math.floor(s), 0, c.n - 2), f = s - i, h = c.hs[i];
+    return { x: c.xs[i] + Math.cos(h) * f - Math.sin(h) * d, y: c.ys[i] + Math.sin(h) * f + Math.cos(h) * d, h };
+  }
+  const idx = (c, s) => clamp(Math.round(s), 0, c.n - 1);
+  const headingAt = (c, s) => c.hs[idx(c, s)];
+  // seitliches Gefälle (Beschleunigungsrichtung +d) auf der Fahrbahn
+  function slopeOf(c, i, d) { return c.crown[i] * Math.tanh(d / 0.7) + c.tilt[i]; }
+  function slopeAcc(c, s, d) { return SK * G * slopeOf(c, idx(c, s), d); }
+  function profileLabel(c, s) {
+    const i = idx(c, s), cr = c.crown[i], tl = c.tilt[i];
+    const road = c.type[i] ? 'Landstraße' : (c.rough[i] > 0.2 ? 'Teerstraße, geflickt' : 'Teerstraße, neu');
+    let shape = Math.abs(tl) > 0.006 ? 'hängt' : cr > 0.015 ? 'stark gewölbt' : 'leicht gewölbt';
+    return { road, shape, cr, tl };
+  }
+  const progress = (c, s, leg) => leg === 1 ? s - c.start : c.leg + (c.wende - s);
+  const forward = (c, s, leg) => headingAt(c, s) + (leg === 2 ? Math.PI : 0);
+
+  // ---------------- Wurf ----------------
+  // st {x,y,s,d} = Abwurfpunkt; o = {ang, pow, fahrt, spin:{side:-1 Finger(links)|0|1 Daumen(rechts), q:0..1, str:1..5},
+  //   ball:'gummi'|'holz', holzDelay, wind:{x,y}, rnd, dt, path, mods:{slope, wind, spin, rut}}
+  function simThrow(c, st, o) {
+    const W = WEATHER[c.weather], mods = o.mods || {};
+    const pow = clamp(o.pow, 0.05, 1), dt = o.dt || 1 / 60;
+    let v0 = vMax(o.fahrt) * (0.22 + 0.78 * pow) * (o.vMul || 1);
+    const path = o.path ? [] : null, ev = [];
+    // --- Flug: tiefer, flacher Abwurf (≈0,3 m Höhe, 1,5–5°) bis zum ersten Aufsetzen (≈2–11 m) ---
+    const BP = BALL[o.ball === 'holz' ? 'holz' : 'gummi'], G0 = 9.81, h0 = 0.32 * (mods.angle || 1);
+    const alpha = (1.5 + 3.5 * pow) * Math.PI / 180 * (mods.angle || 1);
+    let vh = v0 * Math.cos(alpha);
+    const vz0 = v0 * Math.sin(alpha), Tf = (vz0 + Math.sqrt(vz0 * vz0 + 2 * G0 * h0)) / G0;
+    let x = st.x, y = st.y, hint = st.s;
+    let ux = Math.cos(o.ang), uy = Math.sin(o.ang);
+    const nf = Math.max(2, Math.ceil(Tf / dt));
+    for (let k = 1; k <= nf; k++) {
+      const t = Tf * k / nf;
+      x = st.x + ux * vh * t; y = st.y + uy * vh * t;
+      if (path) path.push(x, y, Math.max(0, h0 + vz0 * t - 0.5 * G0 * t * t));
+    }
+    const landIdx = path ? path.length / 3 - 1 : 0;
+    // --- Aufprall & Hopser: Gummi springt 2–3×, Holz einmal flach; steile Landung kostet Tempo ---
+    const spin = o.spin || { side: 0, q: 0, str: 3 };
+    const wSpin = 1 + (W.spin - 1) * (mods.wx != null ? mods.wx : 1);
+    const spinK = spin.side * spin.q * (spin.str / 5) * wSpin * (mods.spin || 1);
+    let vzI = Math.sqrt(vz0 * vz0 + 2 * G0 * h0), hops = 0, hopPts = 0;
+    while (true) {
+      vh = Math.max(vh * 0.8, vh - BP.mu * (1 + BP.e) * vzI);
+      if (hops === 0 && o.ball !== 'holz' && spinK) {   // Gummi nimmt den Drall beim ersten Bodenkontakt an
+        const th = spinK * 5.5 * Math.PI / 180, ca = Math.cos(th), sa = Math.sin(th);
+        const nx = ux * ca - uy * sa, ny = ux * sa + uy * ca; ux = nx; uy = ny;
+        ev.push(['drall', 0]);
+      }
+      const vzUp = BP.e * vzI;
+      if (vzUp < 0.45 || hops >= BP.maxHops) break;
+      const Th = 2 * vzUp / G0, nh = Math.max(1, Math.round(Th / dt));
+      for (let k = 1; k <= nh; k++) { const t = Th * k / nh; x += ux * vh * Th / nh; y += uy * vh * Th / nh; if (path) path.push(x, y, Math.max(0, vzUp * t - 0.5 * G0 * t * t)); }
+      hopPts += nh; hops++; vzI = vzUp; ev.push(['hopf', hopPts]);
+    }
+    let v = vh;
+    let vx = ux * v, vy = uy * v;
+    const holzDelay = o.holzDelay != null ? o.holzDelay : 30;
+    const rnd = o.rnd;
+    let roll = 0, steps = hopPts, inRut = 0, hitHole = new Set(), sch = 0, holzOn = false, res = { path, landIdx, events: ev, out: null, roll: 0 };
+    let stopReason = 'stand';
+    // Weitester Punkt zählt: rollt die Kugel zurück (Wind, Pfahl, Kante), wird ab dem weitesten Punkt weitergeworfen
+    const dirS = Math.cos(o.ang - c.hs[clamp(Math.round(st.s), 0, c.n - 1)]) >= 0 ? 1 : -1;
+    let bestU = -Infinity, bx = x, by = y, bs = st.s, bd = 0;
+    while (steps++ < 6000) {
+      const sp = Math.hypot(vx, vy);
+      if (sp < 0.04) break;
+      const p = project(c, x, y, hint); hint = p.i;
+      if (dirS * p.s > bestU) { bestU = dirS * p.s; bx = x; by = y; bs = p.s; bd = p.d; }
+      else if (dirS * p.s < bestU - 3) break;   // weiter zurück muss die Kugel nicht rollen – gezählt wird ohnehin am weitesten Punkt
+      const i = clamp(p.i, 0, c.n - 1), w = c.rw[i], ad = Math.abs(p.d);
+      const h = c.hs[i], tx = Math.cos(h), ty = Math.sin(h), nx = -ty, ny = tx;
+      if (ad > w + BANKW) { stopReason = 'graben'; ev.push(['graben', steps]); break; }
+      let vl = vx * nx + vy * ny, va = vx * tx + vy * ty;
+      const wx = mods.wx != null ? mods.wx : 1;
+      let fr = (1 + (W.fric - 1) * wx) * BP.roll, ax = 0, ay = 0;
+      const onRoad = ad <= w;
+      if (onRoad) {
+        const hm = mods.holes != null ? mods.holes : 1;
+        fr *= 1 + BP.rough * c.rough[i] * hm;
+        let lat = SK * G * slopeOf(c, i, p.d) * (mods.slope || 1);
+        // Spurrillen (im Schnee: freie Fahrspuren)
+        const ro = c.rut[i];
+        let inTrack = false;
+        if (ro) {
+          const gd = Math.sign(p.d || 1) * (w - ro), dist = Math.abs(p.d - gd);
+          inTrack = dist < 0.45;
+          const capW = 0.3 * (mods.rut || 1), capV = 0.9 * (mods.rut || 1);
+          if (dist < capW && Math.abs(vl) < capV) {
+            if (!inRut) ev.push(['rille', steps]);
+            inRut++;
+            lat = -(p.d - gd) * 5;
+            vl *= Math.max(0, 1 - 6 * dt);
+            vx = va * tx + vl * nx; vy = va * ty + vl * ny;
+            fr *= W.snow ? 1 : 0.82;
+          } else inRut = 0;
+        }
+        if (W.snow && inTrack) fr = 1 + (1.3 - 1) * wx;          // freigefahrene Spur: matschig, aber deutlich schneller als Schnee
+        ax += nx * lat; ay += ny * lat;
+        const B = c.buckets[i];
+        if (B) for (const [k, f] of B) {
+          if (k === 'flick') { if (p.s >= f.s0 && p.s <= f.s1 && p.d >= f.d0 && p.d <= f.d1) fr *= 1 + 0.08 * hm; }
+          else if (k === 'schotter') {
+            if (p.s >= f.s0 && p.s <= f.s1 && p.d >= f.d0 && p.d <= f.d1) {
+              fr *= 1 + 4 * hm; if (!sch) ev.push(['schotter', steps]); sch = 1;
+              if (rnd) { const j = (rnd() - 0.5) * 0.25 * hm, ca = Math.cos(j), sa = Math.sin(j), ox = vx; vx = vx * ca - vy * sa; vy = ox * sa + vy * ca; }
+            }
+          } else if (k === 'loch') {
+            const key = f;
+            if (!hitHole.has(key) && Math.abs(f.s - p.s) < f.r && Math.abs(f.d - p.d) < f.r) {
+              hitHole.add(key); ev.push(['loch', steps]);
+              const j = rnd ? (rnd() - 0.5) * 0.5 * hm : 0, ca = Math.cos(j), sa = Math.sin(j), ox = vx, kv = 1 - 0.25 * hm;
+              vx = (vx * ca - vy * sa) * kv; vy = (ox * sa + vy * ca) * kv;
+              if (sp < 1.2 * hm) { vx = 0; vy = 0; stopReason = 'loch'; }
+            }
+          } else if (k === 'pfuetze') {
+            const q = ((p.s - f.s) / f.rx) ** 2 + ((p.d - f.d) / f.ry) ** 2;
+            if (q < 1) { fr *= 6; if (!res.puddle) { res.puddle = 1; ev.push(['pfuetze', steps]); } }
+          }
+        }
+      } else {
+        // Grünstreifen: bremst stark, fällt zum Graben hin ab
+        fr = 1;
+        const tuft = rnd ? 0.6 + rnd() * 1.2 : 1;              // Grasbüschel: unregelmäßiges Bremsen
+        const dec = (2.0 + 0.3 * sp) * tuft;
+        if (rnd && rnd() < 0.08) { const j = (rnd() - 0.5) * 0.3, ca = Math.cos(j), sa = Math.sin(j), ox = vx; vx = vx * ca - vy * sa; vy = ox * sa + vy * ca; }
+        const lat = SK * G * 0.05 * Math.sign(p.d);
+        ax += nx * lat; ay += ny * lat;
+        const spn = Math.hypot(vx, vy); if (spn < 1e-6) break;
+        const dd = Math.min(spn, dec * dt); vx -= vx / spn * dd; vy -= vy / spn * dd;
+        if (!res.bank) { res.bank = 1; ev.push(['gruen', steps]); }
+      }
+      // Holz: Drall greift erst nach einer Strecke
+      if (o.ball === 'holz' && spinK && onRoad) {
+        if (roll > holzDelay) {
+          if (!holzOn) { holzOn = true; ev.push(['drall', steps]); }
+          const sn = Math.hypot(vx, vy) || 1, lx = vy / sn, ly = -vx / sn; // links von der Laufrichtung
+          const a = -spinK * 0.24;                                       // Finger (side −1) → nach links
+          ax += lx * a; ay += ly * a;
+        }
+      }
+      // Kante: langsame, flach anlaufende Kugel prallt vom (gefrorenen) Grünstreifen-Rand zurück
+      if (onRoad) {
+        const nxp = x + vx * dt, nyp = y + vy * dt, q = project(c, nxp, nyp, hint);
+        if (Math.abs(q.d) > w && Math.sign(q.d) === Math.sign(vl)) {
+          const frostK = W.frost ? 1 : 0, raised = c.kante[i] ? 1 : 0;
+          const kk = mods.kante || 1;
+          const vlMax = (frostK ? 1.4 : raised ? 0.55 : kk > 1 ? 0.25 : 0) * kk, spMax = (frostK ? 6 : 3.5) * (kk > 1 ? 1.5 : 1);
+          if (Math.abs(vl) < vlMax && sp < spMax) {
+            vl = -vl * (frostK ? 0.55 : 0.4); va *= 0.95;
+            vx = va * tx + vl * nx; vy = va * ty + vl * ny;
+            ev.push(['kante', steps]);
+          }
+        }
+      }
+      // Wind schiebt die rollende Kugel
+      const wm = 0.012 * (mods.wind != null ? mods.wind : 1);
+      ax += o.wind.x * wm; ay += o.wind.y * wm;
+      // Rollwiderstand
+      if (onRoad) {
+        const spn = Math.hypot(vx, vy); if (spn < 1e-6) break;
+        const dd = Math.min(spn, fr * decel(spn) * dt);
+        vx -= vx / spn * dd; vy -= vy / spn * dd;
+      }
+      vx += ax * dt; vy += ay * dt;
+      // Stillstand: Hangabtrieb schafft es nicht gegen die Haftreibung (nur in der Rille oder fast eben)
+      const spn2 = Math.hypot(vx, vy);
+      if (spn2 < 0.05 && Math.hypot(ax, ay) < fr * A0 * 1.05) break;
+      x += vx * dt; y += vy * dt; roll += spn2 * dt;
+      if (path) path.push(x, y, 0);
+      if (p.i >= c.n - 3 || p.i <= 1) break;
+    }
+    let p = project(c, x, y, hint);
+    if (dirS * p.s < bestU - 0.05) {   // zurückgerollt: Kugel zählt am weitesten Punkt
+      res.back = bestU - dirS * p.s; res.restAt = { x, y, s: p.s, d: p.d };
+      const wb = c.rw[clamp(Math.round(bs), 0, c.n - 1)];
+      if (stopReason === 'graben' && Math.abs(bd) <= wb + BANKW) stopReason = 'stand';
+      x = bx; y = by; p = { s: bs, d: bd, i: clamp(Math.round(bs), 0, c.n - 1) };
+    }
+    const w = c.rw[clamp(p.i, 0, c.n - 1)];
+    res.roll = roll;
+    res.stopAt = { x, y, s: p.s, d: p.d };
+    res.side = Math.abs(p.d) > w ? (stopReason === 'graben' ? 'graben' : 'gruen') : 'strasse';
+    res.final = place(c, p.s, p.d);
+    res.dist = Math.hypot(x - st.x, y - st.y);
+    return res;
+  }
+  // Kugel im rechten Winkel zurück auf die Straße legen
+  function place(c, s, d) {
+    const w = c.rw[idx(c, s)];
+    const dd = clamp(d, -(w - 0.3), w - 0.3);
+    const p = pointAt(c, s, dd);
+    return { x: p.x, y: p.y, s, d: dd };
+  }
+
+  // ---------------- Wertung ----------------
+  function standing(histA, histB, total) {
+    const cap = u => Math.min(u, total);
+    let nA = histA.length - 1, nB = histB.length - 1;
+    for (let guard = 0; guard < 400; guard++) {
+      const uA = cap(histA[nA]), uB = cap(histB[nB]);
+      if (nA === nB) {
+        if (Math.abs(uA - uB) < 0.01) {
+          const oA = histA[nA] - total, oB = histB[nB] - total;
+          if (uA >= total && uB >= total && Math.abs(oA - oB) > 0.01) return { lead: oA > oB ? 0 : 1, schoet: 0, meter: Math.abs(oA - oB) };
+          return { lead: -1, schoet: 0, meter: 0 };
+        }
+        return { lead: uA > uB ? 0 : 1, schoet: 0, meter: Math.abs(uA - uB) };
+      }
+      const aMore = nA > nB;
+      const uX = aMore ? uA : uB, uY = aMore ? uB : uA, nX = aMore ? nA : nB, nY = aMore ? nB : nA;
+      if (uX < uY) return { lead: aMore ? 1 : 0, schoet: nX - nY, meter: uY - uX };
+      if (aMore) nA--; else nB--;
+    }
+    return { lead: -1, schoet: 0, meter: 0 };
+  }
+
+  return { BANKW, DITCHW, START, ROAD, WEATHER, REAL, REAL_LIST, realCourse, TAU, rng, gauss, angDiff, clamp, lerp, buildCourse, project, pointAt, headingAt, slopeAcc, slopeOf, profileLabel, progress, forward, simThrow, place, standing, vMax, rollDist };
+})();
+
+// Große Aufgaben als function*: yield = hier darf kurz Pause sein. ganz() erledigt alles am Stück, NEBEN verteilt es auf viele Bilder (v18.44)
+function ganz(it) { let r; do r = it.next(); while (!r.done); return r.value; }
+
+// Grafik-Bausteine für die Ansicht von oben: vorgerenderte, beleuchtete Sprites & Kacheltexturen
+const ART = (() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const PX = 16;                       // Pixel pro Meter in den Sprites
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  const shade = (c, f) => f >= 0 ? mix(c, [255, 255, 255], f) : mix(c, [0, 0, 0], -f);
+  const mul = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
+  const rgb = (c, a) => `rgba(${clamp(c[0] | 0, 0, 255)},${clamp(c[1] | 0, 0, 255)},${clamp(c[2] | 0, 0, 255)},${a == null ? 1 : a})`;
+  function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(2, Math.ceil(w)); c.height = Math.max(2, Math.ceil(h)); return c; }
+  function noise2(cells, seed) {
+    const r = rng(seed), g = new Float32Array(cells * cells); for (let i = 0; i < g.length; i++) g[i] = r();
+    return (u, v) => {
+      const fx = u * cells, fy = v * cells, x0 = Math.floor(fx), y0 = Math.floor(fy); let tx = fx - x0, ty = fy - y0;
+      tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+      const i0 = ((x0 % cells) + cells) % cells, i1 = (i0 + 1) % cells, j0 = ((y0 % cells) + cells) % cells, j1 = (j0 + 1) % cells;
+      const a = g[j0 * cells + i0], b = g[j0 * cells + i1], c = g[j1 * cells + i0], d = g[j1 * cells + i1];
+      return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+    };
+  }
+  function fbm(seed, base, oct) { const n = oct || 4, ns = []; for (let k = 0; k < n; k++) ns.push(noise2(base << k, seed + k * 17)); return (u, v) => { let s = 0, a = 0.5, t = 0; for (let k = 0; k < n; k++) { s += ns[k](u, v) * a; t += a; a *= 0.5; } return s / t; }; }
+  function* texture(n, fn) {   // in Stücken, damit das Menü beim Öffnen nicht steht (v18.44)
+    const c = canvas(n, n), g = c.getContext('2d'), img = g.createImageData(n, n), d = img.data;
+    for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) { const col = fn(x / n, y / n); const k = (y * n + x) * 4; d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = col.length > 3 ? col[3] : 255; } if (y % 16 === 15) yield; }
+    g.putImageData(img, 0, 0); return c;
+  }
+  // Sprite: Leinwand in Metern, Ursprung in der Mitte
+  function mk(wm, hm, ppm, fn) {
+    const c = canvas(wm * ppm, hm * ppm), g = c.getContext('2d');
+    g.setTransform(ppm, 0, 0, ppm, c.width / 2, c.height / 2); g.lineCap = 'round'; g.lineJoin = 'round';
+    fn(g);
+    return { c, ppm, w: c.width / ppm, h: c.height / ppm };
+  }
+  // geglättete, unregelmäßige Blob-Kontur
+  function blobPath(g, x, y, r, R, n, jit) {
+    n = n || 10; jit = jit == null ? 0.25 : jit;
+    const P = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, rr = r * (1 - jit / 2 + R() * jit); P.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
+    const mid = i => { const p = P[i % n], q = P[(i + 1) % n]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+    g.beginPath(); let m = mid(0); g.moveTo(m[0], m[1]);
+    for (let i = 1; i <= n; i++) { m = mid(i); g.quadraticCurveTo(P[i % n][0], P[i % n][1], m[0], m[1]); }
+    g.closePath();
+  }
+  // Schatten: Silhouette entlang der Sonnenrichtung extrudiert (niedrige Auflösung = weich)
+  function shadow(s, H, sv, rot, mode) {
+    const q = 4, dx = sv.x * H, dy = sv.y * H, r = Math.hypot(s.w, s.h) / 2;
+    const wm = 2 * r + Math.abs(dx) + 2, hm = 2 * r + Math.abs(dy) + 2;
+    const c = canvas(wm * q, hm * q), g = c.getContext('2d');
+    const cx = r + 1 + Math.max(0, -dx), cy = r + 1 + Math.max(0, -dy);
+    const t0 = mode === 'crown' ? 0.3 : mode === 'flat' ? 0.6 : mode === 'cone' ? 0.05 : 0;
+    const n = mode === 'flat' ? 0 : Math.max(4, Math.ceil(Math.hypot(dx, dy) * q * (1 - t0) / 1.5));
+    for (let k = 0; k <= n; k++) {
+      const t = n ? t0 + (1 - t0) * k / n : t0, u = n ? k / n : 0;
+      const sc = mode === 'crown' ? Math.sqrt(Math.max(0.05, 1 - Math.pow((u - 0.45) / 0.55, 2))) : mode === 'cone' ? 1 - u * 0.9 : 1;
+      g.setTransform(q * sc, 0, 0, q * sc, (cx + dx * t) * q, (cy + dy * t) * q); g.rotate(rot || 0);
+      g.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h);
+    }
+    if (mode === 'crown' || mode === 'flat' || mode === 'cone') { g.setTransform(q, 0, 0, q, cx * q, cy * q); g.strokeStyle = '#000'; g.lineWidth = 0.55; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(dx * t0, dy * t0); g.stroke(); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+    return { c, w: wm, h: hm, ox: wm / 2 - cx, oy: hm / 2 - cy };
+  }
+
+  // ======================= Texturen =======================
+  function* makeTextures(E) {
+    const { snow, frost, wet, fog, tone } = E, T = {};
+    const R = rng(5);
+    // ---- Grünland (32 m Kachel): Mähstreifen, Grüppen, Maulwurfshügel
+    {
+      const fA = fbm(11, 4), fB = fbm(23, 32, 3), fC = noise2(256, 29);
+      const gD = tone(hex('#566f37')), gL = tone(hex('#7a924c')), gY = tone(hex('#9a9a5c')), gG = tone(hex('#4a6038'));
+      const hills = Array.from({ length: 10 }, () => [R(), R(), 0.006 + R() * 0.004]);
+      const soil = tone(hex('#5e4a35'));
+      T.wiese = yield* texture(512, (u, v) => {
+        const a = fA(u, v), b = fB(u, v), cc = fC(u, v), gr = R();
+        const du = Math.min(Math.abs(u - 0.25), Math.abs(u - 0.75)) * 32;  // Abstand zur Grüppe (m)
+        if (snow) {
+          let c = mix([206, 216, 226], [246, 249, 251], clamp(a * 1.3 - 0.15, 0, 1));
+          c = shade(c, (cc - 0.5) * 0.06);
+          if (du < 0.55) c = mix(c, [168, 184, 200], (1 - du / 0.55) * 0.55);
+          if (gr < 0.012) c = mix(c, [120, 132, 110], 0.45);
+          return c;
+        }
+        let c = mix(gD, gL, clamp(a * 1.4 - 0.2, 0, 1));
+        c = mix(c, gY, clamp((b - 0.58) * 2.5, 0, 1) * 0.55);
+        c = mul(c, 1 + 0.018 * Math.sin(v * TAU * 5) + (cc - 0.5) * 0.18 + (gr - 0.5) * 0.14);
+        if (du < 0.5) c = mix(c, gG, (1 - du / 0.5) * 0.5); else if (du < 0.75) c = shade(c, 0.06);
+        for (const h of hills) { const d = Math.hypot(u - h[0], v - h[1]); if (d < h[2]) c = mix(c, soil, 0.85 - d / h[2] * 0.3); }
+        if (frost) { c = mix(mix(c, [150, 160, 150], 0.35), [236, 242, 248], 0.25 + cc * 0.35); if (gr < 0.012) c = [250, 252, 255]; }
+        return c;
+      });
+    }
+    // ---- Acker (16 m): Pflugfurchen
+    const nur = n => E.felder.has(n);
+    {
+      const fw = fbm(31, 8), fc = noise2(256, 37), fp = fbm(41, 4);
+      const sD = tone(hex(wet ? '#3e2f22' : '#4d3a29')), sL = tone(hex(wet ? '#6a5139' : '#86694a'));
+      T.acker = yield* texture(512, (u, v) => {
+        const ph = (v * 40 + fw(u, v) * 0.6) % 1, ridge = 0.5 + 0.5 * Math.cos(ph * TAU), side = -Math.sin(ph * TAU), cl = fc(u, v), gr = R();
+        let c = mix(sD, sL, clamp(0.3 + ridge * 0.45 + side * 0.18 + (cl - 0.5) * 0.35, 0, 1));
+        c = mul(c, 1 + (gr - 0.5) * 0.12);
+        if (gr < 0.003) c = [170, 160, 140];
+        if (snow) { const s = clamp(1.25 - ridge * 0.75 + (fp(u, v) - 0.5) * 0.3, 0, 1); c = mix(c, mix([200, 211, 224], [248, 250, 252], clamp(side * 0.5 + 0.5, 0, 1)), s); }
+        else if (frost) c = mix(c, [228, 236, 244], clamp(ridge * 0.55 * (0.5 + cl), 0, 0.7));
+        else if (wet && ridge < 0.09 && fp(u, v) > 0.72) c = mix(c, [58, 70, 80], 0.55 + (fp(u, v) - 0.72) * 1.2);   // Regen: kleine dunkle Pfützen nur unten in den Furchen
+        return c;
+      });
+    }
+    // frisch gepflügt und gegrubbert: derselbe Boden, dunkler und feucht
+    for (const [n, f] of [['pflug', 'rgba(28,16,6,.24)'], ['grubber', 'rgba(31,18,7,.32)']]) { const cv = canvas(T.acker.width, T.acker.height), g = cv.getContext('2d'); g.drawImage(T.acker, 0, 0); g.fillStyle = f; g.fillRect(0, 0, cv.width, cv.height); T[n] = cv; }
+    // ---- Getreide (16 m): Drillreihen + Fahrgassen, von der grünen Saat im Winter bis zur reifen Ähre
+    for (const [art, bo, c1, c2, voll] of [['korn', '#7a6046', '#6f9a3e', '#8fb257', 0], ['gruenkorn', '#4f5a2c', '#3f7430', '#629644', 0.55], ['gelbkorn', '#6d6a34', '#8b9c48', '#b9b35c', 0.6], ['reif', '#a27a3c', '#cf9f45', '#ecc873', 0.6]]) {
+      if (!nur(art)) continue;
+      const fp = fbm(51, 8), fc = noise2(256, 53);
+      const soil = tone(hex(bo)), g1 = tone(hex(c1)), g2 = tone(hex(c2));
+      T[art] = yield* texture(512, (u, v) => {
+        const row = 0.5 + 0.5 * Math.cos(v * 64 * TAU), dens = fp(u, v), cl = fc(u, v), gr = R();
+        const tl = Math.min(Math.abs(v - 0.44), Math.abs(v - 0.556)) * 16;
+        let plant = clamp(row * (1.5 - voll) - 0.35 + voll * 1.5 + (dens - 0.5) * 0.8, 0, 1);
+        if (tl < 0.22) plant *= 0.1;
+        let c = mix(mul(soil, 0.9 + cl * 0.2), mix(g1, g2, cl), plant * (0.75 + gr * 0.25));
+        if (tl < 0.22) c = mul(c, 0.88);
+        if (snow) c = mix(c, mix([212, 222, 232], [248, 250, 252], cl), 0.82 - plant * 0.12);
+        else if (frost) c = mix(c, [226, 234, 240], 0.3 + cl * 0.2);
+        return c;
+      });
+    }
+    // ---- Maisstoppel (16 m)
+    if (nur('mstoppel')) {
+      const fc = fbm(61, 16, 3), fd = fbm(67, 8);
+      const soil = tone(hex('#86694a')), soilD = tone(hex('#6a523a')), straw = tone(hex('#b9a272'));
+      T.mstoppel = yield* texture(512, (u, v) => {
+        const cl = fc(u, v), gr = R();
+        let c = mix(soilD, soil, cl);
+        const ry = v * 20, dv = (ry - Math.floor(ry) - 0.5) * 0.8;
+        const rx = u * 88, cell = Math.floor(rx), dx = (rx - cell - 0.5) * (16 / 88) + (((cell * 7919 + Math.floor(ry) * 104729) % 97) / 97 - 0.5) * 0.06;
+        const d = Math.hypot(dx, dv);
+        if (Math.abs(dv) < 0.12) c = mul(c, 0.92);
+        if (fd(u, v) > 0.62) c = mix(c, straw, (fd(u, v) - 0.62) * 1.6 * (0.6 + gr * 0.4));
+        if (d < 0.045) c = mix(c, mix(straw, [90, 70, 40], d < 0.02 ? 0.6 : 0), 0.55 + gr * 0.3);
+        if (snow) c = d < 0.045 ? mix(c, [240, 244, 248], 0.35) : mix(c, mix([214, 223, 232], [249, 251, 252], cl), 0.88);
+        else if (frost) c = mix(c, [228, 236, 244], 0.25 + cl * 0.2);
+        return c;
+      });
+    }
+    // ---- Getreidestoppel, frische Saat, junger und hoher Mais (16 m)
+    if (nur('stoppel')) { const fa = fbm(151, 8), fb = noise2(256, 157), so = tone(hex('#8d6f48')), a = tone(hex('#cfae68')), b = tone(hex('#ecd596')); T.stoppel = yield* texture(512, (u, v) => { const row = 0.5 + 0.5 * Math.cos(v * 107 * TAU), d = fa(u, v), k = fb(u, v), gr = R(), tl = Math.min(Math.abs(v - 0.44), Math.abs(v - 0.556)) * 16; let c = mix(so, mix(a, b, k), clamp(row * 1.1 - 0.05 + (d - 0.5) * 0.7, 0, 1) * (0.7 + gr * 0.3)); if (d > 0.6) c = mix(c, b, (d - 0.6) * 1.5 * gr); if (tl < 0.22) c = mul(mix(c, so, 0.5), 0.92); return c; }); }
+    if (nur('saat')) { const fa = fbm(161, 8), fb = noise2(256, 163), a = tone(hex(wet ? '#59442f' : '#7b5f42')), b = tone(hex(wet ? '#755b40' : '#a08058')); T.saat = yield* texture(512, (u, v) => { const row = 0.5 + 0.5 * Math.cos(v * 107 * TAU), gr = R(); let c = mix(a, b, clamp(0.25 + fa(u, v) * 0.45 + row * 0.22 + (fb(u, v) - 0.5) * 0.3, 0, 1)); return mul(c, 0.95 + gr * 0.1); }); }
+    if (nur('jung')) { const fa = fbm(171, 8), so = tone(hex('#80633f')), sd = tone(hex('#624a30')), a = tone(hex('#4f8034')), b = tone(hex('#7fab4c')); T.jung = yield* texture(512, (u, v) => { const x = v * 21, q = Math.abs(x - Math.floor(x) - 0.5) * 2, gr = R(), w = 0.52 + 0.13 * Math.sin(u * TAU * 88) + (fa(u, v) - 0.5) * 0.35; let c = mix(sd, so, clamp(q * 0.9 + gr * 0.2, 0, 1)); if (q < w) c = mix(c, mix(a, b, gr * 0.6 + (1 - q / w) * 0.4), clamp((w - q) * 5, 0, 1)); return c; }); }
+    if (nur('hoch')) { const fa = fbm(181, 32, 3), fb = noise2(256, 187), a = tone(hex('#24431b')), b = tone(hex('#4c7d2e')), d = tone(hex('#8bae4d')), f = tone(hex('#cdbb74')); T.hoch = yield* texture(512, (u, v) => { const x = v * 21, q = Math.abs(x - Math.floor(x) - 0.5) * 2, gr = R(), k = fa(u, v), m = fb(u * 0.5, v); let c = mix(a, b, clamp((1 - q) * 0.75 + (k - 0.4) * 0.9, 0, 1)); if (k > 0.52 && gr > 0.35) c = mix(c, d, (k - 0.52) * 2.4 * (0.5 + m)); if (q < 0.3 && gr > 0.9) c = mix(c, f, 0.75); return c; }); }
+    // ---- Grünstreifen/Bankett (4 m)
+    {
+      const fa = fbm(71, 8), fb = noise2(128, 73);
+      const a1 = tone(hex('#5f8a3c')), a2 = tone(hex('#86a456')), dry = tone(hex('#a5a06a'));
+      T.gruen = yield* texture(256, (u, v) => {
+        const a = fa(u, v), b = fb(u, v * 0.35), gr = R();
+        let c = mix(a1, a2, clamp(a * 1.4 - 0.2, 0, 1));
+        c = mix(c, dry, clamp((b - 0.62) * 2.5, 0, 0.6));
+        c = mul(c, 0.88 + gr * 0.24);
+        if (snow) c = mix(mix([214, 224, 233], [248, 250, 252], a), c, gr < 0.05 ? 0.5 : 0.04);
+        else if (frost) c = mix(c, [232, 240, 246], 0.35 + b * 0.3);
+        return c;
+      });
+    }
+    // ---- Asphalt neu/Teer (4 m) & Wirtschaftsweg (4 m)
+    const asph = function* (base, light, dark, pk, seed) {
+      const fa = fbm(seed, 4), fb = fbm(seed + 3, 32, 2);
+      return yield* texture(256, (u, v) => {
+        const a = fa(u, v), b = fb(u, v), gr = R();
+        let c = mul(base, 0.92 + a * 0.16 + (b - 0.5) * 0.08);
+        if (gr < pk) c = mix(c, light, 0.55 + R() * 0.3); else if (gr > 1 - pk * 1.4) c = mix(c, dark, 0.5);
+        if (snow) c = mix(mix([196, 202, 208], [236, 239, 242], a), c, b > 0.62 ? 0.35 : 0.08);
+        else if (frost && gr < 0.03) c = [225, 232, 240];
+        return c;
+      });
+    };
+    T.teer = yield* asph(tone(hex(wet ? '#3d4044' : '#505357')), [150, 152, 155], [28, 30, 33], 0.05, 81);
+    T.weg = yield* asph(tone(hex(wet ? '#55575a' : '#727372')), [168, 166, 158], [52, 52, 54], 0.09, 91);
+    // ---- Wasser / Eis (8 m)
+    {
+      const fw = fbm(101, 4), fr = noise2(64, 103);
+      const w1 = hex(fog ? '#4a5a5e' : '#25393b'), w2 = hex(fog ? '#6a7a7e' : '#3d5a5c');
+      T.wasser = yield* texture(256, (u, v) => {
+        const a = fw(u, v), rp = fr(u * 0.25, v * 2.5);
+        if (snow || frost) { let c = mix([150, 172, 184], [206, 220, 228], a); if (Math.abs(rp - 0.5) < 0.012) c = [236, 244, 248]; if (snow) c = mix(c, [240, 244, 248], clamp(a * 1.6 - 0.3, 0, 0.85)); return c; }
+        let c = mix(w1, w2, a * a); c = shade(c, (rp - 0.5) * 0.18); return c;
+      });
+    }
+    // ---- Kies (Einfahrten) & Schotter (Straße)
+    const gravel = function* (n, m, cols, base, seed) {
+      const Rg = rng(seed), c = canvas(n, n), g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, n, n);
+      const ppm = n / m;
+      for (let i = 0; i < n * n / 18; i++) {
+        if (i % 400 === 399) yield;
+        const x = Rg() * n, y = Rg() * n, r = (0.008 + Rg() * 0.03) * ppm, col = hex(cols[Math.floor(Rg() * cols.length)]);
+        for (const ox of [0, n, -n]) for (const oy of [0, n, -n]) { if (x + ox < -8 || x + ox > n + 8 || y + oy < -8 || y + oy > n + 8) continue;
+          g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + ox + r * 0.3, y + oy + r * 0.3, r, r * 0.8, 0, 0, TAU); g.fill();
+          g.fillStyle = rgb(col); g.beginPath(); g.ellipse(x + ox, y + oy, r, r * 0.8, Rg() * 3, 0, TAU); g.fill();
+          g.fillStyle = rgb(shade(col, 0.3), 0.6); g.beginPath(); g.arc(x + ox - r * 0.3, y + oy - r * 0.3, r * 0.35, 0, TAU); g.fill(); }
+      }
+      if (snow) { g.fillStyle = 'rgba(240,244,248,.72)'; g.fillRect(0, 0, n, n); }
+      return c;
+    };
+    yield; T.schotter = yield* gravel(256, 3, ['#8a7d66', '#b3a78e', '#6a604f', '#a19a8a', '#c7bea9', '#7d6a52'], '#776b57', 111);
+    yield; T.kies = yield* gravel(256, 4, ['#bdb4a0', '#a59c88', '#d4ccba', '#948b78', '#c9c0ad'], '#a89f8b', 113);
+    // ---- Großflächige Helligkeitsvariation (für soft-light)
+    { const fm = fbm(131, 3, 4); T.macro = yield* texture(256, (u, v) => { const d = (fm(u, v) - 0.5) * 1.18; return d < 0 ? [10, 9, 4, Math.min(255, -d * 153)] : [226, 224, 170, Math.min(255, d * 108)]; }); }   // große helle und dunkle Flecken als fertige Schicht: „weiches Licht“ kostete in Safari 170 ms je Bild
+    // ---- Schilfgürtel (4 m)
+    yield;
+    {
+      const Rs = rng(141), c = canvas(256, 256), g = c.getContext('2d');
+      g.fillStyle = snow ? '#dfe5ea' : frost ? '#b7ad8f' : '#7d6c48'; g.fillRect(0, 0, 256, 256);
+      const cols = snow ? ['#f4f6f8', '#c9cfc9', '#e8ece8'] : ['#b89f6a', '#a68c58', '#cbb584', '#8e7a4c', '#d8c79c'];
+      for (let k = 0; k < 2600; k++) { const x = Rs() * 256, y = Rs() * 256, a = Rs() * TAU, l = 6 + Rs() * 14; g.strokeStyle = cols[Math.floor(Rs() * cols.length)]; g.lineWidth = 1 + Rs() * 1.2; for (const ox of [0, 256, -256]) for (const oy of [0, 256, -256]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); g.stroke(); } }
+      for (let k = 0; k < 300; k++) { const x = Rs() * 256, y = Rs() * 256; g.fillStyle = snow ? '#ffffff' : Rs() < 0.5 ? '#e2d3a8' : '#c9b688'; g.beginPath(); g.ellipse(x, y, 3, 1.5, Rs() * 3, 0, TAU); g.fill(); }
+      T.schilf = c;
+    }
+    return T;
+  }
+
+  // ======================= Bäume & Pflanzen =======================
+  function treeLeafy(R, seed, pal, E) {
+    const Rn = rng(seed), L = E.L, cols = pal.map(hex).map(E.tone);
+    return mk(2 * R + 1, 2 * R + 1, PX, g => {
+      const blobs = [];
+      const n = Math.round(14 + R * 6);
+      for (let k = 0; k < n; k++) { const a = Rn() * TAU, d = R * 0.66 * Math.sqrt(Rn()), rb = R * (0.26 + Rn() * 0.16); blobs.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: rb, z: 1 - d / R + Rn() * 0.35, col: cols[Math.floor(Rn() * cols.length)] }); }
+      for (let k = 0; k < 10 + R * 3; k++) { const a = Rn() * TAU, d = R * (0.7 + Rn() * 0.18); blobs.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: R * (0.12 + Rn() * 0.1), z: Rn() * 0.2, col: cols[Math.floor(Rn() * cols.length)] }); }
+      blobs.sort((a, b) => a.z - b.z);
+      for (const b of blobs) {
+        blobPath(g, b.x, b.y, b.r, Rn, 11, 0.3);
+        const gr = g.createRadialGradient(b.x + L.x * b.r * 0.5, b.y + L.y * b.r * 0.5, b.r * 0.05, b.x, b.y, b.r * 1.1);
+        gr.addColorStop(0, rgb(shade(b.col, 0.22 + b.z * 0.12))); gr.addColorStop(0.55, rgb(b.col)); gr.addColorStop(1, rgb(shade(b.col, -0.42)));
+        g.fillStyle = gr; g.fill();
+      }
+      // Blattstruktur
+      g.globalCompositeOperation = 'source-atop';
+      const nd = Math.round(R * R * 70);
+      for (let k = 0; k < nd; k++) {
+        const a = Rn() * TAU, d = R * Math.sqrt(Rn()), x = Math.cos(a) * d, y = Math.sin(a) * d, lit = (Math.cos(a) * L.x + Math.sin(a) * L.y) * d / R;
+        const light = lit + (Rn() - 0.5) * 0.9 > 0;
+        g.fillStyle = light ? `rgba(255,250,215,${0.12 + Rn() * 0.12})` : `rgba(10,20,5,${0.14 + Rn() * 0.14})`;
+        g.beginPath(); g.ellipse(x, y, 0.06 + Rn() * 0.08, 0.04 + Rn() * 0.05, Rn() * 3, 0, TAU); g.fill();
+      }
+      const ao = g.createRadialGradient(-L.x * R * 0.15, -L.y * R * 0.15, R * 0.45, 0, 0, R * 1.05);
+      ao.addColorStop(0, 'rgba(0,0,0,0)'); ao.addColorStop(1, 'rgba(10,18,5,.32)');
+      g.fillStyle = ao; g.fillRect(-R - 1, -R - 1, 2 * R + 2, 2 * R + 2);
+      g.globalCompositeOperation = 'source-over';
+    });
+  }
+  function treeBare(R, seed, E) {
+    const Rn = rng(seed), L = E.L;
+    return mk(2 * R + 1, 2 * R + 1, PX, g => {
+      const hz = g.createRadialGradient(0, 0, 0, 0, 0, R);
+      hz.addColorStop(0, E.snow ? 'rgba(120,110,105,.26)' : 'rgba(84,70,58,.3)'); hz.addColorStop(0.7, 'rgba(100,86,72,.16)'); hz.addColorStop(1, 'rgba(100,86,72,0)');
+      g.fillStyle = hz; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+      const segs = [];
+      const br = (x, y, a, len, w, d) => {
+        const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len, bend = (Rn() - 0.5) * len * 0.25;
+        segs.push([x, y, (x + x2) / 2 - Math.sin(a) * bend, (y + y2) / 2 + Math.cos(a) * bend, x2, y2, w, d]);
+        if (d >= 6 || len < 0.12) return;
+        const nn = d < 2 ? 2 + (Rn() < 0.55 ? 1 : 0) : 2;
+        for (let k = 0; k < nn; k++) br(x2, y2, a + (k - (nn - 1) / 2) * (0.45 + Rn() * 0.35) + (Rn() - 0.5) * 0.35, len * (0.6 + Rn() * 0.2), w * 0.64, d + 1);
+      };
+      const nb = 5 + Math.floor(Rn() * 3);
+      for (let k = 0; k < nb; k++) br(0, 0, k / nb * TAU + Rn() * 0.7, R * 0.36, 0.34, 0);
+      segs.sort((a, b) => b[7] - a[7]);
+      const twig = E.frost ? [190, 200, 210] : [112, 98, 86];
+      for (const s of segs) {
+        const d = s[7];
+        g.strokeStyle = d < 2 ? '#3a3029' : d < 4 ? '#4f443a' : rgb(twig, 0.75);
+        g.lineWidth = Math.max(0.025, s[6]); g.beginPath(); g.moveTo(s[0], s[1]); g.quadraticCurveTo(s[2], s[3], s[4], s[5]); g.stroke();
+        if (d >= 5) for (let k = 0; k < 3; k++) { const a = Rn() * TAU, l = 0.12 + Rn() * 0.25; g.lineWidth = 0.02; g.beginPath(); g.moveTo(s[4], s[5]); g.lineTo(s[4] + Math.cos(a) * l, s[5] + Math.sin(a) * l); g.stroke(); }
+      }
+      if (E.snow || E.frost) {
+        g.strokeStyle = E.snow ? 'rgba(255,255,255,.95)' : 'rgba(235,245,255,.7)';
+        for (const s of segs) if (s[7] < (E.snow ? 4 : 6)) { g.lineWidth = Math.max(0.02, s[6] * 0.5); g.beginPath(); g.moveTo(s[0] + L.x * 0.03, s[1] + L.y * 0.03); g.quadraticCurveTo(s[2] + L.x * 0.03, s[3] + L.y * 0.03, s[4] + L.x * 0.03, s[5] + L.y * 0.03); g.stroke(); }
+      }
+      g.fillStyle = '#2f2721'; g.beginPath(); g.arc(0, 0, 0.32, 0, TAU); g.fill();
+    });
+  }
+  function conifer(R, seed, E) {

@@ -1,0 +1,1000 @@
+  const n = res.path.length / 3;
+  const ballBefore = { x: team.ball.x, y: team.ball.y, s: team.ball.s, d: team.ball.d };
+  G.throwAnim = { team, res, i: 0, start, w, ballBefore, ballType: ballOf(team), spinTxt: spin.side ? `${spin.side < 0 ? 'Finger' : 'Daumen'} ${Math.round(SPINQ[spin.n] * 100)} %` : '', t0: G.t, landed: false, uBefore: uOf(team), leadBefore: stB.lead, follow: !!(follow && team.human), fs: follow && team.human ? follow.skill : '', svBefore: stB.lead === 0 ? stB.schoet : stB.lead === 1 ? -stB.schoet : 0, evI: 0, patzer, note, rate: Math.max(2.2, (n - res.landIdx) / 60 / 6.5), thrower: { x: start.x, y: start.y, h: ang, look: w.look } };
+  G.phase = 'fly'; G.aim = null;
+  showHint(false); $('power').style.display = 'none'; $('ctrl').classList.remove('on'); G.panelTop = H; requestAnimationFrame(measurePanel); $('bSub').style.display = 'none';
+  Snd.init(); Snd.whoosh(pow);
+  G.firstThrow = false;
+  updateHUD();
+  if (G.tut) tutThrown();
+}
+function sideWord(team, d) { return (d * sideSign(team)) > 0 ? 'rechts' : 'links'; }
+function finishThrow() {
+  const A = G.throwAnim, team = A.team, res = A.res, c = G.course;
+  Snd.rollStop();
+  const fin = A.authFin ? Object.assign({}, res.final, A.authFin) : res.final;   // online: Ergebnis vom werfenden Gerät
+  Object.assign(team.ball, { x: fin.x, y: fin.y, s: fin.s, d: fin.d });
+  // Keine Minusmeter: Landet die Kugel hinter dem Abwurf, wird sie zurück an den Ausgangspunkt gelegt (Wurf zählt)
+  let backward = false;
+  if (!isFinite(fin.s) || uOf(team) < A.uBefore - 0.01) { Object.assign(team.ball, A.ballBefore); backward = true; }
+  let turned = false, swapped = false, ended = false;
+  const ti = G.teams.indexOf(team);
+  const uRaw = uOf(team);                        // Hinweg: Überwurf über die Wende zählt voll mit
+  team.hist.push(uRaw);
+  if (G.mode === 'solo') { if (G.tut) tutLanded(A, team, res, backward, uRaw); else soloFinish(A, team, res, backward, uRaw); return; }
+  // Wende: Erst wenn die FÜHRENDE Mannschaft über der Wende liegt, werden die Kugeln getauscht.
+  let st = standingNow(), lead = st.lead >= 0 ? st.lead : ti;
+  if (!G.swapped && G.teams[lead].leg === 1 && G.teams[lead].ball.s >= c.wende) {
+    const [a, b] = G.teams, delta = 2 * c.leg - uOf(a) - uOf(b);   // Plätze spiegeln sich an der Wende, Abstand bleibt
+    const pa = { s: a.ball.s, d: a.ball.d }, pb = { s: b.ball.s, d: b.ball.d };
+    Object.assign(a.ball, PH.place(c, pb.s, pb.d)); Object.assign(b.ball, PH.place(c, pa.s, pa.d));
+    a.leg = 2; b.leg = 2; a.legN = 0; b.legN = 0; G.swapped = true; swapped = true; turned = true;
+    a.hist = a.hist.map(v => v + delta); b.hist = b.hist.map(v => v + delta);
+    st = standingNow(); lead = st.lead >= 0 ? st.lead : ti;
+  } else if (!G.swapped && team.leg === 1 && fin.s >= c.wende) turned = true;   // hintere Mannschaft drüber: kein Tausch
+  // Ziel: Das Spiel endet, wenn die FÜHRENDE Mannschaft übers Ziel geworfen hat.
+  if (G.swapped && G.teams[lead].leg === 2 && G.teams[lead].ball.s <= c.start) { G.final = finalResult(lead); ended = true; }
+  const gained = uRaw - A.uBefore;
+  if (gained > team.longest) team.longest = gained;
+  team.wStat = team.wStat || {}; const ws = team.wStat[A.w.id] = team.wStat[A.w.id] || { n: 0, sum: 0, best: 0, patzer: 0 };
+  ws.n++; ws.sum += Math.max(0, gained); ws.best = Math.max(ws.best, gained); if (A.patzer) ws.patzer++;
+  const stA = standingNow(), svA = stA.lead === 0 ? stA.schoet : stA.lead === 1 ? -stA.schoet : 0, svB = A.svBefore || 0;
+  let schoetEv = null;
+  if (svA !== svB && !backward) {
+    const L = svA > 0 ? 0 : 1, n = Math.abs(svA);
+    if (Math.abs(svA) > Math.abs(svB) || Math.sign(svA) !== Math.sign(svB) && svA !== 0) schoetEv = { big: 'Schööt!', sub: `${teamLabel(L)} hat ${n === 1 ? 'einen Schööt' : n + ' Schööt'} vor`, team: L };
+  }
+  // v18.44: Ruf „Führungswechsel!“ – die Führung wechselt, ohne neuen Schööt (der Gegner blieb dahinter). Wird ein Schööt weniger, führt dieselbe Mannschaft weiter: normale Wurfmeldung. Die allererste Führung im Spiel ist noch kein Wechsel
+  if (!schoetEv && !backward && stA.lead >= 0 && A.leadBefore >= 0 && stA.lead !== A.leadBefore) schoetEv = { big: 'Führungswechsel!', sub: `${teamLabel(stA.lead)} ${fmtMeter(stA.meter)} m vorn`, team: stA.lead };
+  if (G.mode === 'online' && G.olog) G.olog.push({ n: G.teams[0].throws + G.teams[1].throws, t: ti, w: (A.w && A.w.name) || '', m: Math.round(gained * 10) / 10, u: Math.round(uRaw), leg: team.leg, wo: res.side, bw: A.fs || undefined,
+    ev: [backward ? 'Trüch' : '', A.patzer ? 'Patzer' : '', swapped ? 'Wende' : '', schoetEv ? schoetEv.big.replace('!', '') : '', ended ? 'Ziel' : ''].filter(Boolean).join(', ') });
+  const evs = new Set(res.events.map(e => e[0]));
+  const where = res.side === 'strasse' ? (evs.has('rille') ? 'bleibt in der Rille liegen' : 'bleibt auf der Straße liegen')
+    : res.side === 'graben' ? (onBike(res.stopAt.s, res.stopAt.d) ? `${sideWord(team, res.stopAt.d)} auf den Radweg` : `${sideWord(team, res.stopAt.d)} in den Graben`) : `${sideWord(team, res.stopAt.d)} im Grünstreifen`;
+  const backTxt = res.back > 0.3 ? `${(Math.round(res.back * 10) / 10).toLocaleString('de-DE')} m zurückgerollt – zählt ab dem weitesten Punkt` : '';
+  const extra = [A.spinTxt, A.note, A.follow ? 'nach Bahnweiser' : '', backTxt, evs.has('loch') ? 'Schlagloch' : '', evs.has('schotter') ? 'Schotter' : '', evs.has('pfuetze') ? 'Pfütze' : '', evs.has('rille') && res.side !== 'strasse' ? 'lief in der Rille' : ''].filter(Boolean).join(' · ');
+  let msg, sub = where + (extra ? ' · ' + extra : '');
+  if (backward) { msg = 'Trüch!'; sub = 'Kugel ging nach hinten – zurück auf den Abwurfpunkt, der Wurf zählt'; }
+  if (backward) { /* schon gesetzt */ }
+  else if (ended) { msg = 'Över ’t Ziel!'; sub = G.final.lead < 0 ? (G.final.ahead != null ? `Unentschieden – ${teamLabel(G.final.ahead)} nur ${fmtM(G.final.meter)} m vorn, unter ${G.zielM || 150} m zählt das nicht` : 'Gliek op!') : `${teamLabel(G.final.lead)} gewinnt mit ${G.final.txt}`; Snd.horn(); Snd.cheer(); }
+  else if (team.ball.s <= c.start && G.swapped) { msg = 'Över ’t Ziel'; sub = `${fmtM(gained)} m · aber nicht in Führung – ${teamLabel(1 - ti)} muss noch rüber`; }
+  else if (turned) { if (swapped) Snd.horn(); msg = 'Wende!'; sub = swapped ? `${teamLabel(lead)} führt und ist über der Wende – Kugeln werden getauscht · zurück mit Holz` : `${fmtM(gained)} m · über die Wende, aber nicht in Führung – kein Tausch, ${teamLabel(1 - ti)} muss rüber`; Snd.cheer(); }
+  else if (schoetEv) { msg = schoetEv.big; sub = `${fmtM(gained)} m · ${schoetEv.sub}`; }
+  else if (A.patzer) { msg = 'Patzer!'; sub = fmtM(gained) + ' m · ' + where; Snd.boo(); }
+  else if (gained > 170) { msg = 'Fleu herut!'; sub = fmtM(gained) + ' m · ' + sub; Snd.cheer(); }
+  else msg = fmtM(gained) + ' m';
+  if (res.side === 'graben' && !onBike(res.stopAt.s, res.stopAt.d)) Snd.splash();
+  // Wie lange die Meldung stehen bleibt (echte Millisekunden, Tempo kürzt nur etwas)
+  const big = msg === 'Wende!' || ended || !!schoetEv;
+  const special = backward || A.patzer || msg === 'Fleu herut!' || msg === 'Wende!' || ended || /^Över/.test(msg);
+  const hold = schoetEv && msg === schoetEv.big ? 3000 : special ? 4000 : 3000;   // Lesezeit: normal 3 s, Patzer/Trüch/Wende/Ziel 4 s, Schööt 3 s
+  void big;
+  if (schoetEv && msg === schoetEv.big) schoetFx(schoetEv.big, sub, schoetEv.team, hold); else toast(msg, sub, hold - 200);
+  cpuReact(team, { gained, patzer: A.patzer, schoet: schoetEv, msg });
+  const gezaehlt = G.mode === 'online' && window.Net && Net.gez === `${Net.gameId}:${Net.total() - 1}`;   // vor dem Wiedereinstieg schon gezählt
+  if (!gezaehlt) statThrow(team, A.w, backward ? 0 : gained); if (!gezaehlt && isMine(team)) spzWurf(A, backward ? 0 : gained, null, backward);
+  G.throwAnim = null; G.phase = 'settle'; G.showW = null;
+  updateHUD();
+  if (window.Net && Net.live) Net.afterThrow(team);
+  later(() => nextTurn(false), hold * G.tempo);
+}
+// Online: 1,5 Minuten pro Wurf. Läuft sie ab, verfällt der Wurf (zählt als Wurf, die Kugel bleibt liegen).
+// Wer 3 Würfe hintereinander verpasst, ist raus: Wettkampf verloren, „Gegen Freunde“ endet ohne Sieger.
+const TURN_S = 90, TURN_GRACE = 12, MISS_MAX = 3;
+const turnS = () => +window.__turnS || TURN_S;   // Test-Schalter (Sekunden pro Wurf), sonst 1,5 Minuten
+function forfeitThrow(team) {
+  if (!team || G.final || !G.teams.length) return;
+  const ti = G.teams.indexOf(team), mine = !team.remote, name = mine ? '' : (Net.peerName || teamLabel(ti));
+  exitFree(); G.aim = null; G.preview = null;
+  showHint(false); $('power').style.display = 'none'; $('ctrl').classList.remove('on'); G.panelTop = H; requestAnimationFrame(measurePanel); $('bSub').style.display = 'none';
+  team.legN = (team.legN || 0) + 1; team.throws++; team.idx++; G.last = ti; G.firstThrow = false;
+  team.hist.push(uOf(team));                       // 0 m – die Kugel bleibt liegen
+  team.miss = (team.miss || 0) + 1; team.missN = (team.missN || 0) + 1;
+  if (G.olog) { const w = curWerfer(team); G.olog.push({ n: G.teams[0].throws + G.teams[1].throws, t: ti, w: (w && w.name) || '', m: 0, u: Math.round(uOf(team)), leg: team.leg, wo: 'verfallen', ev: 'Zeit abgelaufen' }); }
+  const out = team.miss >= MISS_MAX;
+  if (out) G.final = { lead: Net.ranked ? 1 - ti : -1, schoet: 0, meter: 0, note: `${teamLabel(ti)}: ${MISS_MAX} Würfe hintereinander verpasst`, txt: 'Zeit', miss: ti };
+  G.phase = 'settle';
+  if (out) toast(mine ? 'Zu lange weg' : `${name} ist zu lange weg`, `${MISS_MAX} Würfe hintereinander verpasst`, 3000);
+  else toast('Zeit abgelaufen', `${mine ? 'Dein Wurf' : `Wurf von ${name}`} verfällt${team.miss > 1 ? ` · ${team.miss}. Mal in Folge – beim ${MISS_MAX}. ist das Spiel vorbei` : ''}`, 3000);
+  updateHUD();
+  if (window.Net && Net.live) Net.afterThrow(team);
+  later(() => nextTurn(false), 3000 * G.tempo);
+}
+function standingNow() { const [a, b] = G.teams; return PH.standing(a.hist, b.hist, Infinity); }
+// Endwertung: Führende ist übers Ziel (auf der Linie zählt als drüber). Gewertet wird normal – Schööt und Meter
+// zwischen den Kugeln. Nur wenn die Führende hinter der schon übers Ziel geworfenen Kugel des Gegners liegen bleibt:
+// ein Schööt weniger, und der Rückstand wird von den 150 m (Männer) bzw. 100 m (Frauen) abgezogen.
+function finalResult(L) {
+  const c = G.course, A = G.teams[L], B = G.teams[1 - L], M = G.zielM || 150;
+  const st = standingNow();
+  const hL = c.start - A.ball.s, gB = c.start - B.ball.s;     // Meter hinter der Ziellinie (negativ = noch davor)
+  let lead = st.lead, schoet = st.schoet, meter = st.meter, note = '';
+  if (gB >= 0 && hL < gB) {
+    const gap = gB - hL;
+    if (st.lead === L) { meter = Math.max(0, M - gap); note = `${teamLabel(L)} blieb ${fmtM(gap)} m hinter ${teamLabel(1 - L)}: ein Schööt weniger, ${M} m − ${fmtM(gap)} m`; }
+    else { meter = gap; note = `${teamLabel(L)} blieb ${fmtM(gap)} m hinter ${teamLabel(1 - L)}`; }
+  } else note = gB < -0.5 ? `${fmtM(-gB)} m vor dem Ziel lag ${teamLabel(1 - L)} noch` : '';
+  // Volle 150 m (Frauen 100 m) zählen als weiterer Schööt: 1 Schööt + 181 m = 2 Schööt + 31 m
+  if (lead >= 0 && meter >= M) { const extra = Math.floor(meter / M); schoet += extra; meter -= extra * M; note = (note ? note + ' · ' : '') + `je volle ${M} m zählen als ein Schööt`; }
+  // Ohne Schööt reicht der Vorsprung nicht: unter 150 m (Frauen 100 m) ist es ein Unentschieden
+  if (lead >= 0 && !schoet) {
+    const ahead = lead, m = meter;
+    note = (note ? note + ' · ' : '') + `${teamLabel(ahead)} ${fmtM(m)} m vorn – unter ${M} m ist das Unentschieden`;
+    return { lead: -1, schoet: 0, meter: m, ahead, note, txt: 'Unentschieden' };
+  }
+  const txt = (schoet ? `${schoet} Schööt und ` : '') + `${fmtM(meter)} Meter`;
+  return { lead, schoet, meter, note, txt };
+}
+const teamShort = i => { const k = G.teams[i] && G.teams[i].club; return k ? (k.short || k.name) : TEAM[i]; };
+const standTxt = (st, short) => st.lead < 0 ? 'Gliek op' : `${short ? teamShort(st.lead) : teamLabel(st.lead)} ${st.schoet ? st.schoet + ' Schööt ' : ''}${fmtMeter(st.meter)} m`;
+function endMatch() {
+  if (G.tut) return tutMatchEnd();
+  if (G.mode === 'solo') return emEnd();
+  G.phase = 'end';
+  const [a, b] = G.teams, st = G.final || standingNow();
+  const rt = $('resTitle');
+  const detail = st.lead < 0 ? '' : (st.schoet ? `${st.schoet} Schööt und ${fmtMeter(st.meter)} Metern` : `${fmtMeter(st.meter)} Metern`);
+  if (st.miss != null && G.mode === 'online') {
+    const meMiss = st.miss === Net.me, other = Net.peerName || teamLabel(st.miss);
+    rt.textContent = st.lead < 0 ? 'Spiel beendet' : st.lead === Net.me ? 'Wunnen!' : 'Verloren!'; rt.className = 'rt' + (st.lead === Net.me ? '' : ' s');
+    $('resSub').textContent = `${meMiss ? 'Du hast' : other + ' hat'} ${MISS_MAX} Würfe hintereinander verpasst` + (st.lead < 0 ? ' – kein Sieger.' : meMiss ? ' – zu lange weg.' : ' – du gewinnst.');
+  } else if (st.lead < 0) { rt.textContent = 'Unentschieden!'; rt.className = 'rt s'; $('resSub').textContent = st.ahead != null ? `${teamLabel(st.ahead)} nur ${fmtMeter(st.meter)} m vorn – unter ${G.zielM || 150} m gibt’s keinen Sieger. Een Runde Tee för all!` : 'Een Runde Tee för all!'; }
+  else {
+    rt.textContent = G.mode === 'cpu' ? (st.lead === 0 ? 'Wunnen!' : 'Verloren!') : G.mode === 'online' ? (st.lead === Net.me ? 'Wunnen!' : 'Verloren!') : teamLabel(st.lead) + ' gewinnt!';
+    rt.className = 'rt' + (st.lead === 1 ? ' s' : '');
+    $('resSub').textContent = `${teamLabel(st.lead)} vorn mit ${detail}`;
+  }
+  $('resH').textContent = a.throws; $('resG').textContent = b.throws;
+  $('resHn').textContent = `${teamLabel(0)} (${teamSub(0)}) · Würfe`; $('resGn').textContent = `${teamLabel(1)} (${teamSub(1)}) · Würfe`;
+  const wtr = WEATHER[G.course.weather].name;
+  $('resFacts').textContent = `${G.final && G.final.note ? G.final.note + ' · ' : ''}${strTxt(G.course.leg)} · ${G.zielM === 100 ? 'Frauen' : 'Männer'} (${G.zielM} m) · hin Gummi, zurück Holz · ${G.time} Uhr · ${wtr} · Weitester Wurf: ${fmtM(Math.max(a.longest, b.longest))} m · Patzer: Heim ${a.patzer}, Gast ${b.patzer}`;
+  const share = st.lead < 0 ? `Fleu herut! – Unentschieden auf 2 × ${fmtM(G.course.leg)} m. Lüch up un fleu herut!` :
+    `Fleu herut! – ${teamLabel(st.lead)}${G.mode === 'cpu' ? (st.lead === 0 ? ' (ik)' : ' (Computer)') : ''} gewinnt mit ${detail} (${a.throws}:${b.throws} Würfe, 2 × ${fmtM(G.course.leg)} m, ${wtr}). Lüch up un fleu herut! – bosselstuuv.shop`;
+  G.shareText = shareText(st, detail); $('shareTxt').textContent = G.shareText; void share;
+  resShareReset();
+  statEnd(st);
+  const klNote = G.mode === 'online' && Net.ranked ? Net.settle(st) : (st.miss != null ? 0 : Acct.earnGame(st), '');
+  if (G.mode === 'online') Net.logGame('ende', st);
+  if (klNote) $('resSub').textContent += ' · ' + klNote;
+  if (G.mode === 'cpu' && st.lead === 0) { const best = store.get('best', null); const score = st.schoet * 1000 + st.meter; if (!best || score > best.score) store.set('best', { score, txt: detail, leg: G.course.leg }); }
+  if (G.mode === 'online') { if (st.lead === Net.me) Snd.sieg(); else if (st.lead >= 0) Snd.niederlage(); }
+  else if (st.lead === 0 || (G.mode === 'two' && st.lead === 1)) Snd.sieg(); else if (st.lead === 1) Snd.niederlage();
+  later(() => { $('hud').classList.remove('on'); showScreen('scrResult'); Snd.ambStop(); Snd.game(false); }, 1700);
+}
+
+// ---------------- Computer ----------------
+function cpuThrow(team) {
+  const c = G.course, b = team.ball, w = curWerfer(team), g = gs(w), mid = G.mid;
+  const fwd = PH.forward(c, b.s, team.leg);
+  const curve = inCurve(b.s);
+  const spins = [{ side: 0, n: 0 }];
+  if (g.drall.includes('F')) spins.push({ side: -1, n: 2 }, { side: -1, n: 3 });
+  if (g.drall.includes('D')) spins.push({ side: 1, n: 2 }, { side: 1, n: 3 });
+  const abws = [-0.9, -0.45, 0, 0.45, 0.9];
+  const M = throwMods(team, w);
+  const cands = [];
+  let k = 0, J = null, n = 0, t1 = 0;
+  G.aim = { ang: fwd, pow: 0.15, active: true, cpu: true, thinking: true };
+  const work = () => {
+    if (mid !== G.mid || G.phase !== 'cpu') return;
+    if (G.paused) { setTimeout(work, 200); return; }
+    const av = abws[k];
+    const st = abwurfPoint(team, av);
+    const span = curve ? 0.4 : 0.17, step = curve ? 0.03 : 0.0175, t0 = performance.now(), max = clamp(t0 - t1, 14, 40);
+    if (!J) { J = []; n = 0; for (const sp of spins) for (let da = -span; da <= span + 1e-6; da += step) J.push([sp, da]); }
+    while (n < J.length) { if (performance.now() - t0 > max) { t1 = performance.now(); setTimeout(work, 0); return; } const [sp, da] = J[n++]; for (const pow of [0.72, 0.86, 1]) {   // in kleinen Stücken, sonst ruckelt das Bild, während der Computer überlegt; auf langsamen Handys größere, sonst dauert es zu lange
+      const r = PH.simThrow(c, st, { ang: fwd + da, pow, fahrt: g.fahrt, vMul: M.vMul, spin: { side: sp.side, q: SPINQ[sp.n], str: g.dstr }, ball: ballOf(team), holzDelay: 30, wind: G.windVec, dt: 1 / 12, mods: M.mods });
+      let u = PH.progress(c, r.final.s, team.leg);   // Überwurf über die Wende zählt (Kugeltausch)
+      if (team.leg === 2 && r.final.s <= c.start) u = c.total + (c.start - r.final.s) * 0.2;
+      cands.push({ ang: fwd + da, pow, spin: sp, abw: av, score: u - pow * 3 });
+    } }
+    k++; J = null;
+    if (k < abws.length) { setTimeout(work, 12); return; }
+    cands.sort((x, y) => y.score - x.score);
+    const tol = [14, 6, 1][G.diff];
+    const pool = cands.filter(q => q.score >= cands[0].score - tol).slice(0, 30);
+    const pick = pool[Math.floor(G.rand() * pool.length)];
+    bwForPlan(team, pick);
+    animateCpuAim(team, pick);
+  };
+  setTimeout(work, 30);
+}
+function animateCpuAim(team, plan) {
+  const a0 = G.aim.ang, t0 = performance.now(), dur = 900 / G.tempo, mid = G.mid;
+  G.aim.thinking = false; G.aim.spin = plan.spin;
+  const ab0 = G.abw;
+  const step = () => {
+    if (G.phase !== 'cpu' || mid !== G.mid) return;
+    if (G.paused) { requestAnimationFrame(step); return; }
+    const k = clamp((performance.now() - t0) / dur, 0, 1), e = 1 - Math.pow(1 - k, 3);
+    G.abw = ab0 + (plan.abw - ab0) * e;
+    G.aim.ang = a0 + angDiff(plan.ang, a0) * e; G.aim.pow = plan.pow * e;
+    if (k < 1) requestAnimationFrame(step);
+    else later(() => { if (G.phase === 'cpu') doThrow(team, plan.ang, plan.pow, plan.spin, plan.abw); }, 280);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------------- Eingabe ----------------
+const screenToWorldAngle = (sx, sy) => Math.atan2(sy, sx) - G.cam.a;
+// Nach hinten werfen geht nicht: Richtung höchstens ±75° neben der Laufrichtung
+function clampAim() {
+  const t = G.teams[G.turn]; if (!G.aim || !t) return;
+  const fwd = PH.forward(G.course, t.ball.s, t.leg), d = angDiff(G.aim.ang, fwd), m = 1.31;
+  if (Math.abs(d) > m) G.aim.ang = fwd + Math.sign(d) * m;
+}
+function setupCtrl() {
+  const t = G.teams[G.turn], w = curWerfer(t), g = gs(w);
+  $('ctrl').classList.add('on'); requestAnimationFrame(measurePanel);
+  $('abw').value = Math.round(G.abw * 100); abwLabel();
+  $('ballLbl').textContent = ballOf(t) === 'gummi' ? 'Gummikugel' : 'Holzkugel';
+  aimUI(); subUI();
+  $('spF').disabled = !g.drall.includes('F'); $('spD').disabled = !g.drall.includes('D');
+  if (G.spin.side === -1 && $('spF').disabled) G.spin.side = 0;
+  if (G.spin.side === 1 && $('spD').disabled) G.spin.side = 0;
+  spinUI();
+}
+function abwLabel() { const v = G.abw; $('abwLbl').textContent = Math.abs(v) < 0.15 ? 'Mitte' : (v < 0 ? 'links' : 'rechts') + (Math.abs(v) > 0.7 ? ' außen' : ''); }
+function spinUI() {
+  const s = G.spin;
+  $('spF').classList.toggle('on', s.side === -1); $('spD').classList.toggle('on', s.side === 1); $('sp0').classList.toggle('on', s.side === 0);
+  const pct = n => Math.round(SPINQ[n] * 100) + ' %';
+  $('spF').querySelector('.sdots').textContent = s.side === -1 ? pct(s.n) : '';
+  $('spD').querySelector('.sdots').textContent = s.side === 1 ? pct(s.n) : '';
+  $('drLbl').textContent = s.side === 0 ? 'gerade' : `${s.side < 0 ? 'Finger' : 'Daumen'} ${pct(s.n)}`;
+  G.preview = null;
+}
+$('abw').addEventListener('input', e => { G.abw = +e.target.value / 100; abwLabel(); G.preview = null; });
+document.querySelectorAll('#spin button').forEach(b => b.onclick = () => {
+  if (b.disabled) return;
+  const side = +b.dataset.s;
+  if (G.spin.side === side && side !== 0) G.spin.n = G.spin.n % 3 + 1; else { G.spin.side = side; if (!G.spin.n) G.spin.n = 1; }
+  spinUI();
+});
+function showPower() {
+  const a = G.aim; if (!a) return;
+  $('power').style.display = drag ? 'block' : 'none'; $('powerFill').style.width = (a.pow * 100) + '%';
+  $('powerTxt').textContent = Math.round(a.pow * 100) + ' %' + (a.pow > 0.9 ? ' – volle Pulle' : '');
+  aimUI();
+}
+function aimUI() {
+  const a = G.aim, set = !!(a && a.set);
+  $('kraft').value = a ? Math.round(a.pow * 100) : 0;
+  $('powLbl').textContent = a && a.pow > 0 ? Math.round(a.pow * 100) + ' %' : '–';
+  $('bThrow').disabled = !set;
+  showHint(G.phase === 'aim');
+  drawAhead();
+  if (window.Net && Net.live && G.phase === 'aim') Net.aim();
+}
+function throwNow() {
+  if (G.phase !== 'aim' || !G.aim || !G.aim.set) return;
+  if (Net.ohneNetz()) { toast('Keine Verbindung', 'Sobald sie wieder da ist, kannst du werfen.', 2600); return; }
+  Snd.init();
+  doThrow(G.teams[G.turn], G.aim.ang, G.aim.pow, Object.assign({}, G.spin), G.abw);
+}
+function resetAim() {
+  if (!G.aim) return;
+  const t = G.teams[G.turn];
+  Object.assign(G.aim, { ang: PH.forward(G.course, t.ball.s, t.leg), pow: 0, set: false, active: false });
+  G.preview = null; $('power').style.display = 'none'; aimUI();
+}
+$('kraft').addEventListener('input', e => { if (!G.aim || G.phase !== 'aim') return; G.aim.pow = +e.target.value / 100; G.aim.set = G.aim.pow >= 0.08; G.aim.active = G.aim.set; G.preview = null; aimUI(); });
+const nudge = d => { if (!G.aim || G.phase !== 'aim') return; G.aim.ang += d; clampAim(); if (!G.aim.set) { G.aim.pow = Math.max(G.aim.pow, 0.6); G.aim.set = true; G.aim.active = true; } G.preview = null; aimUI(); };
+let nudgeT = null;
+for (const [id, d] of [['dirL', -0.0035], ['dirR', 0.0035]]) {
+  const b = $(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); nudge(d); clearInterval(nudgeT); nudgeT = setInterval(() => nudge(d), 90); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => clearInterval(nudgeT));
+}
+$('bThrow').onclick = throwNow;
+$('bReset').onclick = resetAim;
+// Zeiger: Zielen (ein Finger), Zoomen (zwei Finger)
+const ptrs = new Map();
+let drag = null, pinch = null, pan = null;
+// Alle Finger vergessen, laufendes Ziehen zurücknehmen
+function ptrReset() {
+  ptrs.clear(); pinch = null; pan = null; clearInterval(nudgeT);
+  if (drag) { if (G.aim) { Object.assign(G.aim, drag.prev); G.aim.active = G.aim.set; G.preview = null; } drag = null; $('power').style.display = 'none'; if (G.phase === 'aim') aimUI(); }
+}
+// Das iPhone meldet das Loslassen nicht immer (Mitteilung, App-Wechsel, Wischen vom Rand). Der verlorene Finger zählte dann
+// ewig mit, jeder neue galt als zweiter (Zoomen), und Zielen ging nur noch mit den Tasten.
+addEventListener('blur', ptrReset);
+document.addEventListener('visibilitychange', () => { if (document.hidden) ptrReset(); });
+for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, e => {
+  if (!e.touches.length) clearInterval(nudgeT);   // auch die Pfeiltasten verlieren mal das Loslassen, dann drehte die Richtung weiter
+  if (e.touches.length || !ptrs.size) return;
+  const ids = [...ptrs.keys()];   // kein Finger mehr auf dem Bildschirm: Übriggebliebene kurz danach streichen
+  setTimeout(() => { if (ids.some(id => ptrs.has(id))) ptrReset(); }, 60);
+}, { capture: true, passive: true });
+// Die Sprechblase des Bahnweisers liegt beim Zielen oft mitten im Bild: Der Finger geht durch sie hindurch aufs Feld, sonst fiel das Zielen dort aus.
+// Kurz antippen blendet sie weiter aus (v18.44)
+let blaseTipp = null;
+cv.addEventListener('click', e => { const t = blaseTipp; blaseTipp = null; if (t && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) bwWeg(); });
+cv.addEventListener('pointerdown', e => {
+  Snd.init();
+  { const b = $('bwBub'), q = b.classList.contains('on') && b.getBoundingClientRect(); blaseTipp = q && e.isPrimary && e.clientX > q.left && e.clientX < q.right && e.clientY > q.top && e.clientY < q.bottom ? { x: e.clientX, y: e.clientY } : null; }
+  if (e.isPrimary && ptrs.size) ptrReset();   // erster Finger: es kann kein anderer mehr liegen
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* manche Browser mögen das nicht */ }
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2) {
+    const [p1, p2] = [...ptrs.values()];
+    pinch = { d0: Math.hypot(p1.x - p2.x, p1.y - p2.y), z0: G.zoom, k0: G.free ? G.free.k : 0 }; pan = null;
+    if (drag) { if (G.aim) { Object.assign(G.aim, drag.prev); G.aim.active = G.aim.set; } drag = null; $('power').style.display = 'none'; }
+    return;
+  }
+  if (G.free) { pan = { x: e.clientX, y: e.clientY, id: e.pointerId }; return; }
+  if (G.phase !== 'aim') return;
+  // Bahnweiser antippen: die weggetippte Sprechblase kommt wieder (v18.16)
+  if (G.bw && G.bw.pos && G.bwTipOff && G.bwTipOff === G.bw.key + '|' + G.bw.team && G.set.showWeiser) {
+    const r = cv.getBoundingClientRect(), p = bwScreen(G.bw.pos.x, G.bw.pos.y);
+    if (Math.hypot(e.clientX - r.left - p.x, e.clientY - r.top - p.y) < 34) { G.bwTipOff = null; ptrs.delete(e.pointerId); Snd.tick(); return; }
+  }
+  drag = { x0: e.clientX, y0: e.clientY, id: e.pointerId, prev: { ang: G.aim.ang, pow: G.aim.pow, set: G.aim.set } };
+  G.aim.active = true;
+});
+cv.addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size >= 2) { const [p1, p2] = [...ptrs.values()], r = Math.hypot(p1.x - p2.x, p1.y - p2.y) / Math.max(20, pinch.d0); if (G.free) G.free.k = clamp(pinch.k0 * r, kMinFree(), G.baseK * 3); else setZoom(pinch.z0 * r); return; }
+  if (pan && G.free && e.pointerId === pan.id) { freePan(e.clientX - pan.x, e.clientY - pan.y); pan.x = e.clientX; pan.y = e.clientY; return; }
+  if (!drag || G.phase !== 'aim' || e.pointerId !== drag.id) return;
+  const dx = drag.x0 - e.clientX, dy = drag.y0 - e.clientY, L = Math.hypot(dx, dy);
+  if (L < 12) return;
+  const maxL = Math.min(W, H) * 0.32;
+  G.aim.ang = G.set.dragFwd ? screenToWorldAngle(-dx, -dy) : screenToWorldAngle(dx, dy); clampAim();
+  G.aim.pow = clamp(L / maxL, 0, 1);
+  G.preview = null; showPower();
+});
+const release = e => {
+  ptrs.delete(e.pointerId);
+  if (pan && e.pointerId === pan.id) { pan = null; return; }
+  if (pinch) { if (ptrs.size < 2) pinch = null; return; }
+  if (!drag || e.pointerId !== drag.id) return;
+  const d0 = drag; drag = null;
+  if (G.phase !== 'aim') return;
+  const moved = Math.hypot(e.clientX - d0.x0, e.clientY - d0.y0) > 12;
+  if (!moved || G.aim.pow < 0.08) { Object.assign(G.aim, d0.prev); G.aim.active = G.aim.set; }  // nur angetippt: alte Zielung behalten
+  else { G.aim.set = true; G.aim.active = true; }
+  $('power').style.display = 'none'; G.preview = null; aimUI();
+};
+cv.addEventListener('pointerup', release);
+cv.addEventListener('pointercancel', ptrReset);
+cv.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? 1.12 : 1 / 1.12; if (G.free) freeZoom(f); else setZoom(G.zoom * f); }, { passive: false });
+$('bFree').onclick = () => { if (G.free) exitFree(); else enterFree(); };
+$('bFreeBack').onclick = () => exitFree();
+$('bZin').onclick = () => G.free ? freeZoom(1.3) : setZoom(G.zoom * 1.3);
+$('bZout').onclick = () => G.free ? freeZoom(1 / 1.3) : setZoom(G.zoom / 1.3);
+window.addEventListener('keydown', e => {
+  const tg = e.target; if (tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || (tg.tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes(tg.type)))) return;
+  if (e.key === '+' || e.key === '=') { setZoom(G.zoom * 1.2); return; }
+  if (e.key === '-') { setZoom(G.zoom / 1.2); return; }
+  if ($('scrSub').classList.contains('on')) { if (e.key === 'Escape') $('subCancel').click(); return; }
+  // Esc in Menüseiten: eine Seite zurück (wie die Zurück-Taste am Handy)
+  if (e.key === 'Escape' && document.querySelector('.screen.on:not(#scrTitle):not(#scrPause)')) { goBack(); return; }
+  if (G.free && e.key === 'Escape') { exitFree(); return; }
+  if (G.phase !== 'aim') { if (e.key === 'Escape' && $('hud').classList.contains('on')) togglePause(); return; }
+  const a = G.aim; let used = true;
+  if (e.key.startsWith('Arrow') && !a.set) { a.set = true; a.active = true; a.pow = Math.max(a.pow, 0.7); }
+  if (e.key === 'ArrowLeft') a.ang -= 0.0035; else if (e.key === 'ArrowRight') a.ang += 0.0035;
+  else if (e.key === 'ArrowUp') a.pow = clamp(a.pow + 0.02, 0.08, 1); else if (e.key === 'ArrowDown') a.pow = clamp(a.pow - 0.02, 0.08, 1);
+  else if (e.key === 'a' || e.key === 'A') { G.abw = clamp(G.abw - 0.1, -1, 1); $('abw').value = Math.round(G.abw * 100); abwLabel(); }
+  else if (e.key === 'd' || e.key === 'D') { G.abw = clamp(G.abw + 0.1, -1, 1); $('abw').value = Math.round(G.abw * 100); abwLabel(); }
+  else if (e.key === 'f' || e.key === 'F') $('spF').click(); else if (e.key === 'g' || e.key === 'G') $('sp0').click(); else if (e.key === 'h' || e.key === 'H') $('spD').click();
+  else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); throwNow(); return; }
+  else if (e.key === 'Escape') { if (a.set) resetAim(); else togglePause(); return; }
+  else used = false;
+  if (used) { e.preventDefault(); clampAim(); G.preview = null; aimUI(); }
+});
+
+// ---------------- Zeichnen ----------------
+const PAT = {};
+let PAL = null;
+// Jahreszeit nach dem Datum des Geräts: nur das Bild (Felder, Laub, Feldarbeit), nie Wurf oder Strecke. Zahlen sind Monat und Tag (MMTT).
+// Nach dem Ablauf in Ostfriesland: Gülle auf Grünland nur vom 1.2. bis 31.10. (Sperrfrist), Mais legen Ende April, erster Schnitt im Mai,
+// Getreide dreschen im Juli und August, Mais häckseln ab Mitte September, danach Wintergetreide drillen, bis in den Januar Winterfurche pflügen.
+const heute = () => {   // je Strecke einmal festgelegt, damit das Bild nicht mitten im Spiel wechselt, wenn um Mitternacht die nächste Jahreszeit anfängt
+  const c = G.course; if (c && c.tag) return c.tag; const t = tagBei(c && c.weather); if (c) c.tag = t; return t;
+};
+const tagBei = w => { const d = new Date(); return w === 'schnee' || w === 'frost' ? 115 : G.datum || (d.getMonth() + 1) * 100 + d.getDate(); };
+const bisWann = (T, d) => T.find(q => d <= q[0]);
+const FELDBILD = [   // bis wann, dann Bild für Acker, Getreide, Mais, Wiese
+  [228, 'acker', 'korn', 'mstoppel', 'wiese'], [414, 'acker', 'gruenkorn', 'mstoppel', 'wiese'], [515, 'saat', 'gruenkorn', 'saat', 'wiese'], [612, 'jung', 'gruenkorn', 'jung', 'wiese'], [630, 'jung', 'gelbkorn', 'jung', 'wiese'], [814, 'jung', 'reif', 'hoch', 'wiese'], [930, 'jung', 'stoppel', 'hoch', 'wiese'], [1015, 'saat', 'saat', 'hoch', 'wiese'], [1231, 'acker', 'korn', 'mstoppel', 'wiese']];
+const FELDARBEIT = [   // bis wann, dann zwei Arbeiten: Gerät, Feld vorher, Feld nachher
+  [131, ['pf', 'mstoppel', 'acker'], ['gr', 'mstoppel', 'acker']], [314, ['fa', 'wiese'], ['pf', 'mstoppel', 'acker']], [414, ['fa', 'wiese'], ['gr', 'mstoppel', 'acker']], [509, ['dr', 'acker', 'saat'], ['gr', 'mstoppel', 'acker']], [531, ['mw', 'wiese'], ['dr', 'acker', 'saat']],
+  [630, ['mw', 'wiese'], ['fa', 'wiese']], [731, ['md', 'reif', 'stoppel'], ['mw', 'wiese']], [831, ['md', 'reif', 'stoppel'], ['gr', 'stoppel', 'acker']], [914, ['gr', 'stoppel', 'acker'], ['mw', 'wiese']], [1015, ['hk', 'hoch', 'mstoppel'], ['dr', 'acker', 'saat']], [1031, ['dr', 'acker', 'saat'], ['pf', 'mstoppel', 'acker']], [1130, ['pf', 'mstoppel', 'acker'], ['dr', 'acker', 'saat']], [1231, ['pf', 'mstoppel', 'acker'], ['gr', 'mstoppel', 'acker']]];
+const laubZeit = d => d <= 331 || d > 1125 ? 'winter' : d <= 920 ? 'sommer' : 'herbst';
+const feldJetzt = (d = heute()) => { const F = bisWann(FELDBILD, d), A = bisWann(FELDARBEIT, d), L = new Set(['acker', ...F.slice(1)]); for (const a of A.slice(1)) for (const n of a.slice(1)) L.add(n); return { felder: L, laub: laubZeit(d), key: F[0] + '-' + A[0] + '-' + laubZeit(d) }; };
+const feldTex = p => p.tx || bisWann(FELDBILD, heute())[p.kind + 1], FIELDM = new Proxy({}, { get: (_, n) => n === 'wiese' ? 32 : 16 });
+function palette() {
+  const w = G.course ? G.course.weather : 'wolken';
+  const snow = w === 'schnee', frost = w === 'frost';
+  return { meadow: snow ? '#e8edf0' : frost ? '#a5b796' : '#6f9850', mud: snow ? '#b9c5cc' : frost ? '#6d6650' : '#4e4632', bank: snow ? '#d5dde3' : frost ? '#8f9a7e' : '#5d7a3a', edge: snow ? '#aab3b9' : '#2e2f31' };
+}
+let artKey = '';
+const artSchluessel = (w, J) => w + '|' + G.time + '|' + J.key;
+let artVor = null;   // im Voraus gebaute Texturen für das nächste Spiel: { key, art }
+function makePatterns() {
+  if (!G.course) return;
+  const J = feldJetzt(), key = artSchluessel(G.course.weather, J);
+  if (key !== artKey) {
+    const j = NEBEN.L.find(q => q.key === key);   // schon Angefangenes zu Ende bauen
+    G.art = artVor && artVor.key === key ? artVor.art : j ? ganz(j.it) : ART.build(G.course.weather, G.time, J); artVor = null; nebenWeg('art');
+    artKey = key; PATK.clear(); for (const k in PAT) delete PAT[k]; for (const k in G.art.tex) PAT[k] = musterAus(ctx, G.art.tex[k]);
+  }
+  PAL = palette();
+}
+// ---- Nebenbei bauen (v18.44): Aufgaben laufen in kurzen Stücken zwischen den Bildern, nie während eines Wurfs. So steht beim Öffnen nichts mehr still.
+// name: neue Aufgabe mit demselben Namen ersetzt die alte. gilt: false = nicht mehr gebraucht, weg damit. fehler: aufräumen, wenn die Aufgabe abbricht.
+const NEBEN = { L: [], an: false };
+function neben(name, it, gilt, fertig, fehler) { nebenWeg(name); NEBEN.L.push({ name, it, gilt, fertig, fehler }); if (!NEBEN.an) { NEBEN.an = true; requestAnimationFrame(nebenStep); } }
+function nebenWeg(name) { NEBEN.L = NEBEN.L.filter(j => j.name !== name); }
+const nebenRaus = j => { NEBEN.L = NEBEN.L.filter(q => q !== j); };
+function nebenStep() {
+  const t0 = performance.now(), max = G.phase === 'title' ? 10 : 4;
+  while (NEBEN.L.length && !G.throwAnim) {
+    const j = NEBEN.L[0]; let r = null;
+    try { r = j.gilt() ? j.it.next() : null; if (!r || r.done) { nebenRaus(j); if (r) j.fertig(r.value); } }
+    catch (e) { console.error('Fleu herut! Nebenbei', j.name, e); nebenRaus(j); if (j.fehler) try { j.fehler(); } catch (f) { console.error('Fleu herut! Nebenbei', j.name, f); } }
+    if (performance.now() - t0 >= max) break;
+  }
+  NEBEN.an = NEBEN.L.length > 0; if (NEBEN.an) requestAnimationFrame(nebenStep);
+}
+// Landschaft hinter dem Hauptmenü: Das Menü ist sofort da und reagiert, die Landschaft blendet ein, sobald sie fertig ist
+function nebenArt(key, it, gilt, weiter, fehler) { neben('art', it, gilt, art => { artVor = { key, art }; if (weiter) weiter(); }, fehler); NEBEN.L[NEBEN.L.length - 1].key = key; }   // key: makePatterns baut Angefangenes zu Ende, wenn das Spiel vorher losgeht
+function titelBau(nochmal) {
+  const c = PH.buildCourse(1500, 42, 'wolken'), J = feldJetzt(), key = artSchluessel(c.weather, J), frei = () => !G.course || G.course === c; c.imBau = true;
+  cv.classList.add('baut');
+  const fehler = () => { if (!frei()) return; G.course = null; artKey = ''; artVor = null; if (!nochmal) setTimeout(() => { if (G.phase === 'title' && !G.course) titelBau(true); }, 1000); };   // ein zweiter Versuch, sonst bleibt das Menü ohne Landschaft bedienbar
+  const weiter = () => neben('titel', (function* () {
+    G.course = c; yield* decoBau();
+    TEXPPM = 0; for (const a in STREIF) { yield; streifBild(a); } for (const a of ['g', 'k']) { yield; saumBild(a); }
+    titelKamera(); Object.assign(G.cam, G.camT); landReset(c); bodenGilt(); bodenSatz(G.cam);   // der Boden für das erste Bild, Kachel für Kachel
+    for (const [x, y] of bodenIm(G.cam, BOD.k, BOD.a)) { yield; if (BOD.k !== G.cam.k) break; BOD.T.set(x + '|' + y, bodenKachel(c, BOD, x, y)); }
+  })(), frei, () => { c.imBau = G.coverDrawn = false; if (c.mk) mktVor(c); figLade(); if (['scrLobby', 'scrSelect'].some(i => $(i).classList.contains('on'))) artVorbauen(); }, fehler);   // Figuren gleich mitladen, sonst stehen beim ersten Spiel kurz die alten Werfer da
+  if (key === artKey && G.art) weiter(); else nebenArt(key, ART.bauen(c.weather, G.time, J), frei, weiter, fehler);
+}
+// Texturen für das Wetter, das in der Lobby eingestellt ist: dann startet das Spiel ohne diese Wartezeit
+function artVorbauen() {
+  if (G.phase !== 'title' || !G.course || G.course.imBau || !WEATHER[G.weather]) return;
+  neben('werbung', (function* () { for (const [t, K] of [['feld', ['feld']], ['bande', ['banner', 'bannerW']]]) for (const h of hsList(t)) if (h.img) for (const k of K) { spArt(h, k); yield; } })(), () => G.phase === 'title', () => {});   // die Hauptsponsoren liegen an jedem Start, sonst entstehen ihre Bilder alle im ersten Bild des Spiels
+  const J = feldJetzt(tagBei(G.weather)), key = artSchluessel(G.weather, J), w = G.weather, t = G.time; if (key === artKey || (artVor && artVor.key === key) || NEBEN.L.some(j => j.key === key)) return;
+  nebenArt(key, ART.bauen(w, t, J), () => G.phase === 'title' && G.weather === w && G.time === t);
+}
+// Handys werfen den Grafikspeicher manchmal weg (App-Wechsel, wenig Speicher). Die große Zeichenfläche malt sich danach selbst neu,
+// alle vorgezeichneten Bilder bleiben aber leer: In der weiten Ansicht fehlte dann die Straße, sonst Bäume und Häuser, und zwar bis zum Neustart.
+// Deshalb alles Vorgezeichnete neu anlegen. Nur Bilder: Strecke, Physik und Zufall bleiben unberührt.
+function gfxNeu() {
+  artVor = null; nebenWeg('art');
+  LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; KARTE.key = ''; WETTER.key = ''; WETTER.cv = WETTER.wolke = WETTER.lage = null; SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
+  for (const k in SPFLAG) delete SPFLAG[k];
+  BAU.cv.clear(); FIG.cv.clear(); FIG.kontakt = null; FLG.cv.clear(); FLG.licht = FLG.stange = null;
+  if (G.course ? G.course.imBau : cv.classList.contains('baut')) { nebenWeg('titel'); LAND.key = ''; artKey = ''; G.course = null; titelBau(); return; }
+  if (!G.course || !G.art) return;
+  artKey = ''; makePatterns();
+  const c = G.course; c.mkSpr = c.mkSchild = c.mkFahne = null; if (c.lt) c.lt.sch = null;
+  if (c.lt) ltmWarm();
+  c.mkNeu = false; c.mkIt = null; bauWarm(); if (c.mk) mktVor(c);
+  G.coverDrawn = false;
+}
+// Nicht jedes Gerät meldet den Verlust: an zwei Bildern, die an dieser Stelle (Hofplatz, Mitte der Kachel) nie durchsichtig sind, selbst nachsehen
+let gfxProbe = null;
+function gfxLeer() {
+  if (!G.art) return false;
+  if (!gfxProbe) { const q = document.createElement('canvas'); q.width = q.height = 1; gfxProbe = q.getContext('2d', { willReadFrequently: true }); }
+  const g = gfxProbe, T = LAND.tiles.values().next().value;
+  for (const [b, x, y] of [[G.art.farms[0].ground.c, 0.4, 0.68], [T && T.cv, 0.5, 0.5]]) if (b) { g.clearRect(0, 0, 1, 1); g.drawImage(b, b.width * x | 0, b.height * y | 0, 1, 1, 0, 0, 1, 1); if (!g.getImageData(0, 0, 1, 1).data[3]) return true; }
+  return false;
+}
+function gfxPruefen() { try { if (!(ctx.isContextLost && ctx.isContextLost()) && gfxLeer()) gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } }
+cv.addEventListener('contextrestored', () => { try { gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; setTimeout(gfxPruefen, 300); } });
+// Textur: Kachel deckt `m` Meter ab
+let TEXPPM = 0;   // Bildpunkte je Meter der Fläche, auf die gerade gezeichnet wird (0 = volle Auflösung)
+const PATK = new Map();
+function texKlein(name, q) {   // Textur q-mal sauber halbiert, oder null, wenn das Gerät gerade keine anlegen kann
+  const k = name + '|' + q, hit = PATK.get(k); if (hit) return hit.p; if (TEXAUS > performance.now()) return null;
+  const v = q > 1 ? (texKlein(name, q - 1) && PATK.get(name + '|' + (q - 1)).cv) : G.art.tex[name]; if (!v) return null;
+  const w = v.width >> 1, h = v.height >> 1, z = document.createElement('canvas'); z.width = w; z.height = h; const g = z.getContext('2d'); if (g) { g.imageSmoothingEnabled = true; g.drawImage(v, 0, 0, w, h); }
+  const p = g && musterAus(g, z); if (p) PATK.set(k, { cv: z, p }); else TEXAUS = performance.now() + 10000;
+  return p;
+}
+let TEXAUS = 0;   // bis dahin keine neuen kleinen Texturen versuchen
+function musterAus(g, cv) { try { return g.createPattern(cv, 'repeat') || null; } catch (e) { return null; } }
+function tex(name, m, rot, ox, oy) {   // liefert immer eine gültige Füllung, notfalls eine schlichte Farbe
+  if (!G.art.tex[name]) name = 'acker'; let p = PAT[name], px = G.art.tex[name].width;
+  if (TEXPPM) { let q = 0, x = px; while (x / m > TEXPPM * 1.4 && x > 16) { x >>= 1; q++; } const kl = q ? texKlein(name, q) : null; if (kl) { p = kl; px = x; } }   // kaum feiner als das Ziel, sonst flimmern Furchen und Asphalt bei jeder Zoomstufe anders
+  if (!p) return TEXFARBE[name] || (name === 'macro' ? 'rgba(0,0,0,0)' : PAL.meadow);
+  if (p.setTransform) p.setTransform(new DOMMatrix().translate(ox || 0, oy || 0).rotate((rot || 0) * 180 / Math.PI).scale(m / px));
+  return p;
+}
+const TEXFARBE = { teer: '#4a4b4e', weg: '#8d8676', kies: '#a69d8a', schotter: '#8f8a80', wasser: '#2d4a4c', acker: '#6b4a2f', pflug: '#5a3d26', grubber: '#5f4229', saat: '#7a5a3a' };
+function visRange() {
+  const c = G.course, R = Math.hypot(W, H) / 2 / G.cam.k + 25;
+  const p = PH.project(c, G.cam.x, G.cam.y, G.camHint || 0); G.camHint = p.i;
+  let lo = p.s - R, hi = p.s + R; const X = c.xs, Y = c.ys, x = G.cam.x, y = G.cam.y, q = R * R;
+  for (let i = 0; i < c.n; i += 4) { const u = X[i] - x, v = Y[i] - y; if (u * u + v * v < q) { if (i - 4 < lo) lo = i - 4; if (i + 4 > hi) hi = i + 4; } }   // hinter einer engen Kurve liegt der andere Straßenteil auch im Bild
+  return [Math.max(0, Math.floor(lo)), Math.min(c.n - 1, Math.ceil(hi)), R];
+}
+function polyline(i0, i1, off, step) {
+  const c = G.course, st = step || 1;
+  ctx.beginPath();
+  if (!(i1 >= i0) || !isFinite(i0)) return;
+  for (let i = i0; ; i = Math.min(i1, i + st)) {
+    const h = c.hs[i], o = typeof off === 'function' ? off(i) : off;
+    const x = c.xs[i] - Math.sin(h) * o, y = c.ys[i] + Math.cos(h) * o;
+    i === i0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    if (i >= i1) break;
+  }
+}
+function ribbon(i0, i1, d0, d1, fill, step) {
+  const c = G.course, st = step || 1, L = [];
+  for (let i = i0; i < i1; i += st) L.push(i);
+  L.push(i1);
+  const f0 = typeof d0 === 'function' ? d0 : () => d0, f1 = typeof d1 === 'function' ? d1 : () => d1;
+  ctx.beginPath();
+  for (const i of L) { const h = c.hs[i], a = f0(i); ctx.lineTo(c.xs[i] - Math.sin(h) * a, c.ys[i] + Math.cos(h) * a); }
+  for (let k = L.length - 1; k >= 0; k--) { const i = L[k], h = c.hs[i], b = f1(i); ctx.lineTo(c.xs[i] - Math.sin(h) * b, c.ys[i] + Math.cos(h) * b); }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function patch(s0, s1, d0, d1, fill) {
+  const c = G.course, n = Math.max(2, Math.ceil(s1 - s0) + 1);
+  ctx.beginPath();
+  for (let k = 0; k < n; k++) { const s = s0 + (s1 - s0) * k / (n - 1), p = PH.pointAt(c, s, d0); ctx.lineTo(p.x, p.y); }
+  for (let k = n - 1; k >= 0; k--) { const s = s0 + (s1 - s0) * k / (n - 1), p = PH.pointAt(c, s, d1); ctx.lineTo(p.x, p.y); }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+
+const edgeOf = (c, i) => c.rw[clamp(i, 0, c.n - 1)] + BANKW + DITCHW;
+// Radweg (echte Strecke, statt Graben): zusammenhängende Abschnitte je Seite
+function bikeRuns(c, i0, i1, fn) { if (!c.bike) return; let a = -1, sd = 0; for (let i = i0; i <= i1 + 1; i++) { const v = i <= i1 ? c.bike[i] : 0; if (v !== sd) { if (sd) fn(Math.max(i0, a - 1), Math.min(i1, i), sd); a = i; sd = v; } } }
+const BIKE_D0 = 0.95, BIKE_D1 = 2.95;   // Radweg: 0,95–2,95 m hinter dem Grünstreifen (≈ 2 m breit)
+const BS_IMG = new Image(); BS_IMG.src = BS_LOGO;
+const roadEdge = (c, i) => c.rw[i] + (c.type[i] ? 0.07 * Math.sin(i * 1.73) + 0.05 * Math.sin(i * 0.61 + 1.3) - 0.04 : 0);
+// Dieselbe Station, die PH.project ohne Anhaltspunkt findet, nur schneller: Die Punkte der Straße liegen 1 m auseinander, weit weg darf man also entsprechend viele überspringen
+function stelle(c, x, y) {
+  const X = c.xs, Y = c.ys, q = i => (x - X[i]) * (x - X[i]) + (y - Y[i]) * (y - Y[i]); let b = 1e18, bi = 0;
+  for (const e of [10, 90]) { b = 1e18; for (let i = 0; i <= Math.min(c.n - 1, e); i++) { const d = q(i); if (d < b) { b = d; bi = i; } } if (bi < Math.min(c.n - 1, e) || bi === c.n - 1) return bi; }
+  b = 1e18; let w = 1e9; for (let i = 0; i < c.n;) { const d = q(i); if (d < b) { b = d; bi = i; w = Math.sqrt(d); i++; } else i += Math.max(1, Math.floor((Math.sqrt(d) - w) * 0.999)); } return bi;
+}
+const buildDecoIndex = () => ganz(decoBau());
+function* decoBau() {
+  const c = G.course, r = rng(c.seed ^ 77), deco = [];
+  const A = (makePatterns(), G.art);
+  landLimits(c); c.plots = [];
+  const inPlot = (s, d) => c.plots.some(q => s > q.s0 - 1 && s < q.s1 + 1 && Math.sign(d) === q.side && Math.abs(d) < edgeOf(c, Math.round(s)) + q.b + 1.5);
+  const blocks = [];  // belegte Flächen (Höfe, Häuser, Windräder)
+  const free = (x, y, rad) => { for (const b of blocks) { const R = b.r + rad, dx = x - b.x, dy = y - b.y; if (dx > R || -dx > R || dy > R || -dy > R) continue; if (!(Math.hypot(dx, dy) > R)) return false; } return true; };
+  const ok = (x, y, min) => { const p = PH.project(c, x, y, stelle(c, x, y)); return Math.abs(p.d) > edgeOf(c, p.i) + min; };
+  const add = (o, s) => { o.s = s; o.id = deco.length; deco.push(o); return o; };
+  // Parzellen (Grünland überwiegt)
+  c.parcels = [];
+  for (const side of [-1, 1]) {
+    let s = 0;
+    while (s < c.n - 2) {
+      const L = 70 + Math.floor(r() * 160), s1 = Math.min(c.n - 1, s + L), kr = r(), br = r();
+      const kind = kr < 0.46 ? 3 : kr < 0.66 ? 0 : kr < 0.84 ? 1 : 2;
+      const tints = kind === 3 ? ['rgba(158,152,62,.17)', 'rgba(24,62,30,.17)', 'rgba(120,130,50,.09)', null] : ['rgba(60,40,20,.10)', 'rgba(170,140,90,.08)', null];
+      c.parcels.push({ s0: s, s1, side, kind, rot: (kind === 3 ? 0 : r() < 0.5 ? 0 : Math.PI / 2) + (r() - 0.5) * 0.08, bound: br < 0.4 ? 'graben' : br < 0.82 ? 'hecke' : 'zaun', fence: kind === 3 && r() < 0.55, tint: tints[Math.floor(r() * tints.length)], back: r() < 0.35 ? 38 + r() * 34 : 0 });
+      s = s1;
+    }
+  }
+  kurvenFelder(c);
+  if (c.real) for (const q of c.real.roads || []) {   // echte Seitenstraßen zuerst: Logos und Bäume halten Abstand, und die Straße ist zugleich Feldgrenze
+    const s = c.start + q.s; if (s < 8 || s > c.n - 8) continue; grenzeAn(c, Math.round(s) - 7, q.side);
+    for (let d = 4; d < 96; d += 8) { const m = PH.pointAt(c, s, q.side * (edgeOf(c, s) + d)); blocks.push({ x: m.x, y: m.y, r: 5 }); }
+  }
+  for (const sd of [-1, 1]) for (const sx of [c.start, c.wende]) { const q = PH.pointAt(c, sx, sd * (edgeOf(c, sx) + 10)); blocks.push({ x: q.x, y: q.y, r: 14 }); }  // Platz für Zelt & Zuschauer
+  // Gebäude des Hauptsponsors auf halber Strecke (nur ausgedachte Strecken): Grundstück zuerst freihalten
+  c.mk = !c.real && hsBau() ? mktPlatz(c) : null; c.mkSpr = null;
+  if (c.mk) mktFrei(c, blocks);
+  c.lt = !c.real && ltmDa() ? ltmPlatz(c) : null;   // Leuchtturm: zweites Grundstück mit Abstand zum Markt
+  if (c.lt) ltmFrei(c, blocks);
+  yield; landRaster(c); yield;
+  for (const p of c.parcels) p.hinten = p.back ? feldHinten(c, p) : null;   // hinter einer Wallhecke liegt ein anderes Feld
+  // Feldlogos nur auf Grünland und ganz innerhalb einer Parzelle (nicht über Gräben, Wege, Grundstücke)
+  const roomFor = (s, side, half) => { for (let t = -half; t <= half; t += half / 3) { const i = clamp(Math.round(s + t), 0, c.n - 1); if (nearAt(c, i, side) < edgeOf(c, i) + 36) return false; } return true; };   // Logo passt ganz in den Nahbereich (auch in Kurven)
+  const passt = (P, s, side, half) => { const d = edgeOf(c, s) + 33; return !P.raster && s - Math.max(P.s0, grenzS(c, P, d)) > half && Math.min(P.s1, grenzEnde(c, P, d)) - s > half && !c.F.schotter.some(f => f.side === side && f.s0 < s + half + 2 && f.s0 > s - half - 7) && roomFor(s, side, half); };   // auch die schrägen Grenzen und Feldeinfahrten bleiben frei
+  const grassFit = (s, side, half) => { const P = c.parcels.find(q => q.side === side && s >= q.s0 && s < q.s1); return !!P && P.kind === 3 && passt(P, s, side, half); };
+  // Bosselstuuv-Logo groß auf dem Feld (2–3× pro Strecke)
+  c.bsLogos = [];
+  { const a = Math.min(c.start, c.wende), b = Math.max(c.start, c.wende), n = b - a > 1200 ? 3 : 2;
+    for (let k = 0; k < n; k++) {
+      let s = Math.round(a + (b - a) * (k + 1) / (n + 1) + (r() - 0.5) * 60);
+      if (c.real) while (c.real.farms.some(f => Math.abs(c.start + f.s - s) < 95)) s += 110;
+      for (let t = 0; t < 6; t++, s += 37) for (const side of (r() < 0.5 ? [-1, 1] : [1, -1])) {
+        if (s > c.n - 30 || c.bsLogos.some(L => Math.abs(L.s - s) < 60)) continue;
+        const off = edgeOf(c, s) + 19, p = PH.pointAt(c, s, side * off);
+        if (!free(p.x, p.y, 18) || !grassFit(s, side, 14.5)) continue;
+        blocks.push({ x: p.x, y: p.y, r: 19 }); c.bsLogos.push({ s, x: p.x, y: p.y, h: p.h, side }); t = 99; break;
+      }
+    }
+  }
+  const parcelAt = (s, side) => c.parcels.find(p => p.side === side && s >= p.s0 && s < p.s1);
+  const rotFacing = (h, side) => side < 0 ? h : h + Math.PI;  // lokale +y-Achse zeigt zur Straße
+  // Windparks mit Kranstellfläche & Zuwegung
+  for (let s = 250 + r() * 300; s < c.n - 100 && !(c.real && c.real.noMills); s += 650 + r() * 900) {
+    const side = r() < 0.5 ? -1 : 1, base = 95 + r() * 50, n = 2 + Math.floor(r() * 3);
+    for (let k = 0; k < n; k++) {
+      const sk = s + k * (95 + r() * 40); if (sk > c.n - 20) break;
+      const off = base + (r() - 0.5) * 40, p = PH.pointAt(c, sk, side * off);
+      if (!free(p.x, p.y, 30)) continue;
+      blocks.push({ x: p.x, y: p.y, r: 22 });
+      add({ kind: 'mill', x: p.x, y: p.y, h: p.h, side, off, sz: 0.95 + r() * 0.15, seed: Math.floor(r() * 1e4) }, sk);
+      if (k === 0) add({ kind: 'drive', s0: sk - 2.2, s1: sk + 2.2, side, d1: off - 14, mat: 'kies' }, sk);
+    }
+  }
+  // Höfe & Siedlungshäuser (echte Strecke: feste Stellen)
+  // Hofzufahrt genau bis an die Einfahrt im Bild von Haus/Hof (gleiche Breite, keine Stufe – auch in Kurven)
+  const drivePoly = (p, rot, x0, x1, y, side, s0) => {
+    const L = (lx, ly) => [p.x + Math.cos(rot) * lx - Math.sin(rot) * ly, p.y + Math.sin(rot) * lx + Math.cos(rot) * ly];
+    const E1 = L(x0, y), E2 = L(x1, y), q1 = PH.project(c, E1[0], E1[1], Math.round(s0)), q2 = PH.project(c, E2[0], E2[1], Math.round(s0));
+    const R1 = PH.pointAt(c, q1.s, side * (c.rw[clamp(Math.round(q1.s), 0, c.n - 1)] - 0.05)), R2 = PH.pointAt(c, q2.s, side * (c.rw[clamp(Math.round(q2.s), 0, c.n - 1)] - 0.05));
+    return { s0: Math.min(q1.s, q2.s), s1: Math.max(q1.s, q2.s), poly: [[R1.x, R1.y], E1, E2, [R2.x, R2.y]] };
+  };
+  // Platz bis zum Ende des Nahbereichs (Kurveninnenseite: weniger) – Grundstücke ragen nie in die Felder dahinter
+  const roomAt = (s0, s1, side) => { let m = 1e9; for (let t = s0; t <= s1; t += 3) { const ii = clamp(Math.round(t), 0, c.n - 1); m = Math.min(m, nearAt(c, ii, side) - edgeOf(c, ii)); } return m - 1.5; };
+  // Siedlungshaus samt Grundstück, Einfahrt und Gartenbaum. b = Aussehen (hausBilder), Nachbarn sehen nie gleich aus
+  const zufahrtDa = (a, b, side) => !c.real && c.F.schotter.some(f => f.side === side && f.s1 > a && f.s0 < b);
+  const haus = (s0, side, r) => {
+    const sk = c.real ? s0 : [0, 10, -10, 20, -20, 30, -30].map(q => s0 + q).find(q => q > 20 && q < c.n - 20 && !zufahrtDa(q - 20, q + 20, side) && (u => free(u.x, u.y, 15))(PH.pointAt(c, q, side * (edgeOf(c, Math.round(q)) + 16.5)))); if (sk == null) return false;   // eine Feldzufahrt führt nie auf ein Wohnhaus zu
+    const ik = Math.min(c.n - 1, Math.round(sk)), off = edgeOf(c, ik) + 16.5, p = PH.pointAt(c, sk, side * off);
+    if (sk > c.n - 20 || !free(p.x, p.y, 15)) return false;
+    const room = roomAt(sk - 13.5, sk + 13.5, side);
+    if (room < 26 && !c.real) return false;
+    blocks.push({ x: p.x, y: p.y, r: 15 });
+    c.plots.push({ s0: sk - 13.5, s1: sk + 13.5, side, a: 1.0, b: Math.min(31, Math.max(24, room)) });
+    const v = Math.floor(r() * 3), rot = rotFacing(p.h, side), B = hausBilder(c), nb = deco.filter(o => o.kind === 'house' && Math.hypot(o.x - p.x, o.y - p.y) < 70).map(o => o.b), b = [0, 1, 2].map(k => B[(v + k) % 3]).find(q => !nb.includes(q)) ?? B[v];
+    add({ kind: 'house', v, b, x: p.x, y: p.y, rot }, sk);
+    { const M = A.houses[v].meta, dp = drivePoly(p, rot, M.driveX - 1.6, M.driveX + 1.6, M.yardY, side, sk - M.driveX * side); add({ kind: 'drive', s0: dp.s0, s1: dp.s1, side, d1: off - M.yardY, mat: 'pflaster', poly: dp.poly }, sk); }
+    let ds = (r() - 0.5) * 16; if (b === 4) ds = side * (3 + Math.abs(ds) * 0.6);   // beim Winkelbungalow steht hinten rechts das Trampolin
+    const q = PH.pointAt(c, sk + ds, side * (off + 9 + r() * 4)); add({ kind: 'tree', v: Math.floor(r() * 6), x: q.x, y: q.y, sz: 0.8 + r() * 0.3 }, sk);
+    return true;
+  };
+  const place = (s, side, farm, nH) => {
+    if (farm && !c.real) s = [0, 25, -25, 50, -50, 75, -75].map(q => s + q).find(q => q > 60 && q < c.n - 60 && !zufahrtDa(q - 55, q + 55, side) && (u => free(u.x, u.y, 40))(PH.pointAt(c, q, side * (edgeOf(c, Math.round(q)) + 45)))) ?? s;   // neben der Hofzufahrt liegt keine Feldzufahrt
+    const i = Math.round(s), e = edgeOf(c, i);
+    if (farm) {
+      const v = hofArt(deco.filter(o => o.kind === 'farm'), PH.pointAt(c, s, side * 45), r()), F = A.farms[v], off = e + 34 + r() * 22, p = PH.pointAt(c, s, side * off);
+      if (!free(p.x, p.y, 40)) return;
+      const room = roomAt(s - 51, s + 51, side);
+      if (room < off - e + 30 && !c.real) return;   // ausgedachte Strecke: kein Hof, wo er nicht hinpasst
+      blocks.push({ x: p.x, y: p.y, r: 40 });
+      for (const ds of [-36, 36]) { const q = PH.pointAt(c, s + ds, side * (off - 4)); blocks.push({ x: q.x, y: q.y, r: 26 }); }
+      c.plots.push({ s0: s - 51, s1: s + 51, side, a: 1.0, b: Math.min(off - e + 45, room), farm: true, knapp: room < off - e + 42 });
+      const rot = rotFacing(p.h, side) + (r() - 0.5) * 0.06;
+      add({ kind: 'farm', v, x: p.x, y: p.y, rot }, s);
+      const sd = s - F.meta.driveX * side, yard = off - F.meta.yardY, dp = drivePoly(p, rot, F.meta.driveX - 2, F.meta.driveX + 2, F.meta.yardY, side, sd);
+      add({ kind: 'drive', s0: dp.s0, s1: dp.s1, side, d1: yard, mat: 'kies', poly: dp.poly }, sd);
+      // Hofbäume hinter dem Haus, Traktor & Ballen im Hof
+      const loc = (lx, ly) => ({ x: p.x + Math.cos(rot) * lx - Math.sin(rot) * ly, y: p.y + Math.sin(rot) * lx + Math.cos(rot) * ly });
+      for (let k = 0; k < 7; k++) { const q = loc(-40 + r() * 80, -F.meta.backY - 4 - r() * 10); add({ kind: r() < 0.75 ? 'tree' : 'conifer', v: Math.floor(r() * 6), x: q.x, y: q.y, sz: 1 + r() * 0.35 }, s); }
+      for (let k = 0; k < 3; k++) { const q = loc(F.meta.gardenX + r() * 14, -6 - r() * 8); add({ kind: 'tree', v: Math.floor(r() * 6), x: q.x, y: q.y, sz: 0.7 + r() * 0.3 }, s); }
+      if (r() < 0.8) { const q = loc(F.meta.yardX + r() * 14, F.meta.yardY - 6); add({ kind: 'tractor', v: Math.floor(r() * 3), x: q.x, y: q.y, rot: rot + (r() < 0.5 ? 0 : Math.PI) + (r() - 0.5) * 0.3 }, s); }
+      if (r() < 0.7) { const q = loc(F.meta.yardX + 22, F.meta.yardY - 4); add({ kind: 'bales', v: Math.floor(r() * 4), x: q.x, y: q.y, rot: rot, n: 3 + Math.floor(r() * 4), stack: true }, s); }
+    } else {
+      const n = nH || 2 + Math.floor(r() * 3);
+      for (let k = 0; k < n; k++) haus(s + k * ((c.real && c.real.houseGap) || 27), side, r);
+    }
+  };
+  if (c.real) {
+    for (const q of c.real.roads || []) if (c.start + q.s < c.n - 8) { add({ kind: 'drive', s0: c.start + q.s - 2.6, s1: c.start + q.s + 2.6, side: q.side, d1: edgeOf(c, c.start + q.s) + q.len, mat: 'teer' }, c.start + q.s - 2.6); }
+    for (const f of c.real.farms) if (c.start + f.s < c.n - 56) place(c.start + f.s, f.side, true); for (const q of c.real.houses) if (c.start + q.s < c.n - 20) place(c.start + q.s, q.side, false, q.n);
+    // echte Gehölze: Wald, Baumreihen (Allee) und Hecken an der Straße
+    for (const [a, b, sd, kind] of c.real.rows || []) {
+      const s0 = Math.max(2, c.start + a), s1 = Math.min(c.n - 3, c.start + b);
+      if (kind === 'wald') {
+        for (let s = s0; s < s1; s += 3.6 + r() * 1.8) {
+          const i = Math.round(s), lim = Math.min(nearAt(c, i, sd) - 2, edgeOf(c, i) + 46);
+          for (let o = edgeOf(c, i) + 3.2 + r() * 1.5; o < lim; o += 3.4 + r() * 2.2) {
+            const p = PH.pointAt(c, s + (r() - 0.5) * 1.6, sd * o);
+            if (free(p.x, p.y, 1.6) && !inPlot(s, sd * o)) add({ kind: r() < 0.5 ? 'conifer' : 'tree', v: Math.floor(r() * 6), x: p.x, y: p.y, sz: 1 + r() * 0.45 }, s);
+          }
+        }
+      } else if (kind === 'hecke') {
+        for (let s = s0; s < s1; s += 1.5 + r() * 0.8) { const p = PH.pointAt(c, s, sd * (edgeOf(c, Math.round(s)) + 1.3)); if (free(p.x, p.y, 1)) add({ kind: 'bush', v: Math.floor(r() * 4), x: p.x, y: p.y, sz: 1.15 + r() * 0.4 }, s); }
+      } else {
+        const v0 = Math.floor(r() * 6);
+        for (let s = s0; s < s1; s += 8 + r() * 3) { const p = PH.pointAt(c, s, sd * (edgeOf(c, Math.round(s)) + 2.2)); if (free(p.x, p.y, 3)) add({ kind: 'tree', v: (v0 + (r() < 0.25 ? 1 : 0)) % 6, x: p.x, y: p.y, sz: 1.05 + r() * 0.3 }, s); }
+      }
+    }
+  }
+  else for (let s = 40 + r() * 120; s < c.n - 40; s += 140 + r() * 360) { const side = r() < 0.5 ? -1 : 1; place(s, side, r() < 0.62); }
+  if (c.mk) {   // Nachbarn am Markt: zwei Häuser auf der einen, eins auf der anderen Seite, wo Platz ist
+    const M = c.mk, r3 = rng((c.seed ^ 0x3a7c1) >>> 0), g = r3() < 0.5 ? -1 : 1;
+    for (const [sg, k] of [[g, 0], [g, 1], [-g, 0]]) { const s = M.s + sg * (MKT.U + 29 + k * 27); if (s > c.start + 30 && s < c.n - 40) haus(s, M.sd, r3); }
+  }
+  yield;
+  // Einzelbäume, Kopfweiden, Vieh, Gänse, Zuschauer
+  for (let s = 0; s < c.n; s += 4 + r() * 10) {
+    const side = r() < 0.5 ? -1 : 1, t = r(), i = Math.min(c.n - 1, Math.round(s)), e = edgeOf(c, i), P = parcelAt(s, side);
+    if (t < 0.1) { const off = e + 3 + r() * 70, p = PH.pointAt(c, s, side * off); if (ok(p.x, p.y, 2) && free(p.x, p.y, 4)) add({ kind: r() < 0.8 ? 'tree' : 'conifer', v: Math.floor(r() * 6), x: p.x, y: p.y, sz: 0.85 + r() * 0.4 }, s).ez = side; }
+    else if (t < 0.125) { // Kopfweiden-Reihe am Graben
+      const L = 40 + r() * 90; for (let q = 0; q < L; q += 6 + r() * 3) { const sq = s + q; if (sq > c.n - 2) break; const p = PH.pointAt(c, sq, side * (edgeOf(c, Math.round(sq)) + 0.9)); if (free(p.x, p.y, 2)) add({ kind: 'willow', v: Math.floor(r() * 3), x: p.x, y: p.y, sz: 0.9 + r() * 0.25 }, sq); }
+      s += L;
+    }
+    else if (t < 0.17 && P && P.kind === 3) { const off = e + 10 + r() * 45, p = PH.pointAt(c, s, side * off); if (free(p.x, p.y, 10)) add({ kind: r() < 0.6 ? 'sheep' : 'cow', x: p.x, y: p.y, pts: Array.from({ length: 4 + Math.floor(r() * 9) }, () => [(r() - 0.5) * 18, (r() - 0.5) * 16, r() * TAU, Math.floor(r() * 3)]) }, s); }
+    else if (t < 0.2 && P && (P.kind === 3 || P.kind === 1)) { const off = e + 8 + r() * 40, p = PH.pointAt(c, s, side * off); if (free(p.x, p.y, 10)) add({ kind: 'geese', x: p.x, y: p.y, pts: Array.from({ length: 12 + Math.floor(r() * 30) }, () => [(r() - 0.5) * 22, (r() - 0.5) * 14, r() * TAU, r() * 9]) }, s); }
+    else if (t < 0.215) { const off = c.rw[i] + 0.75, p = PH.pointAt(c, s, side * off); add({ kind: 'fans', x: p.x, y: p.y, h: p.h, side, n: 2 + Math.floor(r() * 4), seed: (r(), Math.floor(r() * 99)) }, s); }
+    else if (t < 0.228) { // Allee-Abschnitt
+      const L = 80 + r() * 160, both = r() < 0.5, v0 = Math.floor(r() * 6);
+      for (let q = 0; q < L; q += 9 + r() * 3) { const sq = s + q; if (sq > c.n - 2) break; for (const sd of both ? [-1, 1] : [side]) { const p = PH.pointAt(c, sq, sd * (edgeOf(c, Math.round(sq)) + 2.2)); if (free(p.x, p.y, 3)) add({ kind: 'tree', v: (v0 + (r() < 0.2 ? 1 : 0)) % 6, x: p.x, y: p.y, sz: 1.05 + r() * 0.25 }, sq); } }
+      s += L * 0.6;
+    }
+    else if (t < 0.24) { // Feldgehölz
+      const off = e + 22 + r() * 55, p = PH.pointAt(c, s, side * off);
+      if (free(p.x, p.y, 14)) { blocks.push({ x: p.x, y: p.y, r: 10, holz: 1 }); const gh = { x: p.x, y: p.y, s, side }, n = 6 + Math.floor(r() * 9); for (let k = 0; k < n; k++) { const a = r() * TAU, d = Math.sqrt(r()) * 10; add({ kind: r() < 0.7 ? 'tree' : 'conifer', v: Math.floor(r() * 6), x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, sz: 0.9 + r() * 0.4 }, s).gh = gh; } for (let k = 0; k < 8; k++) { const a = r() * TAU, d = 9 + r() * 4; add({ kind: 'bush', v: Math.floor(r() * 4), x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, sz: 1 + r() * 0.5 }, s).gh = gh; } }
+    }
+  }
+  yield;
+  // Wallhecken an Parzellengrenzen
+  for (const p of c.parcels) {
+    if (p.s0 <= 0 || p.bound !== 'hecke') continue;
+    const h = c.hs[p.s0], e = edgeOf(c, p.s0);
+    for (let o = e + 2.5, oe = nearAt(c, p.s0, p.side) - 3; o < oe; o += 1.8 + r() * 1.2) {
+      const x = c.xs[p.s0] - Math.sin(h) * p.side * o, y = c.ys[p.s0] + Math.cos(h) * p.side * o;
+      if (ok(x, y, 0.5) && free(x, y, 1) && !inPlot(p.s0, p.side * o)) { const [nx, ny] = grenzPunkt(c, p, o); add(r() < 0.18 ? { kind: 'tree', v: Math.floor(r() * 6), x: nx + (r() - 0.5), y: ny + (r() - 0.5), sz: 0.95 + r() * 0.35 } : { kind: 'bush', v: Math.floor(r() * 4), x: nx + (r() - 0.5) * 0.8, y: ny + (r() - 0.5) * 0.8, sz: 1.1 + r() * 0.5 }, p.s0); const g = deco[deco.length - 1]; g.hk = p.hk1 || (p.hk1 = { p }); g.ht = o; }
+    }
+  }
+  for (const p of c.parcels) {
+    if (!p.back) continue;
+    for (let s = p.s0 + 2; s < p.s1 - 1; s += 1.8 + r() * 1.3) {
+      const q = PH.pointAt(c, s, p.side * (edgeOf(c, Math.round(s)) + p.back + (r() - 0.5) * 0.8));
+      if (free(q.x, q.y, 1) && !inPlot(s, p.side * (edgeOf(c, Math.round(s)) + p.back))) { const m = pBack(p, s) - p.back, hh = c.hs[Math.round(s)], mx = q.x - Math.sin(hh) * p.side * m, my = q.y + Math.cos(hh) * p.side * m; add(r() < 0.17 ? { kind: 'tree', v: Math.floor(r() * 6), x: mx, y: my, sz: 0.95 + r() * 0.35 } : { kind: 'bush', v: Math.floor(r() * 4), x: mx, y: my, sz: 1.1 + r() * 0.5 }, s); const g = deco[deco.length - 1]; g.hk = p.hk2 || (p.hk2 = { p, b: 1 }); g.ht = s; }
+    }
+  }
+  // Schilfgürtel am Graben
+  c.reedRuns = [];
+  for (let s = r() * 30; s < c.n; s += 10 + r() * 50) { const L = 12 + r() * 70; c.reedRuns.push({ s0: Math.floor(s), s1: Math.min(c.n - 1, Math.floor(s + L)), side: r() < 0.5 ? -1 : 1, outer: r() < 0.5 }); s += L; }
+  if (c.bike) c.reedRuns = c.reedRuns.filter(q => !(c.bike[q.s0] === q.side || c.bike[q.s1] === q.side));   // kein Schilf, wo der Radweg statt des Grabens liegt
+  // Feldeinfahrten (mit Ballen)
+  for (const f of c.F.schotter) {
+    if (mktHat(c, f.s0 + 3, f.side, 4)) continue;   // keine Feldeinfahrt in die Grundstücke der Hauptsponsoren
+    if (c.plots.some(q => q.side === f.side && f.s1 > q.s0 - 3 && f.s0 < q.s1 + 3) || (c.real && (c.real.roads || []).some(q => q.side === f.side && Math.abs(c.start + q.s - f.s0 - 3) < 11))) continue;   // und keine in Gärten, Höfe oder auf Seitenstraßen (der Schotter am Straßenrand bleibt)
+    add({ kind: 'drive', s0: f.s0 + 0.5, s1: Math.min(f.s1, f.s0 + 5), side: f.side, d1: null, mat: 'kies' }, f.s0);
+    if (r() < 0.45) { const p = PH.pointAt(c, f.s0 + 7 + r() * 6, f.side * (edgeOf(c, Math.round(f.s0)) + 5 + r() * 4)); if (free(p.x, p.y, 3)) add({ kind: 'bales', v: Math.floor(r() * 4), x: p.x, y: p.y, rot: p.h, n: 3 + Math.floor(r() * 5) }, f.s0); }
+  }
+  // Start & Wende: Zelt, Fans
+  { const p = PH.pointAt(c, c.start - 8, -(edgeOf(c, c.start) + 4)); add({ kind: 'tent', x: p.x, y: p.y, rot: p.h }, c.start - 8); }
+  for (const [s, side] of [[c.start - 4, -1], [c.start + 3, 1], [c.wende + 6, -1], [c.wende - 2, 1]]) {
+    const p = PH.pointAt(c, s, side * (c.rw[Math.round(s)] + 0.75));
+    add({ kind: 'fans', x: p.x, y: p.y, h: p.h, side, n: 7, seed: 7 }, s);
+  }
+  // Schilf am Graben, Risse
+  yield; c.reeds = [];
+  for (let s = 0; s < c.n; s += 3 + r() * 9) { const sd = r() < 0.5 ? -1 : 1, w = c.rw[Math.floor(s)]; c.reeds.push({ s, d: sd * (r() < 0.55 ? w + BANKW + 0.35 : w + BANKW + DITCHW - 0.3), v: Math.floor(r() * 3), rot: r() * TAU, sz: 0.8 + r() * 0.5 }); }
+  if (c.bike) c.reeds = c.reeds.filter(q => c.bike[Math.floor(q.s)] !== Math.sign(q.d));
+  c.cracks = [];
+  for (let s = 5; s < c.n - 5; s += 4 + r() * 14) {
+    const i = Math.floor(s); if (c.rough[i] < 0.2 && r() < 0.8) continue;
+    const w = c.rw[i], pts = []; let d = (r() * 2 - 1) * (w - 0.4), q = s;
+    const n = 3 + Math.floor(r() * 5); for (let k = 0; k < n; k++) { pts.push([q, d]); q += 0.4 + r() * 1.2; d += (r() - 0.5) * 0.8; d = clamp(d, -w + 0.2, w - 0.2); }
+    c.cracks.push({ s, pts });
+  }
+  if (c.mk) mktBaeume(c, add);
+  if (c.lt) ltmBaeume(c, add);
+  for (const q of c.plots) if (q.knapp) for (const p of c.parcels) if (p.side === q.side && p.s0 < q.s1 - 6 && p.s1 > q.s0 + 6) { p.kind = 3; p.tint = null; p.back = 0; p.hinten = null; }   // reicht das Grundstück nicht bis hinter die Gebäude, steht der Hof auf Grünland und nicht auf dem Acker
+  // Kommt später ein Hof oder ein Garten an die Stelle, rückt das Logo daneben
+  c.bsLogos = c.bsLogos.filter(L => {
+    const frei = (s, sd) => !c.plots.some(q => q.side === sd && s > q.s0 - 17 && s < q.s1 + 17); if (frei(L.s, L.side)) return true; const own = blocks.find(b => b.x === L.x && b.y === L.y);
+    if (own) own.r = 0; for (let k = 6; k < 150; k += 6) for (const v of [1, -1]) { const s = L.s + v * k; if (s < 30 || s > c.n - 30 || !frei(s, L.side) || !grassFit(s, L.side, 14.5) || c.bsLogos.some(q => q !== L && Math.abs(q.s - s) < 60)) continue; const p = PH.pointAt(c, s, L.side * (edgeOf(c, s) + 19)); if (!free(p.x, p.y, 18)) continue; Object.assign(L, { s, x: p.x, y: p.y, h: p.h }); blocks.push({ x: p.x, y: p.y, r: 19 }); return true; }
+    return false;
+  });
+  // Sponsoren-Banner flach im Feld (eigene Zufallsfolge, damit der Rest der Strecke gleich bleibt)
+  yield; c.spSlots = [];
+  { const r2 = rng(c.seed ^ 0x5b0a), a = Math.min(c.start, c.wende), b = Math.max(c.start, c.wende), n = clamp(Math.round((b - a) / 650), 2, 4), dirS = c.wende >= c.start ? 1 : -1;
+    // gleich am Start und kurz vor der Wende – die sieht jeder
+    const anyFit = (s, side, half) => { const P = c.parcels.find(q => q.side === side && s >= q.s0 && s < q.s1); return !!P && passt(P, s, side, half); };
+    const toGrass = (s, side) => { const P = c.parcels.find(q => q.side === side && s >= q.s0 && s < q.s1); if (P && P.kind !== 3) { P.kind = 3; P.tint = null; P.rot = 0; } };   // notfalls wird der Acker zur Wiese
+    for (const [s0, k] of [[c.start + dirS * 38, 7], [c.wende - dirS * 40, 8]]) {
+      let done = false;
+      for (const fit of [grassFit, anyFit]) for (let t = 0; t < 7 && !done; t++) for (const side of [1, -1]) {
+        const s1 = clamp(Math.round(s0 + dirS * t * 9), 2, c.n - 3), p = PH.pointAt(c, s1, side * (edgeOf(c, s1) + 19));
+        if (done || !fit(s1, side, 16) || inPlot(s1, side * (edgeOf(c, s1) + 19)) || !free(p.x, p.y, 15) || deco.some(o => o.x != null && Math.abs(o.s - s1) < 40 && Math.hypot(o.x - p.x, o.y - p.y) < 17)) continue;
+        blocks.push({ x: p.x, y: p.y, r: 17 }); c.spSlots.push({ s: s1, x: p.x, y: p.y, h: p.h, k, w: 30 }); toGrass(s1, side); done = true; break;
+      }
+    }
+    for (let k = 0; k < n; k++) {
+      let s = Math.round(a + (b - a) * (k + 0.5) / n + (r2() - 0.5) * 80);
+      for (let t = 0; t < 8; t++, s = Math.min(b - 25, s + 41)) {
+        const side = r2() < 0.5 ? -1 : 1, off = edgeOf(c, s) + 19 + r2() * 3, p = PH.pointAt(c, s, side * off);
+        if (!grassFit(s, side, 16) || inPlot(s, side * off) || !free(p.x, p.y, 16) || c.bsLogos.some(L => Math.abs(L.s - s) < 55)) continue;
+        if (deco.some(o => o.x != null && Math.abs(o.s - s) < 40 && Math.hypot(o.x - p.x, o.y - p.y) < 17)) continue;
+        blocks.push({ x: p.x, y: p.y, r: 17 }); c.spSlots.push({ s, x: p.x, y: p.y, h: p.h, k, w: 30 }); break;
+      }
+    }
+    // Sicherheitsnetz: jede Karte bekommt mindestens drei Werbeflächen – notfalls wird ein Acker zur Wiese
+    for (const fit of [grassFit, anyFit]) for (let s = a + 60; s < b - 40 && c.spSlots.length < 3; s += 23) for (const side of [1, -1]) {
+      if (c.spSlots.length >= 3 || c.spSlots.some(L => Math.abs(L.s - s) < 150) || c.bsLogos.some(L => Math.abs(L.s - s) < 55)) continue;
+      const off = edgeOf(c, s) + 19, p = PH.pointAt(c, s, side * off);
+      if (!fit(s, side, 16) || inPlot(s, side * off) || !free(p.x, p.y, 15) || deco.some(o => o.x != null && Math.abs(o.s - s) < 40 && Math.hypot(o.x - p.x, o.y - p.y) < 17)) continue;
+      blocks.push({ x: p.x, y: p.y, r: 17 }); c.spSlots.push({ s, x: p.x, y: p.y, h: p.h, k: 9 + c.spSlots.length, w: 30 }); toGrass(s, side);
+    }
+  }
+  yield; spPlace(c, free, blocks, parcelAt, inPlot, deco); yield;
+  // Logo-, Planen- und Bannerflächen bleiben frei von Bäumen, Hecken, Tieren & Co.
+  { const keep = [...c.bsLogos.map(L => ({ x: L.x, y: L.y, h: L.h, hx: 15, hy: 12 })), ...c.spSlots.map(L => ({ x: L.x, y: L.y, h: L.h, hx: 15, hy: 11.5 })), ...c.sp.banners.map(b => ({ x: b.x, y: b.y, h: b.h, hx: SPB.L / 2, hy: SPB.D / 2 })), ...c.sp.trailers.map(b => ({ x: b.x + Math.cos(b.h) * 3, y: b.y + Math.sin(b.h) * 3, h: b.h, hx: 2, hy: 8.5 }))];
+    if (c.sp.bales) { const B = c.sp.bales, q = PH.pointAt(c, B.s + 6, B.side * B.off); keep.push({ x: q.x, y: q.y, h: q.h, hx: 1, hy: 8 }); }
+    const RAD = { tree: 3.6, conifer: 2.6, willow: 3, bush: 1.8, sheep: 9, cow: 9, geese: 11, bales: 6, tractor: 3 };
+    for (let k = deco.length - 1; k >= 0; k--) {
+      const o = deco[k], rr = RAD[o.kind]; if (rr == null || o.x == null) continue;
+      const rad = rr * (o.sz || 1);
+      if (keep.some(q => { const dx = o.x - q.x, dy = o.y - q.y, a = q.h + Math.PI / 2, lx = dx * Math.cos(a) + dy * Math.sin(a), ly = -dx * Math.sin(a) + dy * Math.cos(a); return Math.abs(lx) < q.hx + rad && Math.abs(ly) < q.hy + rad; })) deco.splice(k, 1);
+    }
+  }
+  { const dS = c.wende >= c.start ? 1 : -1; c.spSlots.slice().sort((a, b) => (a.s - b.s) * dS).forEach((L, k) => { L.r = k; }); }   // Rang ab dem Start: so ist jeder Partner sicher dabei
+  for (const M of [c.mk, c.lt]) if (M) M.trees = M.trees.filter(o => deco.includes(o));
+  deco.sort((a, b) => a.s - b.s);
+  // Leute (v18.44): Start und Wende, dazwischen nur vereinzelt mit mindestens 500 m Abstand. Erst hier aussortieren, damit der Zufall für alles andere gleich bleibt
+  { let zuletzt = c.start; for (const o of deco.filter(o => o.kind === 'fans' && o.n !== 7).sort((a, b) => a.s - b.s)) { if (o.s - zuletzt < 500 || c.wende - o.s < 500) o.kind = ''; else zuletzt = o.s; } }
+  c.deco = deco.filter(o => o.kind); c.blocks = blocks; if (c.mk) { c.mkAb = performance.now(); mktVor(c); }   // der Markt wird nebenbei gezeichnet, mktDraw holt den Rest nach, falls er vorher ins Bild kommt
+  if (c.lt) ltmWarm();
+  yield; wegeOrdnen(c); yield; landBuild(c); yield; wegeFrei(c); yield; heckenBau(c); yield; ordnung(c); yield;
+  for (const M of [c.mk, c.lt]) if (M) M.trees = M.trees.filter(o => c.deco.includes(o));
+  ackerBau(c); yield; for (const n of bauListe(c)) { bauBild(n); yield; }   // Bilder gleich beim Aufbau, damit später nichts ruckelt
+}
+const lowerBound = (arr, s) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].s < s) lo = m + 1; else hi = m; } return lo; };
+function shadowVec() { return G.art ? G.art.svS : { x: -0.5, y: -0.5 }; }
+// Bild für die Zeichengröße halbieren, bis es passt: stark verkleinerte Bilder flimmern sonst und kosten mehr
+const KLEIN = new WeakMap();
+function klein(b, q) {   // q = Bildpunkte im Bild je Bildpunkt auf dem Ziel
+  while (q > 1.6 && b.width > 16 && b.height > 16) {
+    let k = KLEIN.get(b); if (!k) { k = document.createElement('canvas'); k.width = b.width >> 1; k.height = b.height >> 1; const g = k.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(b, 0, 0, k.width, k.height); KLEIN.set(b, k); }
+    b = k; q /= 2;
+  }
+  return b;
+}
+function sprite(s, x, y, rot, scale) {
+  const sc = scale || 1, w = s.w * sc, h = s.h * sc;
+  if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(s.c, -w / 2, -h / 2, w, h); ctx.restore(); }
+  else ctx.drawImage(TEXPPM ? klein(s.c, s.c.width / w / TEXPPM) : s.c, x - w / 2, y - h / 2, w, h);
+}
+function shadowImg(sh, x, y, sc) { const k = sc || 1; ctx.drawImage(sh.c, x + (sh.ox - sh.w / 2) * k, y + (sh.oy - sh.h / 2) * k, sh.w * k, sh.h * k); }
+
+const TREEH = { tree: 1, conifer: 1, willow: 1, bush: 1 };
+function decoSprite(o) {
+  const A = G.art;
+  return o.kind === 'tree' ? A.trees[o.v % A.trees.length] : o.kind === 'conifer' ? A.conifers[o.v % A.conifers.length] : o.kind === 'willow' ? A.willows[o.v % A.willows.length] : A.bushes[o.v % A.bushes.length];
+}
+
+function draw() {
+  const c = G.course;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (!PAL) PAL = palette();
+  ctx.fillStyle = PAL.meadow; ctx.fillRect(0, 0, W, H);
+  if (!c || !c.deco || c.imBau || !G.art) return;
+  if (cv.classList.contains('baut')) cv.classList.remove('baut');
+  const cam = G.cam, A = G.art;
+  let sx = 0, sy = 0;
+  if (G.shake > 0) { sx = (Math.random() - 0.5) * 8 * G.shake; sy = (Math.random() - 0.5) * 8 * G.shake; }
+  TEXPPM = cam.k * DPR; landReset(c); landBasis(c);
+  const weit = landMisch(c, cam), lowZ = weit >= 1;   // 0 = alles live, 1 = Stillstehendes aus Kacheln, dazwischen wird übergeblendet
+  let bod = null; if (!weit && !(G.shake > 0)) { bod = bodenSicht(cam); sx += bod.dx; sy += bod.dy; }   // der Boden liegt auf ganzen Bildpunkten, alles andere rückt um denselben Bruchteil mit
+  ctx.translate(W / 2 + sx, H / 2 + sy); ctx.rotate(cam.a); ctx.scale(cam.k, cam.k); ctx.translate(-cam.x, -cam.y);
+  ctx.imageSmoothingEnabled = true;
+  const [i0, i1, R] = visRange();
+  const snow = c.weather === 'schnee';
+  const kd0 = lowerBound(c.deco, i0 - 160), inView = o => o.s <= i1 + 160;
+  const ppm = cam.k * DPR, nah = (x, y) => Math.hypot(x - cam.x, y - cam.y) < R + 8;
+  if (!bod || !bodenZeigen(c, cam, bod)) {
+    if (!lowZ && !bodenBewegt(c, cam)) bodenStill(c, cam);
+    if (weit) landDraw(c, cam, true, weit);
+    if (lowZ && (BOD.T.size || BOD.frei.length || BOD.alt)) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; }   // weite Sicht braucht den nahen Boden nicht: Speicher frei
+  }
+  ackerBoden(c, i0, i1);
+  if (c.bsLogos && BS_IMG.complete && BS_IMG.naturalWidth) {
+    const t = G.teams[G.turn], flip = t && t.leg === 2 ? Math.PI : 0, lw = 30, lh = lw * BS_IMG.naturalHeight / BS_IMG.naturalWidth;
+    for (const L of c.bsLogos) {
+      if (L.s < i0 - 40 || L.s > i1 + 40) continue;
+      ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.h + Math.PI / 2 + flip); ctx.globalAlpha = snow ? 0.5 : 0.9;
+      ctx.drawImage(BS_IMG, -lw / 2, -lh / 2, lw, lh); ctx.restore();
+    }
+  }
+  if (c.spSlots && c.spSlots.length && typeof spDraw === 'function') { const t = G.teams[G.turn]; spDraw(c, i0, i1, t && t.leg === 2 ? Math.PI : 0, snow); }
+  spDrawGround(c, i0, i1);
+  karteZeichnen(c, cam);
+  markLabels(c, cam, i0, i1);
+  lineAcross(c.start, 'start'); lineAcross(c.wende, 'wende');
+  // ---- Schatten
+  const sv = shadowVec(), shA = A.sunny ? 0.3 : 0.16, lowQ = G.set.qual === 'spar', small = cam.k > 0.95, naheBei = imBlick(16), umkreis = imBlick(45);   // was sicher außerhalb liegt, wird gar nicht erst gezeichnet
+  ctx.globalAlpha = lowQ ? 0 : shA * (1 - weit);
+  if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+    const o = c.deco[k];
+    if (TREEH[o.kind]) { if (o.hof || !naheBei(o.x, o.y)) continue; const s = decoSprite(o); shadowImg(s.sh, o.x, o.y, o.sz); }
+  }
+  if (!lowZ && !lowQ) { ctx.save(); ctx.translate(sv.x * 2, sv.y * 2); for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah, true); ctx.restore(); }
+  ctx.fillStyle = '#000';
+  if (!lowZ && !lowQ) { ctx.beginPath(); for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (o.kind === 'farm') landFarmShadow(ctx, o, true); else if (o.kind === 'house') landHouseShadow(ctx, o, true); } ctx.fill(); }   // alle Gebäudeschatten in einem Zug
+  ctx.globalAlpha = lowQ ? 0 : shA;
+  for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+    const o = c.deco[k];
+    if (o.kind === 'mill') millShadow(o, sv);
+    else if (!small) continue;
+    else if (o.kind === 'bales') { const n = o.n; for (let j = 0; j < n; j++) { const q = baleAt(o, j); ctx.save(); ctx.translate(q.x + sv.x * 0.9, q.y + sv.y * 0.9); ctx.rotate(o.rot); ctx.fillRect(-0.8, -0.65, 1.6 + Math.abs(sv.x) * 0.6, 1.3 + Math.abs(sv.y) * 0.6); ctx.restore(); } }
+    else if (o.kind === 'tractor' || o.kind === 'tent') { ctx.save(); ctx.translate(o.x + sv.x * 1.5, o.y + sv.y * 1.5); ctx.rotate(o.rot); ctx.beginPath(); ctx.roundRect(o.kind === 'tent' ? -1.9 : -2.4, o.kind === 'tent' ? -1.9 : -1.3, o.kind === 'tent' ? 3.8 : 4.8, o.kind === 'tent' ? 3.8 : 2.6, 0.5); ctx.fill(); ctx.restore(); }
+  }
+  ctx.globalAlpha = 1;
+  // ---- niedrige Objekte
+  if (cam.k > 4) drawPosts(i0, i1, sv);
+  if (small) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+    const o = c.deco[k], kd = o.kind;
+    if ((kd === 'sheep' || kd === 'cow' || kd === 'geese' || kd === 'fans' || kd === 'bales' || kd === 'tractor' || kd === 'tent') && umkreis(o.x, o.y)) drawDeco(o, sv);
+  }
+  spDrawObjects(c, i0, i1, sv);
+  ackerFahrt(c, i0, i1);
+  // ---- Gehölze, darüber die Gebäude: dieselbe Reihenfolge wie in der weiten Sicht, sonst springt es beim Zoomen
+  ctx.globalAlpha = 1 - weit;
+  if (!lowZ) for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah);
+  if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (TREEH[o.kind] && naheBei(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); }
+  ctx.globalAlpha = 1;
+  // Gebäude ( auch rausgezoomt live, damit sie immer nach oben ragen)
+  if (c.land) for (const f of c.land.farms) if (f.s > i0 - 160 && f.s < i1 + 160 && umkreis(f.x, f.y)) bauHaus(f, true);
+  for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+    const o = c.deco[k];
+    if ((o.kind === 'farm' || o.kind === 'house') && umkreis(o.x, o.y)) bauHaus(o, o.kind === 'farm');
+  }
+  mktPylon(c, i0, i1);
+  ltmBauten(c, i0, i1);
+  drawGame(c, cam);
+  // ---- Hoch oben: fliegende Gänse, Windräder
+  for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) if (c.deco[k].kind === 'geese' && c.deco[k].fled) drawGeeseFlying(c.deco[k], sv);
+  for (let k = lowerBound(c.deco, i0 - 200); k < c.deco.length && c.deco[k].s <= i1 + 200; k++) if (c.deco[k].kind === 'mill' && !millNeu(c.deco[k])) drawMill(c.deco[k]);
+  drawGusts(R);
+  if (cam.k < 2.6) drawMapMarkers(c, cam, clamp((2.6 - cam.k) / 1.1, 0, 1));
+  const welt = weiserVorn() ? ctx.getTransform() : null;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); TEXPPM = 0;
+  drawWeatherFx();
+  if (welt) { ctx.save(); ctx.setTransform(welt); ctx.globalAlpha = 0.85; drawWeiser(); ctx.restore(); }
+}
+// ---- Stillstehender Boden im Nahbereich: Wiese, Felder, Grenzen, Grundstücke, Gräben, Wege und Straße. Zeichnet in ctx rund um cam.
+// Hier darf nichts von G.t oder dem Zufall abhängen: Das Ergebnis wird als Bild aufgehoben (BOD).
+// Rückgabe false: hinter dem Nahbereich fehlen noch scharfe Kacheln, dort liegt so lange die grobe Karte.
+function bodenStill(c, cam) {
+  let [i0, i1, R] = visRange(); i0 = Math.max(0, i0 - 12 - i0 % 12); i1 = Math.min(c.n - 1, i1 + 12 - i1 % 12); R += 12;   // feste Schritte, damit benachbarte Kacheln genau zusammenpassen
+  const coarse = cam.k < 3 ? 3 : 1, snow = c.weather === 'schnee', ppm = cam.k * DPR, nah = (x, y) => Math.hypot(x - cam.x, y - cam.y) < R + 8;
+  ctx.fillStyle = tex('wiese', 32); ctx.fillRect(cam.x - R, cam.y - R, 2 * R, 2 * R);
+  const fertig = landDraw(c, cam, false, 1);
+  for (const p of c.parcels) {
+    if (p.s1 < i0 - 6 || p.s0 > i1 + 6) continue;
+    const name = feldTex(p), ref = PH.pointAt(c, p.s0, p.side * 10);
+    ctx.fillStyle = tex(name, FIELDM[name], c.hs[p.s0] + p.rot, ref.x, ref.y); ctx.fill(parzNah(c, p));
+    if (p.tint && !snow) { ctx.fillStyle = p.tint; ctx.fill(parzNah(c, p)); }
+  }
+  for (const p of c.parcels) if (p.s1 >= i0 - 12 && p.s0 <= i1 + 12) grenzBoden(ctx, c, p, ppm, nah);
+  drawNear(c, cam, G.art, i0, i1, R, coarse, snow, lowerBound(c.deco, i0 - 160), o => o.s <= i1 + 160);
+  return fertig;
+}
+// ---- Boden als Bild: Solange Drehung und Zoom gleich bleiben (Zielen, Wurf), wird der Boden in Kacheln von BOD.S Bildpunkten
+// nur einmal gezeichnet und dann verschoben. Dreht oder zoomt die Kamera, werden dieselben Kacheln mitgedreht (bodenBewegt, v18.43):
+// Vorher wurde der ganze Boden dabei in jedem Bild neu gezeichnet, das kostete rund das Zehnfache (Hauptmenü, Kameraschwenk, Zoomen).
+// T gehört zur Drehung a und dem Zoom k. alt = der vorige Satz, er bleibt zu sehen, bis der neue das Bild füllt.
+const BOD = { S: 512, max: 60, k: 0, a: 0, key: '', T: new Map(), frei: [], alt: null, still: 0, gebaut: false };
+function bodenWeg(T) { for (const t of T.values()) if (BOD.frei.length < 6) BOD.frei.push(t.cv); T.clear(); }
+function bodenLeer() { bodenWeg(BOD.T); if (BOD.alt) { bodenWeg(BOD.alt.T); BOD.alt = null; } }
+function bodenSatz(cam) {   // neuer Satz Kacheln für diese Drehung und diesen Zoom
+  const B = BOD; if (B.alt) bodenWeg(B.T); else if (B.T.size) { B.alt = { k: B.k, a: B.a, T: B.T }; B.T = new Map(); }
+  B.k = cam.k; B.a = cam.a;
+}
+function bodenGilt() {   // andere Strecke, Schärfe oder Beschriftung: alles neu
+  const key = LAND.key + '|' + DPR + '|' + (G.set.showMarks ? 1 : 0); if (BOD.key === key) return true;
+  bodenLeer(); BOD.key = key; BOD.k = 0; BOD.still = 0; return false;
+}
+function bodenKappen(max) { for (const [k, t] of BOD.T) { if (BOD.T.size <= max) break; BOD.T.delete(k); if (BOD.frei.length < 6) BOD.frei.push(t.cv); } }
+function bodenSicht(cam) {   // Lage des Bildes im gedrehten Kachelraster, auf ganze Bildpunkte gerundet
+  const m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (cam.x * ca - cam.y * sa) * m - W * DPR / 2, v = (cam.x * sa + cam.y * ca) * m - H * DPR / 2, ru = Math.round(u), rv = Math.round(v);
+  return { u: ru, v: rv, dx: (u - ru) / DPR, dy: (v - rv) / DPR };
+}
+function bodenKachel(c, cam, tx, ty) {
+  const S = BOD.S, m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (tx + 0.5) * S / m, v = (ty + 0.5) * S / m;
+  const q = BOD.frei.pop() || document.createElement('canvas'); if (q.width !== S || q.height !== S) q.width = q.height = S;
+  const ctx0 = ctx, cam0 = G.cam, W0 = W, H0 = H, hint = G.camHint, tp = TEXPPM, g = q.getContext('2d', { alpha: false }), z = { x: u * ca + v * sa, y: -u * sa + v * ca, a: cam.a, k: cam.k }; let fertig = true;
+  try {
+    ctx = g; G.cam = z; W = H = S / DPR; TEXPPM = m; G.camHint = PH.project(c, z.x, z.y, hint || 0).i;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = PAL.meadow; g.fillRect(0, 0, S, S);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0); g.translate(W / 2, H / 2); g.rotate(z.a); g.scale(z.k, z.k); g.translate(-z.x, -z.y); g.imageSmoothingEnabled = true;
+    fertig = bodenStill(c, z);
+  } finally { ctx = ctx0; G.cam = cam0; W = W0; H = H0; G.camHint = hint; TEXPPM = tp; }
+  return { cv: q, fertig, karte: !(LAND.basis && LAND.basis.offen), neu: performance.now() };   // karte: die grobe Karte war beim Zeichnen schon komplett
+}
+// Lohnt es, eine Bodenkachel nachzuzeichnen, der beim ersten Mal scharfes Land in der Ferne fehlte? Erst das Land fertig zeichnen (kleine Schritte je Bild), dann die
+// Kachel genau einmal. Vorher (18.43) wurde sie dafür alle 200 ms komplett neu gemalt und meist wieder weggeworfen: Auf dem Handy war weit herausgezoomt in über der
+// Hälfte der Bilder eine Kachel dran, es ruckelte mit 20 bis 30 Bildern je Sekunde (v18.44)
+function bodenReif(c, cam, t, tx, ty) {

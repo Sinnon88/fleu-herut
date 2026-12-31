@@ -1,0 +1,170 @@
+  if (inGame) { $('hud').classList.remove('on'); showTitle(); }
+  toast('Einführung beendet', 'Du findest sie jederzeit unter „So geiht dat“', 3000);
+}
+function tutAbort(quiet) {
+  tutHide(); tutTour = null;
+  if (!G.tut) return;
+  G.tut = null; G.mid++; G.paused = false; G.throwAnim = null; G.aim = null;
+  Snd.rollStop(); Snd.ambStop(); Snd.pause(false);
+  if (!quiet) Snd.game(false);
+  store.set('tut', Math.max(1, store.get('tut', 0) | 0));
+}
+
+// ---- Die Inhalte (sachlich, auf Hochdeutsch)
+const TUT_L = {
+  a: () => [
+    { title: 'Die Übungsstrecke', dim: true, place: 'center',
+      text: `Vor dir liegt eine Teerstraße: <b>${TUT_LEG} m bis zur Wende</b> und wieder zurück. Beim Boßeln gewinnt, wer die Strecke mit den <b>wenigsten Würfen</b> schafft.<br><br>Hier wirfst du allein und in Ruhe – es zählt nichts. Ich zeige dir jeden Schritt.` },
+    { title: 'Dein Werfer', el: () => $('thrower'),
+      text: `Hier steht, wer gerade wirft – mit <b>Fahrt</b>, <b>Präzision</b>, <b>Konstanz</b>, <b>Drallstärke</b> und seiner <b>Spezialfähigkeit</b>. ${tutTap(1)} auf die Karte, dann siehst du alle Werte genau.` },
+    { title: 'Die ganze Strecke', el: () => $('prog'), pad: 7,
+      text: 'Der Balken zeigt die ganze Strecke: links der Start, der <b>gelbe Strich</b> ist die Wende, rechts das Ziel. <b>Rote Abschnitte</b> sind Kurven, der <b>rote Punkt</b> ist deine Kugel.' },
+    { title: 'Zielen', place: 'top', hand: true,
+      text: G.set.dragFwd
+        ? `${TUT_TOUCH ? 'Leg den Finger auf die Straße' : 'Klick auf die Straße'} und <b>wisch nach vorne</b>, in Wurfrichtung. Der Pfeil zeigt Richtung und Kraft – je länger der Weg, desto mehr Kraft. Beim Loslassen wird noch <b>nicht</b> geworfen.`
+        : `${TUT_TOUCH ? 'Leg den Finger irgendwo auf die Straße' : 'Klick irgendwo auf die Straße'} und <b>zieh ${TUT_TOUCH ? 'ihn' : 'die Maus'} nach hinten</b>, wie bei einer Schleuder. Der Pfeil zeigt Richtung und Kraft – je weiter du ziehst, desto mehr Kraft. Beim Loslassen wird noch <b>nicht</b> geworfen.`,
+      act: 'Jetzt du: ziehen und loslassen', done: () => !!(G.aim && G.aim.set), okTxt: 'Gezielt!' },
+    { title: 'Kraft und Richtung', el: () => document.querySelector('#ctrl .g-kraft'),
+      text: 'Mit dem Regler stellst du die Kraft genau ein, mit ◀ und ▶ drehst du die Richtung. Auf der Straße siehst du <b>weiße Punkte</b> für die Richtung, einen <b>hellen Fächer</b> für die Streuung deines Werfers und <b>gelbe Punkte</b> für die ersten 40 m des Wurfs.' },
+    { title: 'Werfen', el: () => $('bThrow'), throwStep: true,
+      text: `Passt alles? Dann ${tutTap()} auf <b>„Werfen!“</b>. Auf dem Knopf steht auch, welche Kugel dran ist: Hin wirfst du mit der <b>Gummikugel</b>.${TUT_TOUCH ? '' : ' Die Leertaste geht auch.'}`,
+      act: 'Wirf die Kugel', done: () => G.phase === 'fly' || G.phase === 'settle' },
+  ],
+  b: () => {
+    const L = [
+      { title: 'Die Straße lesen', el: () => document.querySelector('.side .prof'),
+        text: `Kaum eine Straße ist ganz flach: Sie hängt zu einer Seite oder ist in der Mitte höher. Deshalb rollt die Kugel am Ende meist links oder rechts von der Straße. Oben rechts siehst du, wie die Straße an deiner Kugel liegt, was als Nächstes kommt und wo deine Kugel ungefähr landet. ${tutTap(1)} darauf, dann erkläre ich dir die Straße genau – mit den nächsten 360 m, Kurven und Schotter.`,
+        act: 'Öffne die Straße oben rechts', done: () => !!G.rsSeen, okTxt: 'Genau so – zu geht es oben mit ✕' },
+      { title: 'Abwurf', el: () => document.querySelector('#ctrl .g-abw'),
+        text: 'Abgeworfen wird auf einer Linie quer über die Straße, auf Höhe deiner Kugel. Mit dem Regler wählst du die Stelle: <b>links, Mitte oder rechts</b>. Hängt die Straße zu einer Seite, fang auf der höheren Seite an – dann hat die Kugel mehr Platz, bevor sie herunterrollt.' },
+      { title: 'Drall', el: () => document.querySelector('#ctrl .g-drall'),
+        text: `Mit Drall läuft die Kugel einen Bogen: <b>Finger</b> zieht nach links, <b>Daumen</b> nach rechts. ${TUT_TOUCH ? 'Tippst' : 'Klickst'} du nochmal, wird er stärker: 25 %, 50 %, 100 %. Die Gummikugel nimmt den Drall beim Aufsetzen an. So hältst du sie in Kurven und gegen die Neigung auf der Straße. Graue Knöpfe kann dein Werfer nicht.`,
+        act: 'Wähl Finger oder Daumen', done: () => G.spin.side !== 0, okTxt: 'Die gelben Punkte zeigen jetzt den Bogen' },
+    ];
+    if (G.set.showWeiser) {
+      const g = tutGuide(), sk = g && BW_SKILL[g.skill];
+      L.push({ title: 'Der Bahnweiser', bw: true, el: () => $('bwBub').classList.contains('on') ? $('bwBub') : null, dim: false,
+        text: `Ich stehe mit der Fahne auf der Straße und zeige dir eine gute Linie. In meiner Sprechblase steht mein Vorschlag – Kraft, Drall und Abwurf. Zielen musst du selbst: Wirfst du ungefähr auf meine Fahne und mit der Kraft, die ich meine, wirkt zusätzlich meine <b>Fähigkeit</b>${sk ? ` – bei mir heißt sie „${escH(sk.name)}“` : ''}. Eigene Bahnweiser legst du unter „Mein Verein“ an.` });
+    }
+    L.push({ title: 'Dein zweiter Wurf', place: 'top', bw: true, throwStep: true,
+      text: 'Ziel neu, stell Abwurf und Drall ein und wirf. Die gelben Punkte zeigen dir vorher, wie die Kugel losläuft.',
+      act: 'Zielen und werfen', done: () => G.phase === 'fly' || G.phase === 'settle' });
+    return L;
+  },
+  c: () => [
+    { title: 'Wind und Wetter', el: () => document.querySelector('.side .wind'),
+      text: 'Der Pfeil zeigt, wohin der Wind weht, die Zahl seine Stärke. Wind schiebt die rollende Kugel. Auch das Wetter zählt: <b>Regen</b> bremst etwas und der Drall greift schlechter, <b>Schnee</b> bremst stark (in den Fahrspuren läuft es besser), bei <b>Frost</b> greift der Drall kaum, und <b>Nebel</b> versteckt die Strecke. Gegen den Computer stellst du Wetter und Wind vorher selbst ein.' },
+    { title: 'Strecke erkunden', el: () => $('bFree'), free: true,
+      text: `Mit dem <b>Fernglas</b> siehst du dir die Strecke vorher an: ziehen zum Verschieben, ${TUT_TOUCH ? 'zwei Finger' : 'Mausrad'} oder + / − zum Zoomen. „Zurück zum Werfer“ bringt dich wieder an die Kugel.` },
+    { title: 'Weitere Knöpfe', el: () => document.querySelector('#hud .btnrow'),
+      text: 'Hier sind außerdem <b>Zoom</b>, das <b>Tempo</b> der Würfe (1× bis 3×), der <b>Ton</b> und das Menü <b>☰</b> mit Pause, Regeln und Einstellungen. In Spielen gegen andere kommen Sprüche & Chat und das Auswechseln dazu.' },
+    { title: 'Jetzt du', place: 'top', bw: true, btn: 'Los',
+      text: `Wirf jetzt allein ${G.teams[0] && G.teams[0].leg === 2 ? 'zurück bis übers Ziel' : 'bis über die Wende'}. Ich melde mich, wenn es etwas Neues gibt.` },
+  ],
+  w: () => [
+    { title: 'Wende!', dim: true, place: 'center',
+      text: 'Du bist über der Wende – jetzt geht es zurück zum Ziel.<br><br>Im Spiel gegen andere gilt: Sobald die <b>führende Mannschaft</b> über der Wende liegt, werden die Kugeln <b>getauscht</b>. Sie wirft dann vom Platz der hinteren weiter, die hintere von hinter der Wende. Der Stand bleibt dabei gleich.' },
+    { title: 'Die Holzkugel', el: () => $('bThrow'),
+      text: 'Zurück wirfst du mit der <b>Holzkugel</b>. Sie hüpft nur einmal flach und rollt auf glattem Teer weit, auf rauen Wegen bremst sie stärker. Mit Drall läuft sie erst <b>10 bis 50 m gerade</b> und dreht dann ab – plan den Bogen also später ein.' },
+  ],
+  r: () => [
+    { title: 'Wer wirft? Und was ist ein Schööt?', dim: true, place: 'center',
+      text: `${tutSchoetSvg()}Gegen andere wirft die Heim-Mannschaft zuerst. Danach wirft immer die Mannschaft, deren Kugel <b>hinten</b> liegt. Bleibt sie auch mit einem Wurf mehr noch hinten, hat der Gegner einen <b>Schööt</b> vor. Bei gleich vielen Würfen zählt der Vorsprung in Metern. Volle 150 m (bei den Frauen 100 m) zählen als weiterer Schööt.` },
+  ],
+  patzer: () => ({ title: 'Patzer', once: true, text: 'Manchmal geht ein Wurf daneben – zu kurz oder verzogen. Das ist ein <b>Patzer</b>. Je höher die <b>Konstanz</b> deines Werfers, desto seltener passiert das.' }),
+  graben: () => ({ title: 'Neben der Straße', once: true, text: 'Liegt die Kugel im Grünstreifen oder im Graben, geht es auf gleicher Höhe von der Straße aus weiter. Gezählt wird bis dahin, wo sie liegen geblieben ist. Besser ist trotzdem, sie lange auf der Straße zu halten – dort rollt sie am weitesten.' }),
+  trueck: () => ({ title: 'Trüch', once: true, text: 'Rollt die Kugel hinter den Abwurf zurück, wird sie wieder auf den Abwurfpunkt gelegt. Der Wurf zählt trotzdem.' }),
+  strasse: () => ({ title: 'Auf der Straße', once: true, text: '<b>Schlaglöcher</b> lenken die Kugel ab, <b>Schotter</b> an Feldeinfahrten bremst sie, <b>Pfützen</b> auch, und <b>Spurrillen</b> führen sie weit. In der Vorschau siehst du, wo so etwas kommt.' }),
+};
+function tutSchoetSvg() {
+  return `<svg class="tsvg" viewBox="0 0 320 92" role="img" aria-label="Beispiel Schööt"><rect x="0" y="34" width="320" height="22" fill="#5d5d5d"/><path d="M0 45 H320" stroke="#fff" stroke-width="1.5" stroke-dasharray="10 8"/>
+    <path d="M18 30 V60" stroke="#141414" stroke-width="3"/><text x="18" y="74" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="10" font-weight="700" fill="#141414">Abwurf</text>
+    <circle cx="232" cy="45" r="8" fill="#d4202c" stroke="#fff" stroke-width="2"/><text x="232" y="24" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11" font-weight="800" fill="#141414">Heim · 3 Würfe</text>
+    <circle cx="158" cy="45" r="8" fill="#ffd84a" stroke="#141414" stroke-width="2"/><text x="158" y="74" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11" font-weight="800" fill="#141414">Gast · 4 Würfe</text>
+    <text x="160" y="88" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="10.5" font-weight="700" fill="#d4202c">Gast liegt trotz mehr Würfen hinten → Heim 1 Schööt vor</text></svg>`;
+}
+
+// ---- Angebot nach dem Anlegen des eigenen Werfers
+function tutOffer(next) {
+  if ((store.get('tut', 0) | 0) > 0) return false;
+  store.set('tut', 1);
+  const nm = Acct.me ? Acct.me.name : '';
+  const later_ = () => { tutHide(); if (next === 'ranked') openRanked(); else if (next === 'em') openEM(); else toast('Alles klar', 'Die Einführung findest du jederzeit unter „So geiht dat“', 2800); };
+  tutShow({ title: `Moin${nm ? ', ' + nm : ''}!`, dim: true, place: 'center', skip: false, screen: 'scrAcct',
+    text: `Dein Werfer ist fertig, dazu gibt’s <b>${KL.start} Kluntje</b> Startguthaben.<br><br>Ich bin ${escH(((tutGuide() || {}).name || '').split(' ')[0] || 'dein Bahnweiser')}, Bahnweiser, und zeige dir auf einer kurzen Übungsstrecke, wie das Spiel funktioniert: <b>Zielen, Kraft, Abwurf, Drall</b>, die Straße, Wind und Wetter – und die wichtigsten Regeln. Danach gibt’s einen kurzen Rundgang durchs Menü. Dauert etwa 5 Minuten${tutBonusOpen() ? ` – und wer bis ins Ziel kommt, bekommt einmalig <b>${tutKl()} Kluntje</b>` : ''}.`,
+    btns: [{ t: 'Später', sec: true, fn: later_ }, { t: 'Los geht’s', fn: () => tutStart(next) }] });
+  return true;
+}
+
+// ---- Rundgang durchs Hauptmenü
+function tutTourStart(next) {
+  tutTour = { i: 0, next: next || null, steps: tutTourSteps() };
+  setTimeout(() => { if (tutTour && $('scrTitle').classList.contains('on')) tutTourStep(); }, 450);
+}
+function tutTourSteps() {
+  const me = Acct.me, S = [];
+  S.push({ el: () => $('acBar'), title: me ? 'Dein Konto' : 'Dein Konto',
+    text: me ? `Oben siehst du deinen Werfer und deine <b>Kluntje</b>. Kluntje gibt’s jeden Tag fürs Reinschauen (${KL.daily}), fürs erste Spiel am Tag (${KL.first}) und für Siege. Ausgeben kannst du sie im Shop und als Einsatz im Wettkampf und in der Einzelmeisterschaft. ${tutTap(1)} darauf, um dein Konto zu öffnen.`
+      : `Hier meldest du dich an. Mit Konto bekommst du deinen <b>eigenen Werfer</b>, ${KL.start} Kluntje Startguthaben und kannst im Wettkampf und in der Einzelmeisterschaft antreten.` });
+  S.push({ el: () => $('modeTiles'), title: 'Spielen', text: `Hier startest du direkt: <b>gegen den Computer</b> (gut zum Üben, Siege bringen Kluntje), <b>zu zweit</b> an einem Gerät, online <b>gegen Freunde</b> mit Code oder Link, der <b>Wettkampf</b> gegen andere (Einsatz ${KL.entry} Kluntje, der Sieger bekommt ${KL.pot} und noch ${KL.lohnW} fürs Spielen) und die <b>Einzelmeisterschaft</b> – jede Woche eine neue Strecke über 2 km, ein Versuch pro Tag ist gratis.` });
+  S.push({ el: () => $('bClubs'), title: 'Mein Verein & eigene Werfer', text: 'Hier legst du deinen Verein mit Wappen an und baust weitere eigene Werfer und Bahnweiser für deinen Kader.' });
+  S.push({ el: () => $('bShop'), title: 'Shop', text: 'Im <b>Shop</b> gibt es nur Optik: Kugel-Muster, Wurfspuren, Titel und mehr, jeden Tag neue Angebote.' });
+  S.push({ el: () => $('bBest'), title: 'Bestenliste', text: 'Die <b>Bestenliste</b> zeigt die Besten im Wettkampf und in der Einzelmeisterschaft.' });
+  S.push({ el: () => $('menuUtil'), title: 'So geiht dat, Einstellungen, Feedback', text: 'Unter <b>So geiht dat</b> stehen alle Regeln – und dort kannst du diese Einführung jederzeit wiederholen. In den <b>Einstellungen</b> passt du Zielhilfe, Steuerung, Ton und Grafik an. Über <b>Feedback</b> schickst du uns Fehler, Ideen oder Lob. Ganz unten lädst du mit <b>App teilen</b> Freunde ein.' });
+  S.push({ title: 'Fertig!', dim: true, place: 'center', skip: false, text: 'Das war die Einführung. Viel Spaß beim Boßeln – Fleu herut!', btn: 'Los geht’s' });
+  return S.map((s, i, a) => Object.assign(s, { screen: 'scrTitle', n: s.dim ? '' : `${i + 1}/${a.length - 1}`, skipTxt: 'Rundgang beenden', onSkip: () => tutTourEnd() }));
+}
+function tutTourStep() {
+  const T = tutTour; if (!T) return;
+  while (T.i < T.steps.length) {   // ausgeblendete Knöpfe überspringen (weggescrollte werden in tutShow hergeholt)
+    const s = T.steps[T.i], el = s.el && s.el();
+    if (s.el && (!el || !el.offsetParent)) { T.i++; continue; }
+    break;
+  }
+  if (T.i >= T.steps.length) { tutTourEnd(); return; }
+  tutShow(T.steps[T.i]);
+}
+function tutTourEnd(silent) {
+  const T = tutTour; tutTour = null; tutHide();
+  store.set('tut', 2);
+  try { $('scrTitle').scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* egal */ }
+  if (silent || !T) return;
+  if (T.next === 'ranked') openRanked(); else if (T.next === 'em') openEM();
+}
+
+// ---- Werfer erstellen: Bahnweiser erklärt die Fähigkeiten (beim ersten eigenen Werfer)
+let tutCoachOff = false;
+function tutCoachPlayer(p) {
+  const box = $('pCoach'); if (!box) return;
+  const show = !!(p && p.me && !p.kind && !Acct.me && !tutCoachOff);
+  box.classList.toggle('on', show);
+  if (!show || box.dataset.r) return;
+  box.dataset.r = '1';
+  const g = tutGuide();
+  box.innerHTML = `<div class="thead"><span class="tpic">${g ? wPic(g, 'tutpc') : ''}</span><span class="tname"><b>${escH(g ? g.name : 'Bahnweiser')}</b><small>Bahnweiser</small></span><button class="pcx" id="pCoachX">Ausblenden</button></div>
+    <p>Name, Spruch und Aussehen sind reine Optik. Wie dein Werfer wirft, bestimmen diese Werte – du hast <b>${SKILL.max} Punkte</b> zum Verteilen:</p>
+    <dl><dt>Fahrt</dt><dd>Wie weit die Kugel geht. Stufe 4 und 5 kosten je 2 Punkte.</dd>
+      <dt>Präzision</dt><dd>Wie genau Richtung und Kraft sitzen. Wenig Präzision heißt mehr Streuung.</dd>
+      <dt>Konstanz</dt><dd>Wie selten ein Patzer passiert – ein Wurf, der zu kurz oder verzogen ist.</dd>
+      <dt>Drallstärke</dt><dd>Wie stark der Drall die Kugel in einen Bogen zieht.</dd>
+      <dt>Drall</dt><dd><b>Finger</b> zieht nach links, <b>Daumen</b> nach rechts. Beides kostet 1 Punkt extra, dafür kommst du durch jede Kurve.</dd>
+      <dt>Spezialfähigkeit</dt><dd>Eine Besonderheit deines Werfers, zum Beispiel stärker in Kurven oder bei Wind. Starke Fähigkeiten machen ihn im Kader teurer.</dd>
+      <dt>Kader-Kosten</dt><dd>Zählen nur, wenn du ihn gegen den Computer oder online in einen Kader mit Budget stellst.</dd></dl>
+    <div class="ptip">Tipp für den Anfang: lieber ausgeglichen als alles auf Fahrt. Präzision und Konstanz halten die Kugel auf der Straße. Ändern kannst du deinen Werfer später jederzeit im Konto.</div>`;
+  $('pCoachX').onclick = () => { tutCoachOff = true; box.classList.remove('on'); };
+}
+
+// ---- „So geiht dat“: Einführung starten (nicht aus der Pause heraus)
+$('bTutStart').onclick = () => tutStart(null);
+$('bRules').addEventListener('click', () => { $('rulesTut').style.display = ''; $('bTutStart').querySelector('small').textContent = 'Übungsrunde mit dem Bahnweiser · etwa 5 Minuten' + (tutBonusOpen() ? ` · einmalig ${tutKl()} Kluntje` : ''); });
+$('bPauseRules').addEventListener('click', () => { $('rulesTut').style.display = 'none'; });
+window.addEventListener('resize', () => { if (tutCur && !tutRaf) tutRaf = requestAnimationFrame(tutLoop); });
+
+window.__fleu = { Snd, G, PH, GS, WERFER, klTxt, drawProfile, roadPlan, frameGap, roadLineFor, Acct, renderAcctBar, openShop, buildDecoIndex, LAND, landDraw, landPrefetch, landTileGen, landBucket, goBack, bwScreen, enterFree, exitFree, doThrow, curWerfer, cpuThrow, standingNow, abwurfPoint, throwMods, schoetFx, toast, resultCard, shareText, finalResult };
+window.__draw = draw;
+}
+
+</script>
+</body>
+</html>
+

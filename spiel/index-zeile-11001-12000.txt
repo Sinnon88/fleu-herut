@@ -1,0 +1,1000 @@
+  for (let i = 0; i < 70; i++) {
+    const s = document.createElement('i'), x = Math.random() * 100, d = 1.6 + Math.random() * 1.6;
+    s.style.cssText = `left:${x}%;background:${cols[i % cols.length]};animation-duration:${d}s;animation-delay:${Math.random() * 0.5}s;--dx:${(Math.random() - 0.5) * 140}px;--rot:${Math.random() * 720}deg;${j === 'kluntjeregen' ? 'width:12px;height:12px;border-radius:2px;transform:rotate(45deg);' : j === 'hartjes' || j === 'nordsee' ? 'width:11px;height:11px;border-radius:50%;' : j === 'feuerwerk' ? 'width:6px;height:6px;border-radius:50%;box-shadow:0 0 8px currentColor;' : ''}`;
+    box.append(s);
+  }
+  void box.offsetWidth; box.classList.add('go');
+  jubelT = setTimeout(() => box.classList.remove('go'), 3600);
+}
+function jubelFx(ti) { const t = G.teams[ti]; if (t && t.jubel) jubelPlay(t.jubel); }
+// ---- Vereinsflaggen-Muster (über der Flagge, Koordinaten wie clubFlag)
+function flagPattern(f, x0, y0, w, h, wv, cx) {
+  if (SPF[f]) { spFlag(cx || ctx, f, x0, y0, w, h, wv, false); return; }
+  cx = cx || ctx; if (!f) return;
+  cx.save(); cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x0 + w, y0 + wv); cx.lineTo(x0 + w, y0 + h + wv); cx.lineTo(x0, y0 + h); cx.closePath(); cx.clip();
+  if (f === 'f_streifen') { cx.fillStyle = 'rgba(255,255,255,.35)'; for (let i = -3; i < 5; i++) { cx.beginPath(); cx.moveTo(x0 + i * 0.35, y0 + h + 0.2); cx.lineTo(x0 + i * 0.35 + 0.15, y0 + h + 0.2); cx.lineTo(x0 + i * 0.35 + 0.15 + h, y0 - 0.2); cx.lineTo(x0 + i * 0.35 + h, y0 - 0.2); cx.fill(); } }
+  if (f === 'f_kreuz') { cx.fillStyle = 'rgba(255,255,255,.9)'; cx.fillRect(x0, y0 + h * 0.4 + wv / 2, w, h * 0.2); cx.fillRect(x0 + w * 0.3, y0 - 0.2, w * 0.13, h + 0.4); }
+  if (f === 'f_sterne') { cx.fillStyle = '#ffd84a'; for (const [a, b] of [[0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]]) { cx.beginPath(); for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.05 : 0.12; cx.lineTo(x0 + a * w + Math.cos(an) * r, y0 + b * h + wv * a + Math.sin(an) * r); } cx.fill(); } }
+  if (f === 'f_ostfr') { cx.globalAlpha = 0.55; [['#141414', 0], ['#d4202c', 1], ['#1f4fa0', 2]].forEach(([c, i]) => { cx.fillStyle = c; cx.fillRect(x0, y0 + i * h / 3 + wv / 2 - 0.05, w, h / 3 + 0.1); }); }
+  if (f === 'f_welle') { cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 0.09; for (const o of [0.3, 0.55, 0.8]) { cx.beginPath(); for (let x = 0; x <= 1.001; x += 0.05) cx.lineTo(x0 + x * w, y0 + o * h + wv * x + Math.sin(x * 14) * 0.05); cx.stroke(); } }
+  if (f === 'f_karo') { cx.fillStyle = 'rgba(255,255,255,.4)'; const n = 4, cw = w / n, ch = h / 3; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) if ((i + j) & 1) cx.fillRect(x0 + i * cw, y0 + j * ch + wv * (i + 0.5) / n - 0.02, cw, ch + 0.04); }
+  if (f === 'f_sonne') { cx.fillStyle = 'rgba(255,216,74,.7)'; const ox = x0, oy = y0 + h / 2; for (let i = -4; i <= 4; i += 2) { cx.beginPath(); cx.moveTo(ox, oy); cx.lineTo(x0 + w + 0.2, oy + wv + i * 0.18); cx.lineTo(x0 + w + 0.2, oy + wv + (i + 1) * 0.18); cx.closePath(); cx.fill(); } }
+  if (f === 'f_regenbogen') { const C = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa']; C.forEach((c, i) => { cx.fillStyle = c; cx.globalAlpha = 0.8; cx.fillRect(x0, y0 + i * h / 6 + wv / 2 - 0.05, w, h / 6 + 0.1); }); cx.globalAlpha = 1; }
+  if (f === 'f_gold') { cx.strokeStyle = '#f2c230'; cx.lineWidth = 0.18; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x0 + w, y0 + wv); cx.lineTo(x0 + w, y0 + h + wv); cx.lineTo(x0, y0 + h); cx.closePath(); cx.stroke(); }
+  // v18.31: a = waagerecht 0…1, b = senkrecht 0…1 (das freie Ende weht mit)
+  const X = a => x0 + a * w, Y = (a, b) => y0 + b * h + wv * a;
+  const poly = (c, pts) => { cx.fillStyle = c; cx.beginPath(); pts.forEach(([a, b], i) => i ? cx.lineTo(X(a), Y(a, b)) : cx.moveTo(X(a), Y(a, b))); cx.closePath(); cx.fill(); };
+  if (f === 'f_diagonal') { poly('rgba(255,255,255,.88)', [[0, 0.82], [1, -0.18], [1, 0.18], [0, 1.18]]); poly('rgba(20,20,20,.45)', [[0, 0.96], [1, -0.04], [1, 0.04], [0, 1.04]]); }
+  if (f === 'f_dreieck') { poly('rgba(255,255,255,.9)', [[0, -0.02], [0.42, 0.5], [0, 1.02]]); poly('rgba(20,20,20,.55)', [[0, 0.2], [0.26, 0.5], [0, 0.8]]); }
+  if (f === 'f_kreis') { cx.strokeStyle = 'rgba(255,216,74,.95)'; cx.lineWidth = h * 0.1; cx.beginPath(); cx.arc(X(0.5), Y(0.5, 0.5), h * 0.38, 0, TAU); cx.stroke(); cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.lineWidth = h * 0.025; cx.beginPath(); cx.arc(X(0.5), Y(0.5, 0.5), h * 0.45, 0, TAU); cx.stroke(); }
+  if (f === 'f_trikolore') { poly('rgba(255,255,255,.85)', [[0, -0.1], [1 / 3, -0.1], [1 / 3, 1.1], [0, 1.1]]); poly('rgba(20,20,20,.55)', [[2 / 3, -0.1], [1.01, -0.1], [1.01, 1.1], [2 / 3, 1.1]]); }
+  if (f === 'f_schach') { const n = 10; for (const b0 of [0, 0.82]) for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) poly((i + j) & 1 ? 'rgba(20,20,20,.9)' : 'rgba(255,255,255,.92)', [[i / n, b0 + j * 0.09], [(i + 1) / n + 0.002, b0 + j * 0.09], [(i + 1) / n + 0.002, b0 + (j + 1) * 0.09 + 0.002], [i / n, b0 + (j + 1) * 0.09 + 0.002]]); }
+  if (f === 'f_anker') { const ax = X(0.5), ay = Y(0.5, 0.5), q = h * 0.4; cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = q * 0.16; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(ax, ay - q * 0.7); cx.lineTo(ax, ay + q * 0.85); cx.moveTo(ax - q * 0.35, ay - q * 0.4); cx.lineTo(ax + q * 0.35, ay - q * 0.4); cx.moveTo(ax - q * 0.75, ay + q * 0.25); cx.quadraticCurveTo(ax, ay + q * 1.25, ax + q * 0.75, ay + q * 0.25); cx.stroke(); cx.beginPath(); cx.arc(ax, ay - q * 0.85, q * 0.16, 0, TAU); cx.stroke(); }
+  if (f === 'f_moewe') { cx.strokeStyle = '#fff'; cx.lineWidth = 0.06; cx.lineCap = cx.lineJoin = 'round'; for (const [a, b, q] of [[0.16, 0.2, 0.1], [0.84, 0.16, 0.08], [0.72, 0.32, 0.06]]) { cx.beginPath(); cx.moveTo(X(a) - q * 1.5, Y(a, b)); cx.quadraticCurveTo(X(a) - q * 0.75, Y(a, b) - q, X(a), Y(a, b)); cx.quadraticCurveTo(X(a) + q * 0.75, Y(a, b) - q, X(a) + q * 1.5, Y(a, b)); cx.stroke(); } cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 0.07; for (const o of [0.84, 0.95]) { cx.beginPath(); for (let a = 0; a <= 1.001; a += 0.05) cx.lineTo(X(a), Y(a, o) + Math.sin(a * 16) * 0.035); cx.stroke(); } }
+  if (f === 'f_leuchtturm') { poly('rgba(255,240,170,.45)', [[0.18, 0.24], [1.05, -0.05], [1.05, 0.5]]); poly('#ffffff', [[0.12, 1.02], [0.15, 0.3], [0.21, 0.3], [0.24, 1.02]]); poly('#d4202c', [[0.127, 0.86], [0.233, 0.86], [0.227, 0.72], [0.133, 0.72]]); poly('#d4202c', [[0.139, 0.58], [0.221, 0.58], [0.215, 0.44], [0.145, 0.44]]); poly('#ffe14a', [[0.145, 0.3], [0.215, 0.3], [0.215, 0.18], [0.145, 0.18]]); poly('#d4202c', [[0.135, 0.18], [0.18, 0.08], [0.225, 0.18]]); }
+  if (f === 'f_krone') { const g = cx.createLinearGradient(0, y0, 0, y0 + h * 0.35); g.addColorStop(0, '#fff3c4'); g.addColorStop(1, '#e0a010'); poly(g, [[0.34, 0.33], [0.32, 0.06], [0.42, 0.18], [0.5, 0.02], [0.58, 0.18], [0.68, 0.06], [0.66, 0.33]]); poly('rgba(242,194,48,.95)', [[0, 0.88], [1, 0.88], [1, 1.02], [0, 1.02]]); cx.fillStyle = '#e53950'; cx.beginPath(); cx.arc(X(0.5), Y(0.5, 0.26), 0.035, 0, TAU); cx.fill(); }
+  if (f === 'f_flammen') { const t = typeof G !== 'undefined' && G.t ? G.t : 0, g = cx.createLinearGradient(0, y0 + h, 0, y0 + h * 0.3); g.addColorStop(0, '#ffe14a'); g.addColorStop(0.45, '#ff7a1a'); g.addColorStop(1, 'rgba(212,32,44,.85)'); cx.fillStyle = g; cx.beginPath(); cx.moveTo(X(0), Y(0, 1.05));
+    for (let i = 0; i < 7; i++) { const a0 = i / 7, a1 = (i + 1) / 7, am = (a0 + a1) / 2, tip = 0.62 - (i % 2) * 0.16 - Math.sin(t * 7 + i * 1.7) * 0.06; cx.quadraticCurveTo(X(a0 + 0.02), Y(a0, 0.8), X(am), Y(am, 1 - tip)); cx.quadraticCurveTo(X(a1 - 0.02), Y(a1, 0.8), X(a1), Y(a1, 1)); }
+    cx.lineTo(X(1), Y(1, 1.05)); cx.closePath(); cx.globalAlpha *= 0.92; cx.fill(); }
+  cx.restore();
+}
+
+// ---- Besitz & Ausrüstung
+const shopInv = () => { if (!Acct.me) return ['band']; const v = Acct.me.inv || (Acct.me.inv = ['band']); if (!v.includes('band')) v.push('band'); return v; };
+const shopEq = () => (Acct.me && (Acct.me.eq || (Acct.me.eq = { skin: 'band' }))) || { skin: 'band' };
+// Sachen der Hauptsponsoren gehören jedem, auch ohne Konto. Die Wahl liegt auf dem Gerät (SPW), der Server kennt diese Sachen nicht.
+const SPW = (() => { const o = store.get('spWahl', null); return o && typeof o === 'object' ? o : {}; })();
+let hsDa = () => false;   // wird bei HAUPT gesetzt; die Kontoleiste fragt beim Start schon vorher
+const spDa = it => !!it && (!it.hs || hsDa(it.hs, it.kind));
+const owns = id => { const it = shopItem(id); return it && it.hs ? spDa(it) : shopInv().includes(id); };
+const spWahl = kind => { const id = SPW[kind], it = id && shopItem(id); return it && it.kind === kind && it.hs && spDa(it) ? id : null; };
+const eqVon = kind => spWahl(kind) || shopEq()[kind] || null;
+function ausruesten(kind, id) {
+  const it = id && shopItem(id);
+  if (it && it.hs) { SPW[kind] = id; store.set('spWahl', SPW); return; }
+  if (SPW[kind]) { delete SPW[kind]; store.set('spWahl', SPW); }
+  shopEq()[kind] = id; Acct.save();
+}
+function myCos() { return { skin: eqVon('skin') || 'band', trail: eqVon('trail'), jubel: eqVon('jubel'), flag: eqVon('flag'), titel: eqVon('titel') }; }
+function cleanCos(c) {
+  const ok = (id, kind) => { const it = shopItem(id); return it && it.kind === kind && spDa(it) ? id : null; };
+  c = c && typeof c === 'object' ? c : {};
+  return { skin: ok(c.skin, 'skin') || 'band', trail: ok(c.trail, 'trail'), jubel: ok(c.jubel, 'jubel'), flag: ok(c.flag, 'flag'), titel: ok(c.titel, 'titel') };
+}
+const titelTxt = id => { const it = shopItem(id); return it && it.kind === 'titel' ? it.name : ''; };
+
+// ---- Rotation: Diese Woche (3), Knaller des Tages und 5 Tagesangebote. Kommt vom Server (gleich für alle, Preise dort festgelegt).
+// Gewöhnliches ist immer zu haben. Seltenes, Episches und Legendäres nur, solange es dran ist (supabase/shop-sortiment.sql prüft das auch).
+function seedOf(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+let shopRot = null, shopRotBusy = false, shopOhne = false;   // shopOhne: Angebote ließen sich nicht laden
+async function shopRotLoad(force) {
+  if (shopRotBusy || (!force && shopRot && shopRot.tag === berlinDay())) return false;
+  shopRotBusy = true;
+  try { const r = await Cloud.rpc('shop_heute', {}); if (r && r.tag && Array.isArray(r.feat)) { shopRot = r; return true; } } catch (e) { shopOhne = true; }
+  finally { shopRotBusy = false; }
+  return false;
+}
+const rotOk = () => !!(shopRot && shopRot.tag === berlinDay());
+const shopDeal = id => { if (!rotOk()) return null; for (const k of ['deal', 'daily', 'feat']) { const z = (shopRot[k] || []).find(x => x.id === id); if (z) return z; } return null; };
+const priceNow = it => { const d = shopDeal(it.id); return d && d.preis > 0 && d.preis < priceOf(it) ? d.preis : priceOf(it); };
+const immerDa = it => it.rar === 'gew' && !it.free;
+const jetztDa = it => immerDa(it) || (['sel', 'epi', 'leg'].includes(it.rar) && !!shopDeal(it.id));   // gerade zu kaufen
+function untilTxt(ms) { const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4); return h >= 24 ? `${Math.floor(h / 24)} T ${h % 24} Std` : `${h} Std ${m} Min`; }
+function msToMidnight() { const n = new Date(), t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); return t - n; }
+function msToMonday() { const n = new Date(), d = (8 - n.getDay()) % 7 || 7, t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + d); return t - n; }
+
+// ---- Vorschau-Bildchen
+// Standbild der neuen Jubel (Koordinaten -0.5 … 0.5 der Bildgröße)
+function jubelPrev(c, id, S) {
+  const r = rng(seedOf(id)), E = (ch, x, y, q, rot) => { c.save(); c.translate(x * S, y * S); if (rot) c.rotate(rot); c.font = `${q * S}px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, 0, 0); c.restore(); };
+  const dot = (x, y, q, col, glow) => { if (glow) { c.globalAlpha = 0.35; c.fillStyle = col; c.beginPath(); c.arc(x * S, y * S, q * S * 2.2, 0, TAU); c.fill(); c.globalAlpha = 1; } c.fillStyle = col; c.beginPath(); c.arc(x * S, y * S, q * S, 0, TAU); c.fill(); };
+  const bg = paint => { c.save(); c.beginPath(); if (c.roundRect) c.roundRect(-0.47 * S, -0.47 * S, 0.94 * S, 0.94 * S, 0.12 * S); else c.rect(-0.47 * S, -0.47 * S, 0.94 * S, 0.94 * S); c.clip(); paint(); c.restore(); };
+  const coin = (x, y, q) => { const g = c.createRadialGradient((x - q * 0.3) * S, (y - q * 0.3) * S, 0, x * S, y * S, q * S); g.addColorStop(0, '#fff6c8'); g.addColorStop(0.35, '#ffd84a'); g.addColorStop(1, '#a87410'); c.fillStyle = g; c.beginPath(); c.arc(x * S, y * S, q * S, 0, TAU); c.fill(); c.strokeStyle = '#c98a10'; c.lineWidth = q * S * 0.2; c.stroke(); };
+  const kl = (x, y, q) => { c.fillStyle = '#fff'; c.strokeStyle = '#8fb3cc'; c.lineWidth = 1; c.beginPath(); c.moveTo(x * S, (y - q) * S); c.lineTo((x + q) * S, y * S); c.lineTo(x * S, (y + q) * S); c.lineTo((x - q) * S, y * S); c.closePath(); c.fill(); c.stroke(); };
+  const burst = (x, y, rad, cols) => { for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; dot(x + Math.cos(a) * rad, y + Math.sin(a) * rad, 0.022, cols[i % cols.length], true); } };
+  const gull = (x, y, q) => { c.lineCap = c.lineJoin = 'round'; for (const [col, lw] of [['#2a3a48', 0.06], ['#fff', 0.035]]) { c.strokeStyle = col; c.lineWidth = lw * S; c.beginPath(); c.moveTo((x - q) * S, y * S); c.quadraticCurveTo((x - q / 2) * S, (y - q * 0.6) * S, x * S, y * S); c.quadraticCurveTo((x + q / 2) * S, (y - q * 0.6) * S, (x + q) * S, y * S); c.stroke(); } };
+  const SP = [[-0.22, -0.22], [0.22, -0.2], [0.0, 0.02], [-0.24, 0.24], [0.24, 0.25], [0.02, -0.33]];
+  const scatter = (chs, n, q0, q1) => { for (let i = 0; i < n; i++) E(chs[i % chs.length], SP[i % SP.length][0] + (r() - 0.5) * 0.08, SP[i % SP.length][1] + (r() - 0.5) * 0.08, q0 + r() * (q1 - q0), (r() - 0.5) * 0.8); };
+  switch (id) {
+    case 'j_ballons': [[-0.22, -0.05, '#ff6b6b', '#b71c1c'], [0.05, -0.18, '#64b5f6', '#0d47a1'], [0.25, 0.02, '#fff176', '#f9a825']].forEach(([x, y, a, b]) => { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x * S, (y + 0.16) * S); c.quadraticCurveTo((x + 0.04) * S, (y + 0.28) * S, x * S, (y + 0.42) * S); c.stroke(); const g = c.createRadialGradient((x - 0.04) * S, (y - 0.06) * S, 0, x * S, y * S, 0.16 * S); g.addColorStop(0, '#fff'); g.addColorStop(0.2, a); g.addColorStop(1, b); c.fillStyle = g; c.beginPath(); c.ellipse(x * S, y * S, 0.13 * S, 0.16 * S, 0, 0, TAU); c.fill(); }); break;
+    case 'j_blasen': for (const [x, y, q] of [[-0.2, 0.15, 0.14], [0.15, -0.12, 0.18], [-0.15, -0.25, 0.08], [0.25, 0.25, 0.09], [0.0, 0.32, 0.06]]) { c.fillStyle = 'rgba(190,230,255,.18)'; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.6; c.beginPath(); c.arc(x * S, y * S, q * S, 0, TAU); c.fill(); c.stroke(); dot(x - q * 0.35, y - q * 0.35, q * 0.18, '#fff'); } break;
+    case 'j_sterne': scatter(['⭐', '⭐', '✨'], 6, 0.14, 0.24); break;
+    case 'j_klee': scatter(['🍀'], 5, 0.16, 0.26); break;
+    case 'j_moewen': gull(-0.18, -0.12, 0.16); gull(0.16, -0.2, 0.12); gull(0.08, 0.12, 0.18); gull(-0.24, 0.24, 0.1); break;
+    case 'j_tee': E('☕', 0, 0.04, 0.42); kl(-0.3, -0.25, 0.05); kl(0.3, -0.3, 0.06); kl(0.26, 0.3, 0.045); break;
+    case 'j_flocken': scatter(['❄️'], 6, 0.12, 0.24); break;
+    case 'j_blumen': scatter(['🌸', '🌼', '🌷', '🌻'], 5, 0.16, 0.24); break;
+    case 'j_herzen': scatter(['❤️', '💖', '💕'], 5, 0.16, 0.26); break;
+    case 'j_muenzen': for (let i = 0; i < 9; i++) { const t = i / 8, x = -0.35 + t * 0.7, y = 0.32 - Math.sin(t * Math.PI) * 0.6; coin(x, y, 0.06 + (i % 3) * 0.012); } break;
+    case 'j_laola': for (let i = 0; i < 5; i++) E('🙌', -0.36 + i * 0.18, 0.14 - Math.max(0, Math.sin(i * 0.9 - 0.6)) * 0.3, 0.18); break;
+    case 'j_raketen': burst(0.12, -0.22, 0.14, ['#ffe14a', '#ff3d6e', '#4ae0ff']); E('🚀', -0.18, 0.15, 0.3); break;
+    case 'j_pokal': E('⭐', -0.3, -0.28, 0.13); E('⭐', 0.3, -0.22, 0.1); E('⭐', 0.28, 0.3, 0.09); E('🏆', 0, 0.03, 0.44); break;
+    case 'j_fische': E('🐟', -0.15, -0.2, 0.22); E('🐠', 0.18, 0.02, 0.24); E('🐟', -0.1, 0.26, 0.18); break;
+    case 'j_blitz': bg(() => { c.fillStyle = 'rgba(255,250,210,.25)'; c.fillRect(-S, -S, 2 * S, 2 * S); }); E('⚡', -0.12, -0.08, 0.38, -0.2); E('⚡', 0.22, 0.18, 0.24, 0.3); break;
+    case 'j_fontaene': for (let i = 0; i < 11; i++) { const t = i / 10, side = i % 2 ? 1 : -1, x = side * t * 0.36, y = 0.36 - (1 - t * t) * 0.62 + t * 0.1; kl(x, y, 0.045); } break;
+    case 'j_feuerwerk': burst(-0.15, -0.12, 0.18, ['#ff3d6e', '#ffe14a', '#fff']); burst(0.2, 0.12, 0.14, ['#4ae0ff', '#a45cff', '#fff']); break;
+    case 'j_nordlicht': bg(() => { c.fillStyle = '#0a1030'; c.fillRect(-S, -S, 2 * S, 2 * S); for (const [y, col] of [[-0.18, 'rgba(61,255,176,.85)'], [0.0, 'rgba(122,92,255,.7)'], [0.12, 'rgba(47,214,200,.6)']]) { const g = c.createLinearGradient(0, (y - 0.18) * S, 0, (y + 0.18) * S); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-0.6 * S, (y + 0.1) * S); c.bezierCurveTo(-0.2 * S, (y - 0.25) * S, 0.2 * S, (y + 0.25) * S, 0.6 * S, (y - 0.1) * S); c.lineTo(0.6 * S, (y + 0.1) * S); c.bezierCurveTo(0.2 * S, (y + 0.45) * S, -0.2 * S, (y + 0.05) * S, -0.6 * S, (y + 0.3) * S); c.fill(); } for (let i = 0; i < 9; i++) dot((r() - 0.5) * 0.9, (r() - 0.5) * 0.9, 0.008, '#fff'); }); break;
+    case 'j_kutter': bg(() => { const g = c.createLinearGradient(0, 0.05 * S, 0, 0.5 * S); g.addColorStop(0, 'rgba(30,136,229,0)'); g.addColorStop(1, 'rgba(30,136,229,.85)'); c.fillStyle = g; c.fillRect(-S, 0.05 * S, 2 * S, S); }); E('⛵', -0.18, 0.08, 0.28); E('🚢', 0.2, 0.14, 0.3); break;
+    case 'j_wal': for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * 0.28; dot(Math.cos(a) * 0.3 * (0.6 + (i % 2) * 0.3), -0.08 + Math.sin(a) * 0.32 * (0.6 + (i % 2) * 0.3), 0.025, '#9fd8f5'); } E('🐳', 0, 0.2, 0.42); break;
+    case 'j_kronen': E('👑', -0.2, -0.16, 0.24, -0.3); E('👑', 0.18, 0.12, 0.32, 0.2); E('✨', 0.24, -0.26, 0.16); E('✨', -0.26, 0.26, 0.14); break;
+    case 'j_supernova': for (const [q, col] of [[0.38, 'rgba(255,140,220,.8)'], [0.26, 'rgba(120,200,255,.9)'], [0.15, 'rgba(180,140,255,.95)']]) { c.strokeStyle = col; c.lineWidth = 0.04 * S; c.beginPath(); c.arc(0, 0, q * S, 0, TAU); c.stroke(); } dot(0, 0, 0.08, '#fff', true); break;
+    case 'j_goldrausch': for (let i = 0; i < 8; i++) coin((r() - 0.5) * 0.8, (r() - 0.5) * 0.8, 0.05 + r() * 0.03); E('💰', 0, 0.04, 0.36); break;
+    case 'j_regenbogen': ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'].forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 0.045 * S; c.beginPath(); c.arc(0, 0.25 * S, (0.4 - i * 0.045) * S, Math.PI, 0); c.stroke(); }); E('☁️', -0.32, 0.22, 0.2); E('☁️', 0.32, 0.22, 0.2); break;
+    case 'j_leuchtfeuer': bg(() => { c.fillStyle = '#0a1028'; c.fillRect(-S, -S, 2 * S, 2 * S); const g = c.createLinearGradient(0, 0, 0.5 * S, -0.4 * S); g.addColorStop(0, 'rgba(255,245,180,.95)'); g.addColorStop(1, 'rgba(255,245,180,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-0.02 * S, -0.12 * S); c.lineTo(0.6 * S, -0.55 * S); c.lineTo(0.6 * S, -0.05 * S); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-0.11 * S, 0.47 * S); c.lineTo(-0.06 * S, -0.08 * S); c.lineTo(0.02 * S, -0.08 * S); c.lineTo(0.07 * S, 0.47 * S); c.fill(); c.fillStyle = '#d4202c'; c.fillRect(-0.1 * S, 0.06 * S, 0.16 * S, 0.1 * S); c.fillRect(-0.09 * S, 0.26 * S, 0.15 * S, 0.1 * S); c.fillStyle = '#ffe14a'; c.fillRect(-0.06 * S, -0.17 * S, 0.08 * S, 0.09 * S); c.fillStyle = '#d4202c'; c.beginPath(); c.moveTo(-0.08 * S, -0.17 * S); c.lineTo(-0.02 * S, -0.25 * S); c.lineTo(0.04 * S, -0.17 * S); c.fill(); }); break;
+  }
+}
+function shopPreview(it, size, kugel) {   // kugel: eigenes Muster statt Klassik-Band an der Wurfspur
+  const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = cv.height = size * dpr; cv.style.width = cv.style.height = size + 'px';
+  const c = cv.getContext('2d'); c.scale(dpr, dpr); c.translate(size / 2, size / 2);
+  const ball = (body, skin) => { const rr = size * 0.3; const g = c.createRadialGradient(-rr * 0.35, -rr * 0.35, rr * 0.1, 0, 0, rr); g.addColorStop(0, body ? '#ff7a80' : '#5a4c40'); g.addColorStop(1, body ? '#8e1018' : '#0d0b0a'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rr, 0, TAU); c.fill(); ballSkin(skin, rr, '#fff', c); c.strokeStyle = '#fff'; c.lineWidth = rr * 0.22; c.beginPath(); c.arc(0, 0, rr * 0.92, 0, TAU); c.stroke(); };
+  if (it.kind === 'skin') ball(true, it.id);
+  else if (it.kind === 'trail') {   // dieselbe Zeichnung wie im Spiel, Größe wie bei Kamera-Maßstab 5
+    const S = 5 * (size * 0.165) / 9.5, x0 = -size * 0.43 / S, y0 = size * 0.27 / S, x1 = size * 0.2 / S, y1 = -size * 0.1 / S, L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.floor(L / 0.35)), P = [];
+    for (let i = 0; i <= n; i++) { const q = i / n, bend = Math.sin(q * Math.PI) * 0.07 * size / S; P.push({ x: x0 + (x1 - x0) * q + bend * 0.5, y: y0 + (y1 - y0) * q - bend, t: 0.06 + 0.84 * q, d: L * q, j: (seedOf(it.id + i) % 1000) / 1000 }); }
+    c.save(); c.scale(S, S); drawTrail(c, it.id, P, 0.9, 5); c.restore();
+    c.translate(size * 0.22, -size * 0.12); c.scale(0.55, 0.55); ball(true, kugel || 'band'); }
+  else if (it.kind === 'jubel') { if (JFX[it.id]) jubelPrev(c, it.id, size); else { const cols = JUBEL[it.id], r = rng(seedOf(it.id)); for (let i = 0; i < 26; i++) { c.fillStyle = cols[i % cols.length]; c.save(); c.translate((r() - 0.5) * size * 0.8, (r() - 0.5) * size * 0.8); c.rotate(r() * 3); c.fillRect(-4, -2, 8, 4); c.restore(); } } }
+  else if (it.kind === 'flag') { c.translate(-size * 0.32, size * 0.06); const s = size / 3.4; c.scale(s, s); c.strokeStyle = '#141414'; c.lineWidth = 0.1; c.beginPath(); c.moveTo(0, 0.6); c.lineTo(0, -1.3); c.stroke(); c.fillStyle = '#2f6f3a'; c.fillRect(0, -1.2, 1.5, 1.1); flagPattern(it.id, 0, -1.2, 1.5, 1.1, 0, c); }
+  else {   // Titel: Namensschild mit dem Titel
+    const W = size * 0.94, H = size * 0.5, col = RAR[it.rar].c;
+    c.fillStyle = '#141414'; c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); if (c.roundRect) c.roundRect(-W / 2, -H / 2, W, H, 8); else c.rect(-W / 2, -H / 2, W, H); c.fill(); c.stroke();
+    const words = it.name.replace('-', '-\u0001').split(/[ \u0001]/), lines = [];
+    let fs = size * 0.2; c.font = `700 ${fs}px 'DM Sans', sans-serif`;
+    if (c.measureText(it.name).width > W * 0.9 && words.length > 1) { const mid = Math.ceil(words.length / 2); lines.push(words.slice(0, mid).join(' ').replace('- ', '-'), words.slice(mid).join(' ')); } else lines.push(it.name);
+    const widest = Math.max(...lines.map(l => c.measureText(l).width)); if (widest > W * 0.9) fs *= W * 0.9 / widest;
+    c.font = `700 ${fs}px 'DM Sans', sans-serif`; c.fillStyle = '#ffd84a'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    lines.forEach((l, i) => c.fillText(l, 0, (i - (lines.length - 1) / 2) * fs * 1.1));
+  }
+  return cv;
+}
+
+// ---- Shop-Seite: heute | alle | meins | pass, dazu shopArt = geöffnete Art unter „Alle Artikel“
+let shopTab = 'heute', shopArt = null, shopTimer = 0, shopBusy = null, shopAuf = null, shopAlleY = 0;
+const SHKIND = { skin: 'Kugeln', trail: 'Spuren', jubel: 'Jubel', titel: 'Titel', flag: 'Flaggen' };
+const SHICO = { skin: '<circle cx="12" cy="12" r="8.5"/><path d="M4 10h16M4 14h16"/>', trail: '<circle cx="17" cy="8" r="4"/><path d="M13 11 4 20M11 7 5 12M17 14l-6 6"/>', jubel: '<path d="M5 20 9 8l7 7zM14 4v3M19 5l-2 3M20 11h-3"/>', titel: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>', flag: '<path d="M6 21V4h12l-3 4 3 4H6"/>', glocke: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15z"/><path d="M10 21h4"/>' };
+const shIco = (k, cls, voll) => `<svg class="${cls || ''}" viewBox="0 0 24 24" aria-hidden="true" fill="${voll ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${SHICO[k]}</svg>`;
+// Merkliste („Sag mir Bescheid“) liegt am Server. null = nicht geladen oder der Server kennt sie nicht, dann gibt es keine Glocke.
+let shMerk = null, shMerkUid = null;
+const gemerkt = id => !!(shMerk && shMerkUid === Cloud.uid && shMerk.includes(id));
+async function shopMerkLoad() {
+  const uid = Cloud.uid; if (!cloudMe()) { shMerk = null; return false; }
+  try { const r = await Cloud.rpc('shop_gemerkt', {}); if (Cloud.uid !== uid || !Array.isArray(r)) return false; const neu = shMerkUid !== uid || JSON.stringify(r) !== JSON.stringify(shMerk); shMerk = r; shMerkUid = uid; return neu; } catch (e) { return false; }
+}
+const shopOn = () => $('scrShop').classList.contains('on');
+function openShop(tab) {
+  Snd.init(); shopZu(); shopTab = { angebote: 'heute', spind: 'meins' }[tab] || tab || shopTab; shopArt = null; if (iosApp() && !iapOn() && shopTab === 'pass') shopTab = 'heute'; if (shopTab === 'pass') iapRefresh();
+  shopOhne = false; showScreen('scrShop'); $('scrShop').scrollTop = 0; renderShop();
+  const neu = () => { if (shopOn() && shopTab !== 'pass' && !shopBusy) { renderShop(); if (shopAuf) shopZeig(shopAuf, true); } };
+  const reRot = () => shopRotLoad().then(ch => { if (ch || shopOhne) neu(); });
+  reRot(); shopMerkLoad().then(ch => { if (ch) neu(); });
+  clearInterval(shopTimer); shopTimer = setInterval(() => { if (!shopOn()) { clearInterval(shopTimer); return; } const e = $('shopT1'), f = $('shopT2'); if (e) e.textContent = 'neu in ' + untilTxt(msToMidnight()); if (f) f.textContent = 'neu in ' + untilTxt(msToMonday()); if (!rotOk()) reRot(); }, 30000);
+}
+const shArt = (id, w) => `<span class="sha" data-pv="${id}" data-w="${w}" style="--w:${w}px"></span>`;
+const shPreis = it => { const pn = priceNow(it), b = priceOf(it); return `<span class="shp">${pn < b ? `<s>${b.toLocaleString('de-DE')}</s>` : ''}${klTxt(pn)}</span>`; };
+const shRab = it => { const pn = priceNow(it), b = priceOf(it); return !owns(it.id) && jetztDa(it) && pn < b ? Math.round((1 - pn / b) * 100) : 0; };
+function itemCard(it, w, cls) {
+  const own = owns(it.id), da = jetztDa(it), eq = own && eqVon(it.kind) === it.id, rab = shRab(it), zu = !own && !da, g = gemerkt(it.id);
+  const bad = own || zu ? '' : (g ? '<span class="sbad gem">Gemerkt</span>' : it.neu && !rab ? '<span class="sbad">Neu</span>' : '') + (rab ? `<span class="sbad rab">−${rab} %</span>` : '');
+  const unten = own ? `<span class="hab">${eq ? '✓ Dran' : '✓ Meins'}</span>` : da ? shPreis(it) : `<span class="kw">${it.rar === 'pass' ? 'Fleu-Pass' : it.rar === 'erf' ? 'Mit Gold' : g ? 'Gemerkt' : 'Kommt wieder'}</span>`;
+  const warte = zu && it.rar !== 'pass' && it.rar !== 'erf';
+  return `<button class="shk r-${it.rar} ${zu ? 'zu' : ''} ${it.kind === 'titel' ? 'tt' : ''} ${cls || ''}" data-it="${it.id}" aria-label="${escH(it.name)}, ${KIND[it.kind]}, ${RAR[it.rar].name}${own ? ', gehört dir' : da ? `, ${priceNow(it)} Kluntje` : ', gerade nicht im Angebot'}">
+    ${bad}${warte && (shMerk || !cloudMe()) ? shIco('glocke', 'gl' + (g ? ' an' : ''), g) : ''}${shArt(it.id, w)}<span class="tx">${it.kind === 'titel' ? '' : `<b>${escH(it.name)}</b>`}${unten}</span></button>`;
+}
+// Vorschauen erst zeichnen, wenn sie gleich zu sehen sind: lange Listen öffnen sonst träge
+const shMalen = e => { const it = shopItem(e.dataset.pv), w = +e.dataset.w; if (it && !e.firstChild) e.append(shopPreview(it, w * (it.kind === 'skin' ? 1.5 : it.kind === 'titel' ? 1.06 : 1.15), eqVon('skin'))); };
+let shAuge = null;
+function shopBilder(B) {
+  const l = B.querySelectorAll('[data-pv]'); if (shAuge) shAuge.disconnect();
+  if (!window.IntersectionObserver) { l.forEach(shMalen); return; }
+  shAuge = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { shAuge.unobserve(x.target); shMalen(x.target); } }), { root: $('scrShop'), rootMargin: '250px 120px' });
+  l.forEach(e => shAuge.observe(e));
+}
+// Kacheln in Reihen ohne Lücke, egal wie viele das Admin-Menü einstellt: 3 je Reihe, der Rest als breite Kacheln
+function shopKacheln(l, tag) {
+  const n = l.length, b = n === 1 ? 0 : n % 3 === 0 ? 0 : n % 3 === 2 ? 2 : 4;
+  return `<div class="shg ${tag ? 'tag' : ''}">${l.map((it, i) => n === 1 ? itemCard(it, 92, 'solo') : i < b ? itemCard(it, innerWidth <= 350 ? 50 : 74, 'breit') : itemCard(it, tag ? 58 : 80)).join('')}</div>`;
+}
+const shAlle = k => SHOP.filter(i => i.kind === k && !i.free && ['gew', 'sel', 'epi', 'leg'].includes(i.rar));
+const shVorn = l => l.map((it, i) => [it, i]).sort((a, b) => (jetztDa(b[0]) || owns(b[0].id)) - (jetztDa(a[0]) || owns(a[0].id)) || a[1] - b[1]).map(x => x[0]);
+function renderShop() {
+  const noIap = iosApp() && !iapOn(); if (noIap && shopTab === 'pass') shopTab = 'heute'; if (shopTab !== 'alle') shopArt = null;
+  $('shopBal').innerHTML = Acct.me ? klTxt(Acct.kl) + (noIap ? '' : '<i>+</i>') : '';
+  $('shopBal').onclick = () => { if (!noIap && shopTab !== 'pass') shopGeh('pass'); };
+  $('shopH').textContent = shopArt ? SHKIND[shopArt] : 'Shop';
+  $('shopTabs').className = 'shtabs' + (shopArt ? ' art' : '');
+  $('shopTabs').innerHTML = shopArt ? Object.entries(SHKIND).map(([k, t]) => `<button class="${shopArt === k ? 'on' : ''}" data-sa="${k}">${shIco(k)}${t}</button>`).join('')
+    : [['heute', 'Heute'], ['alle', 'Alle Artikel'], ['meins', 'Meins'], ['pass', 'Pass']].filter(([k]) => !(noIap && k === 'pass')).map(([k, t]) => `<button class="${shopTab === k ? 'on' : ''}" data-st="${k}">${t}</button>`).join('');
+  $('shopTabs').querySelectorAll('[data-st]').forEach(b => b.onclick = () => shopGeh(b.dataset.st));
+  const B = $('shopBody'), konto = cloudMe() ? '' : '<p class="lbmsg">Einkaufen geht mit Online-Konto. <button class="mini" id="shopAcct">Anmelden</button></p>';
+  if (shopTab === 'heute') {
+    const m = a => (a || []).map(z => shopItem(z.id)).filter(Boolean);
+    if (!rotOk()) B.innerHTML = `${konto}<p class="lbmsg">${shopOhne ? 'Die Angebote lassen sich gerade nicht laden. <button class="mini" id="shopNoch">Nochmal versuchen</button>' : 'Angebote werden geladen …'}</p>`;
+    else {
+      const feat = m(shopRot.feat), deal = m(shopRot.deal)[0], daily = m(shopRot.daily), rab = deal && shRab(deal);
+      B.innerHTML = `${konto}${deal ? `<button class="shhero" lang="de" data-it="${deal.id}"><span class="k">Knaller des Tages</span><b>${escH(deal.name)}</b>${owns(deal.id) ? '<span class="k">✓ Meins</span>' : shPreis(deal)}${shArt(deal.id, innerWidth >= 700 ? 200 : innerWidth <= 350 ? 124 : 156)}${rab ? `<span class="sbad rab">−${rab} %</span>` : ''}</button>` : ''}
+        ${feat.length ? `<div class="shead"><b>Diese Woche</b><span id="shopT2">neu in ${untilTxt(msToMonday())}</span></div>${shopKacheln(feat)}` : ''}
+        ${daily.length ? `<div class="shead"><b>Nur heute</b><span id="shopT1">neu in ${untilTxt(msToMidnight())}</span></div>${shopKacheln(daily, true)}` : ''}
+        <p class="onote">Alles im Shop ist nur Optik, es macht deine Würfe nicht weiter. Gewöhnliche Sachen findest du jederzeit unter „Alle Artikel“.</p>`;
+    }
+  } else if (shopTab === 'alle' && !shopArt) {
+    B.innerHTML = `${konto}<p class="shinfo"><b>Immer da · je ${RAR.gew.price} Kluntje</b>Seltenes, Episches und Legendäres gibt es nur, wenn es unter „Heute“ dran ist.</p>` + Object.keys(SHKIND).map(k => {
+      const l = SHOP.filter(i => i.kind === k && immerDa(i)), n = shAlle(k).length;
+      return `<div class="shead"><b>${SHKIND[k]}</b><button class="shlink" data-sa="${k}" aria-label="Alle ${SHKIND[k]} ansehen">alle ${n} ›</button></div><div class="shr hscroll">${l.filter(i => !owns(i.id)).concat(l.filter(i => owns(i.id))).map(i => itemCard(i, 66)).join('')}<button class="shk mehr" data-sa="${k}">alle ${n} ›</button></div>`;
+    }).join('');
+  } else if (shopTab === 'alle') {
+    const G4 = (r, t, l) => l.length ? `<div class="shrar r-${r}"><i></i>${RAR[r].name}<span>${t}</span></div><div class="sh4">${shVorn(l).map(i => itemCard(i, 60)).join('')}</div>` : '', art = SHOP.filter(i => i.kind === shopArt && spDa(i));
+    B.innerHTML = konto + [['gew', 'immer da'], ['sel', 'kommt oft wieder'], ['epi', 'kommt manchmal'], ['leg', 'kommt selten']].map(([r, t]) => G4(r, t, art.filter(i => i.rar === r))).join('')
+      + G4('spons', 'gratis für alle', art.filter(i => i.rar === 'spons')) + (noIap ? '' : G4('pass', 'nur mit Pass', art.filter(i => i.rar === 'pass'))) + G4('erf', 'nicht zu kaufen', art.filter(i => i.rar === 'erf'));
+  } else if (shopTab === 'meins') {
+    B.innerHTML = Object.entries(KIND).map(([k, name]) => {
+      const mine = SHOP.filter(i => i.kind === k && owns(i.id)), cur = eqVon(k);
+      const none = k === 'skin' ? '' : `<button class="shk r-aus ${!cur ? 'eq' : ''}" data-none="${k}" aria-label="${name} ausschalten"><span class="sha none" style="--w:60px">–</span><span class="tx"><b>Nichts</b><span class="hab">${!cur ? '✓ Dran' : ''}</span></span></button>`;
+      return `<div class="shead"><b>${SHKIND[k]}</b><span>${mine.length} von ${SHOP.filter(i => i.kind === k && spDa(i)).length}</span></div><div class="sh4">${none}${mine.map(i => itemCard(i, 60, eqVon(k) === i.id ? 'eq' : '')).join('')}</div>`;
+    }).join('') + '<p class="onote">Antippen zum Ausrüsten. Kugel-Muster, Wurfspur und Jubel sieht im Online-Spiel auch dein Gegner.</p>';
+  } else renderPassTab(B);
+  shopBilder(B);
+  B.querySelectorAll('[data-it]').forEach(b => b.onclick = () => { const it = shopItem(b.dataset.it); if (shopTab === 'meins') shopNimm(it); else { Snd.tick(); shopZeig(it.id); } });
+  B.querySelectorAll('[data-none]').forEach(b => b.onclick = () => { const k = b.dataset.none; ausruesten(k, null); Snd.tick(); renderShop(); shopEquipSrv(k, null); });
+  $('scrShop').querySelectorAll('[data-sa]').forEach(b => b.onclick = () => shopGeh('alle', b.dataset.sa));
+  if ($('shopAcct')) $('shopAcct').onclick = () => openAcct();
+  if ($('shopNoch')) $('shopNoch').onclick = () => openShop('heute');
+}
+function shopGeh(tab, art) {
+  if (shopTab === 'alle' && !shopArt && art) shopAlleY = $('scrShop').scrollTop;
+  const zurueck = tab === 'alle' && !art && shopArt; Snd.tick(); shopTab = tab; shopArt = art || null; if (tab === 'pass') iapRefresh();
+  renderShop(); $('scrShop').scrollTop = zurueck ? shopAlleY : 0;
+}
+function shopZu() { shopAuf = null; $('shopSheet').classList.remove('on'); $('shopSheet').innerHTML = ''; }
+// Große Ansicht: ansehen geht immer, kaufen nur, was gerade da ist
+function shopZeig(id, neu) {
+  const it = shopItem(id), S = $('shopSheet'); if (!it) return;
+  shopAuf = id;
+  const own = owns(id), da = jetztDa(it), eq = own && eqVon(it.kind) === id, pn = priceNow(it), b = priceOf(it), fehlt = pn - Acct.kl, noIap = iosApp() && !iapOn(), g = gemerkt(id), busy = shopBusy === id;
+  const pushNeu = pushGeht() && pushWahl().news !== true;
+  let txt = KIND[it.kind] === KIND.titel || it.kind === 'flag' ? 'Sehen im Online-Spiel auch die anderen.' : 'Sieht im Online-Spiel auch dein Gegner.', knopf, klein = '';
+  if (own) knopf = `<button class="shcta" id="shsOk" ${eq ? 'disabled' : ''}>${eq ? '✓ Ausgerüstet' : 'Ausrüsten'}</button>`;
+  else if (it.rar === 'pass') { txt = 'Gibt es nur mit dem Fleu-Pass.'; knopf = noIap ? '' : '<button class="shcta" id="shsOk">Zum Fleu-Pass</button>'; }
+  else if (it.rar === 'erf') { txt = 'Diesen Titel kann man nicht kaufen. Du bekommst ihn mit Gold bei der passenden Errungenschaft, zu finden unter „Mein Konto“.'; knopf = ''; }
+  else if (da) {
+    if (!cloudMe()) knopf = '<button class="shcta" id="shsOk">Anmelden zum Kaufen</button>';
+    else if (fehlt > 0) { knopf = noIap ? `<button class="shcta" disabled>Dir fehlen ${fehlt.toLocaleString('de-DE')}</button>` : '<button class="shcta" id="shsOk">Kluntje holen</button>'; klein = `${noIap ? '' : `Dir fehlen ${fehlt.toLocaleString('de-DE')}. `}Kluntje gibt es auch fürs Spielen, den Tagesbonus und die Einzelmeisterschaft.`; }
+    else { knopf = `<button class="shcta" id="shsOk" ${busy ? 'disabled' : ''}>${busy ? 'Moment …' : `Kaufen ${klTxt(pn)}`}</button>`; klein = `${pn < b ? `<s>${b.toLocaleString('de-DE')}</s> · du sparst ${(b - pn).toLocaleString('de-DE')} · ` : ''}danach noch ${(Acct.kl - pn).toLocaleString('de-DE')} übrig`; }
+  } else if (!rotOk()) { txt = 'Ob das gerade im Angebot ist, lässt sich ohne Verbindung nicht sagen.'; knopf = ''; }
+  else {
+    txt = `Gerade nicht im Angebot. ${{ sel: 'Seltene Sachen kommen oft wieder.', epi: 'Epische Sachen kommen ab und zu wieder.', leg: 'Legendäre Sachen kommen wieder, aber nur selten.' }[it.rar] || ''}`;
+    knopf = !cloudMe() ? '<button class="shcta" id="shsOk">Anmelden und merken</button>' : !shMerk ? '' : `<button class="shcta" id="shsOk" ${busy ? 'disabled' : ''}>${shIco('glocke', 'gg', g)}${g ? 'Nicht mehr merken' : 'Sag mir Bescheid'}</button>`;
+    klein = `Normaler Preis ${b.toLocaleString('de-DE')} Kluntje${!knopf || !cloudMe() ? '' : g ? (pushGeht() && pushWahl().news === true ? '. Wir melden uns auf deinem Handy, sobald es da ist.' : '. Im Shop steht „Gemerkt“ dran, sobald es da ist.') : pushNeu ? '. Schaltet auch die anderen Neuigkeiten aufs Handy ein, ausschalten kannst du sie unter „Mein Konto“.' : ''}`;
+  }
+  S.innerHTML = `<div class="r-${it.rar}"><div class="ray"></div><button class="x" id="shsX" aria-label="Schließen">✕</button>${shArt(id, Math.round(Math.min(240, innerHeight * 0.34)))}<span class="pill">${RAR[it.rar].name} · ${KIND[it.kind]}</span><h3 id="shsN">${escH(it.name)}</h3><p>${txt}</p>${knopf}${it.kind === 'jubel' ? '<button class="shcta zwei" id="shsJ">Jubel nochmal ansehen</button>' : ''}${klein ? `<p class="kl">${klein}</p>` : ''}</div>`;
+  if (neu) S.firstChild.style.animation = 'none';
+  S.querySelectorAll('[data-pv]').forEach(shMalen); S.classList.add('on');
+  S.onclick = e => { if (e.target === S) shopZu(); }; $('shsX').onclick = shopZu; if (!neu) $('shsX').focus({ preventScroll: true });
+  if ($('shsJ')) $('shsJ').onclick = () => jubelPlay(id);
+  if (it.kind === 'jubel' && !neu) jubelPlay(id);
+  if ($('shsOk')) $('shsOk').onclick = () => {
+    if (own) { shopNimm(it); shopZu(); }
+    else if (it.rar === 'pass') { shopZu(); shopGeh('pass'); }
+    else if (!cloudMe()) { shopZu(); openAcct(); }
+    else if (!da) shopMerken(id, !g);
+    else if (fehlt > 0) { shopZu(); shopGeh('pass'); }
+    else shopKauf(id, pn);
+  };
+}
+// Ausrüsten: sofort sichtbar, der Server merkt es sich (gilt dann auf allen Geräten)
+function shopEquipSrv(kind, id) {
+  if (!cloudMe() || (id && shopItem(id).hs)) return;
+  Cloud.rpc('equip', { p_kind: kind, p_item: id }).then(eq => { if (eq && typeof eq === 'object') { Acct.me.eq = eq; Acct.save(); } }).catch(e => toast('Nicht gespeichert', cloudMsg(e), 2600));
+}
+function shopNimm(it) { ausruesten(it.kind, it.id); Snd.tick(); if (it.kind === 'jubel') jubelPlay(it.id); renderShop(); shopEquipSrv(it.kind, it.id); }
+async function shopKauf(id, pn) {
+  const it = shopItem(id); if (!it || shopBusy || owns(id)) return;
+  shopBusy = id; shopZeig(id, true); let zu = false;
+  try {
+    const r = await Cloud.rpc('shop_kaufen', { p_item: id, p_preis: pn });
+    Acct.me.inv = Array.isArray(r.inv) ? r.inv : shopInv().concat(id); ausruesten(it.kind, id);
+    cloudKl(r.kl, `Shop: ${it.name}`); Acct.save(); Snd.cheer(); zu = true;
+    toast('Gekauft!', `${it.name} ist jetzt ausgerüstet`, 2400);
+  } catch (e) {
+    toast('Kauf hat nicht geklappt', cloudMsg(e), 3000);
+    if (/Preis geändert|nicht im Angebot/.test(String(e && e.message))) await shopRotLoad(true);
+  }
+  shopBusy = null; if (shopOn()) renderShop(); if (shopAuf === id) { if (zu) shopZu(); else shopZeig(id, true); }
+}
+async function shopMerken(id, an) {
+  const uid = Cloud.uid; if (shopBusy) return;
+  shopBusy = id; shopZeig(id, true); Snd.tick();
+  try {
+    const r = await Cloud.rpc('shop_merken', { p_item: id, p_an: an });
+    if (Cloud.uid === uid && Array.isArray(r)) { shMerk = r; shMerkUid = uid; }
+    if (an && Cloud.uid === uid) { const p = pushGeht() && (pushWahl().news === true || await pushSetz({ news: true })); if (p || !pushGeht()) toast('Gemerkt', p ? 'Wir melden uns, sobald es da ist' : 'Im Shop steht „Gemerkt“ dran, sobald es da ist', 2600); }
+  } catch (e) { toast('Nicht gemerkt', cloudMsg(e), 3000); }
+  shopBusy = null; if (shopOn()) renderShop(); if (shopAuf === id) shopZeig(id, true);
+}
+$('bShop').onclick = () => openShop();
+// Zurück aus Lobby, Online, Wettkampf, Einzelmeisterschaft: auf die Spielarten-Seite
+function showPlay() { showTitle(); }   // v18.19: Spielarten stehen wieder direkt im Hauptmenü (Entwurf B)
+$('shopBack').onclick = () => { if (shopAuf) shopZu(); else if (shopArt) shopGeh('alle'); else showTitle(); };
+window.__shop = { priceOf, shopItem, owns, shopEq, shopInv, SHOP, RAR, jetztDa };
+
+// ---------------- Konto, eigener Werfer & Kluntje ----------------
+// Online-Konto auf dem Server (cloud.js). Alte Gerätekonten ziehen bei der ersten Anmeldung um.
+const KL = { start: 100, daily: 10, cap: 150, entry: 10, pot: 20, draw: 8, lohnW: 15, lohn: 8, first: 20, paar: 5 };   // lohn = Spielbelohnung im Wettkampf, first = erstes Spiel am Tag, paar = so viele gewertete Partien je Gegner in 24 Stunden
+const KL_SVG = '<svg class="kli" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5 11 3.8l8.2 2.6 1.3 8.1-6.3 6.2-9.4-3.1z" fill="#fff" stroke="#141414" stroke-width="1.7" stroke-linejoin="round"/><path d="M11 3.8l1.2 7.4 8.3-4.8M12.2 11.2 4.5 9.5m7.7 1.7 2 9.3" fill="none" stroke="#8fb3cc" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+const klTxt = n => `<span class="klv">${KL_SVG}<b>${Math.max(0, Math.round(n)).toLocaleString('de-DE')}</b></span>`;
+const today = () => new Date().toISOString().slice(0, 10);
+
+const Acct = {
+  me: (() => { const a = store.get('acct', null); return a && typeof a === 'object' && a.id && typeof a.kl === 'number' ? a : null; })(),
+  pending: null,
+  save() { store.set('acct', this.me); renderAcctBar(); },
+  get kl() { return this.me ? this.me.kl : 0; },
+  add(n, why, quiet) {
+    if (!this.me || !n) return;
+    this.me.kl = Math.max(0, Math.round(this.me.kl + n));
+    this.me.log = [{ t: Date.now(), n: Math.round(n), why }, ...(this.me.log || [])].slice(0, 30);
+    this.save(); if (!quiet) klFx(n, why);
+  },
+  
+  // Tagesbonus: einmal pro Tag
+  daily() {
+    if (!this.me || this.me.uid || this.me.day === today()) return;
+    this.me.day = today(); this.add(KL.daily, 'Tagesbonus');
+  },
+  // Kluntje fürs Spielen (ohne Wettkampf), mit Tageslimit
+  earnGame(st) {
+    if (!this.me || G.mode === 'online' && Net.ranked) return;
+    const leg = G.course ? G.course.leg : 1500;
+    if (this.me.uid) {   // Online-Konto: der Server rechnet nach (Tageslimit, höchstens ein Spiel pro Minute)
+      if (!cloudMe() || !['cpu', 'two', 'online'].includes(G.mode)) return;
+      const won = G.mode === 'online' ? st.lead === Net.me : G.mode === 'cpu' ? st.lead === 0 : false;
+      Cloud.rpc('earn_game', { p_mode: G.mode, p_won: won, p_leg: Math.round(leg), p_diff: G.diff | 0 }).then(r => { if (r && r.n) cloudKl(r.kl, r.why); }).catch(() => {});
+      return;
+    }
+    const f = leg <= 500 ? 0.6 : leg >= 2800 ? 1.5 : 1;
+    let n = 0, why = '';
+    if (G.mode === 'cpu') { n = 5 + (st.lead === 0 ? 5 + (G.diff === 2 ? 5 : 0) : 0); why = st.lead === 0 ? 'Sieg gegen den Computer' : 'Spiel gegen den Computer'; }
+    else if (G.mode === 'two') { n = 3; why = 'Spiel zu zweit'; }
+    else if (G.mode === 'online') { n = 8 + (st.lead === Net.me ? 7 : 0); why = st.lead === Net.me ? 'Online-Sieg' : 'Online-Spiel'; }
+    n = Math.round(n * f);
+    const d = today(); if (this.me.earnDay !== d) { this.me.earnDay = d; this.me.earned = 0; }
+    n = Math.min(n, Math.max(0, KL.cap - this.me.earned));
+    if (n <= 0) return;
+    this.me.earned += n; this.add(n, why);
+  },
+  // Wettkampf-Wertung (Elo)
+  
+  elo() { return rkRec().elo; },
+  meWerfer() { return this.me ? MY.players.find(p => p.id === this.me.wid) || null : null; },
+  create(p) {
+    const pd = this.pending || {};
+    this.me = { id: uidC('a_'), name: cleanText(pd.name || p.name, 20), club: pd.club || null, wid: p.id, kl: 0, log: [], day: today(), earnDay: today(), earned: 0, rk: { elo: 1000, w: 0, d: 0, l: 0 }, since: Date.now() };
+    this.pending = null;
+    if (!Net.name) { Net.name = this.me.name; store.set('netName', Net.name); }
+    this.add(KL.start, 'Startguthaben', true); this.save();
+  },
+  remove() {
+    if (!this.me) return;
+    if (!this.me.lbOff && !this.me.uid) lbHideAll();
+    MY.players = MY.players.filter(q => q.id !== this.me.wid); saveMy();
+    this.me = null; store.set('acct', null); renderAcctBar();
+  },
+};
+
+// kleine Anzeige „+10 Kluntje“
+let klFxT = 0;
+function klFx(n, why) {
+  const e = $('klFx'); if (!e) return;
+  e.innerHTML = `${n > 0 ? '+' : '−'}${Math.abs(Math.round(n))} ${KL_SVG}<small>${escH(why || '')}</small>`;
+  e.classList.toggle('neg', n < 0); e.classList.remove('show'); void e.offsetWidth; e.classList.add('show');
+  clearTimeout(klFxT); klFxT = setTimeout(() => e.classList.remove('show'), 2800);
+  if (n > 0) Snd.kl();
+}
+function renderAcctBar() {
+  const b = $('acBar'); if (!b) return;
+  const a = Acct.me, w = Acct.meWerfer();
+  b.innerHTML = a ? `<button class="acme" id="acOpen"><span class="acpic">${w ? wPic(w, 'acb') : ''}</span><span class="acn"><b>${escH(a.name)}</b>${myCos().titel ? `<em class="acti">${escH(titelTxt(myCos().titel))}</em>` : ''}<small>${rankBadge(myRank().elo, myRank().games)}</small></span><span class="ackl" id="acKl" role="button" aria-label="Kluntje – mehr im Shop">${klTxt(a.kl)}<i class="klplus" aria-hidden="true">+</i></span></button>`
+    : Cloud.on ? `<button class="acin" id="acOpen"><b>Konto einrichten</b><small>Name, Verein & eigener Werfer</small></button>`
+    : `<button class="acin" id="acOpen"><b>Anmelden</b><small>Eigener Werfer · ${KL.start} Kluntje Startguthaben</small></button>`;
+  $('acOpen').onclick = () => openAcct();
+  if ($('acKl')) $('acKl').onclick = e => { e.stopPropagation(); openShop('pass'); };
+}
+
+// ---- Konto-Seite: Anmelden (neu) oder Profil
+let acDel = false, acNext = null;
+function openAcct(next) {
+  Snd.init(); acDel = false; if (next) acNext = next;
+  if (!Cloud.on) { cloudMode = store.get('ccMail', '') ? 'login' : 'signup'; cloudInfo = ''; }
+  renderAcct(); showScreen('scrAcct'); $('scrAcct').scrollTop = 0; spzMelden().then(erfPruefen);
+}
+function renderAcct() {
+  const a = Acct.me, box = $('acBody');
+  $('acGo').style.display = 'none';
+  if (!a && !Cloud.on) {   // nicht angemeldet
+    $('acTitle').textContent = 'Anmelden';
+    box.innerHTML = `<div class="panel"><p class="acintro">Mit deinem Konto bekommst du <b>deinen eigenen Werfer</b>, sammelst ${KL_SVG}<b>Kluntje</b> und trittst im <b>Wettkampf</b> und in der <b>Einzelmeisterschaft</b> an. Dein Konto liegt auf unserem Server in Frankfurt – auf jedem Handy und PC dabei.</p>
+      <p class="acnote" style="margin-bottom:0">Ohne Konto kannst du weiter gegen den Computer, zu zweit und mit Freunden spielen.</p></div>
+      ${cloudBox()}
+      <p class="acnote">Ab 13 Jahren. Mit der Registrierung akzeptierst du die <a href="#" data-lg2="nutzung">Nutzungsbedingungen</a>; mehr in der <a href="#" data-lg2="datenschutz">Datenschutzerklärung</a>.</p>`;
+    bindCloudBox(box);
+    box.querySelectorAll('[data-lg2]').forEach(b => b.onclick = e => { e.preventDefault(); openLegal(b.dataset.lg2, 'scrAcct'); });
+    return;
+  }
+  if (!a && !Cloud.needProfile) {   // angemeldet, Konto wird geladen
+    $('acTitle').textContent = 'Mein Konto';
+    box.innerHTML = `${cloudBox()}<p class="lbmsg">${Cloud.failT ? 'Server gerade nicht erreichbar.' : 'Lade dein Konto …'}</p>`;
+    bindCloudBox(box);
+    if (!Cloud.failT || Date.now() - Cloud.failT > 8000) cloudSync({ quiet: true });
+    return;
+  }
+  if (!a) {   // angemeldet, aber noch kein Profil: Name, Verein, dann Werfer
+    const pd = Acct.pending || (Acct.pending = { name: Net.name || '', club: null, cp: clubPickNew() });
+    if (!pd.cp) pd.cp = clubPickNew();
+    $('acTitle').textContent = 'Konto einrichten';
+    box.innerHTML = `<div class="panel">
+      <p class="acintro">Angemeldet ${appleUser() ? 'mit <b>Apple</b>' : `als <b>${escH(Cloud.sess.email || '')}</b>`}. Jetzt noch dein Spielername, dein Verein – und dann baust du <b>deinen eigenen Werfer</b>. Dafür gibt’s ${KL.start} ${KL_SVG}<b>Kluntje</b> Startguthaben.</p>
+      <div class="lbl">Dein Spielername</div>
+      <input id="acName" maxlength="20" placeholder="z. B. Tammo" value="${escH(pd.name)}" autocomplete="nickname">
+      <div class="lbl">Dein Verein</div>
+      <div id="acClub">${clubPickHtml(pd.cp)}</div>
+      <p class="acnote">Mit Konto stehst du mit Spielernamen, Verein und Ergebnissen in den Bestenlisten (abschaltbar). Den Verein kannst du später im Konto ändern.</p>
+    </div>
+    <div class="acbtns"><button class="mini" id="ccOut2">Abmelden</button></div>`;
+    $('acName').addEventListener('input', e => { pd.name = cleanText(e.target.value, 20); $('acGo').disabled = !pd.name.trim(); });
+    const cpDraw = () => { $('acClub').innerHTML = clubPickHtml(pd.cp); bindClubPick($('acClub'), pd.cp, cpDraw); };
+    bindClubPick($('acClub'), pd.cp, cpDraw);
+    $('ccOut2').onclick = async () => { await Cloud.signOut(); cloudLoggedOut(); renderAcct(); };
+    $('acGo').textContent = 'Weiter zum Werfer'; $('acGo').disabled = !pd.name.trim(); $('acGo').style.display = '';
+    return;
+  }
+  const w = Acct.meWerfer(), k = a.club && clubById(a.club);
+  const rkBox = () => { const r = rkRec(), g = r.w + r.d + r.l; return `<div class="acrank">${rankBadge(r.elo, g, true)}<small>${g < PLACEMENT ? `Noch ${PLACEMENT - g} Einstufungsspiele` : 'Rang nach Wertung'}</small></div>
+      <div class="acrk"><div><b>${r.elo}</b><small>Wertung</small></div><div><b>${r.w}</b><small>Siege</small></div><div><b>${r.d}</b><small>Unent&shy;schieden</small></div><div><b>${r.l}</b><small>Nieder&shy;lagen</small></div></div>`; };
+  $('acTitle').textContent = 'Mein Konto';
+  const fmtT = t => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  box.innerHTML = `${a.uid ? '' : `<div class="panel cloudnote"><b>Dein Konto liegt noch nur auf diesem Gerät.</b> Registriere dich oder melde dich an – dann zieht es mit Werfer, Kluntje und Vereinsheim auf den Server um. Wettkampf, Einzelmeisterschaft und Shop gehen nur noch mit Online-Konto.</div>${cloudBox()}`}<div class="panel achead">
+      <div class="acbig">${w ? wPic(w, 'acp') : ''}</div>
+      <div><h3>${escH(a.name)}</h3>${myCos().titel ? `<em class="acti">${escH(titelTxt(myCos().titel))}</em>` : ''}<small>${k ? escH(k.name) : 'Ohne Verein'}${w ? ' · Werfer: ' + escH(w.name) : ''}</small>
+      <div class="acbal">${klTxt(a.kl)}<span>Kluntje</span></div></div>
+    </div>${cloudMe() ? '<div class="panel" id="acZeit"></div><div class="panel" id="acErf" style="display:none"></div><div class="panel" id="acPush" style="display:none"></div>' : ''}
+    <div class="panel">
+      <div class="lbl">Wettkampf</div>
+      ${rkBox()}
+      <div class="lbl">Kluntje verdienen</div>
+      <ul class="acearn">
+        <li><span>Jeden Tag reinschauen</span><b>+${KL.daily}</b></li>${tutBonusOpen() ? `<li><span>Einführung bis ins Ziel (einmalig, unter „So geiht dat“)</span><b>+${tutKl()}</b></li>` : ''}
+        <li><span>Erstes Spiel am Tag, egal wie es ausgeht</span><b>+${KL.first}</b></li>
+        <li><span>Spiel gegen den Computer · Sieg</span><b>+5 · +5</b></li>
+        <li><span>Sieg auf „Hart“</span><b>+5 extra</b></li>
+        <li><span>Online gegen Freunde · Sieg</span><b>+8 · +7</b></li>
+        <li><span>Wettkampf: Einsatz ${KL.entry}, Sieger bekommt</span><b>${KL.pot}</b></li>
+        <li><span>Wettkampf unentschieden: zurück</span><b>${KL.draw}</b></li>
+        <li><span>Wettkampf fürs Spielen · Sieg</span><b>+${KL.lohn} · +${KL.lohnW - KL.lohn}</b></li>
+        <li><span>Einzelmeisterschaft: 1 Versuch am Tag gratis, danach Einsatz</span><b>${EM.entry}</b></li>${erfKlLi()}
+      </ul>
+      <small class="acnote">Kurze Strecken bringen etwas weniger, 6 km und die echten Strecken (Bensersiel, Uttel) mehr. Pro Tag gibt’s bis zu ${KL.cap} Kluntje fürs Spielen, das erste Spiel am Tag kommt obendrauf.</small>
+      <button class="big dark" id="acShop" style="margin-top:12px">Zum Shop<small>Kugel-Muster, Spuren, Titel${iosApp() ? '' : ' · Kluntje & Fleu-Pass'}</small></button>
+      <button class="big dark" id="acPost" style="margin-top:12px;display:none">Nachrichten<small>Deine Unterhaltung mit Bosselstuuv</small></button>
+    </div>
+    <div class="panel">
+      <div class="lbl">Zuletzt</div>
+      <ul class="aclog">${(a.log || []).slice(0, 6).map(x => `<li><span>${fmtT(x.t)} · ${escH(x.why)}</span><b class="${x.n < 0 ? 'neg' : ''}">${x.n > 0 ? '+' : '−'}${Math.abs(x.n)}</b></li>`).join('') || '<li><span>Noch nichts</span></li>'}</ul>
+      <label class="tog"><input type="checkbox" id="acLb" ${a.lbOff ? '' : 'checked'}><span>In den Bestenlisten zeigen <small>(Name, Verein, Werfer-Name und Ergebnisse sind dann für alle sichtbar)</small></span></label>
+      ${BLOCK.length ? `<small class="acnote">${BLOCK.length} Spieler ausgeblendet · <a href="#" id="acUnblk">alle wieder zeigen</a></small>` : ''}
+      <small class="acnote">${a.uid ? `Konto-Kennung: <b>${escH(a.uid.slice(0, 8))}</b>` : `Geräte-Kennung: <b>${escH(LB_ID)}</b>`} · <a href="#" data-lg2="datenschutz">Datenschutz</a> · <a href="#" data-lg2="loeschen">Löschen ohne App</a></small>
+      <div class="acbtns"><button class="mini" id="acEditW">Werfer bearbeiten</button><button class="mini" id="acClubCh">Verein ändern</button><button class="mini warn" id="acDel">${acDel ? 'Wirklich löschen? Alles ist dann weg' + (a.uid && appleUser() && appleNative() ? ' (kurz mit Apple bestätigen)' : '') : 'Konto löschen'}</button></div>
+    </div>${a.uid ? cloudBox() : ''}`;
+  bindCloudBox(box); postKnopf(); spzZeig(); erfZeig(); pushZeig();
+  box.querySelectorAll('[data-lg2]').forEach(b => b.onclick = e => { e.preventDefault(); openLegal(b.dataset.lg2, 'scrAcct'); });
+  if ($('acUnblk')) $('acUnblk').onclick = e => { e.preventDefault(); unblockAll(); renderAcct(); };
+  $('acLb').onchange = e => {
+    a.lbOff = !e.target.checked; Acct.save();
+    if (a.uid) Cloud.patch({ lb_off: a.lbOff }).catch(err => { toast('Nicht gespeichert', cloudMsg(err), 2600); a.lbOff = !a.lbOff; Acct.save(); renderAcct(); });
+  };
+  $('acShop').onclick = () => openShop();
+  $('acEditW').onclick = () => { if (w) openPlayer(w, 'me'); else openPlayer(null, 'me'); };
+  $('acClubCh').onclick = () => clubChange();
+  $('acDel').onclick = async () => {
+    if (!acDel) { acDel = true; renderAcct(); return; }
+    acDel = false;
+    if (a.uid) {
+      if (!cloudMe()) { toast('Bitte erst anmelden', 'Zum Löschen musst du angemeldet sein', 2800); renderAcct(); return; }
+      if (appleUser() && appleNative() && await appleRevoke() === 'canceled') { toast('Löschen abgebrochen', 'Zum Löschen bitte mit Apple bestätigen', 2800); renderAcct(); return; }
+      try { await Cloud.rpc('delete_account'); } catch (err) { toast('Löschen hat nicht geklappt', cloudMsg(err), 3200); renderAcct(); return; }
+      spzWeg(a.uid); erfWeg(a.uid); offenSetz('werferNeu', a.uid, false); offenSetz('vereinNeu', a.uid, false); { const g = abgLies(); delete g.k[a.uid]; for (const id in g.o || {}) if (g.o[id] === a.uid) delete g.o[id]; if (!g.neu) store.set('abgl', g); } Cloud.clear(); PUSH.st = null; pushWeg();
+    }
+    Acct.remove(); toast('Konto gelöscht', 'Alle Daten sind weg. Du kannst jederzeit ein neues anlegen', 3200); showTitle();
+  };
+}
+$('acBack').onclick = () => { acNext = null; Acct.pending = null; showTitle(); };
+$('acGo').onclick = () => {
+  if (Acct.me || !Cloud.on) return; const pd = Acct.pending; if (!pd || !pd.name.trim()) return;
+  const id = clubPickResolve(pd.cp || clubPickNew());
+  if (id === false) { toast('Verein fehlt noch', pd.cp.mode === 'new' ? 'Gib deinem Verein einen Namen (mind. 3 Zeichen)' : 'Tipp einen Verein aus der Liste an – oder „Ohne Verein“', 3000); return; }
+  pd.club = id; openPlayer(null, 'me');
+};
+// Verein im Konto ändern (Server bekommt Name, Kürzel, Farben und kleines Wappen/Logo)
+function clubChange() {
+  const st = clubPickNew();
+  const cur = Acct.me && Acct.me.club && clubById(Acct.me.club);
+  if (cur) { const i = CLUB_CAT.findIndex(c => c.name === cur.name); if (i >= 0) st.cat = i; else st.mode = 'none'; }
+  const draw = () => { $('cpBox').innerHTML = clubPickHtml(st); bindClubPick($('cpBox'), st, draw); };
+  infoOpen(`<h3>Verein ändern</h3>${cur ? `<p class="acnote" style="margin-top:0">Jetzt: <b>${escH(cur.name)}</b></p>` : ''}<div id="cpBox"></div><button class="big" id="cpSave" style="margin-top:12px">Speichern</button>`);
+  draw();
+  $('cpSave').onclick = async () => {
+    const id = clubPickResolve(st);
+    if (id === false) { toast('Verein fehlt noch', st.mode === 'new' ? 'Gib deinem Verein einen Namen (mind. 3 Zeichen)' : 'Tipp einen Verein an', 2600); return; }
+    Acct.me.club = id; Acct.save(); infoClose();
+    if (Acct.me.uid && cloudMe()) { offenSetz('vereinNeu', Cloud.uid, true); try { await abgVerein(Cloud.uid); toast('Verein gespeichert', id ? clubById(id).name : 'Ohne Verein', 2200); } catch (e) { toast('Noch nicht auf dem Server', cloudMsg(e) + ' Wird später nachgeholt.', 3000); } }
+    renderAcct(); renderAcctBar();
+  };
+}
+// nach dem Speichern des eigenen Werfers
+async function acctWerferSaved(p) {
+  if (!Acct.me) {
+    if (!Cloud.on) { openAcct(); return; }
+    Acct.create(p); renderAcctBar(); openAcct();
+    const prof = await cloudSync();
+    if (!prof) { toast('Fast fertig', 'Dein Werfer ist gespeichert – das Konto wird angelegt, sobald der Server erreichbar ist', 4000); return; }
+    Snd.cheer && Snd.cheer();
+    const nx = acNext; acNext = null;
+    if (!(store.get('tut', 0) | 0)) { renderAcctBar(); openAcct(); tutOffer(nx); return; }   // Einführung anbieten (v18.6)
+    toast(`Moin, ${Acct.me.name}!`, `Dein Werfer ist fertig · ${KL.start} Kluntje Startguthaben`, 3500);
+    if (nx === 'ranked') { openRanked(); return; }
+    if (nx === 'em') { openEM(); return; }
+  } else {
+    if (Acct.me.wid !== p.id) { Acct.me.wid = p.id; Acct.save(); }
+    if (Acct.me.uid && Acct.me.uid === Cloud.uid) { offenSetz('werferNeu', Cloud.uid, true); abgWerfer(Cloud.uid).catch(e => toast('Werfer noch nicht hochgeladen', cloudMsg(e) + (offen('werferNeu', Cloud.uid) ? ' Wird später nachgeholt.' : ''), 3000)); }
+  }
+  renderAcctBar(); openAcct();
+}
+// ---- Rechtliches (Impressum, Datenschutz, Nutzungsbedingungen, Konto löschen)
+let lgBack = 'scrTitle';
+function openLegal(tab, back) {
+  lgBack = back || ([...document.querySelectorAll('.screen.on')].map(e => e.id)[0] || 'scrTitle');
+  if (lgBack === 'scrLegal') lgBack = 'scrTitle';
+  const t = $('lg-' + tab) ? tab : 'impressum';
+  $('lgBody').innerHTML = $('lg-' + t).innerHTML;
+  $('lgTabs').querySelectorAll('[data-lg]').forEach(b => b.classList.toggle('on', b.dataset.lg === t));
+  showScreen('scrLegal'); $('scrLegal').scrollTop = 0;
+}
+document.querySelectorAll('[data-lg]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openLegal(b.dataset.lg, $('scrLegal').classList.contains('on') ? lgBack : null); }));
+$('lgBack').onclick = () => { if (lgBack === 'scrTitle') showTitle(); else if (lgBack === 'scrAcct') openAcct(); else showScreen(lgBack); };
+window.Acct = Acct;
+renderAcctBar();
+Acct.daily();
+if (Acct.me && Acct.me.uid && !Cloud.on) { Acct.me = null; store.set('acct', null); renderAcctBar(); }   // abgemeldet: Online-Konto nicht offline weiterführen
+
+// ---------------- Sponsoren auf der Strecke (v18.3) ----------------
+// Die Sponsoren stehen in der Server-Tabelle „sponsors“ (Name, Zusatztext, Farben, Logo-Adresse, Flächen)
+// und erscheinen ohne App-Update. Jede Fläche zeigt das Logo, auf Wunsch mit kurzem Zusatztext.
+// Flächen: feld (Feldlogo/Plane, 30 m), bande (große liegende Banner im Feld an Start & Wende),
+// wende (Pavillons & Beachflags), anhaenger (Plane am Feldrand), ballen (Siloballen-Buchstaben).
+// Leere Flächen-Liste = überall. Ohne passenden Sponsor liegt dort eine Plane „Hier könnte Ihre Werbung stehen“.
+const SP = { list: [], art: new Map(), free: null };
+const SP_FREE_SURF = ['feld', 'bande', 'wende', 'anhaenger'];
+const SP_SURF = ['feld', 'bande', 'wende', 'anhaenger', 'ballen'];
+const SP_FREE = { name: 'Hier könnte Ihre Werbung stehen', short: 'IHRE WERBUNG', line: 'bosselstuuv@gmail.com', c1: '#f7f4ea', c2: '#141414', c3: '#d4202c', logo: null, flaechen: SP_FREE_SURF, free: true };
+const spText = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);   // nur Bild/Schrift, kein HTML
+const spLogoOk = u => typeof u === 'string' && ((u.startsWith(SUPA.url + '/storage/v1/object/public/') && u.length < 400) || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u) && u.length < 400000)) ? u : null;
+function spSet(list) {
+  for (const h of HAUPT) Object.assign(h, h.std);
+  SP.list = (Array.isArray(list) ? list : []).slice(0, 20).filter(x => !(x && typeof x === 'object' && hsServer(x))).map(x => x && typeof x === 'object' ? {
+    name: spText(x.name, 40), line: spText(x.line, 60), c1: LOOK_OK(x.c1) ? x.c1 : '#ffffff', c2: LOOK_OK(x.c2) ? x.c2 : '#141414', logo: spLogoOk(x.logo),
+    flaechen: Array.isArray(x.flaechen) ? x.flaechen.filter(f => SP_SURF.includes(f)) : [],
+  } : null).filter(x => x && x.name);
+  SP.art.clear(); SP.free = SP_FREE; hsList().forEach(hsLaden);
+  for (const sp of SP.list) if (sp.logo) { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { sp.img = img; for (const k of [...SP.art.keys()]) if (k.startsWith(sp.name + '|')) SP.art.delete(k); }; img.src = sp.logo; }
+}
+
+const spFor = (surf, k) => { const l = SP.list.filter(s => !s.flaechen.length || s.flaechen.includes(surf)); return l.length ? l[((k % l.length) + l.length) % l.length] : SP.free && SP_FREE_SURF.includes(surf) ? SP.free : null; };
+// Geteilte Flächen (Feldlogo, Anhänger): Hauptsponsoren und Partner im Wechsel; ist es nur einer, wechselt er sich mit „Ihre Werbung“ ab
+const spRang = (surf, n, seed) => {
+  const P = [...hsList(surf).filter(h => h.flaechen.includes(surf)), ...SP.list.filter(s => !s.flaechen.length || s.flaechen.includes(surf))];
+  if (!P.length) return spFor(surf, n);
+  if (P.length === 1 && SP.free && SP_FREE_SURF.includes(surf)) return n % 2 ? SP.free : P[0];
+  return P[(n + (P.length > 1 ? (seed || 0) % P.length : 0)) % P.length];
+};
+const spNah = (c, s, surf, sp) => { if (!sp || !sp.bau) return sp; const M = [['markt', c.mk], ['leuchtturm', c.lt]].find(([b, m]) => m && b !== sp.bau && Math.abs(s - m.s) < 115 && hsList().some(h => h.bau === b)); return M ? hsList(surf).find(h => h.bau === M[0] && h.flaechen.includes(surf)) || sp : sp; };   // direkt an einem Gebäude wirbt nur dessen Hauptsponsor
+const spFont = (font, px) => `${font} ${px}px ${font.startsWith('400') ? 'Anton, Impact, sans-serif' : "'DM Sans', sans-serif"}`;
+const spFit = (g, txt, maxW, px, font, min = 8) => { g.font = spFont(font, px); const w = g.measureText(txt).width; if (w > maxW) g.font = spFont(font, Math.max(min, px * maxW / w)); };
+// Zusatztext auf 1–2 Zeilen verteilen, ohne etwas wegzulassen (erst einzeilig, sonst an „·“ oder Wortgrenze ausgewogen umbrechen)
+function spLines(g, txt, maxW, px, font, minPx) {
+  if (!txt) return [];
+  g.font = spFont(font, px); const w = g.measureText(txt).width; if (w <= maxW || px * maxW / w >= minPx) return [txt];
+  const parts = txt.includes('·') ? txt.split(/\s*·\s*/).filter(Boolean) : txt.split(/\s+/), sep = txt.includes('·') ? ' · ' : ' ';
+  if (parts.length < 2) return [txt];
+  let best = null;
+  for (let k = 1; k < parts.length; k++) { const A = parts.slice(0, k).join(sep), B = parts.slice(k).join(sep), m = Math.max(g.measureText(A).width, g.measureText(B).width); if (!best || m < best[0]) best = [m, A, B]; }
+  return [best[1], best[2]];
+}
+// Vorgezeichnete Bilder je Sponsor und Fläche
+function spEyelets(g, W, H, m) { g.fillStyle = 'rgba(120,120,120,.9)'; g.strokeStyle = 'rgba(40,40,40,.6)'; g.lineWidth = 2; for (let x = m; x <= W - m + 0.1; x += (W - 2 * m) / Math.max(1, Math.round((W - 2 * m) / 120))) for (const y of [m, H - m]) { g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.stroke(); } for (let y = m; y <= H - m + 0.1; y += (H - 2 * m) / Math.max(1, Math.round((H - 2 * m) / 120))) for (const x of [m, W - m]) { g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.stroke(); } }
+function spFolds(g, W, H, seed) { const R = rng(seed); for (let k = 0; k < 7; k++) { const x = R() * W, gr = g.createLinearGradient(x - 40, 0, x + 40, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, `rgba(0,0,0,${0.04 + R() * 0.05})`); gr.addColorStop(0.55, `rgba(255,255,255,${0.05 + R() * 0.05})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - 40, 0, 80, H); } }
+// Fertige Grafik des Hauptsponsors für eine Fläche; ohne eigenes Wende-Banner gilt das vom Start
+const spBild = (sp, kind) => sp.bild ? { banner: sp.bild.start, bannerW: sp.bild.wende || sp.bild.start, feld: sp.bild.feld, plane: sp.bild.plane }[kind] || null : null;
+function spArt(sp, kind) {
+  const bild = spBild(sp, kind); if (kind === 'bannerW' && !bild) kind = 'banner';
+  const key = sp.name + '|' + kind + '|' + (sp.img ? 1 : 0); let cv = SP.art.get(key); if (cv) return cv;
+  cv = document.createElement('canvas'); const g = cv.getContext('2d'), img = sp.img, breit = !!img && img.naturalWidth / img.naturalHeight > 2.2;   // breites Logo: Zeichen + Schriftzug, braucht keinen Namen daneben
+  const logoIn = (x, y, w, h) => { if (!img) return false; const s = Math.min(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s; g.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); return true; };
+  const sz = (w, h) => { cv.width = w; cv.height = h; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; };   // Größe setzen löscht die Text-Einstellungen
+  if (bild) {   // ganze Fläche mit der Grafik füllen (Überstand wird mittig abgeschnitten), dann wie jedes Banner bzw. Feldlogo behandeln
+    const [w, h] = kind === 'feld' ? [1200, 480] : kind === 'plane' ? [1140, 375] : [1200, 300]; sz(w, h); g.imageSmoothingQuality = 'high';
+    const k = Math.max(w / bild.naturalWidth, h / bild.naturalHeight), iw = bild.naturalWidth * k, ih = bild.naturalHeight * k; g.drawImage(bild, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    if (kind === 'feld') { const R = rng(sp.name.length * 977 + 13); g.globalCompositeOperation = 'destination-out'; for (let n = 0; n < 4600; n++) { g.fillStyle = `rgba(0,0,0,${0.12 + R() * 0.3})`; g.fillRect(R() * w, R() * h, 2 + R() * 3, 2 + R() * 3); } g.globalCompositeOperation = 'source-atop'; for (let n = 0; n < 7000; n++) { g.fillStyle = R() < 0.6 ? 'rgba(60,90,30,.13)' : 'rgba(255,255,255,.12)'; g.fillRect(R() * w, R() * h, 2, 2); } }
+    else { spFolds(g, w, h, sp.name.length * 7 + 3); spEyelets(g, w, h, 16); }
+  } else if (kind === 'feld' && sp.free) {
+    // Plane im Feld: „Hier könnte Ihre Werbung stehen“ – so groß wie das Bosselstuuv-Logo
+    sz(600, 450);
+    g.fillStyle = sp.c1; g.fillRect(0, 0, 600, 450); g.strokeStyle = sp.c3; g.lineWidth = 16; g.strokeRect(8, 8, 584, 434);
+    g.fillStyle = sp.c2; for (const [t, y] of [['HIER KÖNNTE IHRE', 118], ['WERBUNG STEHEN', 238]]) { spFit(g, t, 540, 118, '400'); g.fillText(t, 300, y); }
+    g.fillStyle = sp.c3; spFit(g, sp.line, 520, 62, '700'); g.fillText(sp.line, 300, 352);
+    spFolds(g, 600, 450, 31); spEyelets(g, 600, 450, 22);
+  } else if (kind === 'feld' && breit) {
+    // Breites Logo auf hellem Grund, wie mit Kreide auf den Rasen gemalt; Zusatztext groß darunter
+    sz(960, sp.line ? 384 : 300); const H2 = cv.height;
+    g.fillStyle = sp.c1; g.strokeStyle = sp.c2; g.lineWidth = 12; g.beginPath(); g.roundRect(8, 8, 944, H2 - 16, 26); g.fill(); g.stroke();
+    logoIn(44, 34, 872, sp.line ? 226 : 232); if (sp.line) { g.fillStyle = sp.c2; spFit(g, sp.line, 860, 68, '700'); g.fillText(sp.line, 480, 316); }
+    const R = rng(sp.name.length * 977 + 13);
+    g.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 3400; k++) { g.fillStyle = `rgba(0,0,0,${0.12 + R() * 0.3})`; g.fillRect(R() * 960, R() * H2, 2 + R() * 3, 2 + R() * 3); }
+    g.globalCompositeOperation = 'source-atop'; for (let k = 0; k < 5000; k++) { g.fillStyle = R() < 0.6 ? 'rgba(60,90,30,.13)' : 'rgba(255,255,255,.12)'; g.fillRect(R() * 960, R() * H2, 2, 2); }
+  } else if (breit && (kind === 'banner' || kind === 'plane')) {
+    const pl = kind === 'plane', H2 = pl ? 250 : 200, W2 = pl ? 760 : 800; sz(W2, H2); g.fillStyle = sp.c1; g.fillRect(0, 0, W2, H2); g.strokeStyle = sp.c2; g.lineWidth = 10; g.strokeRect(5, 5, W2 - 10, H2 - 10);
+    if (pl && sp.line) { logoIn(34, 24, W2 - 68, 150); g.fillStyle = sp.c2; spFit(g, sp.line, W2 - 90, 44, '700'); g.fillText(sp.line, W2 / 2, 206); } else logoIn(24, 14, W2 - 48, H2 - 28);
+    spFolds(g, W2, H2, sp.name.length * 7 + 3); spEyelets(g, W2, H2, 16);
+  } else if (kind === 'feld') {
+    // Logo in Originalfarben, das Gras scheint durch; Zusatztext groß darunter (nichts wird weggelassen)
+    sz(600, 450);
+    const lines = spLines(g, sp.line, 580, 76, '700', 54), top = lines.length === 2 ? 270 : lines.length ? 350 : 442, LH = lines.length === 2 ? 86 : 92;
+    if (!logoIn(20, 8, 560, top - 16)) { g.fillStyle = sp.c2 === '#ffffff' ? sp.c1 : sp.c2; spFit(g, sp.name.toUpperCase(), 560, 160, '400'); g.fillText(sp.name.toUpperCase(), 300, top / 2); }
+    lines.forEach((ln, k) => { const y = top + LH * (k + 0.5); g.fillStyle = '#ffffff'; g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 11; spFit(g, ln, 580, 76, '700'); g.strokeText(ln, 300, y); g.fillText(ln, 300, y); });
+    const R = rng(sp.name.length * 977 + 13);
+    g.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(0,0,0,${0.25 + R() * 0.4})`; g.fillRect(R() * cv.width, R() * cv.height, 2 + R() * 3, 2 + R() * 3); }
+    g.globalCompositeOperation = 'source-atop';
+    for (let y = 0; y < cv.height; y += 36) { g.fillStyle = 'rgba(255,255,220,.07)'; g.fillRect(0, y, cv.width, 18); }
+    for (let k = 0; k < 9000; k++) { g.fillStyle = R() < 0.5 ? 'rgba(20,40,10,.16)' : 'rgba(240,250,210,.12)'; g.fillRect(R() * cv.width, R() * cv.height, 2, 2); }
+  } else if (kind === 'banner' || kind === 'plane') {
+    // Banner im Feld (14 × 3,5 m) bzw. Anhänger-Plane: Logo links, Name und Zusatztext groß daneben
+    sz(800, 200); g.fillStyle = sp.c1; g.fillRect(0, 0, 800, 200); g.strokeStyle = sp.free ? sp.c3 : sp.c2; g.lineWidth = 10; g.strokeRect(5, 5, 790, 190);
+    let x0 = 24; if (logoIn(16, 14, 172, 172)) x0 = 200;
+    const cx = (x0 + 780) / 2, mw = 780 - x0 - 8;
+    g.fillStyle = sp.c2;
+    if (sp.free) { spFit(g, 'IHRE WERBUNG HIER', mw, 112, '400'); g.fillText('IHRE WERBUNG HIER', cx, 80); g.fillStyle = sp.c3; spFit(g, sp.line, mw, 50, '700'); g.fillText(sp.line, cx, 156); }
+    else { spFit(g, sp.name.toUpperCase(), mw, sp.line ? 92 : 120, '400'); g.fillText(sp.name.toUpperCase(), cx, sp.line ? 76 : 104); if (sp.line) { g.globalAlpha = 0.88; spFit(g, sp.line, mw, 44, '700'); g.fillText(sp.line, cx, 152); g.globalAlpha = 1; } }
+    spFolds(g, 800, 200, sp.name.length * 7 + 3); spEyelets(g, 800, 200, 16);
+  } else if (kind === 'dach') {   // Pavillon-Dach an der Wende
+    sz(256, 256); g.fillStyle = sp.c1; g.fillRect(0, 0, 256, 256);
+    if (sp.free) { g.fillStyle = sp.c2; spFit(g, 'IHRE', 200, 70, '400'); g.fillText('IHRE', 128, 98); spFit(g, 'WERBUNG', 220, 70, '400'); g.fillText('WERBUNG', 128, 166); g.strokeStyle = sp.c3; g.lineWidth = 10; g.strokeRect(5, 5, 246, 246); }
+    else if (!logoIn(48, 48, 160, 160)) { g.fillStyle = sp.c2; spFit(g, sp.name.toUpperCase(), 220, 60, '400'); g.fillText(sp.name.toUpperCase(), 128, 128); }
+  }
+  SP.art.set(key, cv); return cv;
+}
+// Stellen auf der Strecke festlegen (einmal je Strecke, eigene Zufallsfolge)
+const SPB = { L: 14, D: 3.5, gap: 0.9 };   // Banner: 14 m quer zur Straße, 3,5 m tief, direkt hinter dem Graben
+function spPlace(c, free, blocks, parcelAt, inPlot, deco) {
+  const dirS = c.wende >= c.start ? 1 : -1, S = c.sp = { banners: [], wende: [], trailers: [], bales: null };
+  // Große Banner flach im Feld: je 2 links und rechts an Start und Wende – nur wo sie ganz aufs Feld passen
+  const bOk = (s, sd) => {
+    if (s < 3 || s > c.n - 4 || (c.lt && mktHat(c, s, sd, 5))) return false;
+    const i = Math.round(s), a = s - SPB.D / 2 - 1, b = s + SPB.D / 2 + 1, d0 = edgeOf(c, i) + SPB.gap, d1 = d0 + SPB.L;
+    if (nearAt(c, i, sd) < d1 + 1 || c.parcels.some(p => p.raster && p.side === sd && p.s1 > a && p.s0 < b)) return false;
+    if (c.parcels.some(p => p.side === sd && ((p.s0 > a - 2.5 && p.s0 < b + 2.5) || (p.s1 > a - 2.5 && p.s1 < b + 2.5)))) return false;   // keine Parzellengrenze drunter
+    if (deco.some(o => o.kind === 'drive' && o.side === sd && o.s1 > a - 1 && o.s0 < b + 1)) return false;
+    if (c.F.schotter.some(f => f.side === sd && f.s1 > a - 1 && f.s0 < b + 1)) return false;
+    if (c.plots.some(q => q.side === sd && q.s1 > a - 1 && q.s0 < b + 1)) return false;
+    return true;
+  };
+  for (const [s0, base, dir] of [[c.start, 0, dirS], [c.wende, 4, -dirS]]) for (const sd of [-1, 1]) {
+    let s = s0 + dir * 10, n = 0;
+    for (let t = 0; t < 30 && n < 2; t++, s += dir * 3) {
+      if (!bOk(s, sd)) continue;
+      const p = PH.pointAt(c, s, sd * (edgeOf(c, Math.round(s)) + SPB.gap + SPB.L / 2));
+      S.banners.push({ s, side: sd, x: p.x, y: p.y, h: p.h, k: base + n + (sd > 0 ? 2 : 0) }); blocks.push({ x: p.x, y: p.y, r: 8 });
+      n++; s += dir * (SPB.D + 2 - 3);
+    }
+  }
+  // Feste Plätze der Hauptsponsoren: vorne links, vorne rechts, dahinter links, dahinter rechts (je Start/Ziel und Wende)
+  for (const base of [0, 4]) S.banners.filter(b => (b.k >= 4) === (base === 4)).sort((a, b) => (a.k % 2 - b.k % 2) || a.side - b.side).forEach((b, i) => { b.pl = i; });
+  // Wende: Pavillons & Beachflags auf dem freigehaltenen Platz hinter dem Graben
+  for (const sd of [-1, 1]) {
+    const e = edgeOf(c, Math.round(c.wende));
+    for (let k = 0; k < 2; k++) S.wende.push({ kind: 'pav', s: c.wende + dirS * (k * 4.2 - 6), d: sd * (e + 6.5), k: k + (sd > 0 ? 2 : 0) });
+    S.wende.push({ kind: 'flag', s: c.wende - dirS * 7.5, d: sd * (e + 2.6), k: sd > 0 ? 1 : 0 });
+    S.wende.push({ kind: 'flag', s: c.start + dirS * 4, d: sd * (e + 2.6), k: sd > 0 ? 3 : 2 });
+  }
+  // Anhänger mit Plane neben einer Feldeinfahrt (vordere Streckenhälfte)
+  const ents = c.F.schotter.filter(f => (f.s0 - c.start) * dirS > 80 && (f.s0 - c.start) * dirS < c.leg * 0.7);
+  const grenzNah = (a, b, sd) => c.parcels.some(p => p.side === sd && ((p.s0 > a - 5 && p.s0 < b + 5) || (p.raster && p.s1 > a - 5 && p.s0 < b + 5))) || c.plots.some(p => p.side === sd && p.s1 > a - 1 && p.s0 < b + 1) || c.F.schotter.some(f => f.side === sd && f.s1 > a - 1 && f.s0 < b + 3);   // nicht in Hecke, Graben oder Einfahrt
+  for (const f of ents) {
+    if (S.trailers.length >= 2) break;
+    const s = f.s0 + 14, i = Math.round(s), off = edgeOf(c, i) + 4.5, p = PH.pointAt(c, s, f.side * off), q = PH.pointAt(c, s + 6, f.side * off);
+    if (!free(p.x, p.y, 6) || !free(q.x, q.y, 6) || inPlot(s, f.side * off) || grenzNah(s - 5, s + 11, f.side) || S.trailers.some(t => Math.abs(t.s - s) < 300)) continue;
+    blocks.push({ x: p.x, y: p.y, r: 7 }, { x: q.x, y: q.y, r: 7 }); S.trailers.push({ s, x: p.x, y: p.y, h: p.h, side: f.side, k: S.trailers.length });
+  }
+  // Keine passende Einfahrt (kurze Strecken): an die erste freie Stelle am Feldrand – ein Anhänger steht auf jeder Strecke
+  for (const [rad, lo] of [[6, 45], [4, 25]]) for (let dd = lo; dd < c.leg - 20 && !S.trailers.length; dd += 7) for (const sd of [1, -1]) {
+    const s = c.start + dirS * dd, off = edgeOf(c, Math.round(s)) + 4.5, p = PH.pointAt(c, s, sd * off), q = PH.pointAt(c, s + 6, sd * off);
+    if (S.trailers.length || !free(p.x, p.y, rad) || !free(q.x, q.y, rad) || inPlot(s, sd * off) || inPlot(s + 6, sd * off) || grenzNah(s - 5, s + 11, sd) || mktHat(c, s, sd, 12)) continue;
+    blocks.push({ x: p.x, y: p.y, r: 7 }, { x: q.x, y: q.y, r: 7 }); S.trailers.push({ s, x: p.x, y: p.y, h: p.h, side: sd, k: 0 });
+  }
+  // Siloballen mit Buchstaben an einer Einfahrt nahe dem Start
+  for (const f of c.F.schotter) {
+    const s = f.s0 + 9, dd = (s - c.start) * dirS; if (dd < 40 || dd > 600) continue;
+    const off = edgeOf(c, Math.round(s)) + 7, p = PH.pointAt(c, s, f.side * off), p2 = PH.pointAt(c, s + 10, f.side * off);
+    if (!free(p.x, p.y, 5) || !free(p2.x, p2.y, 5) || inPlot(s, f.side * off) || grenzNah(s - 2, s + 14, f.side) || S.trailers.some(t => Math.abs(t.s - s) < 30)) continue;
+    blocks.push({ x: p.x, y: p.y, r: 6 }, { x: p2.x, y: p2.y, r: 6 }); S.bales = { s, side: f.side, off }; break;
+  }
+}
+// ---- Zeichnen
+const spShadowA = () => G.art.sunny ? 0.3 : 0.16;
+function spDraw(c, i0, i1, flip, snow) {   // Feldlogos (in Originalfarben, Gras scheint durch)
+  if (!c.spSlots) return;
+  for (const L of c.spSlots) {
+    if (L.s < i0 - 60 || L.s > i1 + 60) continue;
+    const sp = spNah(c, L.s, 'feld', spRang('feld', L.r || 0, c.seed % 97)); if (!sp) continue;
+    const cv = spArt(sp, 'feld'), w = L.w || 30, h = w * cv.height / cv.width;
+    ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.h + Math.PI / 2 + flip); ctx.globalAlpha = snow ? 0.6 : 0.92; ctx.drawImage(cv, -w / 2, -h / 2, w, h); ctx.restore();
+  }
+}
+function spDrawGround(c, i0, i1) {   // große Banner flach im Feld an Start und Wende (Schrift quer zur Straße, gut lesbar)
+  if (!c.sp) return;
+  const t = G.teams[G.turn], flip = t && t.leg === 2 ? Math.PI : 0, shA = spShadowA(), sv = shadowVec();
+  for (const b of c.sp.banners) {
+    if (b.s < i0 - 20 || b.s > i1 + 20) continue;
+    const sp = hsPlatz(b.pl) || spFor('bande', b.k); if (!sp) continue;
+    // Auf schmalen Handys so breit, dass der ganze Banner ins Bild passt (bleibt an der Straßenseite bündig)
+    const d0 = edgeOf(c, Math.round(b.s)) + SPB.gap, L = clamp(W / 2 / (G.baseK || 20) - d0 - 1.5, 8, SPB.L), D = SPB.D * L / SPB.L, q = PH.pointAt(c, b.s, b.side * (d0 + L / 2));
+    const cv = spArt(sp, b.k >= 4 ? 'bannerW' : 'banner');
+    ctx.save(); ctx.translate(q.x, q.y);
+    ctx.globalAlpha = shA * 0.7; ctx.fillStyle = '#000'; ctx.save(); ctx.translate(sv.x * 0.25, sv.y * 0.25); ctx.rotate(b.h + Math.PI / 2); ctx.fillRect(-L / 2, -D / 2, L, D); ctx.restore(); ctx.globalAlpha = 1;
+    ctx.rotate(b.h + Math.PI / 2 + flip); ctx.drawImage(cv, -L / 2, -D / 2, L, D);
+    ctx.restore();
+  }
+}
+function spDrawObjects(c, i0, i1, sv) {   // Anhänger, Siloballen, Wende-Pavillons, Beachflags
+  if (!c.sp) return;
+  const A = G.art, shA = spShadowA(), S = c.sp, any = true;
+  mktDraw(c, i0, i1);
+  ltmBoden(c, i0, i1);
+  for (const t of S.trailers) {
+    if (t.s < i0 - 20 || t.s > i1 + 20) continue;
+    const sp = spNah(c, t.s, 'anhaenger', spRang('anhaenger', t.k, c.seed % 97)); if (!sp) continue;
+    ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.h);
+    ctx.globalAlpha = shA; ctx.fillStyle = '#000'; ctx.save(); ctx.rotate(-t.h); ctx.translate(sv.x * 2.2, sv.y * 2.2); ctx.rotate(t.h); ctx.fillRect(-4.2, -1.3, 13.5, 2.6); ctx.restore(); ctx.globalAlpha = 1;
+    const cv = spArt(sp, 'plane'); ctx.restore();
+    if (!t.wer) t.wer = 'p' + t.k; const zg = () => gefaehrt(t.k % 2 ? 'tg' : 'tr', t.x + Math.cos(t.h) * 7.2, t.y + Math.sin(t.h) * 7.2, t.h, 3.4, 0, t.wer), weg = bauBild('an') && zugWeg(t.h); if (weg) zg(); if (bannerZug(t.x, t.y, t.h, cv, t)) { if (!weg) zg(); continue; }
+    ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.h); ctx.drawImage(cv, -3.8, -1.25, 7.6, 2.5); sprite(A.tractors[t.k % A.tractors.length], 7.6, 0, 0, 1);
+    ctx.restore();
+  }
+  if (S.bales) {
+    const B = S.bales, sp = spFor('ballen', 0), word = sp ? sp.name.split(/\s+/).sort((a, b) => b.length - a.length)[0].toUpperCase().replace(/[^A-ZÄÖÜ]/g, '').slice(0, 8) : '';
+    if (word.length >= 3 && B.s > i0 - 20 && B.s < i1 + 20) {
+      for (let k = 0; k < word.length; k++) {
+        const p = PH.pointAt(c, B.s + k * 1.75, B.side * B.off);
+        ctx.globalAlpha = shA; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(p.x + sv.x * 0.7, p.y + sv.y * 0.7, 0.8, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+        const gr = ctx.createRadialGradient(p.x - 0.25, p.y - 0.25, 0.1, p.x, p.y, 0.8); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#d6d7d1');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, 0.78, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 0.04; ctx.stroke();
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-G.cam.a); ctx.fillStyle = sp.c2 === '#ffffff' ? sp.c1 : sp.c2; ctx.font = "400 1.05px Anton, Impact, sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(word[k], 0, 0.06); ctx.restore();
+      }
+    }
+  }
+  for (const w of S.wende) {
+    if (w.s < i0 - 20 || w.s > i1 + 20) continue;
+    const sp = any ? spFor('wende', w.k) : null, p = PH.pointAt(c, w.s, w.d);
+    if (w.kind === 'pav') {
+      if (!sp) continue;
+      const s2 = 1.6, cv = spArt(sp, 'dach');
+      ctx.globalAlpha = shA; ctx.fillStyle = '#000'; ctx.save(); ctx.translate(p.x + sv.x * 2.2, p.y + sv.y * 2.2); ctx.rotate(p.h); ctx.fillRect(-s2, -s2, 2 * s2, 2 * s2); ctx.restore(); ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.h);
+      ctx.drawImage(cv, -s2, -s2, 2 * s2, 2 * s2);
+      const L = { x: -sv.x, y: -sv.y }, ln = Math.hypot(L.x, L.y) || 1;
+      for (const [q, n] of [[[[-s2, -s2], [s2, -s2]], [0, -1]], [[[s2, -s2], [s2, s2]], [1, 0]], [[[s2, s2], [-s2, s2]], [0, 1]], [[[-s2, s2], [-s2, -s2]], [-1, 0]]]) {
+        const wx = n[0] * Math.cos(p.h) - n[1] * Math.sin(p.h), wy = n[0] * Math.sin(p.h) + n[1] * Math.cos(p.h), lit = (wx * L.x + wy * L.y) / ln;
+        ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo(q[1][0], q[1][1]); ctx.lineTo(0, 0); ctx.closePath(); ctx.fillStyle = lit > 0 ? `rgba(255,250,235,${lit * 0.18})` : `rgba(0,0,20,${-lit * 0.28})`; ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 0.05; ctx.strokeRect(-s2, -s2, 2 * s2, 2 * s2); ctx.beginPath(); ctx.moveTo(-s2, -s2); ctx.lineTo(s2, s2); ctx.moveTo(s2, -s2); ctx.lineTo(-s2, s2); ctx.stroke();
+      ctx.restore();
+    } else {
+      const col = sp ? (sp.c1 === '#ffffff' ? sp.c2 : sp.c1) : ['#d4202c', '#1f4fa0', '#ffd84a', '#2f6f3a'][w.k % 4];
+      ctx.globalAlpha = shA; ctx.fillStyle = '#000'; ctx.beginPath(); for (let k = 0; k <= 10; k++) { const t = k / 10, hh = 1 + t * 3.1, wd = Math.sin(t * Math.PI) * 0.85 * (1 - t * 0.35); ctx.lineTo(p.x + sv.x * hh + wd * 0.6, p.y + sv.y * hh + wd * 0.6); } for (let k = 10; k >= 0; k--) { const hh = 1 + k / 10 * 3.1; ctx.lineTo(p.x + sv.x * hh, p.y + sv.y * hh); } ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.h + 0.7); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, -0.07); ctx.quadraticCurveTo(0.6, -0.3, 1.3, -0.08); ctx.lineTo(1.3, 0.08); ctx.quadraticCurveTo(0.6, 0.07, 0, 0.07); ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(p.x, p.y, 0.09, 0, TAU); ctx.fill();
+    }
+  }
+}
+// ---------------- Hauptsponsoren (v18.32) ----------------
+// Höchstens 4 im ganzen Spiel. Jeder hat fest: ein Gebäude auf halber Strecke (nur ausgedachte Strecken), den Banner-Platz „platz“
+// am Start/Ziel und an der Wende, dazu Feldlogo und Anhänger-Plane (wechseln sich mit weiteren Partnern bzw. der Plane „Ihre Werbung“ ab).
+// Nach „bis“ verschwindet der Sponsor von selbst. Eine Zeile mit gleichem Namen in der Server-Tabelle „sponsors“ kann ohne App-Update ändern:
+// line, logo und (Spalte haupt, JSON) aus: true/false · bis: "JJJJ-MM-TT" · team: [{ name, role, quote, st, look, photo }, …]
+// · bilder: { start, wende, feld, plane } = fertige Grafiken des Sponsors (Adressen im eigenen Speicher; Banner 4:1, Feld 5:2, Plane 3,04:1)
+// · teile: { gebaeude, bande, feld, anhaenger, team, kugel, spur, flagge } = einzelne Teile an (true) oder aus (false), v18.36; „teile“ hier in HAUPT ist der Grundzustand
+// · an: true/false (ab v18.36, geht vor „aus“). Damit kann ein Sponsor hier schon zu sehen sein, während ältere Apps, die „teile“ nicht kennen, ihn noch ausgeschaltet lassen.
+// Steht hier „aus: true“, ist der Sponsor vorbereitet, aber unsichtbar (auch seine Bilder werden nicht geladen), bis die Server-Zeile haupt: { "an": true } oder { "aus": false } hat.
+// Im Browser lässt er sich vorab ansehen: spiel.bosselstuuv.de/?vorschau=nv (gilt nur auf dem eigenen Gerät, ?vorschau=aus beendet es).
+const HAUPT = [{
+  id: 'edeka-janssen', platz: 0, name: 'EDEKA Janssen', line: 'Mühlenweg 59', c1: '#ffffff', c2: '#003399', c3: '#ffcc00',
+  logo: 'data:image/webp;base64,GEKUERZT', mark: [8, 8, 226, 230], wort: [276, 8, 678, 232],   // Ausschnitte im Logo: Zeichen, Schriftzug
+  flaechen: ['feld', 'bande', 'anhaenger'], bau: 'markt', dach: 'gross', bis: '2027-12-31',
+  team: {
+    club: { name: 'Team EDEKA Janssen', short: 'EDJ', c1: '#003399', c2: '#ffcc00', ort: 'Schortens', logo: 'data:image/webp;base64,GEKUERZT' },
+    werfer: [   // Reihenfolge = Wurffolge, der Fünfte sitzt auf der Bank; v18.44: Starter kosten zusammen 99 Punkte (31 + 25 + 23 + 20), im selben Budget wie alle anderen
+      { id: 'hs_edj1', name: 'StullenHeiko', role: 'Chef vun de Frischetheke', quote: '„Eerst ’n Stulle, denn de Kugel!“', st: { fahrt: 4, praez: 3, konst: 4, drall: 'F', dstr: 2, spez: 'koenig' },
+        look: { skin: '#f0c2a0', hair: 'short', hairColor: '#5b3a22', stubble: true, shirt: '#1f4fb0', akz: '#ffcc00', collar: 'trikot', num: '1', mouth: 'grin', neck: 'thick' } },
+      { id: 'hs_edj2', name: 'Juni Runder', role: 'Nimmt jede Kurve rund', quote: '„Rund mutt dat lopen!“', st: { fahrt: 3, praez: 4, konst: 3, drall: 'FD', dstr: 4, spez: 'kurve' },
+        look: { skin: '#f6d2b8', hair: 'ponytail', hairColor: '#b8733a', shirt: '#1f4fb0', akz: '#ffcc00', collar: 'trikot', num: '6', mouth: 'smile', freckles: true, headband: true } },
+      { id: 'hs_edj3', name: 'Icetea', role: 'Kommt direkt ut de Köhlregal', quote: '„Immer schön köhl blieven.“', st: { fahrt: 3, praez: 3, konst: 4, drall: 'D', dstr: 3, spez: 'kalt' },
+        look: { skin: '#e8b48f', hair: 'curly', hairColor: '#2a2a2a', shirt: '#1f4fb0', akz: '#ffcc00', collar: 'trikot', num: '4', mouth: 'smirk' } },
+      { id: 'hs_edj4', name: 'janssenhslse', role: 'Genau as de Waag an de Kass', quote: '„Passt op ’t Gramm.“', st: { fahrt: 2, praez: 5, konst: 5, drall: 'D', dstr: 3, spez: 'uhrwerk' },
+        look: { skin: '#f3cbaa', hair: 'short', hairColor: '#c79a4a', glasses: 'square', shirt: '#1f4fb0', akz: '#ffcc00', collar: 'trikot', num: '8', mouth: 'calm' } },
+      { id: 'hs_edj5', name: 'NoSkill', role: 'Van wegen! Lehrt mit elke Smeet', quote: '„Ik warm mi blots op.“', st: { fahrt: 3, praez: 2, konst: 2, drall: 'FD', dstr: 5, spez: 'lernend' },
+        look: { skin: '#f2c4a0', hair: 'wild', hairColor: '#7a4a28', shirt: '#1f4fb0', akz: '#ffcc00', collar: 'trikot', num: '0', mouth: 'open', cheeks: true } },
+    ],
+  },
+}, {
+  id: 'nv-versicherungen', kurz: 'nv', aus: true, teile: { team: false, spur: false }, platz: 1, name: 'NV-Versicherungen', line: 'Neuharlingersiel', c1: '#ffffff', c2: '#4d9e22', c3: '#ffffff',
+  logo: 'nv/logo.webp', mark: [968, 0, 593, 447], wort: [0, 0, 931, 447],
+  flaechen: ['feld', 'bande', 'anhaenger'], bau: 'leuchtturm', bis: '2028-01-31',
+  team: {
+    club: { name: 'Team NV', short: 'NV', c1: '#4d9e22', c2: '#ffffff', ort: 'Neuharlingersiel', logo: 'data:image/webp;base64,GEKUERZT' },
+    werfer: [   // Platzhalter-Namen; die Namen wählt der Sponsor, sie lassen sich über die Server-Zeile (haupt.team) ändern
+      { id: 'hs_nv1', name: 'Hinnerk', role: 'Leuchttoornwachter', quote: '„Licht an, Kugel af!“', st: { fahrt: 5, praez: 3, konst: 4, drall: 'F', dstr: 2, spez: 'lang' },
+        look: { skin: '#f0c2a0', hair: 'short', hairColor: '#5b3a22', beard: 'full', beardColor: '#5b3a22', shirt: '#4d9e22', akz: '#ffffff', collar: 'trikot', num: '1', mouth: 'grin', neck: 'thick' } },
+      { id: 'hs_nv2', name: 'Antje', role: 'Kennt elke Bucht an de Küst', quote: '„Immer an de Diek lang!“', st: { fahrt: 4, praez: 4, konst: 3, drall: 'FD', dstr: 4, spez: 'kurve' },
+        look: { skin: '#f6d2b8', hair: 'ponytail', hairColor: '#b8733a', shirt: '#4d9e22', akz: '#ffffff', collar: 'trikot', num: '5', mouth: 'smile', freckles: true, headband: true } },
+      { id: 'hs_nv3', name: 'Focko', role: 'Kaptein vun de Kutter', quote: '„Bi Wind geiht dat eerst los.“', st: { fahrt: 4, praez: 3, konst: 4, drall: 'D', dstr: 3, spez: 'gegen' },
+        look: { skin: '#e8b48f', hair: 'curly', hairColor: '#2a2a2a', stubble: true, shirt: '#4d9e22', akz: '#ffffff', collar: 'trikot', num: '7', mouth: 'smirk' } },
+      { id: 'hs_nv4', name: 'Wiebke', role: 'Sekerheit geiht vör', quote: '„Lever eenmal mehr kieken.“', st: { fahrt: 2, praez: 5, konst: 5, drall: 'D', dstr: 3, spez: 'uhrwerk' },
+        look: { skin: '#f3cbaa', hair: 'braid', hairColor: '#c79a4a', glasses: 'round', shirt: '#4d9e22', akz: '#ffffff', collar: 'trikot', num: '9', mouth: 'calm' } },
+      { id: 'hs_nv5', name: 'Ubbo', role: 'Hett de Rettungsring praat', quote: '„Keen Bang, ik bün ja dor.“', st: { fahrt: 4, praez: 2, konst: 2, drall: 'FD', dstr: 5, spez: 'lernend' },
+        look: { skin: '#f2c4a0', hair: 'wild', hairColor: '#7a4a28', shirt: '#4d9e22', akz: '#ffffff', collar: 'trikot', num: '3', mouth: 'open', cheeks: true } },
+    ],
+  },
+}];
+// Das Datum ist auf Handys teuer (je Aufruf wird ein Kalender angelegt) und wird beim Zeichnen viele Male je Bild gefragt: höchstens einmal je Minute neu bestimmen (v18.43)
+const HS_TAG = { m: 0, d: '' };
+const hsHeute = () => {
+  const m = Math.floor(Date.now() / 60000); if (m === HS_TAG.m) return HS_TAG.d; HS_TAG.m = m;
+  try { HS_TAG.d = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }); } catch (e) { HS_TAG.d = new Date().toISOString().slice(0, 10); }
+  return HS_TAG.d;
+};
+const HS_VOR = (() => { try { if (window.FLEU_VORSCHAU) return String(window.FLEU_VORSCHAU); if (inApp()) return ''; const q = new URLSearchParams(location.search).get('vorschau'); if (q != null) store.set('vorschau', /^[a-z]{1,12}$/.test(q) && q !== 'aus' ? q : ''); return store.get('vorschau', '') || ''; } catch (e) { return ''; } })();   // Vorschau eines noch nicht freigegebenen Hauptsponsors
+const hsOn = h => (!h.aus || (!!HS_VOR && h.kurz === HS_VOR)) && hsHeute() <= h.bis;
+const HS_TEILE = ['gebaeude', 'bande', 'feld', 'anhaenger', 'team', 'kugel', 'spur', 'flagge'];
+const hsTeil = (h, t) => !h.teile || h.teile[t] !== false || (!!HS_VOR && h.kurz === HS_VOR && t === 'gebaeude');   // einzelne Teile lassen sich über die Server-Zeile an- und ausschalten
+const hsList = t => HAUPT.filter(h => hsOn(h) && (!t || hsTeil(h, t)));
+hsDa = (id, kind) => hsList({ skin: 'kugel', trail: 'spur', flag: 'flagge' }[kind]).some(h => h.id === id);
+const hsPlatz = n => hsList('bande').find(h => h.platz === n) || null;
+const hsBau = () => hsList('gebaeude').find(h => h.bau === 'markt') || null;   // Gebäude: „markt“ und „leuchtturm“ (ltmDa). Nicht vom geladenen Logo abhängig, sonst sehen zwei Spieler verschiedene Landschaften
+function hsReg(h) { for (const w of h.team.werfer) GS[w.id] = Object.assign({}, w.st, { cost: customCost(w.st) }); }
+function hsLaden(h) {   // Logo erst holen, wenn der Sponsor sichtbar ist
+  if (h.lade) return; h.lade = true;
+  const img = new Image(); img.onload = () => { h.img = img; SP.art.clear(); }; img.onerror = () => { h.lade = false; }; img.src = h.logo;
+}
+for (const h of HAUPT) { h.std = { line: h.line, bis: h.bis, aus: !!h.aus, teile: h.teile || null, bild: null }; hsReg(h); if (hsOn(h)) hsLaden(h); }
+// Änderungen vom Server (nur geprüfte Werte, siehe oben)
+function hsServer(x) {
+  const h = HAUPT.find(q => q.name.toLowerCase() === String((x && x.name) || '').trim().toLowerCase()); if (!h) return false;
+  if (x.line) h.line = spText(x.line, 60);
+  const lg = spLogoOk(x.logo); if (lg && lg !== h.logo) { h.lade = true; const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { h.img = img; h.mark = h.wort = null; SP.art.clear(); }; img.src = lg; }
+  const o = x.haupt && typeof x.haupt === 'object' ? x.haupt : {};
+  if (typeof o.an === 'boolean') h.aus = !o.an; else if (typeof o.aus === 'boolean') h.aus = o.aus; if (/^\d{4}-\d\d-\d\d$/.test(o.bis || '')) h.bis = o.bis;
+  if (o.teile && typeof o.teile === 'object') { h.teile = Object.assign({}, h.std.teile); for (const t of HS_TEILE) if (typeof o.teile[t] === 'boolean') h.teile[t] = o.teile[t]; }
+  if (Array.isArray(o.team)) { o.team.slice(0, h.team.werfer.length).forEach((t, k) => { const w = h.team.werfer[k]; if (!t || typeof t !== 'object') return; for (const [f, n] of [['name', 28], ['role', 40], ['quote', 80]]) if (t[f]) w[f] = noTags(spText(t[f], n)); if (t.st) w.st = cleanSt(t.st); if (t.look) w.look = cleanLook(t.look); if (cleanLogo(t.photo)) w.photo = t.photo; }); hsReg(h); }
+  if (o.bilder && typeof o.bilder === 'object' && hsOn(h)) { const B = h.bild = {}; for (const k of ['start', 'wende', 'feld', 'plane']) { const u = spLogoOk(o.bilder[k]); if (!u) continue; const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { B[k] = img; SP.art.clear(); }; img.src = u; } }
+  return true;
+}
+// Computer-Mannschaft eines Hauptsponsors (Lobby „Gegen den Computer“ → Gegner)
+function hsSquad(h, weiser) { const W5 = h.team.werfer; return { start: W5.slice(0, 4), bank: W5.slice(4), club: Object.assign({}, h.team.club), weiser }; }
+
+// ---- Gebäude „Markt“: Platz suchen, Gelände freihalten, zeichnen
+// Örtliches Maßsystem: u = entlang der Straße, v = Abstand vom Straßenrand (hinter dem Graben) nach außen
+const MKT = { U: 60, D: 122, PPM: 16 };
+// Eignung einer Stelle: Straße möglichst gerade, genug Platz nach hinten, keine Feldeinfahrt. e/e0 = größter/kleinster Abstand des Grabenrands
+function bauPruef(c, s, sd, U, D) {
+  const h = c.hs[s], P = [c.xs[s], c.ys[s]], loc = (x, y) => { const dx = x - P[0], dy = y - P[1]; return [dx * Math.cos(h) + dy * Math.sin(h), -dx * Math.sin(h) + dy * Math.cos(h)]; };
+  let e = 0, e0 = 1e9, bad = 0;
+  for (let o = -U - 4; o <= U + 4; o += 4) { const i = clamp(s + o, 0, c.n - 1), p = PH.pointAt(c, i, sd * edgeOf(c, i)), q = loc(p.x, p.y)[1] * sd; e = Math.max(e, q); e0 = Math.min(e0, q); }
+  for (let i = 0; i < c.n; i += 12) { if (Math.abs(i - s) < U + 30) continue; const q = loc(c.xs[i], c.ys[i]); if (Math.abs(q[0]) < U + 14 && q[1] * sd > 0 && q[1] * sd < e + D + 14) bad++; }   // Straße darf nicht zurückkommen
+  let tight = 0; for (let o = -U; o <= U; o += 12) tight = Math.max(tight, e + D + 6 - d1At(c, s + o, sd));
+  const gr = c.F.schotter.filter(f => f.side === sd && Math.abs(f.s0 - s) < U + 4).length;
+  return { s, sd, e, e0, h, x: P[0], y: P[1], sc: bad * 100 + (e - e0) * 1.5 + Math.max(0, tight) * 0.06 + gr * 0.8, bad, tight };
+}
+const bauFertig = (c, b) => Object.assign(b, { at: (u, v) => ({ x: b.x + Math.cos(b.h) * u - Math.sin(b.h) * b.sd * (b.e + v), y: b.y + Math.sin(b.h) * u + Math.cos(b.h) * b.sd * (b.e + v) }), seed: c.seed | 0 });
+function mktPlatz(c) {   // möglichst gerade Stelle auf halber Strecke, auf der das ganze Grundstück Platz hat
+  const lo = Math.min(c.start, c.wende), hi = Math.max(c.start, c.wende), mid = (lo + hi) / 2, len = hi - lo, room = Math.max(0, len / 2 - MKT.U - 22); let best = null;   // Platz für Banner und Zelt an Start und Wende
+  for (let t = -0.2; t <= 0.2001; t += 0.01) for (const sd of [1, -1]) { const b = bauPruef(c, Math.round(mid + clamp(t * len, -room, room)), sd, MKT.U, MKT.D); b.sc += Math.abs(t) * 14; if (!best || b.sc < best.sc) best = b; }
+  return bauFertig(c, best);
+}
+const mktHat = (c, s, sd, m) => [[c.mk, MKT.U], [c.lt, LTM.U]].some(([M, U]) => M && M.sd === sd && Math.abs(s - M.s) < U + (m || 0));
+function mktFrei(c, blocks) { for (let u = -60; u <= 60; u += 17) for (let v = 6; v <= 124; v += 14.5) { const p = c.mk.at(u, v); blocks.push({ x: p.x, y: p.y, r: 12 }); } c.mk.wiese = bauWiese(c, c.mk, 74); }
+// Das Grundstück liegt in einer durchgehenden Wiese: kein Acker, keine Gräben und Hecken, die mitten am Gelände enden
+function bauWiese(c, M, U) {
+  const L = c.parcels.filter(p => p.side === M.sd && p.s1 > M.s - U && p.s0 < M.s + U), a = L[0]; if (!a) return null;
+  a.s1 = L[L.length - 1].s1; Object.assign(a, { kind: 3, tint: null, rot: 0, back: 0, fence: false }); c.parcels = c.parcels.filter(p => p === a || !L.includes(p)); return a;
+}
+function mktBaeume(c, add) {   // Bäume und Büsche am Grundstück (normale Deko-Objekte)
+  const M = c.mk, r = rng((M.seed ^ 0x7ee5) >>> 0), L = M.trees = [];
+  const put = (kind, v, u, vv, sz) => { const p = M.at(u, vv); L.push(add({ kind, v, x: p.x, y: p.y, sz }, M.s + u)); };
+  // Gehölz an den Seiten und hinten: lockere Gruppen mit Lücken statt einer geraden Reihe
+  const gruppe = (u, v, nu, nv) => { const n = r() < 0.22 ? 1 : 2 + Math.floor(r() * 4), big = r() < 0.7; for (let k = 0; k < n; k++) { const q = r(), a = (r() - 0.5) * 9, b = r() * 7.5; put(big && k === 0 ? 'tree' : q < 0.4 ? 'tree' : q < 0.55 ? 'conifer' : 'bush', Math.floor(r() * 6), u + nu * b + (nu ? 0 : a), v + nv * b + (nv ? 0 : a), (big && k === 0 ? 1.15 : 0.75) + r() * 0.45); } };
+  for (const sg of [-1, 1]) for (let vv = 13 + r() * 5; vv <= 106; vv += 8 + r() * 13) gruppe(sg * 51.5, vv, sg, 0);
+  for (let u = -46 + r() * 6; u <= 48; u += 8 + r() * 13) gruppe(u, 118, 0, 1);
+  for (const [u, vv] of [[-14.7, 22.5], [-14.7, 38], [13.9, 22.5], [13.9, 38], [43.2, 38]]) put(r() < 0.5 ? 'tree' : 'bush', Math.floor(r() * 3), u, vv, 0.7 + r() * 0.25);   // auf den Bauminseln
+  for (const u of [-22, 14, 34]) put('bush', Math.floor(r() * 4), u, 2.2, 0.8 + r() * 0.3);
+  const cols = ['#2b2d31', '#e9e9e6', '#9aa0a6', '#a51f24', '#1f3f7a', '#4b5563', '#f2f2ef', '#2f4f3a', '#c7c9c4', '#7a1d22', '#111214', '#5b6b7d', '#c96a1b', '#e4e1d8'], occ = [0.45, 0.62, 0.58, 0.6, 0.5];
+  M.cars = [];
+  MKT_ROWS.forEach((row, ri) => { for (let u = -40.7; u <= 38.0; u += 2.6) { if (ri === 0 && u < -34) continue; if (ri >= 1 && Math.abs(Math.abs(u + 1.3) - 14) < 1.6) continue; if (r() < occ[ri]) { const t = r(); M.cars.push({ ri, u: u + 1.3, col: cols[Math.floor(r() * cols.length)], type: t < 0.62 ? 'pkw' : t < 0.82 ? 'kombi' : t < 0.94 ? 'suv' : 'van', j: (r() - 0.5) * 0.35, a: (r() - 0.5) * 0.05, rev: ri === 0 ? true : (ri % 2 === 1 ? r() < 0.8 : r() < 0.2) }); } } });
+}
+// Lageplan des Marktes
+const MKT_ROWS = [{ v0: 6, v1: 11 }, { v0: 17.5, v1: 22.5 }, { v0: 22.5, v1: 27.5 }, { v0: 33, v1: 38 }, { v0: 38, v1: 43 }];
+const MKT_LAMPS = [[-43.6, 8], [-43.6, 25], [-43.6, 42], [43.4, 8], [43.4, 25], [43.4, 42], [-14.7, 26.4], [13.9, 26.4], [-14.7, 34], [13.9, 34]];
+// Alles Stillstehende wird einmal je Strecke als Bild vorgezeichnet (danach nur noch ein drawImage)
+const mktSprite = c => { nebenWeg('markt'); const it = c.mkIt || mktMalen(c); c.mkIt = null; return ganz(it); };   // schon Angefangenes zu Ende malen
+function mktVor(c) {
+  if (c.imBau || !bauBild('platz')) return;   // Parkplatz noch nicht geladen: bauFertigGeladen ruft wieder
+  c.mkIt = mktMalen(c); neben('markt', c.mkIt, () => G.course === c && !c.mkSpr && !!c.mkIt, S => { c.mkIt = null; c.mkSpr = S; }, () => { c.mkIt = null; });
+}
+function* mktMalen(c) {
+  const M = c.mk, sd = M.sd, e = M.e, sv = shadowVec(), snow = c.weather === 'schnee', PPM = G.set.qual === 'hoch' ? MKT.PPM : G.set.qual === 'mittel' ? 12 : 8;
+  const BLD = { u0: -36, u1: 36, v0: 58, v1: 98 }, FRONT = { v0: 51.5, v1: 58 };
+  const sh = (c0, f) => { const n = parseInt(c0.slice(1), 16); return 'rgb(' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => clamp(Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)), 0, 255)).join(',') + ')'; };
+  const ca = Math.cos(-(M.h + Math.PI / 2)), sa = Math.sin(-(M.h + Math.PI / 2)), SV = { x: sv.x * ca - sv.y * sa, y: sv.x * sa + sv.y * ca };   // Schattenvektor im Rahmen des Marktes
+  const Ln = Math.hypot(SV.x, SV.y) || 1, LI = { x: -SV.x / Ln, y: -SV.y / Ln }, shA = G.art.sunny ? 0.3 : 0.2;
+  const V0 = M.e0 - 5, V1 = e + 132, U0 = -68, U1 = 68, xmin = Math.min(sd * V0, sd * V1), xmax = Math.max(sd * V0, sd * V1), ymin = -U1, ymax = -U0;
+  const cv = document.createElement('canvas'); yield; cv.width = Math.ceil((xmax - xmin) * PPM); yield; cv.height = Math.ceil((ymax - ymin) * PPM);
+  const g = cv.getContext('2d'); yield; g.setTransform(PPM, 0, 0, PPM, -xmin * PPM, -ymin * PPM);
+  const R = (u, v) => [sd * v, -u];
+  const box = (u0, u1, v0, v1) => { const [x0, y0] = R(u1, v0), [x1, y1] = R(u0, v1); return [Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)]; };
+  const fill = (u0, u1, v0, v1, st) => { g.fillStyle = st; g.fillRect(...box(u0, u1, v0, v1)); };
+  const pat = (name, m) => { const t = G.art.tex[name], p = musterAus(g, t); if (!p) return TEXFARBE[name] || PAL.meadow; if (p.setTransform) p.setTransform(new DOMMatrix().scale(m / t.width)); return p; };
+  const r = rng((M.seed ^ 0x51ab) >>> 0), lit = (nx, ny) => nx * LI.x + ny * LI.y;
+  const shadowBox = (u0, u1, v0, v1, H, a) => { const [x, y, w, hh] = box(u0, u1, v0, v1); g.save(); g.globalAlpha = a; g.fillStyle = '#000'; g.beginPath(); for (const [a0, b0, a1, b1] of [[x, y, x + w, y], [x + w, y, x + w, y + hh], [x + w, y + hh, x, y + hh], [x, y + hh, x, y]]) { const q = [[a0, b0], [a1, b1], [a1 + SV.x * H, b1 + SV.y * H], [a0 + SV.x * H, b0 + SV.y * H]]; const ar = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]); if (ar < 0) q.reverse(); q.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); } g.moveTo(x + SV.x * H, y + SV.y * H); g.lineTo(x + w + SV.x * H, y + SV.y * H); g.lineTo(x + w + SV.x * H, y + hh + SV.y * H); g.lineTo(x + SV.x * H, y + hh + SV.y * H); g.closePath(); g.fill(); g.restore(); };
+  const speck = (u0, u1, v0, v1, n, cols, sz) => { for (let i = 0; i < n; i++) { const [x, y] = R(u0 + r() * (u1 - u0), v0 + r() * (v1 - v0)); g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(x, y, sz * (0.5 + r()), sz * (0.5 + r())); } };
+  const lineSet = (st, lw, fn) => { g.strokeStyle = st; g.lineWidth = lw; g.beginPath(); fn((u0, v0, u1, v1) => { const [x0, y0] = R(u0, v0), [x1, y1] = R(u1, v1); g.moveTo(x0, y0); g.lineTo(x1, y1); }); g.stroke(); };
+  // Gelände: dieselbe Wiese wie rundherum (deckt nur, was sonst durchscheinen würde), darauf gemähter Rasen, beides mit weichem, unregelmäßigem Rand
+  const weich = (d, f, seed, st, al) => {   // d = Abstand um Parkplatz und Markt, f = Breite des Übergangs: innen voll, außen zwölf schmale Ringe, jeder etwas blasser
+    const w = rng((M.seed ^ seed) >>> 0), ph = [w() * TAU, w() * TAU, w() * TAU], ring = (Q, o) => { for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU, W1 = 46 + o, H1 = 55 + o, z = Math.pow(Math.pow(Math.abs(Math.cos(a)) / W1, 5) + Math.pow(Math.abs(Math.sin(a)) / H1, 5), -0.2) + 1.6 * Math.sin(a * 5 + ph[0]) + 1.2 * Math.sin(a * 9 + ph[1]) + 0.7 * Math.sin(a * 17 + ph[2]), [x, y] = R(Math.cos(a) * z, e + 59 + Math.sin(a) * z); i ? Q.lineTo(x, y) : Q.moveTo(x, y); } Q.closePath(); };
+    g.save(); g.fillStyle = st; for (let n = 0; n < 12; n++) { const Q = new Path2D(); ring(Q, d + f * (0.5 - n / 11)); if (n < 11) ring(Q, d + f * (0.5 - (n + 1) / 11)); g.globalAlpha = al * (n < 11 ? 1 - Math.pow(0.84, n + 1) : 1); g.fill(Q, 'evenodd'); } g.restore();
+  };
+  yield; { const P = M.wiese, t = G.art.tex.wiese, p = musterAus(g, t) || PAL.meadow, ref = P ? PH.pointAt(c, P.s0, P.side * 10) : M; if (p.setTransform) p.setTransform(new DOMMatrix().rotate(-(M.h + Math.PI / 2) * 180 / Math.PI).translate(ref.x - M.x, ref.y - M.y).rotate((P ? c.hs[P.s0] + P.rot : 0) * 180 / Math.PI).scale(FIELDM.wiese / t.width)); weich(9, 7, 0x1d3, p, 1); }
+  yield; weich(4, 4, 0x2e7, pat('gruen', 4), 0.6);
+  yield; { const am = (i, d) => { const q = PH.pointAt(c, clamp(i, 0, c.n - 2), sd * d), x = q.x - M.x, y = q.y - M.y; return R(x * Math.cos(M.h) + y * Math.sin(M.h), (-x * Math.sin(M.h) + y * Math.cos(M.h)) * sd); }, a = Math.max(0, M.s - 80), b = Math.min(c.n - 2, M.s + 80);   // Straße, Bankett und Graben bleiben frei vom Rasen
+    g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); for (let i = a; i <= b; i += 2) g.lineTo(...am(i, edgeOf(c, clamp(i, 0, c.n - 1)) + 0.45 + 0.2 * Math.sin(i * 0.9))); for (let i = b; i >= a; i -= 2) g.lineTo(...am(i, -30)); g.closePath(); g.fill(); g.restore(); }
+  // Zufahrten über den Graben (bis genau an die Straße)
+  const platz = bauBild('platz'); yield; c.mkNeu = !!platz;
+  yield; if (platz) {   // neuer Parkplatz als fertiges Bild, dazu der Schatten des Marktes in der Schattenrichtung des Spiels
+    for (const u of [-31, 25]) { const i = clamp(Math.round(M.s + u), 0, c.n - 1), q = PH.pointAt(c, i, sd * (c.rw[i] - 0.1)), ve = ((q.x - M.x) * -Math.sin(M.h) + (q.y - M.y) * Math.cos(M.h)) * sd; fill(u - 4.9, u + 4.9, ve + 0.9, e + 0.5, PAL.bank); fill(u - 4.55, u + 4.55, ve + 0.6, e - 0.7, '#cfc9bd'); fill(u - 4.2, u + 4.2, ve, e - 0.7, snow ? '#b9bfc6' : '#5a5d61'); }
+    const L = BAU.lage.platz; g.save(); g.scale(-sd, 1); g.imageSmoothingQuality = 'high'; g.drawImage(platz.cv, L[0] - e, L[1], L[2], L[3]); g.restore();
+    shadowBox(-36, 36, e + 52, e + 99, 6.4, shA);
+  } else {
+  for (const u of [-31, 25]) {
+    const i = clamp(Math.round(M.s + u), 0, c.n - 1), q = PH.pointAt(c, i, sd * (c.rw[i] - 0.1)), ve = ((q.x - M.x) * -Math.sin(M.h) + (q.y - M.y) * Math.cos(M.h)) * sd;
+    fill(u - 4.9, u + 4.9, ve + 0.9, e + 1, PAL.bank); fill(u - 4.6, u + 4.6, ve + 0.6, e + 5, '#bdb8ae');
+    g.fillStyle = pat('teer', 4); g.fillRect(...box(u - 4.2, u + 4.2, ve, e + 5));
+  }
+  // Parkplatz-Asphalt mit Bordstein
+  fill(-46.4, 46.4, e + 4.1, e + 48.4, '#c9c3b8');
+  g.fillStyle = pat('teer', 4); g.fillRect(...box(-46, 46, e + 4.5, e + 48)); fill(-46, 46, e + 4.5, e + 48, 'rgba(255,255,255,.05)');
+  for (const u of [-31, 25]) { g.fillStyle = pat('teer', 4); g.fillRect(...box(u - 4.2, u + 4.2, e + 3.9, e + 5)); }
+  // Lieferzone hinter dem Markt, mit eigener Spur am Gebäude vorbei zum Parkplatz
+  const lief = (d, st, ab) => {   // als ein Umriss, damit sich durchscheinende Farben nicht überlagern
+    const a = -45.6 - d, b = -39.8 + d, v0 = e + 98 - d, v1 = e + 114 + d, r1 = 5 + d, P = (u, v) => { const [x, y] = R(u, v); return [x, y]; };
+    g.fillStyle = st; g.beginPath(); g.moveTo(...P(a, e + (ab || 40))); g.lineTo(...P(a, v1 - r1)); g.quadraticCurveTo(...P(a, v1), ...P(a + r1, v1)); g.lineTo(...P(12 + d - r1, v1)); g.quadraticCurveTo(...P(12 + d, v1), ...P(12 + d, v1 - r1)); g.lineTo(...P(12 + d, v0)); g.lineTo(...P(b + 3.6, v0)); g.quadraticCurveTo(...P(b, v0), ...P(b, v0 - 3.6)); g.lineTo(...P(b, e + (ab || 40))); g.closePath(); g.fill(); };
+  lief(0.4, '#c9c3b8');
+  // Stellplätze: rotes Pflaster, weiße Linien, Ölflecken
+  MKT_ROWS.forEach((row, ri) => {
+    const ua = ri === 0 ? -34 : -40.7;
+    fill(ua, 41.3, e + row.v0, e + row.v1, '#a4604f');
+    lineSet('rgba(60,25,15,.25)', 0.03, L => { for (let v = row.v0 + 0.25; v < row.v1; v += 0.25) L(ua, e + v, 41.3, e + v); });
+    speck(ua, 41.3, e + row.v0, e + row.v1, 500, ['rgba(255,220,200,.10)', 'rgba(40,10,5,.12)'], 0.12);
+    for (let u = ua + 1.3; u < 41.3; u += 2.6) if (r() < 0.35) { const [x, y] = R(u + (r() - 0.5), e + (row.v0 + row.v1) / 2 + (r() - 0.5) * 1.5); g.fillStyle = 'rgba(20,15,10,.18)'; g.beginPath(); g.ellipse(x, y, 0.5 + r() * 0.4, 0.35 + r() * 0.3, r() * 3, 0, TAU); g.fill(); }
+    lineSet('rgba(255,255,255,.85)', 0.12, L => { for (let u = ua; u <= 41.31; u += 2.6) L(u, e + row.v0 + 0.15, u, e + row.v1 - 0.15); });
+  });
+  // E-Ladeplätze (grün) mit Ladesäulen
+  for (let k = 0; k < 2; k++) { const u0 = -34 + k * 2.6; fill(u0 + 0.08, u0 + 2.52, e + 6.1, e + 10.9, '#3f9a52'); const [x, y] = R(u0 + 1.3, e + 5.2); g.fillStyle = '#e8ece8'; g.fillRect(x - 0.3, y - 0.2, 0.6, 0.4); g.fillStyle = '#2d7a3e'; g.fillRect(x - 0.3, y - 0.2, 0.6, 0.12); }
+  lief(0, pat('teer', 4)); lief(0, 'rgba(255,255,255,.05)', 48);
+  // Pfeile auf den Fahrspuren
+  g.fillStyle = 'rgba(255,255,255,.8)';
+  for (const [u, v, dir] of [[-20, 14.2, 1], [8, 14.2, -1], [-12, 30.2, -1], [20, 30.2, 1], [-30, 45.5, 1], [30, 45.5, -1], [-42.7, 74, 2]]) { const [x, y] = R(u, e + v); g.save(); g.translate(x, y); g.rotate(dir === 2 ? sd * Math.PI / 2 : dir > 0 ? 0 : Math.PI); g.beginPath(); [[0, -1.6], [0.7, -0.4], [0.25, -0.4], [0.25, 1.4], [-0.25, 1.4], [-0.25, -0.4], [-0.7, -0.4]].forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.restore(); }

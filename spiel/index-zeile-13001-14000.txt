@@ -1,0 +1,1000 @@
+function landLimits(c) {
+  const T0 = performance.now(); c.landT = {};
+  const n = c.n, rr = rng((c.seed ^ 0x51ed) >>> 0), ph = [rr() * 6.28, rr() * 6.28];
+  const filt = (A, w, min) => { const B = new Float32Array(n); for (let i = 0; i < n; i++) { let v = min ? 1e9 : 0, m = 0; for (let j = Math.max(0, i - w), e = Math.min(n - 1, i + w); j <= e; j++) { if (min) { if (A[j] < v) v = A[j]; } else { v += A[j]; m++; } } B[i] = min ? v : v / m; } return B; };
+  const lim = [new Float32Array(n), new Float32Array(n)];
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 8), b = Math.min(n - 1, i + 8), k = (c.hs[b] - c.hs[a]) / Math.max(1, b - a);
+    lim[0][i] = k < -1e-5 ? 0.8 / -k : 1e4; lim[1][i] = k > 1e-5 ? 0.8 / k : 1e4;
+  }
+  for (let i = 0, J = []; i < n; i += 6) for (const sd of [-1, 1]) {   // kommt die Straße hinter einer Kurve wieder näher, endet die Reihe in der Mitte dazwischen
+    const h = c.hs[i], nx = -Math.sin(h) * sd, ny = Math.cos(h) * sd; if (sd < 0) { J = []; const x0 = c.xs[i], y0 = c.ys[i]; for (let j = 0; j < n; j += 12) if (Math.abs(j - i) > 40 && Math.abs(c.ys[j] - y0) < 530 && Math.hypot(c.xs[j] - x0, c.ys[j] - y0) < 530) J.push(j); }
+    let g = 1e4; for (const j of J) { const x = c.xs[j] - c.xs[i], y = c.ys[j] - c.ys[i], q = x * nx + y * ny; if (q > 0) g = Math.min(g, (x * x + y * y) / (2 * q)); }   // ab hier ist die andere Stelle näher
+    if (g < 270) for (let q = i; q < Math.min(n, i + 6); q++) lim[sdI(sd)][q] = Math.min(lim[sdI(sd)][q], g * 0.97);
+  }
+  c.nearMax = [new Float32Array(n), new Float32Array(n)]; c.D1 = [new Float32Array(n), new Float32Array(n)]; c.eng = [new Uint8Array(n), new Uint8Array(n)];
+  for (const j of [0, 1]) {
+    const L = filt(filt(lim[j], 45, true), 20, false);
+    for (let i = 0; i < n; i++) {
+      const base = 185 + 55 * Math.sin(i / 390 + ph[j]) + 22 * Math.sin(i / 127 + ph[j] * 2);
+      c.nearMax[j][i] = Math.max(8, Math.min(LANDNEAR, L[i]));
+      c.D1[j][i] = Math.max(c.nearMax[j][i], Math.min(base, L[i])); c.eng[j][i] = L[i] < Math.min(base, 150) ? 1 : 0;
+    }
+  }
+  c.landT.limits = performance.now() - T0;
+}
+
+// ---------- Hilfen für beliebige Zeichenflächen (Kacheln)
+function gRib(g, c, i0, i1, f0, f1, fill, st) {
+  const s = st || 2, L = []; i0 = clamp(Math.floor(i0), 0, c.n - 1); i1 = clamp(Math.ceil(i1), 0, c.n - 1); if (i1 <= i0) return;
+  for (let i = i0; i < i1; i += s) L.push(i); L.push(i1);
+  g.beginPath();
+  for (const i of L) { const h = c.hs[i], a = f0(i); g.lineTo(c.xs[i] - Math.sin(h) * a, c.ys[i] + Math.cos(h) * a); }
+  for (let k = L.length - 1; k >= 0; k--) { const i = L[k], h = c.hs[i], b = f1(i); g.lineTo(c.xs[i] - Math.sin(h) * b, c.ys[i] + Math.cos(h) * b); }
+  g.closePath(); g.fillStyle = fill; g.fill();
+}
+function gPoly(g, pts) { g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
+function gPath(g, pts) { g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); }
+function gSprite(g, s, x, y, rot, sc) { const k = sc || 1, w = s.w * k, h = s.h * k; g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.drawImage(TEXPPM ? klein(s.c, s.c.width / w / TEXPPM) : s.c, -w / 2, -h / 2, w, h); g.restore(); }
+function gShadow(g, sh, x, y, sc) { const k = sc || 1; g.drawImage(sh.c, x + (sh.ox - sh.w / 2) * k, y + (sh.oy - sh.h / 2) * k, sh.w * k, sh.h * k); }
+const bbOf = pts => { let a = 1e9, b = 1e9, cc = -1e9, d = -1e9; for (const [x, y] of pts) { if (x < a) a = x; if (y < b) b = y; if (x > cc) cc = x; if (y > d) d = y; } return [a, b, cc, d]; };
+const ptIn = (x, y, pts) => { let ins = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const p = pts[i], q = pts[j], yi = p[1], yj = q[1]; if ((yi > y) !== (yj > y) && x < (q[0] - p[0]) * (y - yi) / (yj - yi) + p[0]) ins = !ins; } return ins; };
+function ribPts(c, s0, s1, f0, f1, st) { const P = [], Q = []; for (let i = Math.floor(s0); ; i = Math.min(Math.ceil(s1), i + st)) { const h = c.hs[i], a = f0(i), b = f1(i); P.push([c.xs[i] - Math.sin(h) * a, c.ys[i] + Math.cos(h) * a]); Q.push([c.xs[i] - Math.sin(h) * b, c.ys[i] + Math.cos(h) * b]); if (i >= Math.ceil(s1)) break; } return P.concat(Q.reverse()); }
+
+// ---------- Aufbau (einmal je Strecke, deterministisch aus dem Strecken-Seed)
+function sperrNetz(liste) {   // belegte Kreise in einem Gitter, damit nicht jede Frage alle durchgehen muss
+  const Z = 50, N = new Map(), an = v => Math.floor(v / Z);
+  const push = b => { for (let i = an(b.x - b.r); i <= an(b.x + b.r); i++) for (let j = an(b.y - b.r); j <= an(b.y + b.r); j++) { const k = i * 8192 + j, F = N.get(k); if (F) F.push(b); else N.set(k, [b]); } };
+  for (const b of liste) push(b);
+  return { push, frei: (x, y, rad, quer) => { for (let i = an(x - rad); i <= an(x + rad); i++) for (let j = an(y - rad); j <= an(y + rad); j++) { const F = N.get(i * 8192 + j); if (F) for (const b of F) if (!(quer && b.weg) && (x - b.x) ** 2 + (y - b.y) ** 2 <= (b.r + rad) ** 2) return false; } return true; } };
+}
+function landBuild(c) {
+  const r = c.raster.r, n = c.n, A = G.art, L = { grid: null, t1: [], lines: [], t1lines: [], back: [], tracks: [], farms: [], villages: [], hedges: [], herds: [], roads: [], hecken: [] };
+  const T0 = performance.now(), TT = k => { c.landT[k] = performance.now() - T0; };
+  const blocks = sperrNetz(c.blocks || []), free = blocks.frei;   // quer: ein Seitenweg darf andere Wege kreuzen
+  for (const o of c.deco) if (o.kind === 'drive' && o.bahn) for (let k = 0; k < o.bahn.length; k += 3) blocks.push({ x: o.bahn[k][0], y: o.bahn[k][1], r: 5, weg: 1 });
+  let hint = 0; const proj = (x, y) => { const p = PH.project(c, x, y, hint); hint = p.i; return p; };
+  const farOk = (x, y, m) => { const p = proj(x, y), i = clamp(p.i, 0, n - 1); return p.s > 1 && p.s < n - 2 ? Math.abs(p.d) > d1At(c, i, Math.sign(p.d) || 1) + m : Math.abs(p.d) > 40 + m; };
+  const real = !!c.real; c.land = L;
+  // Warftdorf mit Kirche (nur auf ausgedachten Strecken). Seine Zufahrt läuft an einer Feldgrenze entlang
+  if (!real && c.leg >= 1400) {
+    for (let t = 0; t < 40 && !L.villages.length; t++) {
+      const sd = r() < 0.5 ? -1 : 1; let sv = Math.round(c.start + c.leg * (0.25 + r() * 0.5));
+      const g = c.parcels.filter(p => p.side === sd && !p.raster && p.s0 > 0 && Math.abs(p.s0 + 7 - sv) < 100).sort((a, b) => Math.abs(a.s0 + 7 - sv) - Math.abs(b.s0 + 7 - sv))[0]; if (g) sv = g.s0 + 7;
+      let straight = true; for (let i = sv - 150; i <= sv + 150; i += 10) if (d1At(c, i, -1) < 150 || d1At(c, i, 1) < 150) { straight = false; break; }
+      if (!straight || mktHat(c, sv, sd, 12)) continue;
+      const e = edgeOf(c, sv), D = d1At(c, sv, sd), Vd = D + 165, V = PH.pointAt(c, sv, sd * Vd);
+      // Zufahrt frei? (Höfe, Häuser, Windräder des Nahbereichs)
+      let corr = !c.deco.some(o => o.kind === 'drive' && o.side === sd && !o.quer && Math.abs((o.s0 + o.s1) / 2 - sv) < 10) && !c.plots.some(q => q.side === sd && sv > q.s0 - 5 && sv < q.s1 + 5); for (let d = e; d < D + 30 && corr; d += 6) { const q = PH.pointAt(c, sv, sd * d); if (!free(q.x, q.y, 6)) corr = false; }
+      if (!corr) continue;
+      let clear = true; for (let a = 0; a < TAU; a += TAU / 28) { const x = V.x + Math.cos(a) * 140, y = V.y + Math.sin(a) * 140; if (!farOk(x, y, 8) || !free(x, y, 4)) { clear = false; break; } }
+      if (!clear) continue;
+      const P = grenzeAn(c, sv - 7, sd); if (!P) continue;
+      const vil = landVillage(c, A, r, V.x, V.y, sv, sd, e, Vd);
+      L.villages.push(vil); blocks.push({ x: V.x, y: V.y, r: 150 });
+      for (let d = e; d < Vd; d += 8) { const q = PH.pointAt(c, sv, sd * d); blocks.push({ x: q.x, y: q.y, r: 7 }); }
+      vil.zu = sideRoad(c, L, sv, sd, Vd - vil.ringR(vil.ang0) + 2, 4.6);
+    }
+  }
+  TT('village');
+  if (real) for (const o of c.deco.filter(o => o.kind === 'drive' && o.mat === 'teer' && !o.bahn)) { const s = (o.s0 + o.s1) / 2; c.deco.splice(c.deco.indexOf(o), 1); const w = seitenWeg(c, L, r, free, farOk, blocks, s, o.side, 0, o.s1 - o.s0, null); if (!w) { const M = sideRoad(c, L, s, o.side, dAus(c, clamp(Math.round(s), 0, n - 1), o.side) + 4.5, o.s1 - o.s0); (c.wegNetz = c.wegNetz || []).push({ s, sd: o.side, lang: 0, hoefe: 0, e: M[M.length - 1], M }); } }   // endet hinten an einem Feldweg
+  else seitenWege(c, L, r, free, farOk, blocks);
+  feldWege(c, L, r, free);
+  c.deco.sort((a, b) => a.s - b.s);
+  rasterFertig(c, L);
+  for (const M of [c.mk, c.lt]) if (M) for (let u = -84; u <= 84; u += 14) for (let v = 6; v <= 146; v += 14) {   // auch dahinter Wiese statt Acker, wo das Grundstück eines Hauptsponsors in die zweite Reihe reicht
+    const q = M.at(u, v), [a, b] = rasterOrt(c.raster, q.x, q.y), F = L.grid.parcels.find(p => { const [x0, y0] = p.pts[0], [x1, y1] = p.pts[2], R = c.raster; return a >= x0 * R.ux + y0 * R.uy && a <= x1 * R.ux + y1 * R.uy && b >= x0 * R.vx + y0 * R.vy && b <= x1 * R.vx + y1 * R.vy; }); if (F && F.kind !== 3) { F.kind = 3; F.tint = null; F.rot = c.raster.th + Math.PI / 2; }
+  }
+  TT('grid');
+  // erste Reihe hinter dem Nahbereich: dieselben Parzellen wie vorne, bis zu einem Graben. In engen Innenkurven übernimmt das Raster
+  for (const p of c.parcels) {
+    if (p.raster) continue; const sd = p.side, pts = parzUmriss(c, p, i => nearAt(c, i, sd) - 3, i => dAus(c, i, sd)), bk = laengs(c, p, i => dAus(c, i, sd) + 0.4, 6); L.t1.push({ p, pts, bb: bbOf(pts) }); L.back.push({ pts: bk, bb: bbOf(bk) });
+  }
+  for (const p of c.parcels) {
+    if (p.s0 <= 0) continue; const m = nearAt(c, p.s0, p.side), w = grenzWeit(c, p); if (w < m + 2) continue;
+    const pts = grenzLinie(c, p, m - 1, w + 0.4); L.t1lines.push({ pts, art: grenzArt(p), ph: p.s0 % 31 + m - 1 - edgeOf(c, p.s0), bb: bbOf(pts) });
+  }
+  for (const s of [0, n - 2]) for (const sd of [-1, 1]) { const m = nearAt(c, s, sd), q = c.parcels.find(p => p.side === sd && s >= p.s0 && s <= p.s1), w = !q || q.raster ? m : dAus(c, s, sd); if (w > m + 2) { const pts = grenzLinie(c, { s0: s, side: sd, gerade: true }, m - 1, w + 0.4); L.t1lines.push({ pts, art: 'graben', ph: 3 + m - edgeOf(c, s), bb: bbOf(pts) }); } }
+  strassenEnden(c, L);
+  TT('t1');
+  // Einzelhöfe draußen am Feldweg (nicht auf der echten Strecke)
+  if (!real) for (const tr of L.tracks) {
+    for (let s = tr.s0 + 60 + r() * 150; s < tr.s1 - 60; s += 300 + r() * 420) {
+      const sd = tr.sd; let room = 1e9; for (let i = s - 56; i <= s + 56; i += 4) room = Math.min(room, d1At(c, i, sd) - nearAt(c, i, sd));
+      const tw = Array.from({ length: 15 }, (_, k) => dAus(c, clamp(Math.round(s - 63 + k * 9), 0, c.n - 1), sd)); if (room < 98 || Math.max(...tw) - Math.min(...tw) > 14) continue;   // wo der Feldweg knickt, steht kein Hof
+      const D = Math.min(...tw), off = D - 47, p = PH.pointAt(c, s, sd * off);
+      let ok = free(p.x, p.y, 62); for (const [ds, dd] of [[-50, -40], [50, -40], [-50, 40], [50, 40]]) { const q = PH.pointAt(c, s + ds, sd * (off + dd)); if (!free(q.x, q.y, 9)) ok = false; }
+      if (!ok) continue;
+      const v = hofArt([...c.deco.filter(o => o.kind === 'farm'), ...L.farms], p, r()), F = A.farms[v], rot = (-sd < 0 ? p.h : p.h + Math.PI) + (r() - 0.5) * 0.04;
+      const Z = (a, b) => { const q = PH.pointAt(c, s + a, sd * b); return [q.x, q.y]; }, ds = F.meta.driveX * sd, zu = [], z0 = off + F.meta.yardY - 1, z1 = tr.tief(s + ds); for (let k = 0; k <= 12; k++) zu.push(Z(ds + Math.sin(TAU * k / 12) * Math.min(3, (z1 - z0) / 14), z0 + (z1 - z0) * k / 12));
+      const fm = { x: p.x, y: p.y, rot, v, s, sd, rand: hofRand((a, b) => Z(a, dAus(c, clamp(Math.round(s + a), 0, c.n - 1), sd) - 47.5 - b)), trees: [], zu }; L.roads.push(fm.weg = { kind: 'drive', s0: s, s1: s, side: sd, d1: 1, mat: 'kies', bahn: zu, breit: 3.8, fern: true });
+      const loc = (lx, ly) => ({ x: p.x + Math.cos(rot) * lx - Math.sin(rot) * ly, y: p.y + Math.sin(rot) * lx + Math.cos(rot) * ly });
+      for (let k = 0; k < 9; k++) { const q = loc(-46 + r() * 92, -F.meta.backY - 5 - r() * 9); fm.trees.push({ x: q.x, y: q.y, v: Math.floor(r() * 6), sz: 1 + r() * 0.35, kind: r() < 0.8 ? 'tree' : 'conifer' }); }
+      for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const q = loc(sx * (46 + r() * 3), -30 + k * 14 + r() * 4); fm.trees.push({ x: q.x, y: q.y, v: Math.floor(r() * 6), sz: 0.9 + r() * 0.3, kind: 'tree' }); }
+      L.farms.push(fm); hofBlock(blocks, fm);
+    }
+  }
+  TT('farms');
+  // Wallhecken an manchen Grenzen der zweiten Reihe (Geest-Rand)
+  if (!real) for (const q of L.lines) {
+    if (r() > 0.22) continue;
+    const len = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]); if (len > 900) continue;
+    for (let t = 0; t < len; t += 6 + r() * 5) {
+      const x = q.a[0] + (q.b[0] - q.a[0]) * t / len + (r() - 0.5) * 1.5, y = q.a[1] + (q.b[1] - q.a[1]) * t / len + (r() - 0.5) * 1.5;
+      if (!farOk(x, y, 6) || !free(x, y, 3)) continue;
+      const nat = gWarp(x, y); L.hedges.push({ x: nat[0], y: nat[1], v: Math.floor(r() * 6), sz: 0.9 + r() * 0.45, kind: r() < 0.55 ? 'tree' : 'bush' });
+    }
+  }
+  TT('hedges');
+  // Vieh & rastende Gänse auf der zweiten Reihe
+  for (const p of L.grid.parcels) {
+    if (p.kind !== 3 || r() > 0.12) continue;
+    const cx = (p.pts[0][0] + p.pts[2][0]) / 2, cy = (p.pts[0][1] + p.pts[2][1]) / 2;
+    if (!farOk(cx, cy, 30) || !free(cx, cy, 30)) continue;
+    const kind = r() < 0.45 ? 'geese' : r() < 0.6 ? 'cows' : 'sheep', m = kind === 'geese' ? 140 : 14, pts = [];
+    for (let k = 0; k < m; k++) { const a = r() * TAU, d = Math.sqrt(r()) * (kind === 'geese' ? 26 : 30); const x = cx + Math.cos(a) * d * 1.5, y = cy + Math.sin(a) * d; if (ptIn(x, y, p.pts)) pts.push([x, y, r() * TAU]); }
+    L.herds.push({ kind, pts, bb: bbOf(pts.length ? pts : [[cx, cy]]) });
+  }
+  // Hofzufahrten draußen reichen genau bis auf die Mitte ihres Weges
+  { const N = [...L.roads, ...L.tracks].filter(o => !L.farms.some(f => f.weg === o)).map(o => wegForm(c, o).M);
+    for (const f of L.farms) { const Z = f.weg.bahn, e = Z[Z.length - 1]; let b = null, bd = 18; for (const M of N) for (let k = 1; k < M.length; k++) { const p = M[k - 1], q = M[k], dx = q[0] - p[0], dy = q[1] - p[1], t = clamp(((e[0] - p[0]) * dx + (e[1] - p[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), x = p[0] + dx * t, y = p[1] + dy * t, w = Math.hypot(x - e[0], y - e[1]); if (w < bd) { bd = w; b = [x, y]; } } if (b && bd > 0.3) Z.push(b); } }
+  // Begrenzungsrahmen fürs Zeichnen
+  for (const f of L.farms) f.bb = [f.x - 75, f.y - 75, f.x + 75, f.y + 75];
+  for (const o of [...L.roads, ...L.tracks]) { const b = bbOf(wegForm(c, o).M); o.bb = [b[0] - 9, b[1] - 9, b[2] + 9, b[3] + 9]; }
+  TT('all');
+}
+// ---- Wegenetz: Seitenwege gehen von der Straße an einer Feldgrenze nach hinten und dort an einem Graben weiter zu Höfen und Feldwegen
+function hofRand(Z) { const P = []; for (let k = 0; k < 40; k++) { const a = k / 40 * TAU, x = Math.cos(a), y = Math.sin(a), q = Math.pow(Math.pow(Math.abs(x), 7) + Math.pow(Math.abs(y), 7), -1 / 7); P.push(Z(x * q * 52, y * q * 44.5)); } return P; }   // Hofgrundstück: Rechteck mit runden Ecken
+function wegTeile(c, L, o, M, nk) {   // ein durchgehender Weg, vorne bei den nahen Dingen, hinten in den Kacheln
+  c.deco.push(Object.assign({ kind: 'drive', bahn: M.slice(0, nk + 1) }, o)); L.roads.push(Object.assign({ kind: 'drive', bahn: M }, o)); return M;
+}
+function sideRoad(c, L, s, sd, tief, breit) {   // gerade Seitenstraße (Teer) bis zum Abstand tief
+  const i = clamp(Math.round(s), 0, c.n - 1), w = c.rw[i] - 0.05, M = [], n = Math.round((tief - w) / 2); let nk = n; for (let k = 0; k <= n; k++) { const d = w + (tief - w) * k / n, p = PH.pointAt(c, s, sd * d); M.push([p.x, p.y]); if (nk === n && d > nearAt(c, i, sd) + 8) nk = k; }
+  return wegTeile(c, L, { s0: s - breit / 2, s1: s + breit / 2, s, side: sd, d1: tief, mat: 'teer', breit }, M, nk);
+}
+function seitenWeg(c, L, r, free, farOk, blocks, s, sd, z, breit, zufahrt) {   // z = Seite der Grenze, auf der er läuft (0: gerade an der Stelle s). Liefert null, wenn kein Platz ist
+  const R = c.raster, p = z ? c.parcels.find(q => q.side === sd && q.s0 === s) : null, g0 = z ? s + z * 5.2 : s, mund = zufahrt ? (zufahrt.s0 + zufahrt.s1) / 2 : g0, i0 = clamp(Math.round(s), 0, c.n - 1), e = edgeOf(c, i0), w = c.rw[clamp(Math.round(mund), 0, c.n - 1)] - 0.05, D = dAus(c, i0, sd) + 4.5, near = nearAt(c, i0, sd);
+  if (c.eng[sdI(sd)][i0] || D < 105) return null;
+  const st = d => z ? lerp(mund, grenzS(c, p, d) + z * 5.2, smoothstep(e + 2, e + 40, d)) : s, imPlot = (q, d) => c.plots.some(y => y.side === sd && q > y.s0 - 5 && q < y.s1 + 5 && d < edgeOf(c, clamp(Math.round(q), 0, c.n - 1)) + y.b + 4), M = []; let nk = 0;
+  for (let d = w; d < D; d += 2) { const q = st(d), P = PH.pointAt(c, q, sd * d); if (z && d > e + 1 && (!free(P.x, P.y, 3, true) || imPlot(q, d) || mktHat(c, q, sd, 5) || c.eng[sdI(sd)][clamp(Math.round(q), 0, c.n - 1)])) return null; if (d < near + 8) nk = M.length; M.push([P.x, P.y]); }
+  const nahEnde = M.length - 1, E = PH.pointAt(c, st(D), sd * D); M.push([E.x, E.y]);
+  // hinten: die nächste Spaltengrenze des Rasters rückt neben den Weg, er läuft an ihrem Graben weiter
+  const h = c.hs[i0], nx = -Math.sin(h) * sd, ny = Math.cos(h) * sd, qv = nx * R.vx + ny * R.vy, dv = Math.sign(qv), [uE, vE] = rasterOrt(R, E.x, E.y), zu = Math.sign((z || 1) * (Math.cos(h) * R.ux + Math.sin(h) * R.uy)) || 1, uG = uE - zu * 5.2, hoefe = []; let lang = 0, kBest = -1;
+  if (Math.abs(qv) > 0.8) {
+    let bd = 1e9; for (let k = 0; k < R.S.length - 1; k++) { const x = R.S[k].u1, b = Math.abs(x - uG); if (b < bd && !R.S[k].fest && uG - R.S[k].u0 > 42 && R.S[k + 1].u1 - uG > 42) { bd = b; kBest = k; } } if (bd > 95) kBest = -1;
+    if (kBest >= 0) { const ziel = dv > 0 ? R.v1 - vE : vE - R.v0; for (let l = 0; l < ziel - 5; l += 6) { const q = gWarp(...R.P(uE, vE + dv * l)); if (l > 14 && (!farOk(q[0], q[1], Math.min(9, l - 8)) || !free(q[0], q[1], 9, true))) break; lang = l; } if (lang < ziel - 12) lang -= 34; else lang = ziel; if (lang < 110) lang = 0; }
+  }
+  if (lang) {
+    const F0 = [];   // Höfe an diesem Weg: je Feld höchstens einer, der erste möglichst nah
+    if (!c.real) for (const q of [zu, -zu]) { const sp = R.S[kBest + (q > 0 ? 1 : 0)], u1 = q > 0 ? sp.u1 : sp.u0; if (Math.abs(u1 - uE) < 108) continue; for (const f of sp.F) { const lo = Math.max(f.v0 + 56, dv > 0 ? vE + 66 : vE - lang + 48), hi = Math.min(f.v1 - 56, dv > 0 ? vE + lang - 48 : vE - 66); if (hi < lo) continue; F0.push({ q, f, v: dv > 0 ? lerp(lo, hi, r() * 0.5) : lerp(hi, lo, r() * 0.5) }); } }
+    F0.sort((a, b) => (a.v - b.v) * dv);
+    for (const o of F0) { const ab = Math.abs(o.v - vE); if (hoefe.length >= 2 || ab > 620 || hoefe.some(h => Math.abs(h.v - o.v) < 150) || (hoefe.length && r() < 0.5)) continue; if (hofDraussen(c, L, r, free, farOk, R, uE, o, blocks)) hoefe.push(o); }
+    const voll = lang > (dv > 0 ? R.v1 - vE : vE - R.v0) - 1; if (!voll) { const letzt = hoefe.length ? Math.max(...hoefe.map(h => Math.abs(h.v - vE))) + 62 : 0; const G1 = [...R.S[kBest].F, ...R.S[kBest + 1].F].map(f => (dv > 0 ? f.v1 : f.v0)).map(v => (v - vE) * dv - 6).filter(l => l > 90 && l <= lang && l >= letzt); lang = G1.length ? Math.max(...G1) : letzt; }   // sonst bis an den letzten Quergraben
+    if (lang) { R.S[kBest].u1 = R.S[kBest + 1].u0 = uG; R.S[kBest].fest = true; for (let l = 5; l <= lang; l += 5) M.push(gWarp(...R.P(uE, vE + dv * l))); }
+  }
+  if (!lang && z && !(D - near > 40)) return null;
+  for (let q = 0; q < 3; q++) for (let k = Math.max(1, nahEnde - 9); k < Math.min(M.length - 1, nahEnde + 9); k++) M[k] = [(M[k - 1][0] + 2 * M[k][0] + M[k + 1][0]) / 4, (M[k - 1][1] + 2 * M[k][1] + M[k + 1][1]) / 4];   // weicher Übergang hinten
+  const teer = !z || (hoefe.length && r() < 0.6), b = teer ? breit || 3.6 : 3.4, o = { s0: mund - b / 2, s1: mund + b / 2, s: mund, side: sd, d1: D, mat: teer ? 'teer' : 'kies', breit: b }; wegTeile(c, L, o, M, nk); if (zufahrt) c.deco.splice(c.deco.indexOf(zufahrt), 1);
+  for (let k = 0; k < M.length; k += 3) blocks.push({ x: M[k][0], y: M[k][1], r: 5 });
+  return c.wegNetz = c.wegNetz || [], c.wegNetz.push({ s: st(D), sd, lang, hoefe: hoefe.length, e: M[Math.min(nahEnde + 1, M.length - 1)], M, zufahrt }), M;
+}
+const hofBlock = (blocks, f) => { blocks.push({ x: f.x, y: f.y, r: 60 }); for (let k = 0; k < 40; k += 2) blocks.push({ x: f.rand[k][0] * 0.8 + f.x * 0.2, y: f.rand[k][1] * 0.8 + f.y * 0.2, r: 13 }); };   // das ganze Grundstück samt Ecken freihalten
+function hofArt(H, p, z) {   // Hofart: nicht zweimal derselbe Hof nebeneinander
+  const N = [0, 1, 2].map(v => H.reduce((m, h) => m + (h.v === v ? 1e4 / (900 + (h.x - p.x) ** 2 + (h.y - p.y) ** 2) : 0), 0) + ((v + z * 3) % 3) * 1e-4); return N.indexOf(Math.min(...N));
+}
+function hofDraussen(c, L, r, free, farOk, R, uW, o, blocks) {   // Hof an einem Seitenweg in der zweiten Reihe, Zufahrt zum Weg
+  const Z = (a, b) => gWarp(...R.P(uW + o.q * b, o.v + a)), [x, y] = Z(0, 51.5), rand = hofRand((a, b) => Z(a, 52.5 + b)); if (!free(x, y, 62) || rand.some(([a, b]) => !farOk(a, b, 9) || !free(a, b, 3))) return false;
+  const w = Z(0, 0), v = hofArt([...c.deco.filter(o => o.kind === 'farm'), ...L.farms], { x, y }, r()), F = G.art.farms[v], rot = Math.atan2(-(w[0] - x), w[1] - y) + (r() - 0.5) * 0.03, loc = (lx, ly) => [x + Math.cos(rot) * lx - Math.sin(rot) * ly, y + Math.sin(rot) * lx + Math.cos(rot) * ly], pr = PH.project(c, x, y, 0), T = [], zu = Array.from({ length: 13 }, (_, k) => { const m = Math.sin(TAU * k / 12) * 1.6, q = loc(F.meta.driveX + m, F.meta.yardY - 1 + (52.5 - F.meta.yardY) * k / 12); return q; });
+  for (let k = 0; k < 9; k++) { const q = loc(-46 + r() * 92, -F.meta.backY - 5 - r() * 9); T.push({ x: q[0], y: q[1], v: Math.floor(r() * 6), sz: 1 + r() * 0.35, kind: r() < 0.8 ? 'tree' : 'conifer' }); }
+  for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const q = loc(sx * (46 + r() * 3), -30 + k * 14 + r() * 4); T.push({ x: q[0], y: q[1], v: Math.floor(r() * 6), sz: 0.9 + r() * 0.3, kind: 'tree' }); }
+  const fm = { x, y, rot, v, s: clamp(pr.s, 0, c.n - 1), sd: Math.sign(pr.d) || 1, rand, trees: T, zu }; L.roads.push(fm.weg = { kind: 'drive', s0: fm.s, s1: fm.s, side: fm.sd, d1: 1, mat: 'kies', bahn: zu, breit: 3.8, fern: true });
+  L.farms.push(fm); hofBlock(blocks, fm); if (o.f.kind !== 3) { o.f.kind = 3; o.f.tint = null; o.f.rot = R.th + Math.PI / 2; } return true;
+}
+function seitenWege(c, L, r, free, farOk, blocks) {   // auf ausgedachten Strecken: alle paar hundert Meter ein Seitenweg, abwechselnd links und rechts
+  const lo = Math.min(c.start, c.wende), hi = Math.max(c.start, c.wende), W0 = [];
+  for (const p of c.parcels) { const v = pVor(c, p); if (p.s0 < 60 || p.s0 > c.n - 60 || p.raster || !v || v.raster) continue; for (const z of [-1, 1]) { const g = p.s0 + z * 5.2, zf = c.deco.find(o => o.kind === 'drive' && o.side === p.side && o.d1 == null && Math.abs((o.s0 + o.s1) / 2 - g) < 20); if (c.deco.some(o => o.kind === 'drive' && o.side === p.side && o !== zf && !o.quer && Math.abs((o.s0 + o.s1) / 2 - (zf ? (zf.s0 + zf.s1) / 2 : g)) < 11)) continue; W0.push({ p, z, zf, w: (zf ? 0 : 0.35) + r() + (p.s0 < lo - 40 || p.s0 > hi + 60 ? 0.8 : 0) + (p.bound === 'zaun' ? 0.2 : 0) }); } }
+  W0.sort((a, b) => a.w - b.w); const da = [], ziel = Math.max(2, Math.round(c.n / 520));
+  for (const o of W0) { if (da.length >= ziel) break; if (da.some(q => q.p.side === o.p.side ? Math.abs(q.p.s0 - o.p.s0) < 360 : Math.abs(q.p.s0 - o.p.s0) < 110)) continue; if (L.villages.some(V => V.sd === o.p.side && Math.abs(V.sv - o.p.s0) < 260)) continue; if (seitenWeg(c, L, r, free, farOk, blocks, o.p.s0, o.p.side, o.z, 0, o.zf)) da.push(o); }
+}
+function feldWege(c, L, r, free) {   // Feldwege hinter der ersten Reihe: immer von einem Seitenweg aus, bis zum nächsten oder bis zu einem Feld
+  const N = (c.wegNetz || []).concat(L.villages.map(V => ({ s: V.sv, sd: V.sd, lang: 1, hoefe: 1 }))), okR = (i, sd) => i > 6 && i < c.n - 7 && !c.eng[sdI(sd)][Math.round(i)] && d1At(c, i, sd) - nearAt(c, i, sd) > 30, P = (s, sd, a) => { const q = PH.pointAt(c, s, sd * (dAus(c, Math.round(s), sd) + 4.5 + (a || 0))); return [q.x, q.y]; };
+  const nxt = (w, v) => N.filter(q => q.sd === w.sd && (q.s - w.s) * v > 60).sort((a, b) => (a.s - b.s) * v)[0], wahl = []; for (const w of N) for (const v of [-1, 1]) wahl.push([w, v, nxt(w, v)]);
+  wahl.sort((a, b) => !!b[2] - !!a[2]);   // erst die Verbindungen, dann die Enden
+  for (const erst of [true, false]) for (const [w, v, ziel] of wahl) {   // zuerst alles, was von Weg zu Weg reicht
+    if (erst && !ziel) continue;
+    if (w['tr' + v] || (ziel ? Math.abs(ziel.s - w.s) > 1000 || (w.lang && ziel.lang && r() < 0.4) : w.lang || w.tr1 || w['tr-1'])) continue; const max = ziel ? (ziel.s - w.s) * v : 170 + r() * 330;
+    let l = 0; while (l + 5 < max && okR(w.s + v * (l + 5), w.sd)) { const [x, y] = P(w.s + v * (l + 5), w.sd); if ((l > 12 && l < max - 16 && !free(x, y, 6)) || L.farms.some(f => ptIn(x, y, f.rand) || ptIn(...P(w.s + v * (l + 5), w.sd, 14), f.rand))) { l -= 15; break; } l += 5; } const durch = ziel && l + 6 > max; if (erst && !durch) continue; if (l < 70 || (!durch && (w.lang || w.tr1 || w['tr-1']))) continue;
+    const M = [], bis = durch ? max : l; if (w.e) M.push(w.e); for (let q = w.e ? 6 : 0; q <= bis - (durch ? 5 : 0); q += 4) M.push(P(w.s + v * q, w.sd)); if (durch) { M.push(ziel.e || P(ziel.s, w.sd)); ziel['tr' + -v] = true; } else for (let k = 1; k <= 4; k++) M.push(P(w.s + v * (bis + k * 3.4), w.sd, k * k * 0.75));   // am Ende biegt er ins Feld ab
+    const s1 = w.s + v * bis; L.tracks.push({ kind: 'drive', mat: 'kies', bahn: M, breit: 3.2, fern: true, side: w.sd, sd: w.sd, d1: 1, s0: Math.min(w.s, s1), s1: Math.max(w.s, s1), s: w.s, offen: !durch, dreh: v * w.sd, tief: s => dAus(c, clamp(Math.round(s), 0, c.n - 1), w.sd) + 4.5 }); w['tr' + v] = true;
+  }
+  for (const w of c.wegNetz || []) if (!w.lang && !w.tr1 && !w['tr-1'] && !c.real) { for (const A of [c.deco, L.roads]) for (let k = A.length - 1; k >= 0; k--) if (A[k].bahn && A[k].bahn[0] === w.M[0]) A.splice(k, 1); if (w.zufahrt) c.deco.push(w.zufahrt); w.weg = true; }   // führt nirgends hin
+  if (c.real) for (const w of c.wegNetz || []) if (!w.lang && !w.tr1 && !w['tr-1']) { const o = L.roads.find(o => o.bahn && o.bahn[0] === w.M[0]); if (o) { o.offen = true; o.dreh = w.sd; } }   // echte Seitenstraße ohne Anschluss: hinten biegen Spuren ins Feld ab
+  c.wegNetz = (c.wegNetz || []).filter(w => !w.weg);
+}
+function strassenEnden(c, L) {   // die Bosselstraße hört an den Enden der Karte nicht auf, sie läuft in der Ferne weiter
+  L.enden = []; for (const [i, dir] of [[0, -1], [c.n - 1, 1]]) {
+    let best = null; for (const k of [0, 1 / 900, -1 / 900, 1 / 450, -1 / 450, 1 / 260, -1 / 260]) { const M = []; let x = c.xs[i], y = c.ys[i], h = c.hs[i] + (dir < 0 ? Math.PI : 0), hn = i, l = 0; for (; l < 1300; l += 10) { M.push([x, y]); x += Math.cos(h) * 10; y += Math.sin(h) * 10; h += 10 * k * smoothstep(0, 120, l) * (1 - smoothstep(500, 800, l)); const p = PH.project(c, x, y, hn); if (l > 60 && Math.hypot(c.xs[p.i] - x, c.ys[p.i] - y) < Math.min(l - 5, 120)) break; if (L.villages.some(V => Math.hypot(V.x - x, V.y - y) < 160)) break; } if (!best || l > best.l + 60) best = { M, l }; if (l >= 1290) break; }
+    L.enden.push({ L: best.M, w: c.rw[i], teer: !c.type[i], bb: bbOf(best.M) });
+  }
+}
+
+// Warftdorf: Warft mit Kirche & Glockenturm, Friedhof, Ringstraße, Häuser innen und außen, Mühle
+function landVillage(c, A, r, vx, vy, sv, sd, e, Vd) {
+  const p0 = PH.pointAt(c, sv, sd * e), ang0 = Math.atan2(p0.y - vy, p0.x - vx);   // Richtung zur Hauptstraße
+  const k1 = r() * 6, k2 = r() * 6;
+  const f = rng((c.seed ^ 0x2f6b1) >>> 0), form = [f(), f(), f(), f()], gr = 78 + form[0] * 12, lg = form[1] < 0.35 ? 4 + form[2] * 4 : 10 + form[2] * 6, ei = 3 + form[3] * 4;   // jedes Dorf hat seine eigene Form: rund, länglich oder eiförmig (eigene Zufallsreihe)
+  const ringR = a => Math.max(68, gr + lg * Math.sin(2 * a + k1) + ei * Math.sin(3 * a + k2));
+  const warftR = a => 70 + 6 * Math.sin(3 * a + k2) + 4 * Math.sin(5 * a + k1);
+  const blobR = a => Math.max(132 + 10 * Math.sin(4 * a + k1) + 6 * Math.sin(7 * a + 1), Math.min(146, ringR(a) + 37));
+  const entry = [vx + Math.cos(ang0) * ringR(ang0), vy + Math.sin(ang0) * ringR(ang0)];
+  const V = { x: vx, y: vy, name: VNAMES[Math.floor(r() * VNAMES.length)], ringR, warftR, blobR, ang0, road: [[p0.x, p0.y], entry], houses: [], trees: [], gardens: [], paths: [], church: { x: vx, y: vy, rot: ang0 + Math.PI / 2 }, bb: [vx - 200, vy - 200, vx + 200, vy + 200], sv, sd };
+  const angOk = a => { const d = Math.abs(((a - ang0 + Math.PI * 3) % TAU) - Math.PI); return d > 0.3; };
+  // Häuser: innen (auf dem Warft-Hang) und außen an der Ringstraße – nie auf Straße oder Zufahrt
+  for (const [inner, cnt, off0] of [[true, 9, 0.35], [false, 10, 0.1]]) {
+    for (let k = 0; k < cnt; k++) {
+      const a = ang0 + off0 + (k + 0.5) * (TAU - 2 * off0) / cnt + (r() - 0.5) * 0.1 + (f() - 0.5) * (inner ? 0.12 : 0.24); if (!angOk(a) || f() < (inner ? 0.12 : 0.22)) continue;   // ungleiche Abstände und Baulücken
+      const d = inner ? ringR(a) - 15 - r() * 2 : ringR(a) + 16 + r() * 3, x = vx + Math.cos(a) * d, y = vy + Math.sin(a) * d;
+      const rot = a + (inner ? -Math.PI / 2 : Math.PI / 2);  // lokale +y-Achse zur Ringstraße
+      V.houses.push({ x, y, rot, v: Math.floor(r() * 3), inner, a, d });
+      const gw = 22 + r() * 6, gl = 20 + r() * 6, gd = inner ? d - 2 : d + 3;
+      V.gardens.push({ x: vx + Math.cos(a) * gd, y: vy + Math.sin(a) * gd, rot: a, w: gw, l: gl, tone: r() < 0.5 });
+      for (let j = 0; j < 2; j++) { const b = a + (r() - 0.5) * 0.18, dd = d + (inner ? -1 : 1) * (8 + r() * 5); V.trees.push({ x: vx + Math.cos(b) * dd, y: vy + Math.sin(b) * dd, v: Math.floor(r() * 6), sz: 0.75 + r() * 0.35, kind: r() < 0.3 ? 'bush' : 'tree' }); }
+    }
+  }
+  // Bäume um den Friedhof (Lücke im Westen für den Glockenturm)
+  for (let k = 0; k < 16; k++) { const a = k / 16 * TAU + r() * 0.2, d = 31 + r() * 3, wa = Math.abs(((a - (ang0 + Math.PI / 2) + Math.PI * 3) % TAU) - Math.PI); if (wa < 0.35) continue; V.trees.push({ x: vx + Math.cos(a) * d, y: vy + Math.sin(a) * d, v: Math.floor(r() * 6), sz: 1 + r() * 0.3, kind: r() < 0.25 ? 'conifer' : 'tree' }); }
+  // Fußwege und Mühlenweg laufen durch die Lücken zwischen den Häusern, nie durch ein Haus oder einen Garten
+  const luecke = (a, inner, zu) => { const H = V.houses.filter(h => h.inner === inner).map(h => h.a).sort((p, q) => p - q), L = H.slice(1).map((q, i) => (q + H[i]) / 2).filter((q, i) => H[i + 1] - H[i] > 0.45 && !zu.includes(q)), ab = q => Math.abs(((q - a + Math.PI * 5) % TAU) - Math.PI); return L.length ? L.reduce((p, q) => ab(q) < ab(p) ? q : p) : null; }, zu = [];
+  for (const a0 of [0.4, 2.0, 3.5, 4.9].map(x => x + k1)) { const a = luecke(a0, true, zu); if (a == null) continue; zu.push(a); V.paths.push([[vx + Math.cos(a) * 36, vy + Math.sin(a) * 36], [vx + Math.cos(a) * (ringR(a) - 2.5), vy + Math.sin(a) * (ringR(a) - 2.5)]]); }
+  // Galerieholländer etwas abseits, mit Weg zur Ringstraße
+  { const a1 = ang0 + Math.PI * (0.55 + r() * 0.3) * (r() < 0.5 ? 1 : -1), a = luecke(a1, false, []) ?? a1, d = 178, mx = vx + Math.cos(a) * d, my = vy + Math.sin(a) * d;
+    V.mill = { x: mx, y: my, yaw: Math.atan2(vy - my, vx - mx) + 0.6, path: [[mx, my], [vx + Math.cos(a) * (ringR(a) + 1), vy + Math.sin(a) * (ringR(a) + 1)]] }; V.bb = [vx - 210, vy - 210, vx + 210, vy + 210]; }
+  // Aussehen der Häuser: überwiegend roter Klinker, Nachbarn verschieden (eigene Zufallsreihe, nur Bild)
+  { const q = rng((c.seed ^ 0x5d0f ^ Math.round(sv) * 31) >>> 0); let vor = -1; for (const h of V.houses) { let b; do { const z = q(); b = z < 0.3 ? 0 : z < 0.58 ? 2 : z < 0.72 ? 1 : z < 0.86 ? 3 : 4; } while (b === vor); vor = h.b = b; } }
+  return V;
+}
+
+// ---------- Vektor-Gebäude für die Kacheln (Licht/Schatten aus dem Sonnenvektor des Spiels)
+function landLit(nx, ny, rot) { const sv = G.art.svS, l = Math.hypot(sv.x, sv.y) || 1, c = Math.cos(rot), s = Math.sin(rot); return -((nx * c - ny * s) * sv.x + (nx * s + ny * c) * sv.y) / l; }
+function landRoof(g, pts, base, lit, snow) {
+  gPoly(g, pts); g.fillStyle = snow ? (lit > 0 ? '#f6f9fb' : '#dfe6ee') : base; g.fill();
+  if (!snow) { g.fillStyle = lit > 0 ? `rgba(255,240,220,${lit * 0.22})` : `rgba(8,12,28,${-lit * 0.42})`; g.fill(); }
+  g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 0.12; g.stroke();
+}
+function landShadowPoly(g, x, y, rot, pts, sammel) {   // Körper entlang des Sonnenvektors extrudiert
+  const sv = G.art.svS, c = Math.cos(rot), s = Math.sin(rot), P = [];
+  for (const [lx, ly, h] of pts) { const wx = x + lx * c - ly * s, wy = y + lx * s + ly * c; P.push([wx, wy], [wx + sv.x * h, wy + sv.y * h]); }
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  up.pop(); lo.pop(); if (sammel) { lo.concat(up).forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); return; }
+  gPoly(g, lo.concat(up)); g.fill();
+}
+function landChurch(g, o, snow, shadowOnly) {
+  const w = 11, l = 30, ar = 5.2, tw = 7.2, ty = -l / 2 - 8, base = '#9c4429';
+  if (shadowOnly) { landShadowPoly(g, o.x, o.y, o.rot, [[-w / 2, -l / 2, 8], [w / 2, -l / 2, 8], [w / 2, l / 2, 8], [-w / 2, l / 2, 8], [0, -l / 2, 15], [0, l / 2, 15], [0, l / 2 + ar, 7]]); landShadowPoly(g, o.x, o.y, o.rot, [[-tw / 2, ty - tw / 2, 13], [tw / 2, ty - tw / 2, 13], [tw / 2, ty + tw / 2, 13], [-tw / 2, ty + tw / 2, 13], [-tw / 2, ty, 18], [tw / 2, ty, 18]]); return; }
+  g.save(); g.translate(o.x, o.y); g.rotate(o.rot);
+  for (let i = 0; i < 10; i++) { const a0 = i / 10 * Math.PI, a1 = (i + 1) / 10 * Math.PI, am = (a0 + a1) / 2; landRoof(g, [[0, l / 2], [Math.cos(a0) * ar, l / 2 + Math.sin(a0) * ar], [Math.cos(a1) * ar, l / 2 + Math.sin(a1) * ar]], base, landLit(Math.cos(am), Math.sin(am), o.rot), snow); }
+  landRoof(g, [[-w / 2, -l / 2], [0, -l / 2], [0, l / 2], [-w / 2, l / 2]], base, landLit(-1, 0, o.rot), snow);
+  landRoof(g, [[w / 2, -l / 2], [w / 2, l / 2], [0, l / 2], [0, -l / 2]], base, landLit(1, 0, o.rot), snow);
+  if (!snow) { g.strokeStyle = 'rgba(60,12,0,.22)'; g.lineWidth = 0.08; g.beginPath(); for (let x = -w / 2 + 0.4; x < w / 2; x += 0.4) { if (Math.abs(x) < 0.2) continue; g.moveTo(x, -l / 2); g.lineTo(x, l / 2); } g.stroke(); }
+  g.strokeStyle = '#5b2414'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(0, -l / 2); g.lineTo(0, l / 2); g.stroke();
+  g.save(); g.translate(0, ty);
+  landRoof(g, [[-tw / 2, -tw / 2], [tw / 2, -tw / 2], [tw / 2, 0], [-tw / 2, 0]], base, landLit(0, -1, o.rot), snow);
+  landRoof(g, [[-tw / 2, tw / 2], [tw / 2, tw / 2], [tw / 2, 0], [-tw / 2, 0]], base, landLit(0, 1, o.rot), snow);
+  g.strokeStyle = '#5b2414'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(-tw / 2, 0); g.lineTo(tw / 2, 0); g.stroke();
+  g.restore(); g.restore();
+}
+function landMill(g, o, snow, shadowOnly) {   // Galerieholländer, leicht schräg von oben (Höhe nach „oben“ versetzt)
+  const sv = G.art.svS, TL = 0.2, oct = (rr, dy) => Array.from({ length: 8 }, (_, i) => [o.x + Math.cos(Math.PI / 8 + i * TAU / 8) * rr, o.y + dy + Math.sin(Math.PI / 8 + i * TAU / 8) * rr]);
+  const ax = Math.cos(o.yaw), ay = Math.sin(o.yaw), ux = -ay, uy = ax, ph = 0.35;
+  if (shadowOnly) {
+    const P = oct(6.5, 0).concat(oct(3.6, 0).map(([x, y]) => [x + sv.x * 20, y + sv.y * 20])); P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (q, a, b) => (a[0] - q[0]) * (b[1] - q[1]) - (a[1] - q[1]) * (b[0] - q[0]), lo = [], up = [];
+    for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    up.pop(); lo.pop(); gPoly(g, lo.concat(up)); g.fill();
+    const hx = o.x + ax * 3.6 + sv.x * 20.5, hy = o.y + ay * 3.6 + sv.y * 20.5; g.lineWidth = 1.6;
+    for (let i = 0; i < 4; i++) { const t = ph + i * TAU / 4, cc = Math.cos(t), s = Math.sin(t); g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + ux * 12.5 * cc + sv.x * 12.5 * s, hy + uy * 12.5 * cc + sv.y * 12.5 * s); g.stroke(); }
+    return;
+  }
+  gPoly(g, oct(6.6, 0)); g.fillStyle = snow ? '#e9eef2' : '#8a4430'; g.fill();
+  gPoly(g, oct(8.6, -7 * TL)); g.fillStyle = snow ? '#f2f5f7' : '#6e5137'; g.fill(); g.strokeStyle = '#ece6da'; g.lineWidth = 0.18; g.stroke();
+  const Aa = oct(6.1, -7 * TL), Bt = oct(3.6, -19 * TL);
+  for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, am = Math.PI / 8 + (i + 0.5) * TAU / 8; gPoly(g, [Aa[i], Aa[j], Bt[j], Bt[i]]); const lt = landLit(Math.cos(am), Math.sin(am), 0); g.fillStyle = snow ? (lt > 0 ? '#f6f9fb' : '#dde4ec') : (lt > 0 ? '#80705a' : '#4f4433'); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 0.1; g.stroke(); }
+  g.save(); g.translate(o.x, o.y - 20.5 * TL); g.rotate(o.yaw); g.fillStyle = '#3b4743'; g.beginPath(); g.ellipse(0, 0, 4.2, 2.8, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(-0.6, 0.8, 3.4, 1.2, 0, 0, TAU); g.fill(); g.restore();
+  const hx = o.x + ax * 3.8, hy = o.y - 20.5 * TL + ay * 3.8;
+  for (let i = 0; i < 4; i++) {
+    const t = ph + i * TAU / 4, cc = Math.cos(t), s = Math.sin(t), pc = Math.cos(t + Math.PI / 2), ps = Math.sin(t + Math.PI / 2);
+    const P = (d, e2) => [hx + ux * (d * cc + e2 * pc), hy + uy * (d * cc + e2 * pc) - 0.5 * (d * s + e2 * ps)];
+    g.strokeStyle = '#ece8df'; g.lineWidth = 0.32; gPath(g, [P(0, 0), P(12.8, 0)]); g.stroke();
+    g.strokeStyle = '#d9d2c4'; g.lineWidth = 0.14; gPath(g, [P(2.4, 2.1), P(12.8, 2.1)]); g.stroke(); gPath(g, [P(2.4, 0.4), P(12.8, 0.4)]); g.stroke();
+    g.beginPath(); for (let d = 2.4; d <= 12.81; d += 0.9) { const a = P(d, 0), b = P(d, 2.1); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.stroke();
+  }
+}
+
+// ---------- eine Kachel vorzeichnen – in kleinen Schritten (Generator), damit kein Bild ruckelt
+// Eine Kachel enthält alles, was stillsteht: zweite Reihe, Dorf, Höfe draußen UND den Nahbereich an der Straße
+// (Felder, Gräben, Straße, Gärten, Häuser, Bäume mit Schatten). Bewegtes (Kugel, Werfer, Windradflügel) bleibt live.
+
+function gLine(g, c, i0, i1, off, st) { g.beginPath(); for (let i = i0; ; i = Math.min(i1, i + st)) { const h = c.hs[i], o = off(i); const x = c.xs[i] - Math.sin(h) * o, y = c.ys[i] + Math.cos(h) * o; i === i0 ? g.moveTo(x, y) : g.lineTo(x, y); if (i >= i1) break; } }
+// Gebäudeschatten als Vektor (statt großer Schatten-Bilder): Gulfhof und Wohnhaus aus den Sprite-Maßen
+function landFarmShadow(g, o, sammel) { const v = o.v, xb = -10, Lb = 34 + v * 3, Bb = 18 + v, xh = xb + Lb / 2 + 6 - 0.3; landShadowPoly(g, o.x, o.y, o.rot, [[xb - Lb / 2, -Bb / 2, 3.5], [xb + Lb / 2, -Bb / 2, 3.5], [xb + Lb / 2, Bb / 2, 3.5], [xb - Lb / 2, Bb / 2, 3.5], [xb - Lb / 2 + Bb * 0.28, 0, 9], [xb + Lb / 2 - Bb * 0.28, 0, 9]], sammel); landShadowPoly(g, o.x, o.y, o.rot, [[xh - 6, -6.5, 3], [xh + 6, -6.5, 3], [xh + 6, 6.5, 3], [xh - 6, 6.5, 3], [xh - 6, 0, 7], [xh + 6, 0, 7]], sammel); if (v === 2) landShadowPoly(g, o.x, o.y, o.rot, [[xb - 17, -Bb / 2 - 20, 3], [xb + 13, -Bb / 2 - 20, 3], [xb + 13, -Bb / 2 - 6, 3], [xb - 17, -Bb / 2 - 6, 3], [xb - 17, -Bb / 2 - 13, 6], [xb + 13, -Bb / 2 - 13, 6]], sammel); }
+function landHouseShadow(g, o, sammel) { landShadowPoly(g, o.x, o.y, o.rot, [[-7, -5.5, 3], [5, -5.5, 3], [5, 3.5, 3], [-7, 3.5, 3], [-7, -1, 7], [5, -1, 7]], sammel); }
+function* landTileGen(c, b, tx, ty, T, full) {
+  const L = c.land, A = G.art, TS = b.TS, ppm = b.ppm, pad = 2 / ppm, x0 = tx * TS, y0 = ty * TS, x1 = x0 + TS, y1 = y0 + TS;
+  const cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil((TS + 2 * pad) * ppm);
+  const g = cv.getContext('2d'); g.setTransform(ppm, 0, 0, ppm, (pad - x0) * ppm, (pad - y0) * ppm); g.lineCap = 'round'; g.lineJoin = 'round'; g.imageSmoothingEnabled = true;
+  const M = 30, inB = bb => bb[2] >= x0 - M && bb[0] <= x1 + M && bb[3] >= y0 - M && bb[1] <= y1 + M, inP = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
+  const snow = c.weather === 'schnee', fine = ppm >= 1.2, spar = G.set.qual === 'spar', st = ppm >= 2.4 ? 2 : ppm >= 1.2 ? 4 : 6;
+  Object.assign(T, { cv, b, x0, y0, pad, used: performance.now() });
+  g.fillStyle = PAL.meadow; g.fillRect(x0 - pad, y0 - pad, TS + 2 * pad, TS + 2 * pad);
+  g.fillStyle = tex('wiese', 32); g.fillRect(x0 - pad, y0 - pad, TS + 2 * pad, TS + 2 * pad);
+  // zweite Reihe & Gräben
+  for (const p of L.grid.parcels) if (inB(p.bb)) feldFuellen(g, c, p, p.nat || (p.nat = gWarpLinie(p.pts, true)), true);
+  yield;
+  const inK = (x, y) => inP(x, y, 10), eis = snow || c.weather === 'frost' ? 'rgba(200,220,235,.9)' : '#2a4346';
+  const ditch = (pts, art, ph) => {   // weit weg genügen drei Striche, sonst derselbe gezeichnete Streifen wie im Nahbereich
+    if (ppm >= 2.4) { streifZeichnen(g, art || 'graben', pts, ph == null ? Math.abs(pts[0][0]) % 32 : ph, ppm, inK); return; }
+    const z = (w, st) => { gPath(g, pts); g.strokeStyle = st; g.lineWidth = w; g.stroke(); }; if (art === 'rain' || art === 'zaun') { z(2.2, tex('gruen', 4)); return; } z(3.8, tex('gruen', 4)); z(1.9, snow ? 'rgba(120,130,134,.7)' : 'rgba(46,58,32,.75)'); z(1, eis);
+  };
+  for (const q of L.lines) if (inB(q.bb)) ditch(q.nat || (q.nat = gWarpLinie([q.a, q.b])));
+  // erste Reihe hinter dem Nahbereich
+  for (const q of L.t1) if (inB(q.bb)) feldFuellen(g, c, q.p.hinten || q.p, q.pts, true);
+  for (const q of L.t1lines) if (inB(q.bb)) ditch(q.pts, q.art, q.ph);
+  for (const q of L.back) if (inB(q.bb)) ditch(q.pts);
+  for (const e of L.enden) if (inB(e.bb)) { g.lineCap = 'butt'; for (const [b, st] of [[e.w * 2 + 2 * BANKW + 5, tex('gruen', 4)], [e.w * 2 + 2 * BANKW + 2.4, PAL.mud], [e.w * 2 + 2 * BANKW, tex('gruen', 4)], [e.w * 2 + 0.7, tex('kies', 4)], [e.w * 2, e.teer ? tex('teer', 4) : tex('weg', 4)]]) { gPath(g, e.L); g.strokeStyle = st; g.lineWidth = b; g.stroke(); } g.lineCap = 'round'; }
+  for (const A of [L.tracks, L.roads]) for (const o of A) if (inB(o.bb)) wegZeichnen(g, c, o, snow, inK);
+  yield;
+  // Nahbereich: Abschnitte der Strecke, die durch diese Kachel laufen
+  const runs = []; if (full) { let a = -1; for (let i = 0; i < c.n; i += 4) { const on = inP(c.xs[i], c.ys[i], 130); if (on && a < 0) a = i; if (!on && a >= 0) { runs.push([Math.max(0, a - 8), Math.min(c.n - 1, i + 4)]); a = -1; } } if (a >= 0) runs.push([Math.max(0, a - 8), c.n - 1]); }
+  const decoIn = (r0, r1) => { const out = []; for (let k = lowerBound(c.deco, r0 - 170); k < c.deco.length && c.deco[k].s <= r1 + 170; k++) out.push(c.deco[k]); return out; };
+  for (const [r0, r1] of runs) {
+    for (const p of c.parcels) {
+      if (p.s1 < r0 || p.s0 > r1) continue;
+      feldFuellen(g, c, p, parzNah(c, p));
+    }
+  }
+  for (const p of c.parcels) if (runs.some(([r0, r1]) => p.s1 >= r0 - 12 && p.s0 <= r1 + 12)) grenzBoden(g, c, p, ppm, inK);
+  if (full && !spar) { g.save(); g.globalAlpha = 0.4; g.fillStyle = tex('macro', 170); g.fillRect(x0 - pad, y0 - pad, TS + 2 * pad, TS + 2 * pad); g.restore(); }
+  for (const [r0, r1] of runs) {
+    // Grundstücke
+    for (const q of c.plots) {
+      if (q.s1 < r0 || q.s0 > r1) continue;
+      const sd = q.side, f0 = i => sd * (edgeOf(c, i) + q.a), f1 = i => sd * (edgeOf(c, i) + q.b), qa = Math.max(0, q.s0), qb = Math.min(c.n - 1, q.s1);
+      gRib(g, c, qa, qb, f0, f1, tex('wiese', 24), st); if (!snow) gRib(g, c, qa, qb, f0, f1, 'rgba(170,205,110,.10)', st);
+      bauHecke(g, c, q);
+    }
+    const DS = decoIn(r0, r1);
+    for (const o of DS) {
+      if (o.x == null || !inP(o.x, o.y, 70)) continue;
+      if (o.kind === 'farm') gSprite(g, A.farms[o.v].ground, o.x, o.y, o.rot);
+      else if (o.kind === 'house') gSprite(g, A.houses[o.v].ground, o.x, o.y, o.rot);
+      else if (o.kind === 'mill') platzZeichnen(g, o, snow);
+    }
+    yield;
+    // Straßengraben, Grünstreifen, Zufahrten, Straße
+    gRib(g, c, r0, r1, i => -edgeOf(c, i) - 0.6, i => edgeOf(c, i) + 0.6, PAL.bank, st);
+    gRib(g, c, r0, r1, i => -edgeOf(c, i) + 0.1, i => edgeOf(c, i) - 0.1, PAL.mud, st);
+    gRib(g, c, r0, r1, i => -edgeOf(c, i) + 0.55, i => edgeOf(c, i) - 0.55, snow || c.weather === 'frost' ? 'rgba(200,220,235,.9)' : tex('wasser', 8), st);
+    for (const rr of c.reedRuns) { if (rr.s1 < r0 || rr.s0 > r1) continue; const a = Math.max(rr.s0, r0), bb = Math.min(rr.s1, r1), sd = rr.side; if (rr.outer) gRib(g, c, a, bb, i => sd * (edgeOf(c, i) - 1.05), i => sd * (edgeOf(c, i) - 0.25), tex('schilf', 4), st); else gRib(g, c, a, bb, i => sd * (c.rw[i] + BANKW + 0.25), i => sd * (c.rw[i] + BANKW + 1.0), tex('schilf', 4), st); }
+    gRib(g, c, r0, r1, i => -(c.rw[i] + BANKW + 0.45), i => c.rw[i] + BANKW + 0.45, PAL.mud, st);
+    gRib(g, c, r0, r1, i => -(c.rw[i] + BANKW), i => c.rw[i] + BANKW, tex('gruen', 4), st);
+    bikeRuns(c, r0, r1, (a, bb, sd) => {
+      gRib(g, c, a, bb, i => sd * (c.rw[i] + BANKW - 0.05), i => sd * (edgeOf(c, i) + 0.65), tex('gruen', 4), st);
+      gRib(g, c, a, bb, i => sd * (c.rw[i] + BANKW + BIKE_D0), i => sd * (c.rw[i] + BANKW + BIKE_D1), snow ? 'rgba(200,205,210,.95)' : 'rgba(58,56,52,.55)', st);
+      gRib(g, c, a, bb, i => sd * (c.rw[i] + BANKW + BIKE_D0 + 0.07), i => sd * (c.rw[i] + BANKW + BIKE_D1 - 0.07), snow ? '#e3e8ec' : tex('teer', 4), st);
+    });
+    for (const o of DS) {
+      if (o.kind !== 'drive') continue;
+      wegZeichnen(g, c, o, snow, inK);
+    }
+    gRib(g, c, r0, r1, i => -roadEdge(c, i) - 0.35, i => roadEdge(c, i) + 0.35, tex('kies', 4), st);
+    gRib(g, c, r0, r1, i => -roadEdge(c, i) - 0.08, i => roadEdge(c, i) + 0.08, PAL.edge, st);
+    { let a = -1; for (let i = r0; i <= r1 + 1; i++) { const on = i <= r1; if (a >= 0 && (!on || c.type[i] !== c.type[a])) { gRib(g, c, Math.max(r0, a - 1), Math.min(r1, i), q => -roadEdge(c, q), q => roadEdge(c, q), c.type[a] ? tex('weg', 4) : tex('teer', 4), st); a = -1; } if (on && a < 0) a = i; } }
+    if (fine) {   // Straßenglanz und Flicken wie im Nahbereich, sonst wechselt die Straße an der Zoomgrenze ihr Aussehen
+      if (!c.glanz) c.glanz = strassenGlanz(c);
+      for (const sg of [-1, 1]) { const Q = c.glanz[sg < 0 ? 0 : 1]; for (let i = r0; i < r1;) { let j = i + 1; while (j < r1 && Q[j] === Q[i]) j++; const v = Q[i] / 16; if (v) for (const [von, m] of GLANZ) gRib(g, c, i, j, q => sg * c.rw[q] * von, q => sg * c.rw[q], v > 0 ? `rgba(255,255,250,${(v * 0.4 * m).toFixed(4)})` : `rgba(0,0,10,${(-v * 0.5 * m).toFixed(4)})`, st); i = j; } }
+      for (const f of c.F.flicken) if (f.s1 >= r0 && f.s0 <= r1) { const q = [[f.s0, f.d0], [f.s1, f.d0], [f.s1, f.d1], [f.s0, f.d1]].map(([s, d]) => { const p = PH.pointAt(c, s, d); return [p.x, p.y]; }); gPoly(g, q); g.fillStyle = snow ? 'rgba(160,166,172,.35)' : 'rgba(10,10,14,.22)'; g.fill(); }
+    }
+    if (fine) for (const sd of [-1, 1]) { let a = -1; for (let i = r0; i <= r1 + 1; i++) { const on = i <= r1 && c.type[i] === 0; if (on && a < 0) a = i; if (!on && a >= 0) { gLine(g, c, a, i - 1, q => sd * (c.rw[q] - 0.3), st); g.lineWidth = 0.13; g.strokeStyle = snow ? 'rgba(255,255,255,.3)' : 'rgba(240,240,232,.9)'; g.stroke(); a = -1; } } }
+    yield;
+  }
+  // Warftdorf, Höfe draußen, Seitenstraßen, Vieh
+  for (const V of L.villages) if (inB(V.bb)) landVillageGround(g, c, V, snow, fine, inP);
+  for (const f of L.farms) if (inB(f.bb)) {
+    gPoly(g, f.rand); g.fillStyle = tex('wiese', 24); g.fill(); if (!snow) { g.fillStyle = 'rgba(170,205,110,.10)'; g.fill(); }
+    wegZeichnen(g, c, f.weg, snow, inK);
+    gSprite(g, A.farms[f.v].ground, f.x, f.y, f.rot);
+  }
+  if (fine && !snow) for (const h of L.herds) if (inB(h.bb)) for (const [x, y, a] of h.pts) {
+    g.save(); g.translate(x, y); g.rotate(a);
+    if (h.kind === 'geese') { g.fillStyle = '#4d5155'; g.beginPath(); g.ellipse(0, 0, 0.4, 0.19, 0, 0, TAU); g.fill(); g.fillStyle = '#151515'; g.fillRect(0.3, -0.05, 0.28, 0.1); }
+    else if (h.kind === 'cows') { g.fillStyle = '#f1efe8'; g.beginPath(); g.ellipse(0, 0, 1.15, 0.46, 0, 0, TAU); g.fill(); g.fillStyle = '#1d1d1d'; g.beginPath(); g.ellipse(-0.3, 0.1, 0.45, 0.3, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(1.3, 0, 0.32, 0.2, 0, 0, TAU); g.fill(); }
+    else { g.fillStyle = '#ece6d6'; g.beginPath(); g.ellipse(0, 0, 0.62, 0.4, 0, 0, TAU); g.fill(); g.fillStyle = '#2d2a26'; g.beginPath(); g.ellipse(0.66, 0, 0.17, 0.12, 0, 0, TAU); g.fill(); }
+    g.restore();
+  }
+  yield;
+  // Schatten (draußen und im Nahbereich)
+  const near = []; for (const [r0, r1] of runs) for (const o of decoIn(r0, r1)) if (o.x != null && inP(o.x, o.y, 60)) near.push(o);
+  const trees = [], hecken = [...L.hecken, ...(full ? c.hecken : [])].filter(h => inB(h.bb));
+  for (const f of L.farms) if (inB(f.bb)) trees.push(...f.trees);
+  for (const V of L.villages) if (inB(V.bb)) trees.push(...V.trees);
+  for (const o of L.hedges) if (inP(o.x, o.y, M)) trees.push(o);
+  if (!spar) {
+    g.globalAlpha = A.sunny ? 0.3 : 0.16; g.fillStyle = '#000'; g.strokeStyle = '#000'; let n = 0;
+    for (const f of L.farms) if (inB(f.bb)) landFarmShadow(g, f);
+    for (const V of L.villages) if (inB(V.bb)) { for (const h of V.houses) landHouseShadow(g, h); landChurch(g, V.church, snow, true); landMill(g, V.mill, snow, true); }
+    for (const o of near) if (o.kind === 'farm') landFarmShadow(g, o); else if (o.kind === 'house') landHouseShadow(g, o);
+    if (ppm >= 1.2) { g.save(); g.translate(A.svS.x * 2, A.svS.y * 2); for (const h of hecken) streifZeichnen(g, 'hecke', h.L, h.ph, ppm, inK, true); g.restore(); }
+    for (const o of trees) { const s2 = landTreeSprite(o); if (s2.sh) gShadow(g, s2.sh, o.x, o.y, o.sz); if (++n % 80 === 0) yield; }
+    for (const o of near) if (TREEH[o.kind]) { const s2 = decoSprite(o); if (s2.sh) gShadow(g, s2.sh, o.x, o.y, o.sz); if (++n % 80 === 0) yield; }
+    g.globalAlpha = 1;
+    yield;
+  }
+  // Gebäude & Gehölze
+  for (const V of L.villages) if (inB(V.bb)) { for (const h of V.houses) bauDorfhaus(g, h); landChurch(g, V.church, snow, false); landMill(g, V.mill, snow, false); }
+  let n2 = 0; for (const h of hecken) streifZeichnen(g, 'hecke', h.L, h.ph, ppm, inK); yield;
+  for (const o of trees) { gSprite(g, landTreeSprite(o), o.x, o.y, 0, o.sz); if (++n2 % 100 === 0) yield; }
+  for (const o of near) if (TREEH[o.kind]) { gSprite(g, decoSprite(o), o.x, o.y, 0, o.sz); if (++n2 % 100 === 0) yield; }
+}
+function landTreeSprite(o) { const A = G.art; return o.kind === 'conifer' ? A.conifers[o.v % A.conifers.length] : o.kind === 'bush' ? A.bushes[o.v % A.bushes.length] : A.trees[o.v % A.trees.length]; }
+function landVillageGround(g, c, V, snow, fine, nah) {
+  const { x: vx, y: vy } = V, blob = (rf, st) => { g.beginPath(); for (let a = 0; a <= TAU + 1e-6; a += st || 0.08) { const rr = rf(a); a ? g.lineTo(vx + Math.cos(a) * rr, vy + Math.sin(a) * rr) : g.moveTo(vx + Math.cos(a) * rr, vy + Math.sin(a) * rr); } g.closePath(); };
+  blob(V.blobR); g.fillStyle = tex('wiese', 24); g.fill(); if (!snow) { g.fillStyle = 'rgba(160,200,100,.10)'; g.fill(); }
+  // Warft: Hang hell zur Sonne, dunkel abgewandt
+  blob(V.warftR); g.save(); g.clip(); const sv = G.art.svS, l = Math.hypot(sv.x, sv.y) || 1, gr = g.createLinearGradient(vx + sv.x / l * 70, vy + sv.y / l * 70, vx - sv.x / l * 70, vy - sv.y / l * 70);
+  gr.addColorStop(0, 'rgba(10,25,5,.28)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(255,250,200,.18)'); g.fillStyle = gr; g.fillRect(vx - 90, vy - 90, 180, 180);
+  blob(a => V.warftR(a) * 0.62); g.fillStyle = tex('wiese', 24); g.fill(); g.restore();
+  // Gärten
+  const M0 = g.getTransform(), hecke = fine ? heckeBild() : null, zug = (ax, ay, bx, by) => { const l = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(l / 7.5)), ux = (bx - ax) / l, uy = (by - ay) / l; for (let i = 0; i < n; i++) { g.save(); g.transform(ux, uy, -uy, ux, ax + ux * l * i / n, ay + uy * l * i / n); g.drawImage(hecke, -0.04, -1.3, l / n + 0.08, 2.6); g.restore(); } };
+  V.gardens.forEach((q, i) => {
+    if (!nah(q.x, q.y, 24)) return; const h = V.houses[i], a = q.l / 2, b = q.w / 2, hi = h.inner ? -a : a;   // hi = Rückseite, zur Ringstraße bleibt der Garten offen
+    g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.fillStyle = snow ? '#f1f4f6' : q.tone ? 'rgba(120,160,80,.55)' : 'rgba(95,135,60,.45)'; g.beginPath(); g.roundRect(-a, -b, q.l, q.w, 1.5); g.fill();
+    if (hecke) { zug(-hi * 0.75, -b, hi, -b); zug(hi, -b, hi, b); zug(-hi * 0.75, b, hi, b); }
+    else { g.strokeStyle = snow ? '#b9c4c6' : '#446531'; g.lineWidth = 1.7; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-hi * 0.75, -b); g.lineTo(hi, -b); g.lineTo(hi, b); g.lineTo(-hi * 0.75, b); g.stroke(); }   // grobe Karte: dieselbe Hecke als Strich, damit beim Nachladen nichts aufpoppt
+    g.setTransform(M0); g.translate(h.x, h.y); g.rotate(h.rot); g.fillStyle = snow ? '#d9e0e6' : '#9a9590'; g.fillRect(4, 2, 3.2, Math.abs(V.ringR(h.a) - h.d) - 1); g.restore();   // Einfahrt bis an die Ringstraße
+  });
+  // Friedhof mit Grabreihen und Mauer
+  if (fine) { const R = rng(Math.round(vx * 7 + vy)); for (let y = -32; y < 32; y += 2.4) for (let x = -32; x < 32; x += 1.6) { if (Math.hypot(x, y) > 33 || Math.abs(y) < 1.3 || (Math.abs(y) < 9 && Math.abs(x) < 26) || R() > 0.7) continue; const c2 = Math.cos(V.church.rot), s2 = Math.sin(V.church.rot); g.fillStyle = snow ? 'rgba(150,150,150,.6)' : R() < 0.2 ? 'rgba(70,70,68,.9)' : 'rgba(165,163,156,.9)'; g.fillRect(vx + x * c2 - y * s2, vy + x * s2 + y * c2, 0.6, 1.0); } }
+  g.strokeStyle = snow ? '#c9b8b0' : '#86452f'; g.lineWidth = 1.1; g.beginPath(); g.arc(vx, vy, 36, 0, TAU); g.stroke();
+  for (const p of V.paths) { gPath(g, p); g.strokeStyle = snow ? '#dfe3e6' : '#9a8676'; g.lineWidth = 2.2; g.stroke(); }
+  // Mühlenwiese & Weg
+  g.fillStyle = tex('wiese', 24); g.beginPath(); g.arc(V.mill.x, V.mill.y, 17, 0, TAU); g.fill(); if (!snow) { g.fillStyle = 'rgba(160,200,100,.12)'; g.fill(); }
+  gPath(g, V.mill.path); g.strokeStyle = tex('kies', 4); g.lineWidth = 2.6; g.stroke();
+  // Ringstraße & Zufahrt (Teer)
+  const ring = () => blob(V.ringR, 0.04);
+  ring(); g.strokeStyle = PAL.edge; g.lineWidth = 5.4; g.stroke(); ring(); g.strokeStyle = tex('teer', 4); g.lineWidth = 4.6; g.stroke();
+  gPath(g, V.zu.filter(([x, y]) => Math.hypot(x - vx, y - vy) < V.blobR(0) + 40)); g.strokeStyle = tex('teer', 4); g.lineWidth = 4.6; g.lineCap = 'butt'; g.stroke(); g.lineCap = 'round';   // Zufahrt über die Dorfwiese
+}
+
+// ---------- pro Bild: Kacheln zeigen, fehlende in kleinen Schritten nachzeichnen
+function landBucket(k) { const target = k * DPR * (G.set.qual === 'spar' ? 0.45 : 0.62); for (const b of LAND.BK) if (b.ppm >= target) return b; return LAND.BK[LAND.BK.length - 1]; }
+function landCorners(cam) {   // sichtbare Ecken in Weltkoordinaten
+  const ca = Math.cos(-cam.a), sa = Math.sin(-cam.a), out = [];
+  for (const [u, v] of [[0, 0], [W, 0], [W, H], [0, H]]) { const dx = (u - W / 2) / cam.k, dy = (v - H / 2) / cam.k; out.push([cam.x + dx * ca - dy * sa, cam.y + dx * sa + dy * ca]); }
+  return out;
+}
+// Kacheln, die wirklich im (gedrehten) Bild liegen. Nur das umschließende Rechteck zu nehmen, verdoppelt bei schräger Kamera die Zahl.
+function landVisible(cam, bb, TS) {
+  const ca = Math.cos(cam.a), sa = Math.sin(cam.a), h = (TS / 2 + 4) * (Math.abs(ca) + Math.abs(sa)), mx = W / 2 / cam.k + h, my = H / 2 / cam.k + h, out = [];
+  for (let tx = Math.floor(bb[0] / TS); tx <= Math.floor(bb[2] / TS); tx++) for (let ty = Math.floor(bb[1] / TS); ty <= Math.floor(bb[3] / TS); ty++) {
+    const dx = (tx + 0.5) * TS - cam.x, dy = (ty + 0.5) * TS - cam.y;
+    if (Math.abs(dx * ca - dy * sa) <= mx && Math.abs(dx * sa + dy * ca) <= my) out.push([tx, ty]);
+  }
+  return out;
+}
+function landNeedFar(c, C) { for (const [x, y] of C) { const p = PH.project(c, x, y, G.camHint || 0), i = clamp(p.i, 0, c.n - 1); if (p.s < 1 || p.s > c.n - 2 || Math.abs(p.d) > nearAt(c, i, Math.sign(p.d) || 1) - 6) return true; } return false; }
+function landKey(b, tx, ty, full) { return (full ? 'F' : 'f') + b.ppm + '|' + tx + '|' + ty; }
+// Ein Schritt am Kachel-Auftrag. Geht etwas schief, wird der Auftrag verworfen und nach 5 Sekunden neu versucht, bis dahin liegt die grobe Karte dort
+function landSchritt(it, ppm, k) {
+  const tp = TEXPPM; TEXPPM = ppm;
+  try { return it.next().done ? 'fertig' : 'weiter'; } catch (e) { if (!LAND.sperre.size) console.error('Fleu herut! Kachel', e); LAND.sperre.set(k, performance.now() + 5000); return 'fehler'; } finally { TEXPPM = tp; }
+}
+function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Zeitbudget verbraucht ist
+  const t0 = performance.now(), want = new Set(list.map(([b, tx, ty, , full]) => landKey(b, tx, ty, full)));
+  for (const [b, tx, ty, , full] of list) {
+    const k = landKey(b, tx, ty, full), da = LAND.tiles.get(k); if (da && !da.alt || LAND.sperre.get(k) > t0) continue;
+    let job = LAND.jobs.get(k);
+    if (!job) {
+      if (LAND.jobs.size >= 24) { const old = [...LAND.jobs.keys()].find(q => !want.has(q)); if (!old) continue; LAND.jobs.delete(old); }   // halbfertige Kachel, die gerade keiner braucht. Bei nur 4 Plätzen warfen sich die Bodenkacheln der weiten Sicht gegenseitig die Arbeit weg (v18.44)
+      job = { T: {} }; job.it = landTileGen(c, b, tx, ty, job.T, full); LAND.jobs.set(k, job);
+    }
+    while (performance.now() - t0 < budget) {
+      const st = landSchritt(job.it, b.ppm, k); if (st === 'fehler') { LAND.jobs.delete(k); break; }
+      if (st === 'fertig') {
+        LAND.jobs.delete(k); const T = job.T; T.full = full; if (da) { T.vor = da.cv; T.fest = da.fest; }
+        const pc = PH.project(c, T.x0 + b.TS / 2, T.y0 + b.TS / 2, 0), ii = clamp(pc.i, 0, c.n - 1);
+        let nah = 1e9; for (let i = ii - b.TS * 0.75; i <= ii + b.TS * 0.75; i += 4) nah = Math.min(nah, nearAt(c, i, -1), nearAt(c, i, 1));   // der schmalste Nahbereich neben der ganzen Kachel zählt, sonst bleibt an der Ecke ein Loch
+        T.covered = pc.s > 2 && pc.s < c.n - 3 && Math.abs(pc.d) + b.TS * 0.75 < nah - 4;
+        T.neu = T.used = performance.now(); LAND.tiles.set(k, T); break;
+      }
+    }
+    if (performance.now() - t0 >= budget) break;
+  }
+  const lim = (LAND.lim || LAND.MAXT) + (LAND.basis ? LAND.basis.length : 0);
+  if (LAND.tiles.size > lim) { const arr = [...LAND.tiles.entries()].filter(q => !q[1].fest).sort((p, q) => p[1].used - q[1].used), zuviel = LAND.tiles.size - lim; for (let i = 0; i < Math.min(arr.length, zuviel); i++) LAND.tiles.delete(arr[i][0]); }
+}
+function landReset(c) { const key = c.seed + '|' + c.n + '|' + c.start + '|' + artKey + '|' + G.set.qual; if (LAND.key !== key || LAND.kurs !== c) { LAND.kurs = c; LAND.sperre.clear(); LAND.stufe = null; LAND.stufeT = 0; LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; LAND.key = key; bodenLeer(); } }
+// Grobe Karte der ganzen Strecke (0,6 Bildpunkte je Meter, etwa 50 Kacheln): wird zu Beginn komplett gezeichnet und bleibt immer da.
+// So gibt es beim Rauszoomen und Schwenken nie eine leere Stelle, scharfe Kacheln werden darüber weich eingeblendet.
+function landBasis(c) {
+  if (!c.land || LAND.basis && !LAND.basis.offen) return;
+  const b = LAND.BK[0], TS = b.TS;
+  if (!LAND.basis) {
+    const S = new Map(); for (let i = 0; i < c.n; i += 20) for (let dx = -600; dx <= 600; dx += 200) for (let dy = -600; dy <= 600; dy += 200) { if (Math.hypot(dx, dy) > 620) continue; const tx = Math.floor((c.xs[i] + dx) / TS), ty = Math.floor((c.ys[i] + dy) / TS), k = landKey(b, tx, ty, true); if (!S.has(k)) S.set(k, [k, tx, ty]); }
+    LAND.basis = [...S.values()]; LAND.basis.offen = LAND.basis.slice();
+  }
+  const O = LAND.basis.offen, cam = G.cam, t0 = performance.now(), d = q => Math.hypot((q[1] + 0.5) * TS - cam.x, (q[2] + 0.5) * TS - cam.y), R = TS / 2 + Math.hypot(W, H) / 2 / cam.k + 40;
+  const imBild = q => Math.abs((q[1] + 0.5) * TS - cam.x) < R && Math.abs((q[2] + 0.5) * TS - cam.y) < R; O.sort((p, q) => imBild(p) - imBild(q) || d(q) - d(p));   // Sichtbares zuerst, dann nach Entfernung
+  const weit = cam.k < LOWK;   // weite Sicht: alles Sichtbare sofort, sonst fehlt kurz die Straße. Sonst nur ein paar je Bild: Safari zeichnet verzögert, die gemessene Zeit sagt dort wenig
+  const rest = []; for (let n = 0; O.length && (weit && imBild(O[O.length - 1]) ? performance.now() - t0 < 400 : n < 3 && performance.now() - t0 < 6); n++) {
+    const q = O.pop(), [k, tx, ty] = q, da = LAND.tiles.get(k); if (da && !da.alt) { da.fest = true; continue; }
+    if (LAND.sperre.get(k) > t0) { rest.push(q); continue; }   // ging gerade schief: später noch einmal
+    const sehen = imBild(q), J = LAND.basisJob && LAND.basisJob.k === k ? LAND.basisJob : { k, T: {} }, T = J.T; if (!J.it) J.it = landTileGen(c, b, tx, ty, T, true);
+    let st; do st = landSchritt(J.it, b.ppm, k); while (st === 'weiter' && (sehen || performance.now() - t0 < 4)); LAND.basisJob = st === 'weiter' ? J : null;   // was man noch nicht sieht, entsteht in kleinen Stücken über mehrere Bilder, sonst stockte der Spielanfang (v18.43)
+    if (st === 'weiter') { O.push(q); break; } if (st === 'fehler') { rest.push(q); continue; }
+    T.full = T.fest = true; T.neu = 0; if (da) { T.vor = da.cv; T.neu = performance.now(); } LAND.tiles.set(k, T);
+  }
+  O.push(...rest); if (!O.length) LAND.basis.offen = null;
+}
+// Kacheln in die Ansicht zeichnen. low = alles Stillstehende (weite Sicht), sonst nur das Land hinter dem Nahbereich.
+// al = Deckkraft beim Überblenden. Rückgabe true: alle scharfen Kacheln sind da.
+function landDraw(c, cam, low, al) {
+  if (!c.land) return true;
+  const C = landCorners(cam);
+  if (!low && !landNeedFar(c, C)) return true;
+  const bb = bbOf(C), b = landBucket(cam.k), TS = b.TS, now = performance.now(), full = !!low;
+  const need = [], have = [], vis = landVisible(cam, bb, TS), haupt = ctx === cv.getContext('2d');
+  LAND.lim = Math.max(LAND.MAXT, vis.length + 40);   // immer mehr Platz als sichtbare Kacheln: sonst werfen sie sich gegenseitig raus und werden in jedem Bild neu gezeichnet (iPad, weite Ansicht)
+  for (const [tx, ty] of vis) { const t = LAND.tiles.get(landKey(b, tx, ty, full)) || !full && LAND.tiles.get(landKey(b, tx, ty, true)); if (t) have.push(t); if (!t || t.alt) need.push([b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), full]); }
+  const B = LAND.BLENDE, a0 = al == null ? 1 : al, alt = v => clamp((now - v) / B, 0, 1);
+  if (haupt && LAND.stufe !== b) {   // andere Auflösung: die ganze Stufe weich einblenden, auch wenn ihre Kacheln schon länger bereitliegen. Geht es mitten in der Blende zurück, läuft sie rückwärts
+    const f = alt(LAND.stufeT); LAND.stufeT = !LAND.stufe ? 0 : LAND.vorher === b && f < 1 ? now - B * (1 - f) : now; LAND.vorher = LAND.stufe; LAND.stufe = b;
+  } else if (!haupt && now - LAND.stufeT > B) { LAND.stufe = b; LAND.stufeT = 0; }
+  const put = (t, unten) => {
+    t.used = now; if (t.covered && !full) return; const f = !haupt || unten ? 1 : Math.min(alt(t.neu), alt(LAND.stufeT)), v = t.vor && haupt ? alt(t.neu) : 1;
+    const mal = (cv, al) => {   // halb durchsichtig ohne den überlappenden Rand, sonst zeichnen sich die Kachelgrenzen als Raster ab
+      const p = al < 1 ? 0 : t.pad, r = (t.pad - p) * t.b.ppm, z = t.b.TS + 2 * p; ctx.globalAlpha = al; ctx.drawImage(cv, r, r, z * t.b.ppm, z * t.b.ppm, t.x0 - p, t.y0 - p, z, z);
+    };
+    if (t.vor && v < 1) mal(t.vor, a0 * (unten ? 1 : alt(LAND.stufeT))); else if (haupt) t.vor = null;
+    const g = a0 * Math.min(f, v); if (g > 0) mal(t.cv, g);
+  };
+  if (need.length || haupt && (now - LAND.stufeT < B || have.some(t => now - t.neu < B))) {   // solange etwas fehlt oder einblendet: grobe Karte und vorhandene Kacheln anderer Auflösung darunter, grob zuerst, die eben noch gezeigte Stufe zuoberst
+    const under = [], rang = t => t.b === LAND.vorher ? 1e3 : t.b.ppm; for (const t of LAND.tiles.values()) if ((t.full || !full) && t.b !== b && t.x0 + t.b.TS > bb[0] && t.x0 < bb[2] && t.y0 + t.b.TS > bb[1] && t.y0 < bb[3]) under.push(t);
+    under.sort((p, q) => rang(p) - rang(q)); for (const t of under) put(t, true);
+  }
+  for (const t of have) put(t);
+  ctx.globalAlpha = 1;
+  if (need.length) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, !haupt ? 1.5 : low ? 6 : 3); }
+  return !need.length;
+}
+// Wechsel zwischen live gezeichnetem Nahbereich und Kacheln: erst wenn die scharfen Kacheln da sind, dann weich überblenden
+function landMisch(c, cam) {
+  if (!c.land) return LAND.weit = 0;
+  const now = performance.now(), dt = Math.min(60, now - (LAND.mT || now)); LAND.mT = now;
+  if (LAND.mC !== c) { LAND.mC = c; LAND.weit = cam.k < LOWK ? 1 : 0; return LAND.weit; }
+  let ziel = cam.k < LOWK ? 1 : 0;
+  if (ziel && !LAND.weit && cam.k > LOWK * 0.7 && !landFullReady(c, cam)) {   // noch kurz live weiter, die Kacheln entstehen nebenbei
+    const b = landBucket(cam.k), TS = b.TS; landStep(c, landVisible(cam, bbOf(landCorners(cam)), TS).map(([tx, ty]) => [b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), true]).sort((p, q) => p[3] - q[3]), 6); ziel = 0;
+  }
+  return LAND.weit = clamp(LAND.weit + (ziel ? 1 : -1) * dt / 130, 0, 1);
+}
+function landFullReady(c, cam) {   // liegen für diese Ansicht alle Kacheln mit Nahbereich schon bereit?
+  const bb = bbOf(landCorners(cam)), b = landBucket(cam.k), TS = b.TS;
+  return landVisible(cam, bb, TS).every(([tx, ty]) => LAND.tiles.has(landKey(b, tx, ty, true)));
+}
+// Vorladen, während man zielt: Kacheln für die weite Sicht rund um die Kamera, damit Rauszoomen sofort fertig aussieht
+function landPrefetch(c, cam, budget) {
+  if (!c.land || budget < 1) return;
+  landReset(c);
+  if (LAND.tiles.size - (LAND.basis ? LAND.basis.length : 0) + 4 > LAND.MAXT) return;
+  const list = [];
+  for (const [kk, rad] of [[Math.max(W, H) / 1000, 540], [Math.max(W, H) / 600, 260]]) {
+    let b = landBucket(kk);
+    while (Math.PI * (rad / b.TS) ** 2 > 40 && LAND.BK.indexOf(b) > 0) b = LAND.BK[LAND.BK.indexOf(b) - 1];   // iPad: sonst über 150 Kacheln im Hintergrund, mehr als der Vorrat fasst. So sind es wie auf dem Handy etwa 60
+    const TS = b.TS;
+    for (let tx = Math.floor((cam.x - rad) / TS); tx <= Math.floor((cam.x + rad) / TS); tx++) for (let ty = Math.floor((cam.y - rad) / TS); ty <= Math.floor((cam.y + rad) / TS); ty++) {
+      const d = Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y);
+      if (d < rad + TS * 0.5 && !LAND.tiles.has(landKey(b, tx, ty, true))) list.push([b, tx, ty, d + (b.ppm > 1 ? 150 : 0), true]);
+    }
+  }
+  if (!list.length) return;
+  list.sort((p, q) => p[3] - q[3]); landStep(c, list.slice(0, 4), budget);
+}
+
+// ---------------- Feedback: Fehler melden, Vorschläge, Lob (v18.15) ----------------
+// Geht über die Funktion send_feedback in die Tabelle „feedback“ (Supabase, Frankfurt) – mit oder ohne Konto.
+// Ansehen: Supabase → Table Editor → feedback_admin (neueste oben).
+const FB = { kind: 'fehler', back: 'scrTitle', last: 0, dev: '' };
+const FB_KIND = { fehler: 'Fehler', vorschlag: 'Vorschlag', lob: 'Lob' };
+const fbModeTxt = () => {
+  if (G.tut) return 'Übungsrunde';
+  const m = { cpu: 'Gegen den Computer', two: 'Zu zweit', solo: 'Einzelmeisterschaft' }[G.mode] || (G.mode === 'online' ? (window.Net && Net.ranked ? 'Wettkampf' : 'Gegen Freunde') : '');
+  return m ? (($('hud').classList.contains('on') ? 'im Spiel: ' : 'zuletzt: ') + m) : '';
+};
+function fbDevGuess(model) {
+  const ua = navigator.userAgent || '', an = /Android\s([\d.]+)/.exec(ua), ios = /(iPhone|iPad).*OS\s([\d_]+)/.exec(ua);
+  const md = /Android[^;)]*;\s*([^;)]+?)(?:\sBuild|\))/.exec(ua), mUa = md && md[1] && md[1].trim() !== 'K' ? md[1].trim() : '';
+  const os = an ? 'Android ' + an[1] : ios ? `${ios[1]} iOS ${ios[2].replace(/_/g, '.')}` : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'unbekannt';
+  const br = inApp() ? 'App' : /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+  return [os, model || mUa, br, `${Math.round(screen.width)}×${Math.round(screen.height)}`].filter(Boolean).join(' · ');
+}
+async function fbDevice() {
+  if (FB.dev) return FB.dev;
+  FB.dev = fbDevGuess();
+  try { const u = navigator.userAgentData; if (u && u.getHighEntropyValues) { const h = await u.getHighEntropyValues(['model']); if (h && h.model) FB.dev = fbDevGuess(h.model); } } catch (e) { /* bleibt bei der groben Angabe */ }
+  return FB.dev;
+}
+function fbAuto() {
+  const who = cloudMe() && Acct.me && Acct.me.name ? `Spielername ${Acct.me.name}` : '';
+  $('fbAuto').textContent = [`App-Version ${window.FLEU_VER || ''}`.trim(), FB.dev || fbDevGuess(), fbModeTxt(), who].filter(Boolean).join(' · ');
+}
+function fbKindUI() { $('fbKind').querySelectorAll('.chip').forEach(b => { const on = b.dataset.k === FB.kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+function openFeedback(back) {
+  FB.back = back || 'scrTitle';
+  if (G.paused === false && $('hud').classList.contains('on') && back === 'scrPause') G.paused = true;
+  $('fbStat').textContent = ''; $('fbStat').className = 'ostat';
+  $('fbMailRow').style.display = cloudMe() ? 'none' : '';
+  fbKindUI(); fbAuto(); fbDevice().then(fbAuto);
+  showScreen('scrFeedback');
+}
+function fbStat(txt, err, html) { const e = $('fbStat'); if (html) e.innerHTML = txt; else e.textContent = txt; e.className = 'ostat' + (err ? ' err' : ''); }
+$('fbKind').querySelectorAll('.chip').forEach(b => b.onclick = () => { Snd.tick(); FB.kind = b.dataset.k; fbKindUI(); });
+$('fbText').addEventListener('input', () => { $('fbCnt').textContent = `${$('fbText').value.length} / 1000`; });
+$('fbBack').onclick = () => { showScreen(FB.back); if (FB.back === 'scrTitle') showTitle(); };
+$('fbSend').onclick = async () => {
+  const text = $('fbText').value.trim(), mail = cloudMe() ? '' : $('fbMail').value.trim();
+  if (text.length < 3) { fbStat('Schreib bitte kurz, worum es geht.', true); return; }
+  if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { fbStat('Die E-Mail-Adresse sieht nicht richtig aus.', true); return; }
+  if (Date.now() - FB.last < 20000) { fbStat('Kurz warten – du hast gerade erst etwas geschickt.', true); return; }
+  const dev = await fbDevice();
+  const args = { p_kind: FB.kind, p_text: text.slice(0, 1000), p_email: mail || null, p_app: `${window.FLEU_VER || ''} ${inApp() ? 'App' : 'Browser'}`.trim(), p_build: String(window.FLEU_APP || ''), p_device: dev.slice(0, 160), p_mode: fbModeTxt().slice(0, 80) };
+  $('fbSend').disabled = true; fbStat('Sende …');
+  try {
+    if (Cloud.on) await Cloud.rpc('send_feedback', args); else await Cloud.raw('/rest/v1/rpc/send_feedback', { method: 'POST', body: args }, false);
+    FB.last = Date.now(); $('fbText').value = ''; $('fbCnt').textContent = '0 / 1000';
+    toast('Danke!', 'Dein Feedback ist bei uns angekommen', 2800);
+    showScreen(FB.back); if (FB.back === 'scrTitle') showTitle();
+  } catch (e) {
+    const body = `${FB_KIND[FB.kind]}:\n${text}\n\n— ${$('fbAuto').textContent}`;
+    const href = `mailto:bosselstuuv@gmail.com?subject=${encodeURIComponent('Fleu herut! – ' + FB_KIND[FB.kind])}&body=${encodeURIComponent(body)}`;
+    const why = e && e.status ? cloudMsg(e) : 'Keine Verbindung zum Server';
+    fbStat(`${escH(why)}. Du kannst es stattdessen <a href="${href}">per E-Mail schicken</a>.`, true, true);
+  }
+  $('fbSend').disabled = false;
+};
+$('bFeedback').onclick = () => openFeedback('scrTitle');
+$('bPauseFb').onclick = () => openFeedback('scrPause');
+
+// ---------------- Start ----------------
+$('titleLogo').innerHTML = GAME_LOGO(); $('titleVer').textContent = `Version ${String(window.FLEU_VER || '').replace('v', '')}`;
+$('crew').innerHTML = WERFER.map((w, i) => [w, i]).sort(() => Math.random() - 0.5).slice(0, 12).map(([w, i], k) => `<div class="f" style="animation-delay:${(k * 0.17).toFixed(2)}s">${wPic(w, 'crew' + i)}</div>`).join('');
+$('bsLogo').src = BS_LOGO;
+$('sndWave').style.display = Snd.on ? '' : 'none'; $('sndOff').style.display = Snd.on ? 'none' : '';
+$('tempoLbl').textContent = G.tempo + 'x';
+window.addEventListener('resize', () => { resize(); measurePanel(); if (G.phase === 'aim') drawProfile(); });
+applySettings();
+if (!store.get('q22', false)) { if (isPhone() && G.set.qual === 'hoch') { G.set.qual = 'mittel'; store.set('set', G.set); } store.set('q22', true); }
+resize();
+showTitle();
+{ const mj = /join=([A-Za-z0-9]{5})/.exec(location.hash || ''); if (mj) openOnline(mj[1].toUpperCase()); }
+G.titleS = 60;
+let titleLast = 0;
+function titelKamera() { const p = PH.pointAt(G.course, G.titleS, 0); G.camT = { x: p.x, y: p.y, a: -Math.PI / 2 - p.h, k: G.baseK * 1.3 }; }
+function titleStep(now) {   // Kamerafahrt im Hauptmenü: nach Zeit, nicht nach Bildern (gleich schnell bei 60 und 120 Hz); auf Unterseiten steht sie
+  const tdt = titleLast && now ? Math.min(0.1, (now - titleLast) / 1000) : 1 / 60; titleLast = now || 0;
+  if (G.phase === 'title' && G.course && !G.course.imBau && !document.querySelector('.screen.on:not(#scrTitle)')) {
+    G.titleS += 15 * tdt; if (G.titleS > G.course.n - 80) G.titleS = 60;
+    titelKamera();
+    G.windNow = G.windNow || { a: 1, v: 3 };
+  }
+}
+const TEMPO = (() => { try { return !inApp() && new URLSearchParams(location.search).has('tempo') ? { t: 0, n: 0, max: 0, el: null } : null; } catch (e) { return null; } })();
+requestAnimationFrame(frame);
+// ---------------- Zurück-Taste (Android, Browser, App): bleibt im Spiel ----------------
+// Außerhalb des Hauptmenüs liegt ein Merk-Eintrag im Verlauf. „Zurück“ öffnet im Spiel das Menü,
+// auf Unterseiten geht es eine Seite zurück, im Hauptmenü verlässt man die App.
+const NAV_BACK = { scrAcct: 'acBack', scrErf: 'erfBack', scrClub: 'bClubBack', scrRules: 'bRulesBack', scrSettings: 'bSetBack', scrEM: 'emBack', scrGw: 'gwBack', scrBest: 'lbBack', scrLobby: 'lbyBack', scrLegal: 'lgBack', scrOnline: 'onBack', scrRanked: 'rkBack', scrVote: 'voteBack', scrSelect: 'selBack', scrShop: 'shopBack', scrPlayer: 'pCancel', scrSub: 'subCancel', scrResult: 'bHome', scrFeedback: 'fbBack' };
+let navSkip = false;
+function navGuard() { try { if (!history.state || !history.state.fh) history.pushState({ fh: 1 }, ''); } catch (e) { /* egal */ } }
+function navHome() { try { if (history.state && history.state.fh) { navSkip = true; history.back(); } } catch (e) { /* egal */ } }
+// Ein Schritt zurück – gemeinsam für Browser-Verlauf und die Zurück-Taste der App. false = Hauptmenü, nichts mehr zu schließen.
+function goBack() {
+  const on = [...document.querySelectorAll('.screen.on')].map(e => e.id)[0] || null, inGame = $('hud').classList.contains('on');
+  let handled = true;
+  if (verOffen()) { if (VER.muss) handled = false; else $('upZu').click(); }   // Pflicht-Update: Zurück beendet nur die App
+  else if ($('postPop').classList.contains('on')) postZu();
+  else if ($('giftPop').classList.contains('on')) ($('gpNein') || $('gpOk')).click();   // Zurück ist nie ein Ja zu Benachrichtigungen
+  else if (rsOn()) rsClose();
+  else if ($('infoPop').classList.contains('on')) $('ipClose').click();
+  else if ($('emoPanel').classList.contains('on')) $('emoPanel').classList.remove('on');
+  else if (G.free) exitFree();
+  else if (on === 'scrPause') resume();
+  else if (inGame && !on) togglePause();
+  else if (on && NAV_BACK[on] && $(NAV_BACK[on])) $(NAV_BACK[on]).click();
+  else if (on && on !== 'scrTitle') showTitle();
+  else handled = false;
+  return handled;
+}
+window.addEventListener('popstate', () => {
+  if (navSkip) { navSkip = false; return; }
+  const handled = goBack();
+  const now = [...document.querySelectorAll('.screen.on')].map(e => e.id)[0] || null;
+  if (handled && (now !== 'scrTitle' || $('hud').classList.contains('on'))) navGuard();
+});
+// App (Android): Zurück-Taste selbst behandeln – im Spiel öffnet/schließt sie das ☰-Menü, Unterseiten gehen eine Seite zurück,
+// im Hauptmenü beendet zweimal Drücken die App. Leisten bleiben ausgeblendet wie in Spielen üblich.
+{
+  const P = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor.Plugins || {} : null;
+  if (P) {
+    const hideBars = () => { try { if (P.SystemBars && P.SystemBars.hide) P.SystemBars.hide().catch(() => {}); } catch (e) { /* egal */ } };
+    hideBars(); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(hideBars, 150); });
+    let exitT = 0;
+    if (P.App && P.App.addListener) {
+      P.App.addListener('backButton', () => {
+        if (goBack()) { exitT = 0; return; }
+        const now = performance.now();
+        if (now - exitT < 2200) { try { P.App.exitApp(); } catch (e) { /* egal */ } return; }
+        exitT = now; toast('Nochmal zurück zum Beenden', null, 2200);
+      });
+      P.App.addListener('resume', () => setTimeout(hideBars, 150));
+    }
+  }
+}
+// Vollbild: auf dem Handy beim Spielstart (im Browser; die App ist ohnehin randlos)
+// Handy: fest im Hochformat (geht in der installierten Web-App und im Vollbild; sonst zeigt #rotHint „Bitte hochkant halten“)
+function lockPortrait() { try { if (Math.min(screen.width, screen.height) < 600 && screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(() => {}); } catch (e) { /* egal */ } }
+document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) lockPortrait(); });
+lockPortrait();
+function goFull() {
+  if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return;   // App: randlos über SystemBars
+  if (!G.set.fullscreen || document.fullscreenElement || navigator.webdriver || !matchMedia('(pointer: coarse)').matches) return;
+  if (matchMedia('(display-mode: fullscreen)').matches) return;
+  try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } catch (e) { /* egal */ }
+}
+
+// ---------------- Einführung mit dem Bahnweiser (v18.6) ----------------
+// Nach dem Anlegen des eigenen Werfers bietet der Bahnweiser eine geführte Übungsrunde an (überspringbar,
+// jederzeit unter „So geiht dat“ wiederholbar): Übungsstrecke hin und zurück, Schritt für Schritt mit Hinweisen
+// zu Zielen, Kraft, Abwurf, Drall, Straße, Wind & Wetter, Bahnweiser, Wende, Holzkugel, Schööt und Ziel –
+// danach ein kurzer Rundgang durchs Hauptmenü. Die Werferwerte erklärt er schon beim Erstellen des Werfers.
+const TUT_LEG = 350, TUT_SEED = 41, TUT_GUIDE = 'bw_hero';
+const TUT_TOUCH = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
+const tutGuide = () => weiserById(TUT_GUIDE) || allWeiser()[0];
+const tutTap = (cap) => TUT_TOUCH ? (cap ? 'Tipp' : 'tipp') : (cap ? 'Klick' : 'klick');
+let tutUI = null, tutCur = null, tutTour = null, tutRaf = 0, tutAdvT = 0;
+// Belohnung (v18.7): wer die Übungsrunde schafft, bekommt pro Konto einmal Kluntje – der Server (claim_tutorial) passt auf
+function tutKl() { return 50; }
+function tutBonusOpen() { return !!(cloudMe() && Cloud.prof && Cloud.prof.tut_bonus === false); }
+function tutClaim() {
+  Cloud.rpc('claim_tutorial').then(r => { if (Cloud.prof) Cloud.prof.tut_bonus = true; if (r && r.n > 0) cloudKl(r.kl, 'Einführung geschafft'); }).catch(() => {});
+}
+
+function tutEnsureUI() {
+  if (tutUI) return tutUI;
+  const el = document.createElement('div');
+  el.className = 'tut'; el.id = 'tut';
+  el.innerHTML = `<div class="tdim" id="tutDim"></div><div class="tring" id="tutRing"></div>
+    <svg class="thand" id="tutHand" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="10" r="8" fill="rgba(255,216,74,.55)"/><path d="M15 9c0-2 3-2 3 0v13l1-1c0-2 3-2 3 0v1c0-2 3-2 3 0v1c0-2 3-2 3 0v9c0 5-3 9-8 9h-2c-3 0-5-1-7-4l-5-8c-1-2 1-4 3-2l3 3V9z" fill="#fff" stroke="#141414" stroke-width="2" stroke-linejoin="round"/></svg>
+    <div class="tcard" id="tutCard" role="dialog" aria-live="polite"></div>`;
+  $('app').appendChild(el);
+  tutUI = el;
+  return el;
+}
+const tutHead = (right) => { const g = tutGuide(); return `<div class="thead"><span class="tpic">${g ? wPic(g, 'tutg') : ''}</span><span class="tname"><b>${escH(g ? g.name : 'Bahnweiser')}</b><small>Bahnweiser · Einführung</small></span>${right ? `<span class="tstep">${right}</span>` : ''}</div>`; };
+
+// ---- Ein Schritt: Karte zeigen, Ziel hervorheben, auf Knopf oder Aktion warten
+// s = { title, text, el: () => Element, act, done: () => bool, btn, btns: [{t, fn, sec}], dim, place: 'top'|'center'|'auto',
+//       bw: Bahnweiser-Blase zeigen, hand: Zieh-Hand an der Kugel, screen: gehört zu diesem Bildschirm, mini: schmale Leiste, n: '2/5' }
+function tutShow(s) {
+  tutEnsureUI(); clearTimeout(tutAdvT);
+  tutCur = s; s.t0 = performance.now(); s.ok = false;
+  if (G.tut) G.tut.bw = !!s.bw;
+  const card = $('tutCard');
+  if (s.mini) {
+    card.className = 'tcard on mini';
+    card.innerHTML = `<div class="tpill"><span class="tpic">${tutGuide() ? wPic(tutGuide(), 'tutm') : ''}</span><span class="ttx">${s.text}</span>${(s.btns || []).map((b, i) => `<button data-i="${i}">${escH(b.t)}</button>`).join('')}</div>`;
+  } else {
+    card.className = 'tcard on';
+    const btns = s.btns || (s.btn === false || s.act ? [] : [{ t: s.btn || 'Weiter', fn: tutNext }]);
+    card.innerHTML = `${tutHead(s.n)}<div class="ttitle">${escH(s.title || '')}</div><div class="ttext">${s.text || ''}</div>${s.act ? `<div class="tdo" id="tutDo">👉 ${escH(s.act)}</div>` : ''}
+      <div class="tbtns">${s.skip === false ? '' : `<button class="tskip" id="tutSkip">${escH(s.skipTxt || 'Einführung beenden')}</button>`}${btns.map((b, i) => `<button class="tbtn ${b.sec ? 'sec' : ''}" data-i="${i}">${escH(b.t)}</button>`).join('')}</div>`;
+    s.btns = btns;
+  }
+  card.querySelectorAll('[data-i]').forEach(b => b.onclick = e => { e.stopPropagation(); Snd.tick && Snd.tick(); const f = s.btns[+b.dataset.i]; if (f && f.fn) f.fn(); });
+  if ($('tutSkip')) $('tutSkip').onclick = e => { e.stopPropagation(); (s.onSkip || tutQuit)(); };
+  card.scrollTop = 0;
+  const el = s.el && s.el();
+  if (el && s.screen) { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) { el.scrollIntoView(); } }
+  if (s.onShow) s.onShow();
+  tutUI.classList.add('on');
+  if (!tutRaf) tutRaf = requestAnimationFrame(tutLoop);
+}
+function tutHide() {
+  clearTimeout(tutAdvT); tutCur = null;
+  if (!tutUI) return;
+  tutUI.classList.remove('on'); $('tutCard').className = 'tcard'; $('tutRing').className = 'tring'; $('tutDim').className = 'tdim'; $('tutHand').classList.remove('on');
+}
+const tutVisible = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden' ? r : null; };
+function tutLoop() {
+  tutRaf = 0;
+  const s = tutCur; if (!s || !tutUI) return;
+  tutRaf = requestAnimationFrame(tutLoop);
+  // Nur zeigen, wenn nichts anderes oben liegt (Pause, Einstellungen, Infokarte …)
+  const onScr = [...document.querySelectorAll('.screen.on')].map(e => e.id)[0] || null;
+  if (s.screen && onScr !== s.screen) { if (tutTour) tutTourEnd(true); else tutHide(); return; }   // anderer Bildschirm geöffnet → Karte weg
+  const hidden = !s.screen && (!!onScr || G.paused || (G.free && !s.free));
+  tutUI.style.visibility = hidden ? 'hidden' : '';
+  if (hidden) return;
+  // erledigt?
+  if (!s.ok && s.done && s.done()) {
+    s.ok = true; const d = $('tutDo'); if (d) { d.classList.add('ok'); d.textContent = '✓ ' + (s.okTxt || 'Gut so!'); }
+    tutAdvT = setTimeout(() => { if (tutCur === s) (s.after || tutNext)(); }, s.throwStep ? 0 : 650);
+  }
+  const app = $('app').getBoundingClientRect(), AH = app.height;
+  // Hervorhebung
+  const el = s.el && s.el(), r = tutVisible(el), ring = $('tutRing');
+  if (r) {
+    const pad = s.pad != null ? s.pad : 5;
+    ring.className = 'tring on' + (s.dim === false ? ' nodim' : '');
+    Object.assign(ring.style, { left: (r.left - app.left - pad) + 'px', top: (r.top - app.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+  } else ring.className = 'tring';
+  $('tutDim').className = 'tdim' + (!r && s.dim ? ' on' : '');
+  // Zieh-Hand an der Kugel
+  const hand = $('tutHand'), t = G.teams[G.turn];
+  if (s.hand && G.phase === 'aim' && t && t.ball && !(G.aim && G.aim.set)) {
+    const p = bwScreen(t.ball.x, t.ball.y);
+    hand.classList.toggle('fwd', !!G.set.dragFwd);
+    hand.style.left = clamp(p.x, 20, app.width - 40) + 'px'; hand.style.top = clamp(p.y - (G.set.dragFwd ? -30 : 70), 60, AH - 140) + 'px';
+    hand.classList.add('on');
+  } else hand.classList.remove('on');
+  // Karte setzen: neben das hervorgehobene Ding, sonst oben bzw. in die Mitte
+  const card = $('tutCard');
+  // Schmale Leiste: am PC links unter der Werferkarte, am Handy oben – und weg, wenn die Bahnweiser-Blase dort steht
+  card.classList.toggle('side', !!s.mini && W >= 601);
+  card.style.visibility = '';
+  const ch = card.offsetHeight;
+  const inGame = $('hud').classList.contains('on') && !s.screen;
+  const topMin = inGame ? (W < 601 ? 86 : 100) : 10;
+  let top;
+  if (s.place === 'center' || (!r && s.dim)) top = (AH - ch) / 2;
+  else if (s.mini) {
+    const tr = W >= 601 && tutVisible($('thrower'));
+    top = tr ? tr.bottom - app.top + 10 : (inGame ? topMin : 10);
+    const bb = W < 601 && $('bwBub').classList.contains('on') && tutVisible($('bwBub'));
+    if (bb && bb.top - app.top < top + ch + 6 && bb.bottom - app.top > top - 6) card.style.visibility = 'hidden';
+  }
+  else if (!r || s.place === 'top') top = topMin;
+  else {
+    const rt = r.top - app.top, rb = r.bottom - app.top, gap = 14;
+    const below = rb + gap, above = rt - gap - ch;
+    if (rt > AH * 0.42) top = above >= 8 ? above : (below + ch <= AH - 8 ? below : Math.max(8, above));
+    else top = below + ch <= AH - 8 ? below : (above >= 8 ? above : AH - ch - 8);
+  }
+  card.style.top = clamp(top, 8, Math.max(8, AH - ch - 8)) + 'px';
+}
+function tutNext() {
+  const T = G.tut;
+  if (tutTour) { tutTour.i++; tutTourStep(); return; }
+  if (!T || !T.steps) { tutHide(); return; }
+  T.i++;
+  if (T.i < T.steps.length) { const s = T.steps[T.i]; if (s.skipIf && s.skipIf()) { tutNext(); return; } tutShow(s); }
+  else { T.steps = null; tutFreeRun(); }
+}
+
+// ---- Start, Ende, Abbruch
+function tutStart(next) {
+  Snd.init(); tutHide(); tutTour = null;
+  const own = Acct.me && Acct.meWerfer();
+  let w = own && (WERFER.find(x => x.id === own.id) || own);
+  if (!w || !gs(w)) {   // ohne Konto: ein ausgeglichener Werfer, der Finger und Daumen kann
+    const sc = x => { const g = gs(x); return g ? (g.drall === 'FD' ? 0 : 3) + Math.abs(g.fahrt - 3) + Math.abs(g.praez - 3) + Math.abs(g.konst - 3) * 0.5 + (x.custom ? 9 : 0) : 99; };
+    w = WERFER.slice().sort((a, b) => sc(a) - sc(b))[0];
+  }
+  const k = Acct.me && Acct.me.club && clubById(Acct.me.club);
+  const club = k ? { name: k.name, short: k.short, c1: k.c1, c2: k.c2, logo: k.logo } : null;
+  emRestore();
+  emSaved = { leg: G.leg, weather: G.weather, wind: G.wind, time: G.time, zielM: G.zielM, mode: G.mode, help: G.help };
+  Object.assign(G, { mode: 'solo', leg: TUT_LEG, weather: 'sonne', wind: 'still', time: 13, help: 2 });
+  G.spin = { side: 0, n: 1 };
+  const bw = [tutGuide()].filter(Boolean).map(bwObj);
+  newTeams({ start: [w], bank: [], club, weiser: bw }, { start: [w], bank: [], club: null, weiser: [] });
+  G.teams[1].human = false;
+  G.tut = { next: next || null, aimN: 0, done: {}, ev: {}, carry: [], steps: null, i: 0, bw: false };
+  store.set('tut', Math.max(1, store.get('tut', 0) | 0));
+  startMatch(TUT_SEED);
+}
+// Nach dem Spielzug: welcher Teil der Einführung ist dran?
+function tutAim(team) {
+  const T = G.tut; if (!T || !team || !team.human) return;
+  T.aimN++;
+  const q = T.carry.splice(0);
+  const ev = T.ev;
+  if (ev.trueck === 1) { ev.trueck = 2; q.push(TUT_L.trueck()); }
+  else if (ev.patzer === 1) { ev.patzer = 2; q.push(TUT_L.patzer()); }
+  if (ev.graben === 1) { ev.graben = 2; q.push(TUT_L.graben()); }
+  if (ev.strasse === 1 && T.done.b) { ev.strasse = 2; q.push(TUT_L.strasse()); }
+  let grp = null;
+  if (team.leg === 2 && !T.done.w) grp = 'w';
+  else if (!T.done.a) grp = 'a';
+  else if (!T.done.b) grp = 'b';
+  else if (!T.done.c) grp = 'c';
+  else if (team.leg === 2 && !T.done.r && (team.legN || 0) >= 1) grp = 'r';
+  if (grp) { T.done[grp] = 1; q.push(...TUT_L[grp]()); }
+  if (!q.length) { tutFreeRun(); return; }
+  q.forEach((s, i) => { if (!s.n && !s.mini && q.length > 1) s.n = `${i + 1}/${q.length}`; });
+  T.steps = q; T.i = 0;
+  later(() => { if (G.tut === T && T.steps === q && G.phase === 'aim') tutShow(q[0]); }, 650);
+}
+// Geworfen: offene Hinweise auf den nächsten Wurf verschieben
+function tutThrown() {
+  const T = G.tut; if (!T) return;
+  if (T.steps) { const rest = T.steps.slice(T.i).filter(s => !s.throwStep && !s.mini && !s.once); T.carry.push(...rest); T.steps = null; }
+  if (T.aimN === 1 && !T.ev.watched) {
+    T.ev.watched = 1;
+    tutShow({ mini: true, text: 'Die Kugel fliegt ein paar Meter, setzt auf und rollt dann aus. Wo sie liegen bleibt, geht es weiter.', btns: [] });
+  } else tutHide();
+}
+// Ohne Hinweis: schmale Leiste oben, Bahnweiser-Tipps wieder an
+function tutFreeRun() {
+  const T = G.tut; if (!T) { tutHide(); return; }
+  const t = G.teams[0];
+  const goal = t && t.leg === 2 ? 'Wirf zurück bis übers Ziel.' : 'Wirf allein bis über die Wende.';
+  tutShow({ mini: true, bw: true, text: `Übungsrunde · ${goal}`, btns: [{ t: 'Beenden', fn: tutQuit }] });
+}
+// Kugel liegt (ersetzt im Übungsspiel die Einzel-Auswertung)
+function tutLanded(A, team, res, backward, uRaw) {
+  const c = G.course, T = G.tut, gained = backward ? 0 : uRaw - A.uBefore;
+  if (gained > team.longest) team.longest = gained;
+  const where = (res.side === 'strasse' ? 'auf der Straße' : res.side === 'graben' ? (onBike(res.stopAt.s, res.stopAt.d) ? 'auf dem Radweg' : 'im Graben') : 'im Grünstreifen') + (res.back > 0.3 ? ` · ${(Math.round(res.back * 10) / 10).toLocaleString('de-DE')} m zurückgerollt – zählt ab dem weitesten Punkt` : '');
+  const evs = new Set(res.events.map(e => e[0]));
+  let msg, sub, done = false, turned = false;
+  if (!backward && team.leg === 1 && team.ball.s >= c.wende) { team.leg = 2; team.legN = 0; turned = true; }
+  else if (!backward && team.leg === 2 && team.ball.s <= c.start) {
+    done = true; G.final = { solo: 1, tut: 1, t: team.throws, m: Math.round((c.start - team.ball.s) * 10) / 10 };
+  }
+  const left = team.leg === 1 ? `noch ${fmtM(Math.max(0, c.wende - team.ball.s))} m bis zur Wende` : `noch ${fmtM(Math.max(0, team.ball.s - c.start))} m bis zum Ziel`;
+  if (backward) { msg = 'Trüch!'; sub = 'Kugel ging nach hinten – zurück auf den Abwurfpunkt, der Wurf zählt'; if (!T.ev.trueck) T.ev.trueck = 1; }
+  else if (done) { msg = 'Im Ziel!'; sub = `${team.throws} Würfe · ${fmtM(G.final.m)} m übers Ziel`; Snd.horn(); Snd.cheer(); }
+  else if (turned) { msg = 'Wende!'; sub = `${fmtM(gained)} m · über die Wende – zurück geht’s mit der Holzkugel`; Snd.horn(); Snd.cheer(); }
+  else if (A.patzer) { msg = 'Patzer!'; sub = `${fmtM(gained)} m · ${where} · ${left}`; Snd.boo(); }
+  else if (gained > 170) { msg = 'Fleu herut!'; sub = `${fmtM(gained)} m · ${left}`; Snd.cheer(); }
+  else { msg = fmtM(gained) + ' m'; sub = `${where} · ${left}`; }
+  if (!backward && A.patzer && !T.ev.patzer) T.ev.patzer = 1;
+  if (!backward && res.side !== 'strasse' && !done && !T.ev.graben) T.ev.graben = 1;
+  if (['loch', 'schotter', 'rille', 'pfuetze'].some(k => evs.has(k)) && !T.ev.strasse) T.ev.strasse = 1;
+  if (res.side === 'graben' && !onBike(res.stopAt.s, res.stopAt.d)) Snd.splash();
+  const hold = backward || A.patzer || done || turned || msg === 'Fleu herut!' ? 4000 : 3000;
+  toast(msg, sub, hold - 200);
+  G.throwAnim = null; G.phase = 'settle'; G.showW = null;
+  if (tutCur && tutCur.mini && !(tutCur.btns || []).length) tutHide();
+  updateHUD();
+  later(() => nextTurn(false), hold * G.tempo);
+}
+// Im Ziel: Abschluss der Übungsrunde, dann Rundgang durchs Hauptmenü
+function tutMatchEnd() {
+  G.phase = 'end';
+  const T = G.tut, f = G.final || { t: G.teams[0].throws, m: 0 }, M = G.zielM === 100 ? 100 : 150;
+  const goOn = () => {
+    const nx = G.tut && G.tut.next;
+    G.mid++; G.tut = null; G.throwAnim = null; G.aim = null; Snd.rollStop(); Snd.ambStop(); Snd.game(false);
+    $('hud').classList.remove('on'); tutHide(); store.set('tut', 2);
+    showTitle(); tutTourStart(nx);
+  };
+  const bonus = tutBonusOpen();
+  const q = [{ title: 'Im Ziel!', dim: true, place: 'center', skip: false,
+    text: `<b>${f.t} Würfe</b> für 2 × ${TUT_LEG} m – die Übungsrunde ist geschafft.${bonus ? ` Dafür gibt’s einmalig <b>${tutKl()} Kluntje</b>.` : ''}<br><br>Im Spiel gegen andere ist Schluss, sobald die <b>führende Mannschaft übers Ziel</b> ist. Gewertet werden Schööt und Meter. Aber: Hat sie keinen Schööt Vorsprung und liegt weniger als <b>${M} m</b> vorn${M === 150 ? ' (bei den Frauen 100 m)' : ' (bei den Männern 150 m)'}, ist es <b>unentschieden</b>.` }];
+  // Was unterwegs nicht mehr drankam (sehr weite Würfe), kommt jetzt noch
+  if (T && !T.done.r) { T.done.r = 1; q.push(...TUT_L.r()); }
+  if (T && !T.done.c) { T.done.c = 1; q.push(...TUT_L.c().slice(0, 3)); }
+  q.forEach((s, i) => { s.n = q.length > 1 ? `${i + 1}/${q.length}` : ''; if (i) { s.skipTxt = 'Überspringen'; s.onSkip = goOn; } });
+  q[q.length - 1].btns = [{ t: 'Zum Hauptmenü', fn: goOn }];
+  if (T) { T.steps = q; T.i = 0; }
+  later(() => { tutShow(q[0]); if (bonus) setTimeout(tutClaim, 500); }, 1200);
+}
+// Abbrechen (Knopf „Einführung beenden“, Pause → Spiel beenden, Hauptmenü)
+function tutQuit() {
+  const inGame = !!G.tut;
+  tutAbort();
