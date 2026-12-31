@@ -54,6 +54,9 @@
   }
 
   const A = {
+    async maler(n) {   // der zweite Rechenkern (18.44): viele Spielstarts hintereinander, er darf dabei nicht ausfallen
+      const r = await SimKarten.maler(+n); log('LEISTUNG Maler', r.aus ? 'aus' : 'an', 'Starts ' + r.ms.length, 'ms ' + r.ms.join(',')); if (r.aus) log('MANGEL Maler aus: ' + r.aus);
+    },
     async info() {
       const p = document.createElement('div');
       p.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';

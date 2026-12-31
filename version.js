@@ -11,7 +11,7 @@
   // Inhaltsrichtlinie: Das Spiel lädt und verbindet nur, was hier steht. GitHub Pages kann keine eigenen Header senden, darum als meta. Neue fremde Adressen im Spiel hier ergänzen.
   const csp = document.createElement('meta'); csp.httpEquiv = 'Content-Security-Policy';
   csp.content = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "font-src 'self' data:", `img-src 'self' data: blob: ${SUPA.url}`, "media-src 'self' data: blob:",
-    `connect-src 'self' ${SUPA.url} ${SUPA.url.replace(/^http/, 'ws')} wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081`, "object-src 'none'", "base-uri 'none'"].join('; ');
+    `connect-src 'self' ${SUPA.url} ${SUPA.url.replace(/^http/, 'ws')} wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081`, "worker-src 'self' blob:", "object-src 'none'", "base-uri 'none'"].join('; ');
   document.head.append(csp);
   // In einer fremden Seite eingebettet: nichts anzeigen, nur ein Link zum echten Spiel (frame-ancestors gilt in einer meta-Angabe nicht). Eigene Seiten dürfen.
   let fremd = false; if (top !== self) { try { fremd = top.location.origin !== location.origin; } catch (e) { fremd = true; } }

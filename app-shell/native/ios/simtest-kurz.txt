@@ -8,6 +8,7 @@ apple - 17b-mit-apple-anmelden +1
 bens - 27-bensersiel +1
 wurf - 27b-nach-dem-wurf +1
 quit - - +0
+maler 8 - +1
 karte 12:1500:sonne:start 40-karte-start-banner +1
 karte 12:1500:sonne:markt 41-edeka-markt +1
 karte 12:1500:sonne:turm 42-nv-leuchtturm +1
