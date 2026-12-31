@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Browser: Fassung wählen (version.js), in den Apps nie */ if (/^https?:$/.test(location.protocol) && location.host !== 'localhost' && !window.Capacitor) document.write('<script src="version.js"><\/script>');</script>
-<script>/* Ruckel-Test (nur Admin-Konten, Knopf im Hauptmenü): Die Seite lädt einmal neu und läuft dann mit leerem Speicher und ohne Server. Konto, Kluntje und Zahlen bleiben unberührt. */
+<script>/* Ruckel-Test (Admin-Konten und Tester, Knopf im Hauptmenü): Die Seite lädt einmal neu und läuft dann mit leerem Speicher und ohne Server. Konto, Kluntje und Zahlen bleiben unberührt. */
 (function () {
   let an = null; try { an = sessionStorage.getItem('fleu_ruck'); sessionStorage.removeItem('fleu_ruck'); } catch (e) { /* gesperrt */ } if (!an) return;
   const echt = window.localStorage, M = new Map(); for (const k of ['fleu4_set', 'fleu4_zoom', 'fleu4_tempo', 'fleu4_q22', 'fleu_malerTod']) { const v = echt.getItem(k); if (v != null) M.set(k, v); }
@@ -1333,7 +1333,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
       <div class="foot"><img id="bsLogo" alt="Bosselstuuv"><span>Ein Spiel von Bosselstuuv · <a href="https://bosselstuuv.shop" target="_blank" rel="noopener">bosselstuuv.shop</a></span></div>
       <div class="legalnav"><button id="bShareApp">App teilen</button><a href="impressum.html" data-lg="impressum">Impressum</a><a href="datenschutz.html" data-lg="datenschutz">Datenschutz</a><a href="nutzungsbedingungen.html" data-lg="nutzung">Nutzungsbedingungen</a><a href="konto-loeschen.html" data-lg="loeschen">Konto löschen</a></div>
       <div id="titleVer"></div>
-      <button id="bRuck" hidden>Ruckel-Test starten (nur Admins)</button>
+      <button id="bRuck" hidden>Ruckel-Test starten</button>
     </div>
   </section>
 
@@ -14232,10 +14232,12 @@ $('bFeedback').onclick = () => openFeedback('scrTitle');
 $('bPauseFb').onclick = () => openFeedback('scrPause');
 
 // ---------------- Ruckel-Test (v18.44) ----------------
-// Nur in den Apps und nur für Admin-Konten: spielt rund eine Minute von allein, schreibt jede Pause über 50 ms mit ihrer Ursache auf und schickt den Bericht als Feedback („RUCKELTEST“).
+// Nur in den Apps, für Admin-Konten und Tester: spielt rund eine Minute von allein, schreibt jede Pause über 50 ms mit ihrer Ursache auf und schickt den Bericht als Feedback („RUCKELTEST“).
 // Läuft nach einem Neustart der Seite mit leerem Speicher und ohne Server (Skript ganz oben). Zu jeder Pause steht, was gerade lief: „Code“ (Spiel rechnete), „Seite“ (Knöpfe und Tafeln neu gezeichnet)
 // oder „Chip“ (das Spiel hatte Zeit, das Bild kam trotzdem nicht: Grafikchip oder Handy). Das iPhone nennt keine Stelle im Code.
-function ruckZeig() { const e = $('bRuck'); if (e) e.hidden = !(inApp() && PUSH.st && PUSH.st.admin); }
+let ruckTipp = { t: 0, n: 0 }, ruckFrei = false;   // Tester ohne Admin-Konto (TestFlight): siebenmal schnell auf die Versionsnummer im Hauptmenü tippen, gilt bis zum Neustart
+function ruckZeig() { const e = $('bRuck'); if (e) e.hidden = !(inApp() && (ruckFrei || PUSH.st && PUSH.st.admin)); }
+$('titleVer').addEventListener('click', () => { const n = performance.now(); ruckTipp = n - ruckTipp.t < 1500 ? { t: n, n: ruckTipp.n + 1 } : { t: n, n: 1 }; if (ruckTipp.n >= 7 && inApp()) { ruckFrei = true; ruckZeig(); $('bRuck').scrollIntoView({ block: 'center' }); } });
 $('bRuck').onclick = () => { try { sessionStorage.setItem('fleu_ruck', '1'); } catch (e) { return; } location.reload(); };
 async function ruckTest() {
   const R = window.__ruck, P = [], LF = [], S = { t: 0, n: 0, sum: 0 }, puls = []; let wo = 'Laden', balken = 0, seit = performance.now(), vor = 0, an = true, weg = false, neu = 0;
