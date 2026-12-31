@@ -1,0 +1,697 @@
+# Runder Tisch: Ruckeln beim Rauszoomen in "Fleu herut!" (Runde 1)
+Spiel: Boßeln, HTML-Spiel, eine index.html, Canvas 2D, kein WebGL. Als App in Android System WebView (Capacitor) und WKWebView.
+Betroffen: Samsung S24 und S23 (120-Hz-Bildschirm, Spiel begrenzt sich auf 60 Bilder/s). Nah ist es glatt (60). Weit herausgezoomt faellt es fuer etwa 0,5 bis 1 Sekunde auf rund 30 Bilder/s, meist kurz nach dem Rauszoomen, waehrend die Kugel rollt (Bildschirmaufnahme S24, Stand VOR der Aenderung bodenFern unten).
+Bisher: Bodenkacheln 512x512 mit Vorrat; hoechstens 1 neue Kachel je Bild beim Wurf auf dem Handy; grobe Karte als Ersatz; neu: bodenFern malt den weiten Boden schon beim Zielen vor (auf einem echten Handy noch nicht getestet).
+
+## Messwerte (Rechner ohne Grafikchip, NICHT Handy; 360x780, Leinwand 540x1170, alle Kacheln schon fertig, Kamera faehrt)
+Bild gesamt / davon JavaScript / Zeichenbefehle je Bild (Stand 18.44):
+- Zoom 1,5 (k 6,88): 6,9 ms / 1,2 ms / 199
+- Zoom 1,0 (k 4,59): 7,0 ms / 1,2 ms / 231
+- Zoom 0,75 (k 3,44): 9,3 ms / 1,2 ms / 288
+- Zoom 0,5 (k 2,29): 13,2 ms / 1,6 ms / 414
+Bei Zoom 0,5 gespart, wenn ein Teil weggelassen wird: shadowImg (Baumschatten) 3,2 ms; drawWeatherFx (Wetter) 3,1 (nah genauso viel); streifZeichnen (Hecken samt Schatten) 2,6; sprite (Baeume) 1,7; bauHaus 1,0; Leute am Strassenrand 0,6 (Streuung etwa 0,5); bodenZeigen 0,5.
+Eine neue Bodenkachel malen: im Median 10 bis 19 ms bei 4-fach gebremstem Prozessor. Neue Kacheln beim Rollen weit draussen je 100 Bilder: 14,6 vorher, 2,05 mit bodenFern.
+
+## Fragen
+1. Was ist nach diesem Code die wahrscheinlichste Ursache fuer 0,5 bis 1 s mit 30 Bildern/s? Nenne hoechstens 4 Ursachen, nach Wahrscheinlichkeit, je mit Funktionsname/Zeile und wie sicher du bist.
+2. Fuer jede: die kleinste saubere Aenderung und was sie schlimmstenfalls kaputt macht.
+3. Was davon taugt in Android WebView UND WKWebView: createImageBitmap, OffscreenCanvas im Worker, feste Zoomstufen, WebGL?
+4. Mit welcher EINEN Messung auf dem echten S24 wuerdest du deine Hauptursache beweisen oder widerlegen?
+Regeln: Nur Meinung, keinen Code aendern. Sei kritisch, auch gegen das, was schon gebaut ist. Sag offen, was du nicht wissen kannst. Antworte auf Deutsch, hoechstens 450 Woerter. Ganz am Ende eine Zeile "KURZ:" mit deiner Meinung in hoechstens 40 einfachen Woertern fuer jemanden, der nicht programmiert.
+
+## Code (index.html, Stand 34063aa, mit Zeilennummern)
+
+### Zeilen 3795-3835
+3795: // höchstens so viele Millionen Bildpunkte zeichnen (Handys liegen immer darunter). AutoQ senkt weiter, wenn es trotzdem ruckelt.
+3796: const PIXMAX = { hoch: 3, mittel: 2, spar: 1.2 };
+3797: const AutoQ = { f: 1, gaps: [], last: 0, base: 0, off: false };
+3798: function isTouch() { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
+3799: function resize() {
+3800:   DPR = Math.min({ hoch: 2, mittel: 1.5, spar: 1 }[G.set.qual] || 2, window.devicePixelRatio || 1);
+3801:   const px = cv.clientWidth * cv.clientHeight;
+3802:   if (px > 0 && isTouch()) DPR = Math.min(DPR, Math.sqrt((PIXMAX[G.set.qual] || 3) * 1e6 / px));
+3803:   DPR *= AutoQ.f;
+3804:   W = cv.clientWidth; H = cv.clientHeight;
+3805:   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+3806:   updateK();
+3807: }
+3808: // Misst beim Wurf den Abstand der Bilder. Ruckelt es (im Mittel unter 40 Bilder pro Sekunde), wird die Auflösung in zwei Stufen
+3809: // gesenkt. Bringt das nichts (z. B. Stromsparmodus mit fest 30 Bildern), kommt die volle Schärfe zurück und es bleibt dabei.
+3810: function autoQStep(now, soll) {   // soll > 25: gewollt gebremst (30 Bilder), dann nicht messen. 90-Hz-Handys mit halbem Takt liegen bei 22 ms
+3811:   const A = AutoQ, gap = now - A.last; A.last = now;
+3812:   if (A.warte) { if (!G.throwAnim) { A.warte = false; A.gaps = []; resize(); } return; }   // Schärfe erst nach dem Wurf umschalten: Dabei entsteht der ganze Boden neu, mitten im Rollen war das selbst ein Hänger (v18.44)
+3813:   if (A.off || window.__fps || soll > 25 || !G.throwAnim || G.paused || document.hidden || gap > 400) return;
+3814:   A.gaps.push(gap); if (A.gaps.length < 45) return;
+3815:   const m = A.gaps.sort((a, b) => a - b)[22]; A.gaps = [];
+3816:   if (A.f === 1) { if (m > 25) { A.base = m; A.f = 0.75; A.warte = true; } }
+3817:   else if (m > 25 && A.f > 0.6) { A.f = 0.55; A.warte = true; }
+3818:   else { A.off = true; if (m > A.base * 0.88) { A.f = 1; A.warte = true; } }
+3819: }
+3820: function updateK() { G.baseK = Math.max(1.2, G.zoom * Math.min(H / 170, W / 70)); }
+3821: let zoomT = 0;
+3822: function setZoom(z) { if (G.free) { freeZoom(z / G.zoom); return; } G.zoom = clamp(z, 0.5, 4.5); clearTimeout(zoomT); zoomT = setTimeout(() => store.set('zoom', G.zoom), 400); updateK(); }   // erst nach der Fingerbewegung speichern
+3823: // Freie Kamera: Strecke erkunden, ohne dass sie zum Werfer zurückspringt
+3824: function enterFree() {
+3825:   if (!G.course || !G.teams.length || G.phase === 'fly' || G.throwAnim) return;
+3826:   G.free = { x: G.cam.x, y: G.cam.y, a: G.cam.a, k: G.cam.k };
+3827:   $('freeBar').classList.add('on'); $('bFree').classList.add('on'); showHint(false); Snd.tick();
+3828: }
+3829: function exitFree() {
+3830:   if (!G.free) return;
+3831:   G.free = null; $('freeBar').classList.remove('on'); $('bFree').classList.remove('on');
+3832:   if (G.phase === 'aim') showHint(true);
+3833: }
+3834: const kMinFree = () => Math.max(W, H) / 1000;   // weiteste Sicht: rund 1 km
+3835: function freeZoom(f) { if (!G.free) return; G.free.k = clamp(G.free.k * f, kMinFree(), G.baseK * 3); }
+
+### Zeilen 4510-4522
+4510: function visRange() {
+4511:   const c = G.course, R = Math.hypot(W, H) / 2 / G.cam.k + 25;
+4512:   const p = PH.project(c, G.cam.x, G.cam.y, G.camHint || 0); G.camHint = p.i;
+4513:   let lo = p.s - R, hi = p.s + R; const X = c.xs, Y = c.ys, x = G.cam.x, y = G.cam.y, q = R * R;
+4514:   for (let i = 0; i < c.n; i += 4) { const u = X[i] - x, v = Y[i] - y; if (u * u + v * v < q) { if (i - 4 < lo) lo = i - 4; if (i + 4 > hi) hi = i + 4; } }   // hinter einer engen Kurve liegt der andere Straßenteil auch im Bild
+4515:   return [Math.max(0, Math.floor(lo)), Math.min(c.n - 1, Math.ceil(hi)), R];
+4516: }
+4517: function polyline(i0, i1, off, step) {
+4518:   const c = G.course, st = step || 1;
+4519:   ctx.beginPath();
+4520:   if (!(i1 >= i0) || !isFinite(i0)) return;
+4521:   for (let i = i0; ; i = Math.min(i1, i + st)) {
+4522:     const h = c.hs[i], o = typeof off === 'function' ? off(i) : off;
+
+### Zeilen 4840-4860
+4840:     let k = KLEIN.get(b); if (!k) { k = document.createElement('canvas'); k.width = b.width >> 1; k.height = b.height >> 1; const g = k.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(b, 0, 0, k.width, k.height); KLEIN.set(b, k); }
+4841:     b = k; q /= 2;
+4842:   }
+4843:   return b;
+4844: }
+4845: function sprite(s, x, y, rot, scale) {
+4846:   const sc = scale || 1, w = s.w * sc, h = s.h * sc;
+4847:   if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(s.c, -w / 2, -h / 2, w, h); ctx.restore(); }
+4848:   else ctx.drawImage(TEXPPM ? klein(s.c, s.c.width / w / TEXPPM) : s.c, x - w / 2, y - h / 2, w, h);
+4849: }
+4850: function shadowImg(sh, x, y, sc) { const k = sc || 1; ctx.drawImage(sh.c, x + (sh.ox - sh.w / 2) * k, y + (sh.oy - sh.h / 2) * k, sh.w * k, sh.h * k); }
+4851: 
+4852: const TREEH = { tree: 1, conifer: 1, willow: 1, bush: 1 };
+4853: function decoSprite(o) {
+4854:   const A = G.art;
+4855:   return o.kind === 'tree' ? A.trees[o.v % A.trees.length] : o.kind === 'conifer' ? A.conifers[o.v % A.conifers.length] : o.kind === 'willow' ? A.willows[o.v % A.willows.length] : A.bushes[o.v % A.bushes.length];
+4856: }
+4857: 
+4858: function draw() {
+4859:   const c = G.course;
+4860:   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+### Zeilen 4861-5150
+4861:   if (!PAL) PAL = palette();
+4862:   ctx.fillStyle = PAL.meadow; ctx.fillRect(0, 0, W, H);
+4863:   if (!c || !c.deco || c.imBau || !G.art) return;
+4864:   if (cv.classList.contains('baut')) cv.classList.remove('baut');
+4865:   const cam = G.cam, A = G.art;
+4866:   let sx = 0, sy = 0;
+4867:   if (G.shake > 0) { sx = (Math.random() - 0.5) * 8 * G.shake; sy = (Math.random() - 0.5) * 8 * G.shake; }
+4868:   TEXPPM = cam.k * DPR; landReset(c); landBasis(c);
+4869:   const weit = landMisch(c, cam), lowZ = weit >= 1;   // 0 = alles live, 1 = Stillstehendes aus Kacheln, dazwischen wird übergeblendet
+4870:   let bod = null; if (!weit && !(G.shake > 0)) { bod = bodenSicht(cam); sx += bod.dx; sy += bod.dy; }   // der Boden liegt auf ganzen Bildpunkten, alles andere rückt um denselben Bruchteil mit
+4871:   ctx.translate(W / 2 + sx, H / 2 + sy); ctx.rotate(cam.a); ctx.scale(cam.k, cam.k); ctx.translate(-cam.x, -cam.y);
+4872:   ctx.imageSmoothingEnabled = true;
+4873:   const [i0, i1, R] = visRange();
+4874:   const snow = c.weather === 'schnee';
+4875:   const kd0 = lowerBound(c.deco, i0 - 160), inView = o => o.s <= i1 + 160;
+4876:   const ppm = cam.k * DPR, nah = (x, y) => Math.hypot(x - cam.x, y - cam.y) < R + 8;
+4877:   if (!bod || !bodenZeigen(c, cam, bod)) {
+4878:     if (!lowZ && !bodenBewegt(c, cam)) bodenStill(c, cam);
+4879:     if (weit) landDraw(c, cam, true, weit);
+4880:     if (lowZ && (BOD.T.size || BOD.frei.length || BOD.alt)) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = BOD.fern = null; }   // weite Sicht braucht den nahen Boden nicht: Speicher frei
+4881:   }
+4882:   ackerBoden(c, i0, i1);
+4883:   if (c.bsLogos && BS_IMG.complete && BS_IMG.naturalWidth) {
+4884:     const t = G.teams[G.turn], flip = t && t.leg === 2 ? Math.PI : 0, lw = 30, lh = lw * BS_IMG.naturalHeight / BS_IMG.naturalWidth;
+4885:     for (const L of c.bsLogos) {
+4886:       if (L.s < i0 - 40 || L.s > i1 + 40) continue;
+4887:       ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.h + Math.PI / 2 + flip); ctx.globalAlpha = snow ? 0.5 : 0.9;
+4888:       ctx.drawImage(BS_IMG, -lw / 2, -lh / 2, lw, lh); ctx.restore();
+4889:     }
+4890:   }
+4891:   if (c.spSlots && c.spSlots.length && typeof spDraw === 'function') { const t = G.teams[G.turn]; spDraw(c, i0, i1, t && t.leg === 2 ? Math.PI : 0, snow); }
+4892:   spDrawGround(c, i0, i1);
+4893:   karteZeichnen(c, cam);
+4894:   markLabels(c, cam, i0, i1);
+4895:   lineAcross(c.start, 'start'); lineAcross(c.wende, 'wende');
+4896:   // ---- Schatten
+4897:   const sv = shadowVec(), shA = A.sunny ? 0.3 : 0.16, lowQ = G.set.qual === 'spar', small = cam.k > 0.95, naheBei = imBlick(16), umkreis = imBlick(45);   // was sicher außerhalb liegt, wird gar nicht erst gezeichnet
+4898:   ctx.globalAlpha = lowQ ? 0 : shA * (1 - weit);
+4899:   if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+4900:     const o = c.deco[k];
+4901:     if (TREEH[o.kind]) { if (o.hof || !naheBei(o.x, o.y)) continue; const s = decoSprite(o); shadowImg(s.sh, o.x, o.y, o.sz); }
+4902:   }
+4903:   if (!lowZ && !lowQ) { ctx.save(); ctx.translate(sv.x * 2, sv.y * 2); for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah, true); ctx.restore(); }
+4904:   ctx.fillStyle = '#000';
+4905:   if (!lowZ && !lowQ) { ctx.beginPath(); for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (o.kind === 'farm') landFarmShadow(ctx, o, true); else if (o.kind === 'house') landHouseShadow(ctx, o, true); } ctx.fill(); }   // alle Gebäudeschatten in einem Zug
+4906:   ctx.globalAlpha = lowQ ? 0 : shA;
+4907:   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+4908:     const o = c.deco[k];
+4909:     if (o.kind === 'mill') millShadow(o, sv);
+4910:     else if (!small) continue;
+4911:     else if (o.kind === 'bales') { const n = o.n; for (let j = 0; j < n; j++) { const q = baleAt(o, j); ctx.save(); ctx.translate(q.x + sv.x * 0.9, q.y + sv.y * 0.9); ctx.rotate(o.rot); ctx.fillRect(-0.8, -0.65, 1.6 + Math.abs(sv.x) * 0.6, 1.3 + Math.abs(sv.y) * 0.6); ctx.restore(); } }
+4912:     else if (o.kind === 'tractor' || o.kind === 'tent') { ctx.save(); ctx.translate(o.x + sv.x * 1.5, o.y + sv.y * 1.5); ctx.rotate(o.rot); ctx.beginPath(); ctx.roundRect(o.kind === 'tent' ? -1.9 : -2.4, o.kind === 'tent' ? -1.9 : -1.3, o.kind === 'tent' ? 3.8 : 4.8, o.kind === 'tent' ? 3.8 : 2.6, 0.5); ctx.fill(); ctx.restore(); }
+4913:   }
+4914:   ctx.globalAlpha = 1;
+4915:   // ---- niedrige Objekte
+4916:   if (cam.k > 4) drawPosts(i0, i1, sv);
+4917:   if (small) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+4918:     const o = c.deco[k], kd = o.kind;
+4919:     if ((kd === 'sheep' || kd === 'cow' || kd === 'geese' || kd === 'fans' || kd === 'bales' || kd === 'tractor' || kd === 'tent') && umkreis(o.x, o.y)) drawDeco(o, sv);
+4920:   }
+4921:   spDrawObjects(c, i0, i1, sv);
+4922:   ackerFahrt(c, i0, i1);
+4923:   // ---- Gehölze, darüber die Gebäude: dieselbe Reihenfolge wie in der weiten Sicht, sonst springt es beim Zoomen
+4924:   ctx.globalAlpha = 1 - weit;
+4925:   if (!lowZ) for (const h of c.hecken) if (h.e > i0 - 12 && h.s < i1 + 12) streifZeichnen(ctx, 'hecke', h.L, h.ph, ppm, nah);
+4926:   if (!lowZ) for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) { const o = c.deco[k]; if (TREEH[o.kind] && naheBei(o.x, o.y)) sprite(decoSprite(o), o.x, o.y, 0, o.sz); }
+4927:   ctx.globalAlpha = 1;
+4928:   // Gebäude ( auch rausgezoomt live, damit sie immer nach oben ragen)
+4929:   if (c.land) for (const f of c.land.farms) if (f.s > i0 - 160 && f.s < i1 + 160 && umkreis(f.x, f.y)) bauHaus(f, true);
+4930:   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+4931:     const o = c.deco[k];
+4932:     if ((o.kind === 'farm' || o.kind === 'house') && umkreis(o.x, o.y)) bauHaus(o, o.kind === 'farm');
+4933:   }
+4934:   mktPylon(c, i0, i1);
+4935:   ltmBauten(c, i0, i1);
+4936:   drawGame(c, cam);
+4937:   // ---- Hoch oben: fliegende Gänse, Windräder
+4938:   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) if (c.deco[k].kind === 'geese' && c.deco[k].fled) drawGeeseFlying(c.deco[k], sv);
+4939:   for (let k = lowerBound(c.deco, i0 - 200); k < c.deco.length && c.deco[k].s <= i1 + 200; k++) if (c.deco[k].kind === 'mill' && !millNeu(c.deco[k])) drawMill(c.deco[k]);
+4940:   drawGusts(R);
+4941:   if (cam.k < 2.6) drawMapMarkers(c, cam, clamp((2.6 - cam.k) / 1.1, 0, 1));
+4942:   const welt = weiserVorn() ? ctx.getTransform() : null;
+4943:   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); TEXPPM = 0;
+4944:   drawWeatherFx();
+4945:   if (welt) { ctx.save(); ctx.setTransform(welt); ctx.globalAlpha = 0.85; drawWeiser(); ctx.restore(); }
+4946: }
+4947: // ---- Stillstehender Boden im Nahbereich: Wiese, Felder, Grenzen, Grundstücke, Gräben, Wege und Straße. Zeichnet in ctx rund um cam.
+4948: // Hier darf nichts von G.t oder dem Zufall abhängen: Das Ergebnis wird als Bild aufgehoben (BOD).
+4949: // Rückgabe false: hinter dem Nahbereich fehlen noch scharfe Kacheln, dort liegt so lange die grobe Karte.
+4950: function bodenStill(c, cam) {
+4951:   let [i0, i1, R] = visRange(); i0 = Math.max(0, i0 - 12 - i0 % 12); i1 = Math.min(c.n - 1, i1 + 12 - i1 % 12); R += 12;   // feste Schritte, damit benachbarte Kacheln genau zusammenpassen
+4952:   const coarse = cam.k < 3 ? 3 : 1, snow = c.weather === 'schnee', ppm = cam.k * DPR, nah = (x, y) => Math.hypot(x - cam.x, y - cam.y) < R + 8;
+4953:   ctx.fillStyle = tex('wiese', 32); ctx.fillRect(cam.x - R, cam.y - R, 2 * R, 2 * R);
+4954:   const fertig = landDraw(c, cam, false, 1);
+4955:   for (const p of c.parcels) {
+4956:     if (p.s1 < i0 - 6 || p.s0 > i1 + 6) continue;
+4957:     const name = feldTex(p), ref = PH.pointAt(c, p.s0, p.side * 10);
+4958:     ctx.fillStyle = tex(name, FIELDM[name], c.hs[p.s0] + p.rot, ref.x, ref.y); ctx.fill(parzNah(c, p));
+4959:     if (p.tint && !snow) { ctx.fillStyle = p.tint; ctx.fill(parzNah(c, p)); }
+4960:   }
+4961:   for (const p of c.parcels) if (p.s1 >= i0 - 12 && p.s0 <= i1 + 12) grenzBoden(ctx, c, p, ppm, nah);
+4962:   drawNear(c, cam, G.art, i0, i1, R, coarse, snow, lowerBound(c.deco, i0 - 160), o => o.s <= i1 + 160);
+4963:   return fertig;
+4964: }
+4965: // ---- Boden als Bild: Solange Drehung und Zoom gleich bleiben (Zielen, Wurf), wird der Boden in Kacheln von BOD.S Bildpunkten
+4966: // nur einmal gezeichnet und dann verschoben. Dreht oder zoomt die Kamera, werden dieselben Kacheln mitgedreht (bodenBewegt, v18.43):
+4967: // Vorher wurde der ganze Boden dabei in jedem Bild neu gezeichnet, das kostete rund das Zehnfache (Hauptmenü, Kameraschwenk, Zoomen).
+4968: // T gehört zur Drehung a und dem Zoom k. alt = der vorige Satz, er bleibt zu sehen, bis der neue das Bild füllt.
+4969: const BOD = { S: 512, max: 60, k: 0, a: 0, key: '', T: new Map(), frei: [], alt: null, fern: null, vorrat: 0, still: 0, gebaut: false };
+4970: function bodenWeg(T) { for (const t of T.values()) if (BOD.frei.length < 6) BOD.frei.push(t.cv); T.clear(); }
+4971: function bodenLeer() { bodenWeg(BOD.T); if (BOD.alt) { bodenWeg(BOD.alt.T); BOD.alt = null; } BOD.fern = null; }
+4972: function bodenSatz(cam) {   // neuer Satz Kacheln für diese Drehung und diesen Zoom
+4973:   const B = BOD; if (B.alt) bodenWeg(B.T); else if (B.T.size) { B.alt = { k: B.k, a: B.a, T: B.T }; B.T = new Map(); }
+4974:   B.k = cam.k; B.a = cam.a; B.vorrat = 0;
+4975: }
+4976: function bodenGilt() {   // andere Strecke, Schärfe oder Beschriftung: alles neu
+4977:   const key = LAND.key + '|' + DPR + '|' + (G.set.showMarks ? 1 : 0); if (BOD.key === key) return true;
+4978:   bodenLeer(); BOD.key = key; BOD.k = 0; BOD.still = 0; return false;
+4979: }
+4980: function bodenKappen(max) { max = Math.max(max, BOD.vorrat); for (const [k, t] of BOD.T) { if (BOD.T.size <= max) break; BOD.T.delete(k); if (BOD.frei.length < 6) BOD.frei.push(t.cv); } }
+4981: function bodenSicht(cam) {   // Lage des Bildes im gedrehten Kachelraster, auf ganze Bildpunkte gerundet
+4982:   const m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (cam.x * ca - cam.y * sa) * m - W * DPR / 2, v = (cam.x * sa + cam.y * ca) * m - H * DPR / 2, ru = Math.round(u), rv = Math.round(v);
+4983:   return { u: ru, v: rv, dx: (u - ru) / DPR, dy: (v - rv) / DPR };
+4984: }
+4985: function bodenKachel(c, cam, tx, ty) {
+4986:   const S = BOD.S, m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (tx + 0.5) * S / m, v = (ty + 0.5) * S / m;
+4987:   const q = BOD.frei.pop() || document.createElement('canvas'); if (q.width !== S || q.height !== S) q.width = q.height = S;
+4988:   const ctx0 = ctx, cam0 = G.cam, W0 = W, H0 = H, hint = G.camHint, tp = TEXPPM, g = q.getContext('2d', { alpha: false }), z = { x: u * ca + v * sa, y: -u * sa + v * ca, a: cam.a, k: cam.k }; let fertig = true;
+4989:   try {
+4990:     ctx = g; G.cam = z; W = H = S / DPR; TEXPPM = m; G.camHint = PH.project(c, z.x, z.y, hint || 0).i;
+4991:     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = PAL.meadow; g.fillRect(0, 0, S, S);
+4992:     g.setTransform(DPR, 0, 0, DPR, 0, 0); g.translate(W / 2, H / 2); g.rotate(z.a); g.scale(z.k, z.k); g.translate(-z.x, -z.y); g.imageSmoothingEnabled = true;
+4993:     fertig = bodenStill(c, z);
+4994:   } finally { ctx = ctx0; G.cam = cam0; W = W0; H = H0; G.camHint = hint; TEXPPM = tp; }
+4995:   return { cv: q, fertig, karte: !(LAND.basis && LAND.basis.offen), neu: performance.now() };   // karte: die grobe Karte war beim Zeichnen schon komplett
+4996: }
+4997: // Lohnt es, eine Bodenkachel nachzuzeichnen, der beim ersten Mal scharfes Land in der Ferne fehlte? Erst das Land fertig zeichnen (kleine Schritte je Bild), dann die
+4998: // Kachel genau einmal. Vorher (18.43) wurde sie dafür alle 200 ms komplett neu gemalt und meist wieder weggeworfen: Auf dem Handy war weit herausgezoomt in über der
+4999: // Hälfte der Bilder eine Kachel dran, es ruckelte mit 20 bis 30 Bildern je Sekunde (v18.44)
+5000: function bodenReif(c, cam, t, tx, ty) {
+5001:   if (!t.karte && !(LAND.basis && LAND.basis.offen)) return true;   // die grobe Karte ist inzwischen da
+5002:   const S = BOD.S, m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (tx + 0.5) * S / m, v = (ty + 0.5) * S / m, z = { x: u * ca + v * sa, y: -u * sa + v * ca, a: cam.a, k: cam.k }, W0 = W, H0 = H, hint = G.camHint;
+5003:   try {
+5004:     W = H = S / DPR; G.camHint = PH.project(c, z.x, z.y, hint || 0).i; const C = landCorners(z); if (!c.land || !landNeedFar(c, C)) return true;
+5005:     const b = landBucket(z.k), fehlt = landVisible(z, bbOf(C), b.TS).filter(([x, y]) => { const l = LAND.tiles.get(landKey(b, x, y, false)) || LAND.tiles.get(landKey(b, x, y, true)); return !l || l.alt; });
+5006:     if (fehlt.length) { landStep(c, fehlt.map(([x, y]) => [b, x, y, 0, false]), 2); const jetzt = performance.now(); if (fehlt.every(([x, y]) => LAND.sperre.get(landKey(b, x, y, false)) > jetzt)) t.neu = jetzt + 5000; }   // Land lässt sich gerade nicht zeichnen: diese Kachel zurückstellen, die anderen kommen dran
+5007:     return !fehlt.length;   // eben fertig geworden: gezeichnet wird im nächsten Bild, damit nicht beides zusammenkommt
+5008:   } finally { W = W0; H = H0; G.camHint = hint; }
+5009: }
+5010: function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild da und ist gezeichnet
+5011:   const S = BOD.S, B = BOD; bodenGilt(); B.gebaut = false;
+5012:   B.still = B.pk === cam.k && B.pa === cam.a ? B.still + 1 : 0; B.pk = cam.k; B.pa = cam.a;
+5013:   if (B.k !== cam.k || B.a !== cam.a) {
+5014:     if (G.throwAnim && bodenPasst(B.k, cam.k)) return false;   // rollt die Kugel, reicht der vorhandene Satz leicht vergrößert: Neu in voller Schärfe kommt er, wenn sie liegt
+5015:     if (B.still < (B.T.size ? 5 : 1)) return false;   // Kamera dreht oder zoomt noch
+5016:     bodenSatz(cam);
+5017:   }
+5018:   bodenKappen(B.max);   // auch wenn unten vorzeitig Schluss ist: beim schnellen Schwenken darf der Vorrat nicht wachsen
+5019:   const x0 = Math.floor(sicht.u / S), x1 = Math.floor((sicht.u + cv.width - 1) / S), y0 = Math.floor(sicht.v / S), y1 = Math.floor((sicht.v + cv.height - 1) / S), t0 = performance.now(), da = [], fehlt = [];
+5020:   for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) { const k = tx + '|' + ty, t = B.T.get(k); if (t) { da.push([tx, ty, t]); B.T.delete(k); B.T.set(k, t); } else fehlt.push([tx, ty]); }
+5021:   B.max = (x1 - x0 + 1) * (y1 - y0 + 1) + 2 * (x1 - x0 + y1 - y0) + 6;
+5022:   const mal = (tx, ty) => { const t = bodenKachel(c, cam, tx, ty); B.T.set(tx + '|' + ty, t); da.push([tx, ty, t]); };
+5023:   if (fehlt.length) {   // am Rand kommt eine Reihe dazu: sofort. Nach dem Drehen fehlt alles: je Bild ein paar, so lange live
+5024:     const viel = B.alt || fehlt.length > Math.max(x1 - x0, y1 - y0) + 2; let n = 0; B.gebaut = true;
+5025:     while (fehlt.length && (!viel || n < 1 || n < (B.alt ? 2 : 4) && performance.now() - t0 < (B.alt ? 3 : 5))) { mal(...fehlt.pop()); n++; }
+5026:     if (fehlt.length) return false;
+5027:   } else {   // Je Bild nur eine Arbeit: zuerst die Reihe, in die die Kamera gerade läuft (sonst fehlt sie gleich auf einmal), dann Kacheln mit grober Karte am Rand scharf nachzeichnen
+5028:     const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [], offen = ([tx, ty]) => !B.T.has(tx + '|' + ty);   // noch kein voriges Bild: beides NaN, keine Reihe
+5029:     if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
+5030:     if (Math.abs(dv) > 0.5) for (let tx = x0; tx <= x1; tx++) W2.push([tx, dv > 0 ? y1 + 1 : y0 - 1]);
+5031:     let n = W2.find(offen); const alt = n ? null : da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
+5032:     if (alt) {
+5033:       if (bodenReif(c, cam, alt[2], alt[0], alt[1])) { const t = alt[2], q = bodenKachel(c, cam, alt[0], alt[1]); if (q.fertig || q.karte && !t.karte) { q.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], q); alt[2] = q; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(q.cv); } }
+5034:     } else {
+5035:       if (!W2.length && B.pu != null && G.phase !== 'title' && !G.free && t0 - (B.vor || 0) > 120) { B.vor = t0; for (let tx = x0; tx <= x1; tx++) W2.push([tx, y0 - 1]); n = W2.find(offen); }   // Zielen: Der Wurf geht auf dem Bildschirm nach oben, die Reihe dort liegt dann schon bereit
+5036:       if (n) B.T.set(n[0] + '|' + n[1], bodenKachel(c, cam, n[0], n[1]));
+5037:     }
+5038:   }
+5039:   if (B.alt) { bodenWeg(B.alt.T); B.alt = null; }
+5040:   B.pu = sicht.u; B.pv = sicht.v;
+5041:   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+5042:   for (const [tx, ty, t] of da) {
+5043:     const x = tx * S - sicht.u, y = ty * S - sicht.v, f = t.vor ? (t0 - t.neu) / LAND.BLENDE : 1;
+5044:     if (f < 1) { ctx.drawImage(t.vor, x, y); ctx.globalAlpha = Math.max(0, f); ctx.drawImage(t.cv, x, y); ctx.globalAlpha = 1; } else { t.vor = null; ctx.drawImage(t.cv, x, y); }
+5045:   }
+5046:   ctx.restore();
+5047:   bodenKappen(B.max);
+5048:   return true;
+5049: }
+5050: // ---- Kamera dreht, zoomt oder wackelt: vorhandene Kacheln gedreht auflegen, am Rand kommen neue dazu. Rückgabe false: es reicht noch nicht, dann live
+5051: function bodenIm(cam, k, a) {   // Kacheln des Satzes (k, a), die im Bild liegen
+5052:   const S = BOD.S, m = k * DPR, q = k / cam.k, ca = Math.cos(a), sa = Math.sin(a), u = (cam.x * ca - cam.y * sa) * m, v = (cam.x * sa + cam.y * ca) * m, z = cam.a - a, cz = Math.cos(z), sz = Math.sin(z), rand = 6 * DPR;   // Rand: Wackeln und Rundung
+5053:   const hw = (W * DPR / 2 + rand) * q, hh = (H * DPR / 2 + rand) * q, bx = Math.abs(cz) * hw + Math.abs(sz) * hh, by = Math.abs(sz) * hw + Math.abs(cz) * hh, h = S / 2 * (Math.abs(cz) + Math.abs(sz)), out = [];
+5054:   for (let tx = Math.floor((u - bx) / S); tx <= Math.floor((u + bx) / S); tx++) for (let ty = Math.floor((v - by) / S); ty <= Math.floor((v + by) / S); ty++) {
+5055:     const dx = (tx + 0.5) * S - u, dy = (ty + 0.5) * S - v; if (Math.abs(dx * cz - dy * sz) < hw + h && Math.abs(dx * sz + dy * cz) < hh + h) out.push([tx, ty, Math.hypot(dx, dy)]);
+5056:   }
+5057:   return out;
+5058: }
+5059: function bodenLegen(satz, L) {   // zeichnet im Maß der Welt; ein halber Bildpunkt Überlappung, damit keine Fugen durchscheinen
+5060:   const S = BOD.S, m = satz.k * DPR; ctx.save(); ctx.globalAlpha = 1; ctx.rotate(-satz.a); ctx.scale(1 / m, 1 / m);
+5061:   for (const [tx, ty] of L) { const t = satz.T.get(tx + '|' + ty); ctx.drawImage(t.cv, tx * S - 0.5, ty * S - 0.5, S + 1, S + 1); }
+5062:   ctx.restore(); return true;
+5063: }
+5064: // Reichen die Kacheln beim Zoomen oder Schwenken noch nicht, liegt für ein paar Bilder die grobe Karte darunter. Vorher entstanden bis zu fünf Kacheln in einem einzigen
+5065: // Bild (oder der ganze Boden wurde live gezeichnet), das waren am Handy die Hänger von 75 bis 190 ms beim Rauszoomen (v18.44)
+5066: const grobDa = c => !!(c.land && LAND.basis && !LAND.basis.offen);
+5067: function bodenGrob(c, cam) {
+5068:   const bb = bbOf(landCorners(cam)); ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = PAL.meadow; ctx.fillRect(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]);
+5069:   for (const [k] of LAND.basis) { const t = LAND.tiles.get(k); if (!t || t.x0 > bb[2] || t.y0 > bb[3] || t.x0 + t.b.TS < bb[0] || t.y0 + t.b.TS < bb[1]) continue; const z = t.b.TS + 2 * t.pad; ctx.drawImage(t.cv, 0, 0, z * t.b.ppm, z * t.b.ppm, t.x0 - t.pad, t.y0 - t.pad, z, z); }
+5070:   ctx.restore();
+5071: }
+5072: // Vorrat für den weiten Blick beim Wurf: Wer zum Rollen herauszoomt, brauchte bisher mitten in der Bewegung einen neuen Satz Kacheln. Auf dem Handy fiel es dabei für eine
+5073: // halbe bis ganze Sekunde auf etwa 30 Bilder je Sekunde (Aufnahme vom S24, 31.12.). Jetzt entstehen sie in Ruhe beim Zielen, vom Werfer aus gut 170 m voraus. Beim Wurf bleibt
+5074: // die Drehung stehen, der Satz passt also auf den Bildpunkt genau, wenn man so weit herauszoomt wie beim letzten Mal (sonst so weit es geht)
+5075: function bodenFern(c) {
+5076:   const B = BOD, cam = G.cam, t = G.teams[G.turn], jetzt = performance.now(); if (!t || !t.ball || !bodenGilt() || B.k !== cam.k || B.a !== cam.a || jetzt - (B.fernT || 0) < ((G.drawMs || 0) + (B.fernMs || 0) > 22 ? 3000 : 45)) return;   // auf einem langsamen Handy wäre jede Kachel ein Aussetzer, auch beim Stehen: dort nur ab und zu eine
+5077:   const zeit = Math.min(12 - (G.drawMs || 0), 6), kw = G.baseK / G.zoom * 0.5, k = B.weitK && B.weitK > kw * 1.02 && B.weitK < cam.k / 1.3 ? B.weitK : Math.max(1.2, kw), h = -Math.PI / 2 - cam.a, key = [k, cam.a, t.ball.x, t.ball.y, W, H].join('|');
+5078:   if (k < LOWK * 1.1 || k > cam.k / 1.3) { B.fern = null; return; } if (zeit < 2) return;
+5079:   let F = B.fern; if (!F || F.key !== key) {
+5080:     const L = new Map(); for (let d = 0; d <= 170; d += 34) for (const [x, y] of bodenIm({ x: t.ball.x + Math.cos(h) * d, y: t.ball.y + Math.sin(h) * d, a: cam.a, k }, k, cam.a)) L.set(x + '|' + y, [x, y]);
+5081:     if (F) bodenWeg(F.T); F = B.fern = { key, k, a: cam.a, T: new Map(), L: [...L.values()].slice(0, 36), t: { karte: true, neu: 0 } };
+5082:   }
+5083:   const q = F.L[0]; if (!q) return; F.t.neu = 0;
+5084:   let reif = false; do { reif = bodenReif(c, F, F.t, q[0], q[1]) || F.t.neu > 0; } while (!reif && performance.now() - jetzt < zeit);
+5085:   if (!reif || performance.now() - jetzt > zeit) return;   // erst das scharfe Land dafür, in kleinen Schritten. neu gesetzt: Es lässt sich gerade nicht zeichnen, dann ohne
+5086:   if (LAND.basis && LAND.basis.offen) return;
+5087:   const t1 = performance.now(); F.L.shift(); F.T.set(q[0] + '|' + q[1], bodenKachel(c, F, q[0], q[1])); B.fernT = performance.now(); B.fernMs = Math.max(B.fernT - t1, (B.fernMs || 0) * 0.8);
+5088: }
+5089: const bodenPasst = (k, jetzt) => jetzt / k > 0.85 && jetzt / k < 1.4;
+5090: function bodenBewegt(c, cam) {
+5091:   const B = BOD, t0 = performance.now(), T = G.camT || cam; bodenGilt();
+5092:   const weg = Math.hypot(cam.x - (B.x ?? cam.x), cam.y - (B.y ?? cam.y)) * cam.k, dk = (T.k || cam.k) - cam.k || cam.k - (B.mk || cam.k); B.x = cam.x; B.y = cam.y; B.mk = cam.k;
+5093:   const FEIN = [5, 3, 2.5, 2.2], passt = k => bodenPasst(k, cam.k) && !FEIN.some(g => cam.k > g && k <= g);   // ab diesen Zoomstufen kommen Gras und Schilf dazu
+5094:   const F = B.fern, raus = G.throwAnim && dk < -0.001 * cam.k, weit = k => raus && cam.k / k > 0.98 && cam.k / k < 4;   // beim Rauszoomen darf der weite Satz kurz unscharf sein: Jede Zwischenstufe neu zu malen wäre umsonst
+5095:   if (F && F.T.size && F.a === cam.a && B.k !== F.k && G.throwAnim && (weit(F.k) || bodenPasst(F.k, cam.k)) && !(B.k && passt(B.k))) { bodenSatz(F); B.T = F.T; B.vorrat = F.T.size + 12; B.fern = null; }
+5096:   else if (!B.k || !passt(B.k) && !(B.vorrat && (weit(B.k) || bodenPasst(B.k, cam.k)))) {   // neuer Satz, der in Zoomrichtung möglichst lange passt
+5097:     let k = dk < 0 ? Math.max(T.k || 0, cam.k / 1.3) : dk > 0 ? Math.min(T.k || 1e9, cam.k / 0.9) : cam.k; for (const g of FEIN) if (cam.k > g && k <= g) { k = g * 1.001; break; }   // Einzelheiten (Gras, Schilf) nicht früher weglassen als beim Zeichnen ohne Vorrat
+5098:     bodenSatz({ a: cam.a, k });
+5099:     if (B.alt && (cam.k / B.alt.k > 2.2 || cam.k / B.alt.k < 0.45)) { bodenWeg(B.alt.T); B.alt = null; }
+5100:   }
+5101:   if (G.throwAnim && Math.abs(dk) < 0.001 * cam.k) B.weitK = cam.k;   // so weit schaut dieser Spieler beim Rollen
+5102:   const L = bodenIm(cam, B.k, B.a), fehlt = L.filter(([x, y]) => !B.T.has(x + '|' + y)).sort((p, q) => q[2] - p[2]);
+5103:   for (const [x, y] of L) { const k = x + '|' + y, t = B.T.get(k); if (t) { B.T.delete(k); B.T.set(k, t); } }   // zuletzt gebraucht ans Ende
+5104:   const A = B.alt && fehlt.length ? bodenIm(cam, B.alt.k, B.alt.a) : null, reicht = A && A.every(([x, y]) => B.alt.T.has(x + '|' + y));   // der vorige Satz füllt das Bild noch
+5105:   if (!B.gebaut && fehlt.length && weg < 200) {   // rast die Kamera quer über die Strecke, lohnt es nicht
+5106:     const alle = !reicht && !grobDa(c) && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < (G.throwAnim && mobileDock() ? 1 : 3) && performance.now() - t0 < 4); n++) { const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
+5107:   } else if (!B.gebaut && !fehlt.length) {   // Kacheln, denen beim Zeichnen noch scharfes Land in der Ferne fehlte, nach und nach erneuern
+5108:     const q = L.find(([x, y]) => { const t = B.T.get(x + '|' + y); return !t.fertig && t0 - t.neu > 300; });
+5109:     if (q && bodenReif(c, B, B.T.get(q[0] + '|' + q[1]), q[0], q[1])) { const k = q[0] + '|' + q[1], t = B.T.get(k), n = bodenKachel(c, B, q[0], q[1]); if (n.fertig || n.karte && !t.karte) { B.T.set(k, n); if (B.frei.length < 6) B.frei.push(t.cv); } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
+5110:   }
+5111:   B.gebaut = false; B.max = L.length + 8; bodenKappen(B.max);
+5112:   if (!fehlt.length) {
+5113:     const nah = B.vorrat && B.alt && cam.k / B.k > 1.4;   // noch mitten im Rauszoomen: Der weite Satz ist hier zu grob, die nahen Kacheln liegen scharf darüber
+5114:     if (B.alt && !nah) { bodenWeg(B.alt.T); B.alt = null; }
+5115:     bodenLegen(B, L); if (nah) bodenLegen(B.alt, bodenIm(cam, B.alt.k, B.alt.a).filter(([x, y]) => B.alt.T.has(x + '|' + y)));
+5116:     return true;
+5117:   }
+5118:   if (reicht) return bodenLegen(B.alt, A);
+5119:   if (!grobDa(c)) return false;
+5120:   bodenGrob(c, cam); if (A) bodenLegen(B.alt, A.filter(([x, y]) => B.alt.T.has(x + '|' + y)));
+5121:   return bodenLegen(B, L.filter(([x, y]) => B.T.has(x + '|' + y)));
+5122: }
+5123: const GLANZ = [[0, 0.25], [0.08, 0.25], [0.18, 0.25], [0.3, 0.25]];
+5124: function strassenGlanz(c) { return [-1, 1].map(sg => { const n = c.n, R = new Float32Array(n), Q = new Int8Array(n); for (let i = 0; i < n; i++) R[i] = clamp(-(c.crown[i] * sg + c.tilt[i]) * 18, -0.5, 0.5); for (let i = 0; i < n; i++) { let v = 0, m = 0; for (let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) { v += R[j]; m++; } Q[i] = Math.round(v / m * 16); } return Q; }); }
+5125: const LOWK = 2.0;   // darunter kommt die stillstehende Landschaft komplett aus den Kacheln
+5126: // Nahbereich live (normales Spiel): Felder-Feinschliff, Grundstücke, Gräben, Zufahrten, Straße mit allen Details
+5127: function drawNear(c, cam, A, i0, i1, R, coarse, snow, kd0, inView) {
+5128:   if (G.set.qual !== 'spar') { ctx.save(); ctx.globalAlpha = clamp(cam.k / 6, 0.4, 1); ctx.fillStyle = tex('macro', 170); ctx.fillRect(cam.x - R, cam.y - R, 2 * R, 2 * R); ctx.restore(); }
+5129:   // ---- Grundstücke: Hofstellen und Hausgärten folgen der Straße
+5130:   for (const q of c.plots) { if (q.s1 < i0 || q.s0 > i1) continue; plotDraw(c, q, snow, coarse); }
+5131:   // ---- Bodenschichten: Höfe, Häuser, Kranstellflächen
+5132:   for (let k = kd0; k < c.deco.length && inView(c.deco[k]); k++) {
+5133:     const o = c.deco[k];
+5134:     if (o.kind === 'farm') sprite(A.farms[o.v].ground, o.x, o.y, o.rot);
+5135:     else if (o.kind === 'house') sprite(A.houses[o.v].ground, o.x, o.y, o.rot);
+5136:     else if (o.kind === 'mill') {
+5137:       if (imBlick(16)(o.x, o.y)) platzZeichnen(ctx, o, snow);
+5138:     }
+5139:   }
+5140:   // ---- Straßengraben & Grünstreifen
+5141:   ribbon(i0, i1, i => -edgeOf(c, i) - 0.65 - 0.25 * Math.sin(i * 0.9), i => edgeOf(c, i) + 0.65 + 0.25 * Math.sin(i * 0.8 + 2), PAL.bank, coarse);
+5142:   ribbon(i0, i1, i => -edgeOf(c, i) + 0.1, i => edgeOf(c, i) - 0.1, PAL.mud, coarse);
+5143:   ribbon(i0, i1, i => -edgeOf(c, i) + 0.55, i => edgeOf(c, i) - 0.55, tex('wasser', 8), coarse);
+5144:   if (!snow && c.weather !== 'frost') for (const sd of [-1, 1]) { polyline(i0, i1, i => sd * (edgeOf(c, i) - 0.62), coarse); ctx.strokeStyle = 'rgba(190,215,225,.22)'; ctx.lineWidth = 0.12; ctx.stroke(); }
+5145:   for (const rr of c.reedRuns) {
+5146:     if (rr.s1 < i0 || rr.s0 > i1) continue;
+5147:     const a = Math.max(rr.s0, i0), b = Math.min(rr.s1, i1), sd = rr.side, j = i => 0.18 * Math.sin(i * 1.9 + sd) + 0.1 * Math.sin(i * 0.7);
+5148:     if (rr.outer) ribbon(a, b, i => sd * (edgeOf(c, i) - 1.05 + j(i)), i => sd * (edgeOf(c, i) - 0.25), tex('schilf', 4), coarse);
+5149:     else ribbon(a, b, i => sd * (c.rw[i] + BANKW + 0.25), i => sd * (c.rw[i] + BANKW + 1.0 + j(i)), tex('schilf', 4), coarse);
+5150:   }
+
+### Zeilen 5446-5475
+5446: function drawWeatherFx() {
+5447:   const w = G.course.weather, t = G.t, fx = !!G.set.weatherFx; let lg = null;
+5448:   const lk = [W, H, w, G.time, fx].join('|'), frisch = WETTER.lage && WETTER.lk === lk && Math.abs(t - WETTER.lt) < 0.1;   // Wolken ziehen langsam und liegen weich: zehnmal je Sekunde neu malen reicht (v18.43)
+5449:   if (!frisch) { WETTER.lk = lk; WETTER.lt = t; WETTER.da = false;
+5450:   if (w === 'wolken' || w === 'sonne') { // Wolkenschatten ziehen über die Landschaft
+5451:     if (!WETTER.wolke) { const q = document.createElement('canvas'); q.width = q.height = 130; const g = q.getContext('2d'), v = g && g.createRadialGradient(65, 65, 2.5, 65, 65, 65); if (g) { v.addColorStop(0, 'rgba(20,30,40,.12)'); v.addColorStop(1, 'rgba(20,30,40,0)'); g.fillStyle = v; g.fillRect(0, 0, 130, 130); WETTER.wolke = q; } }
+5452:     const n = !WETTER.wolke ? 0 : w === 'wolken' ? 5 : 2;   // kein Grafikspeicher: ohne Wolken weiter
+5453:     for (let i = 0; i < n; i++) {
+5454:       const x = ((i * 397 + t * 14 * (G.windNow ? G.windNow.v / 4 + 0.3 : 1)) % (W + 600)) - 300, y = (i * 233) % H;
+5455:       if (x < -260 || x > W + 260) continue;
+5456:       if (!lg) { const F = 0.25, q = WETTER.lage || (WETTER.lage = document.createElement('canvas')), a = Math.ceil(W * F), b = Math.ceil(H * F); if (q.width !== a || q.height !== b) { q.width = a; q.height = b; } lg = q.getContext('2d'); if (!lg) { WETTER.lage = null; break; } lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, a, b); lg.setTransform(a / W, 0, 0, b / H, 0, 0); }
+5457:       lg.drawImage(WETTER.wolke, x - 260, y - 260, 520, 520);
+5458:     }
+5459:   } }
+5460:   const wb = wetterBild(w, fx); if (lg) { if (wb) lg.drawImage(wb, 0, 0, W, H); WETTER.da = true; } if (WETTER.da && WETTER.lage) ctx.drawImage(WETTER.lage, 0, 0, W, H); else if (wb) ctx.drawImage(wb, 0, 0, W, H);   // Wolken und Tönung klein zusammenlegen: eine bildschirmgroße Fläche statt bis zu fünf
+5461:   if (!fx) return;
+5462:   if (w === 'regen') {
+5463:     ctx.strokeStyle = 'rgba(200,215,230,.35)'; ctx.lineWidth = 1; ctx.beginPath();
+5464:     for (let i = 0; i < 150; i++) { const x = ((i * 97.3 + t * 60 * (i % 3 + 2)) % (W + 60)) - 30, y = ((i * 53.7 + t * 900) % (H + 40)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); }
+5465:     ctx.stroke();
+5466:   }
+5467:   if (w === 'schnee') {
+5468:     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath();
+5469:     for (let i = 0; i < 120; i++) { const x = ((i * 71.3 + Math.sin(t + i) * 20 + t * 15) % (W + 20)) - 10, y = ((i * 37.9 + t * (40 + i % 5 * 12)) % (H + 20)) - 10, q = 1 + (i % 3) * 0.6; ctx.moveTo(x + q, y); ctx.arc(x, y, q, 0, TAU); }
+5470:     ctx.fill();
+5471:   }
+5472: }
+5473: const GUSTS = Array.from({ length: 60 }, (_, i) => ({ x: Math.random(), y: Math.random(), l: 0.5 + Math.random(), p: i * 0.37 }));
+5474: function drawGusts(R) {
+5475:   if (!G.windNow || G.windNow.v < 1) return;
+
+### Zeilen 5605-5725
+5605: }
+5606: 
+5607: // ---------------- Schleife ----------------
+5608: let lastT = performance.now(), lastDraw = 0;
+5609: let frameErr = 0;
+5610: // Höchstens 60 Bilder pro Sekunde auf Handys und Tablets (auch bei 90/120 Hz), am PC im Takt des Bildschirms. Ruhige Momente (Zielen,
+5611: // Hauptmenü) laufen genauso flüssig, wenn das Gerät es locker schafft (RUHE), sonst mit gleichmäßigen 30.
+5612: // Akku (v18.44): Der Verbrauch hängt fast nur an der Zahl der gezeichneten Bilder. Auf Handys und Tablets deshalb 60 nur, solange sich wirklich etwas
+5613: // bewegt (Wurf, Kamera, Finger). Steht das Bild beim Zielen oder Warten, reichen 30, nach einer Minute ohne Berührung 20. „Schön“ bleibt beim Zielen
+5614: // bei 60, „Akku sparen“ zeichnet auch den Wurf mit 30.
+5615: G.lastInput = 0;
+5616: for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(ev, e => { if (ev !== 'pointermove' || e.buttons || e.pressure > 0) { G.lastInput = performance.now(); if (e.isTrusted) G.aimN = (G.aimN || 0) + 1; } }, { capture: true, passive: true });
+5617: function camBusy() {
+5618:   const c = G.cam, T = G.camT; if (!T || !c) return false;
+5619:   const k = c.k || 1;
+5620:   return (Math.abs(c.x - T.x) + Math.abs(c.y - T.y)) * k > 0.6 || Math.abs(angDiff(T.a, c.a)) > 0.002 || Math.abs((T.k || G.baseK) - c.k) / k > 0.003;
+5621: }
+5622: // Takt des Bildschirms messen: Nur jedes, jedes zweite, dritte … Bild zeichnen läuft gleichmäßig. Am PC nie unter 60 (75 Hz: 75, 144 Hz: 72)
+5623: const TAKT = { last: 0, g: [], ms: 1000 / 60, voll: false };   // voll: ein Handy mit 90 Hz zeichnet jedes Bild, wenn es das locker schafft, sonst gleichmäßig jedes zweite
+5624: function taktStep(now) {
+5625:   const d = now - TAKT.last; TAKT.last = now; if (d < 3 || d > 60) return;
+5626:   TAKT.g.push(d); if (TAKT.g.length >= 60) { TAKT.ms = Math.min(1000 / 60, TAKT.g.sort((a, b) => a - b)[20]); TAKT.g = []; TAKT.voll = (G.drawMs || 99) < (TAKT.voll ? 7 : 4.5); }   // eher die kurzen Abstände: ausgefallene Bilder zählen nicht
+5627: }
+5628: const fluessig = () => { const n = 1000 / 60 / TAKT.ms; return TAKT.ms * Math.max(1, isTouch() && n > 1.3 && n < 1.88 && !TAKT.voll ? 2 : Math.floor(n + 0.12)); };
+5629: // Schafft das Gerät ruhige Momente flüssig? Gemessen wird der Abstand der gezeichneten Bilder, getrennt für Hauptmenü und Spiel. Fällt mehr als
+5630: // jedes vierte Bild aus: zurück auf 30. Läuft ein späterer Wurf sauber, noch ein Versuch, nach drei Fehlschlägen nicht mehr.
+5631: const RUHE = { spiel: { an: true, fehl: 0 }, title: { an: true, fehl: 0, aus: 0 }, art: '', soll: 0, n: 0, lang: 0 };
+5632: function ruheStep(d, soll) {
+5633:   const art = G.phase === 'title' ? 'title' : 'spiel', wurf = !!G.throwAnim, k = art + wurf; if (RUHE.art !== k || Math.abs(RUHE.soll - soll) > 3) { RUHE.art = k; RUHE.soll = soll; RUHE.n = RUHE.lang = 0; return; }   // Wechsel: Der erste Abstand gehört noch zum alten Takt
+5634:   if (window.__fps || soll > 20 || d > 250 || document.hidden) return;
+5635:   RUHE.n++; if (d > soll * 1.6) RUHE.lang++; if (RUHE.n < 60) return;
+5636:   const q = RUHE.lang / RUHE.n, R = RUHE[art]; RUHE.n = RUHE.lang = 0;
+5637:   if (R.an && q > 0.25) { R.an = false; R.fehl++; R.aus = performance.now(); } else if (!R.an && wurf && q < 0.05 && R.fehl < 3) R.an = true;
+5638: }
+5639: function ruhig60(now) {
+5640:   const T = RUHE.title; if (!T.an && T.fehl < 3 && now - T.aus > 20000) T.an = true;   // im Hauptmenü wird nie geworfen: nach einer Weile neu versuchen
+5641:   if (G.set.qual === 'spar' || !RUHE[G.phase === 'title' ? 'title' : 'spiel'].an) return false;
+5642:   if (!isTouch()) return !((G.drawMs || 0) > 13);
+5643:   return G.set.qual === 'hoch' ? now - G.lastInput < 60000 : G.phase === 'title' && now - G.lastInput < 20000;   // am Handy nur kurz bzw. nur bei „Schön“, dann Akku schonen
+5644: }
+5645: function frameGap(now) {
+5646:   if (window.__fps) return 1000 / window.__fps;
+5647:   const scr = document.querySelector('.screen.on');
+5648:   if (G.phase === 'title') return scr && scr.id !== 'scrTitle' ? 1000 / 4 : ruhig60(now) ? fluessig() : 1000 / 30;
+5649:   if (scr || G.paused) return 1000 / 12;
+5650:   const finger = now - G.lastInput < 1500;
+5651:   if (G.set.qual === 'spar' && isTouch() && !finger && G.phase !== 'intro') return G.throwAnim || now - G.lastInput < 60000 ? 1000 / 30 : 1000 / 20;
+5652:   if (G.throwAnim || G.particles.length || G.shake > 0 || finger || !['aim', 'cpu', 'remote', 'settle', 'end'].includes(G.phase) || camBusy() || ruhig60(now)) return fluessig();
+5653:   return isTouch() && now - G.lastInput > 60000 ? 1000 / 20 : 1000 / 30;
+5654: }
+5655: // Nächstes Bild anfordern. Wer bei 120 Hz jeden Takt nachfragt, hält den Bildschirm auf 120 und den Prozessor wach, auch wenn nur jedes vierte Bild
+5656: // gezeichnet wird. Deshalb in ruhigen Momenten bis kurz vorher schlafen, höchstens 40 ms, damit Tippen und Seitenwechsel sofort ankommen.
+5657: function naechstes(rest) {
+5658:   const w = Math.min(40, rest - TAKT.ms * 1.5);
+5659:   if (!window.__fps && isTouch() && rest > 25 && w > 6 && (TAKT.ms < 12 || rest > 60)) { TAKT.last = 0; setTimeout(() => requestAnimationFrame(frame), w); }   // last 0: dieser Abstand zählt nicht als Bildschirmtakt
+5660:   else requestAnimationFrame(frame);
+5661: }
+5662: // Tempo-Anzeige zum Testen im Browser: ?tempo=1 (bleibt aus, wenn die Seite ohne den Zusatz geladen wird)
+5663: function tempoZeigen(now, d) {
+5664:   const T = TEMPO; T.n++; if (d < 1000) T.max = Math.max(T.max, d); if (now - T.t < 1000) return;
+5665:   if (!T.el) { const e = T.el = document.createElement('div'); e.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99999;background:rgba(0,0,0,.75);color:#fff;font:700 13px sans-serif;padding:4px 9px;border-radius:8px;pointer-events:none;white-space:nowrap'; document.body.append(e); }
+5666:   T.el.textContent = `${String(window.FLEU_VER)} · ${Math.round(T.n * 1000 / (now - T.t))} Bilder/s · längste Pause ${Math.round(T.max)} ms`; T.t = now; T.n = T.max = 0;
+5667: }
+5668: // Handy: Das Bedienfeld unten deckt beim Zielen gut ein Viertel des Bildes zu. Darunter nichts zeichnen, das spart Akku (v18.44). Das Feld ist dafür undurchsichtig (.dock).
+5669: // 24 Punkte Zugabe für die runden Ecken. Klappt das Feld beim Wurf ein, steht G.panelTop sofort auf H, dann wird gleich wieder alles gezeichnet.
+5670: const KANTE = { y: 0, H: 0 };
+5671: function kanteMessen() { const r = $('dock').getBoundingClientRect(); KANTE.H = H; KANTE.y = mobileDock() && r.height ? r.top - cv.getBoundingClientRect().top + 24 : H; }
+5672: if (window.ResizeObserver) new ResizeObserver(kanteMessen).observe($('dock'));
+5673: function malen() {
+5674:   if (KANTE.H !== H) kanteMessen();   // Bildschirm gedreht oder Fenster geändert
+5675:   if (G.phase === 'title' || G.phase === 'end' || G.throwAnim || !(G.panelTop < H) || !(KANTE.y > 0 && KANTE.y < H)) { draw(); return; }
+5676:   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#141414'; ctx.fillRect(0, 0, cv.width, cv.height);   // einmal alles deckend füllen (Farbe des Bedienfelds): sonst muss der Grafikchip wegen des Ausschnitts erst das ganze vorige Bild übernehmen. Beim Wurf ohne Ausschnitt
+5677:   ctx.beginPath(); ctx.rect(0, 0, cv.width, Math.ceil(KANTE.y * DPR)); ctx.clip();
+5678:   try { draw(); } finally { ctx.restore(); }
+5679: }
+5680: function frame(now) {
+5681:   taktStep(now);
+5682:   let soll = 1000 / 30; try { titleStep(now); soll = frameGap(now); } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); }
+5683:   const zeichnen = now - lastDraw >= soll - 2;
+5684:   naechstes(zeichnen ? soll : soll - (now - lastDraw));   // Schleife läuft weiter, auch wenn mal etwas schiefgeht
+5685:   if (!zeichnen) return;
+5686:   ruheStep(now - lastDraw, soll); const abstand = now - lastDraw;
+5687:   lastDraw = now; G.fpsN = (G.fpsN || 0) + 1;
+5688:   const dt = Math.min(0.05, (now - lastT) / 1000) * (window.__speed || 1); lastT = now;
+5689:   G.t += dt;
+5690:   try {
+5691:     if (G.course) update(dt);
+5692:     if (!isFinite(G.cam.x) || !isFinite(G.cam.y) || !isFinite(G.cam.k) || !isFinite(G.cam.a)) recoverCam();
+5693:     // Eine Seite (Verein, Bestenliste, Pause …) deckt das Bild ab: einmal zeichnen, dann stehen lassen – spart Akku, nichts ruckelt
+5694:     const cover = !!document.querySelector('.screen.on:not(#scrTitle)');
+5695:     if (cover && G.coverDrawn) return;
+5696:     G.coverDrawn = cover;
+5697:     autoQStep(now, soll); if (TEMPO) tempoZeigen(now, abstand);   // gezeichnete Bilder zählen: Bei 120 Hz lagen dazwischen leere Takte, dann merkte die Automatik nichts (v18.43)
+5698:     const t0 = performance.now(); malen(); const dms = performance.now() - t0; G.drawMs = G.drawMs ? G.drawMs * 0.9 + dms * 0.1 : dms;
+5699:     // Ruhige Momente nutzen, um die weite Landschaft vorzuzeichnen: nur, wenn man so weit überhaupt rauszoomen kann (freie Kamera, kleine Fenster), und nie während einer Bewegung.
+5700:     // Sonst rechnete das Handy beim Zielen nach jedem Wurf rund 60 Kacheln, die keiner zu sehen bekam (v18.43)
+5701:     const c = G.course; if (c && c.land && !G.paused && !G.throwAnim && (G.free || G.baseK * 0.5 / G.zoom < LOWK * 1.1) && now - G.lastInput > 400 && !camBusy() && ['aim', 'intro', 'cpu', 'remote'].includes(G.phase)) landPrefetch(c, G.cam, Math.min(3, 8 - G.drawMs));
+5702:     if (c && c.land && mobileDock() && !G.paused && !G.throwAnim && !G.free && now - G.lastInput > 250 && !camBusy() && ['aim', 'intro', 'cpu', 'remote'].includes(G.phase)) bodenFern(c);
+5703:     bwFrame(); rvVis(); rvThru();
+5704:   } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); cv.width = cv.width; recoverCam(); }   // Größe setzen löscht hängen gebliebene Zeichen-Einstellungen (Ausschnitt, Durchsichtigkeit)
+5705: }
+5706: function recoverCam() {
+5707:   const t = G.teams[G.turn] || G.teams[0];
+5708:   if (t && t.ball && !isFinite(t.ball.x)) Object.assign(t.ball, PH.place(G.course, clamp(t.ball.s || G.course.start, 2, G.course.n - 3), 0));
+5709:   const c2 = t && t.ball ? camFor(t.ball, t.leg) : { x: 0, y: 0, a: 0, k: G.baseK };
+5710:   Object.assign(G.cam, c2); Object.assign(G.camT, c2);
+5711: }
+5712: function update(dt) {
+5713:   if (G.paused) return;
+5714:   const cam = G.cam, T = G.camT;
+5715:   if (G.throwAnim) {
+5716:     const A = G.throwAnim, P = A.res.path, n = P.length / 3;
+5717:     const spd = (A.i <= A.res.landIdx ? 1 : A.rate) * G.tempo;
+5718:     A.i += dt * 60 * spd;
+5719:     const i = Math.min(n - 1, Math.floor(A.i));
+5720:     const j = Math.min(n - 1, i + 1), u = clamp(A.i - i, 0, 1);   // zwischen zwei Rechenschritten weiterziehen, sonst zuckt die Kugel bei anderem Takt als 60 Hz
+5721:     const x = lerp(P[i * 3], P[j * 3], u), y = lerp(P[i * 3 + 1], P[j * 3 + 1], u);
+5722:     let z = lerp(P[i * 3 + 2], P[j * 3 + 2], u);
+5723:     // Gummi hüpft nach dem Aufsetzen noch ein paar Mal
+5724:     const prev = A.ball;
+5725:     A.ball = { x, y, z, rot: (prev ? prev.rot : 0) + (prev ? Math.hypot(x - prev.x, y - prev.y) * 2.6 : 0) };
+
+### Zeilen 12326-12380
+12326: function streifBild(art) {
+12327:   const w = G.course.weather, key = 'st' + art + w, hit = BAU.cv.get(key); if (hit) return hit;
+12328:   const tp = TEXPPM; TEXPPM = 0; try { return streifNeu(art, w, key); } finally { TEXPPM = tp; }
+12329: }
+12330: function streifNeu(art, w, key) {
+12331:   const [B, H, P0] = STREIF[art], P = P0 * (G.set.qual === 'hoch' ? 1 : 0.7), r = rng(art.length * 131 + art.charCodeAt(0)), neu = (x, y) => { const c = document.createElement('canvas'); c.width = Math.round(x * P); c.height = Math.round(y * P); const g = c.getContext('2d'); g.scale(P, P); return [c, g]; };
+12332:   const [cv, g] = neu(B, H), [sh, h] = neu(B, H), m = H / 2, snow = w === 'schnee', kalt = snow || w === 'frost'; g.lineCap = g.lineJoin = 'round';
+12333:   const F = Array.from({ length: 6 }, () => r() * TAU), rausch = (x, n) => 0.5 * Math.sin(x * TAU / B * (5 + n) + F[n]) + 0.3 * Math.sin(x * TAU / B * (13 + n) + F[(n + 2) % 6]) + 0.2 * Math.sin(x * TAU / B * (31 + n * 2) + F[(n + 4) % 6]);
+12334:   const band = (g, st, al, b, z, mi) => { g.fillStyle = st; g.globalAlpha = al; g.beginPath(); for (let x = -0.5; x <= B + 0.5; x += 0.25) g.lineTo(x, m + (mi ? mi(x) : 0) - b - z * rausch(x, 0)); for (let x = B + 0.5; x >= -0.5; x -= 0.25) g.lineTo(x, m + (mi ? mi(x) : 0) + b + z * rausch(x, 1)); g.closePath(); g.fill(); g.globalAlpha = 1; };
+12335:   const um = (x, rad, fn) => { for (const d of [-B, 0, B]) if (x + d > -rad && x + d < B + rad) { g.save(); g.translate(d, 0); fn(); g.restore(); } };
+12336:   const T = snow ? ['#eef2f5', '#dbe2e8', '#c9ccbc', '#f6f8fa'] : w === 'frost' ? ['#a9bba0', '#c3cfbf', '#8a9a7c', '#d3dccf'] : ['#567638', '#64863f', '#48652f', '#74914a', '#5d7c3a', '#8f8c52', '#7d9a50'], stroh = snow ? '#c8c3ab' : '#a9985f';
+12337:   const halme = (n, y, streu, len, hin, breit, C) => { for (let i = 0; i < n; i++) { const x = r() * B, s = r() < 0.5 ? -1 : 1, q = m + s * (y + (r() - 0.5) * 2 * streu + 0.25 * rausch(x, s > 0 ? 1 : 0)), l = len * (0.4 + r() * 0.8), a = (hin === 0 ? r() * TAU : s * hin * Math.PI / 2 + (r() - 0.5) * 1.7), dx = Math.cos(a) * l, dy = Math.sin(a) * l; g.strokeStyle = (C || T)[Math.floor(r() * (C || T).length)]; g.lineWidth = breit * (0.7 + r() * 0.6); g.globalAlpha = 0.55 + r() * 0.45; um(x, 1.5, () => { g.beginPath(); g.moveTo(x, q); g.quadraticCurveTo(x + dx * 0.4, q + dy * 0.7, x + dx, q + dy); g.stroke(); }); } g.globalAlpha = 1; };
+12338:   const gras = b => { band(g, snow ? '#b9c3c9' : '#3f5628', 0.28, b + 0.3, 0.45); band(g, tex('gruen', 4), 1, b, 0.4); halme(1500, b - 0.05, 0.35, 0.5, 1, 0.05); halme(900, b * 0.5, b * 0.5, 0.32, 0, 0.05); };
+12339:   if (art === 'graben') {
+12340:     const mi = x => 0.18 * rausch(x, 3); gras(1.85); for (const [b, al] of [[1.35, 0.16], [1.12, 0.2], [0.94, 0.28]]) band(g, snow ? '#5f6d72' : '#22301a', al, b, 0.14, mi); band(g, snow ? '#7d8488' : '#3a3222', 0.9, 0.7, 0.12, mi);
+12341:     band(g, kalt ? '#c6d6de' : '#1f3133', 1, 0.52, 0.16, mi); if (!kalt) { band(g, tex('wasser', 8), 0.8, 0.5, 0.16, mi); band(g, '#9fb9c0', 0.16, 0.12, 0.2, x => mi(x) + 0.2 * rausch(x, 4)); }
+12342:     halme(1500, 0.98, 0.2, 0.46, -1, 0.05); halme(500, 1.25, 0.25, 0.4, 0, 0.05);
+12343:     for (let k = 0; k < 6; k++) { const x0 = r() * B, l = 1 + r() * 3, s = r() < 0.5 ? -1 : 1; for (let i = 0; i < 46 * l; i++) { const x = x0 + (r() + r() - 1) * l, y = m + s * (0.62 + (r() - 0.5) * 0.5), a = r() * TAU, q = 0.25 + r() * 0.5; g.strokeStyle = [stroh, '#c2b27c', '#8a7a48', '#6f7a3e'][Math.floor(r() * 4)]; g.lineWidth = 0.045; um(x, 1, () => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); g.stroke(); }); } }   // Schilf
+12344:   } else if (art === 'rain' || art === 'zaun') {
+12345:     gras(art === 'zaun' ? 0.95 : 1.15); halme(260, 0.3, 0.5, 0.55, 0, 0.05, [stroh, '#8f8c52', T[0]]);
+12346:     if (art === 'zaun') { g.strokeStyle = 'rgba(30,30,28,.45)'; g.lineWidth = 0.035; for (const y of [-0.07, 0.07]) { g.beginPath(); g.moveTo(-1, m + y); g.lineTo(B + 1, m + y); g.stroke(); } for (let x = 2; x < B; x += 4) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x - 0.05, m - 0.08, 0.42, 0.2); g.fillStyle = snow ? '#efe9dd' : '#8d7350'; g.fillRect(x - 0.11, m - 0.11, 0.22, 0.22); g.fillStyle = 'rgba(255,240,210,.4)'; g.fillRect(x - 0.11, m - 0.11, 0.1, 0.1); } }
+12347:   } else if (art === 'kante') {   // lockere Grasbüschel am Rand von Kies, Linie = Kante
+12348:     const dicht = x => 0.45 + 0.6 * rausch(x, 2); for (let i = 0; i < 900; i++) { const x = r() * B; if (r() > dicht(x)) continue; const y = m + (r() - 0.35) * 0.5, a = -Math.PI / 2 + (r() - 0.5) * 2.4, l = 0.12 + r() * 0.3; g.strokeStyle = T[Math.floor(r() * T.length)]; g.lineWidth = 0.05; um(x, 1, () => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }); }
+12349:   } else {   // Wallhecke: Erdwall mit Laub und Gras, darauf dichte Sträucher in verschiedenen Größen
+12350:     const A = G.art, stau = (b, k, y) => { const x = r() * B, W = b.w * k, U = b.h * k, z = m + y; um(x, W, () => g.drawImage(b.c, x - W / 2, z - U / 2, W, U)); h.fillStyle = '#000'; for (const d of [-B, 0, B]) { h.beginPath(); h.ellipse(x + d, z, W * 0.4, U * 0.4, 0, 0, TAU); h.fill(); } };
+12351:     band(g, snow ? '#aab4ba' : '#33401f', 0.3, 2.15, 0.35); band(g, snow ? '#cfd6da' : '#5a4a30', 0.75, 1.55, 0.3); halme(900, 1.6, 0.3, 0.45, 1, 0.05); for (let i = 0; i < 500; i++) { const x = r() * B, y = m + (r() - 0.5) * 3.6; g.fillStyle = snow ? '#e8edf0' : ['#7a4a22', '#93602c', '#5d4a2a', '#6d6a34'][i % 4]; g.globalAlpha = 0.7; um(x, 1, () => { g.beginPath(); g.ellipse(x, y, 0.09, 0.05, i, 0, TAU); g.fill(); }); } g.globalAlpha = 1;
+12352:     band(g, snow ? '#59665a' : '#26361a', 0.9, 0.85, 0.3); const V = A.bushes, U = A.trees; for (let i = 0; i < 26; i++) stau(V[i % V.length], 1.3 + r() * 0.5, (r() - 0.5) * 1.9); for (let i = 0; i < 40; i++) stau(V[Math.floor(r() * V.length)], 0.95 + r() * 0.6, (r() - 0.5) * 1.7); for (let i = 0; i < 9; i++) stau(U[Math.floor(r() * U.length)], 0.42 + r() * 0.24, (r() - 0.5) * 0.9); for (let i = 0; i < 16; i++) stau(V[Math.floor(r() * V.length)], 0.8 + r() * 0.5, (r() - 0.5) * 1.5);
+12353:   }
+12354:   const fertig = (q, f) => { const c = document.createElement('canvas'); c.width = Math.round((B + 8) * P * f); c.height = Math.round(H * P * f); const o = c.getContext('2d'); o.imageSmoothingQuality = 'high'; const b = B * P * f; o.drawImage(q, 0, 0, b, c.height); o.drawImage(q, b, 0, b, c.height); return c; }, e = { cv: fertig(cv, 1), sh: art === 'hecke' ? fertig(sh, 0.25) : null, B, H, P }; BAU.cv.set(key, e); return e;
+12355: }
+12356: // Lange gerade Stücke werden in einem Zug angelegt (höchstens 5 cm neben der Linie), der Plan wird je Linie nur einmal gerechnet: weniger Befehle je Bild
+12357: function streifPlan(L, ph, B) {
+12358:   const S = []; let w = ph || 0; for (let i = 0; i < L.length - 1;) {
+12359:     const a = L[i]; let j = i + 1; for (; j + 1 < L.length; j++) { const b = L[j + 1], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); if (l > 24) break; let gut = true; for (let k = i + 1; k <= j && gut; k++) gut = Math.abs((L[k][0] - a[0]) * y - (L[k][1] - a[1]) * x) < 0.05 * l; if (!gut) break; }
+12360:     const b = L[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]); i = j; if (l < 0.02) continue; const c = (b[0] - a[0]) / l, s = (b[1] - a[1]) / l;
+12361:     for (let z = 0; z < l;) { const o = ((w + z) % B + B) % B, m = Math.min(l - z, B + 7.8 - o, 24); S.push([a[0] + c * z, a[1] + s * z, c, s, m, o]); z += m; } w += l;
+12362:   }
+12363:   return S;
+12364: }
+12365: const lege = (g, M, x, y, c, s) => g.setTransform(M.a * c + M.c * s, M.b * c + M.d * s, M.c * c - M.a * s, M.d * c - M.b * s, M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f);   // wie translate und rotate, aber ein einziger Befehl
+12366: function streifZeichnen(g, art, L, ph, ppm, da, schatten, nur) {   // L = Punkte, ph = Anfang im Bild, da(x, y) = im Blick?, nur = { U, P, M }: nicht über diesen Umriss hinaus
+12367:   const S = streifBild(art), im = klein(schatten ? S.sh : S.cv, (schatten ? S.sh.width : S.cv.width) / (S.B + 8) / ppm), q = im.width / (S.B + 8), H = S.H, T = L.plan || (L.plan = streifPlan(L, ph, S.B)); let M = null;
+12368:   for (const [x, y, c, s, m, o] of T) { if (da && !da(x, y) && !da(x + c * m, y + s * m) && !(m > 12 && da(x + c * m / 2, y + s * m / 2))) continue; if (!M) M = g.getTransform();
+12369:     const ab = nur && !stueckIn(nur, T, [x, y, c, s, m], H); if (ab) { g.setTransform(M); g.save(); g.clip(nur.P); }   // nur was über den Rand ragt, wird zugeschnitten: jeder Befehl im schrägen Zuschnitt kostet in Safari rund 1 ms
+12370:     lege(g, M, x, y, c, s); g.drawImage(im, o * q, 0, (m + 0.1) * q, im.height, -0.05, -H / 2, m + 0.1, H); if (ab) g.restore(); }
+12371:   if (M) g.setTransform(M);
+12372: }
+12373: function stueckIn(nur, T, [x, y, c, s, m], H) {   // liegt dieses Stück ganz im Umriss? Einmal gerechnet, dann gemerkt
+12374:   let K = nur.M.get(T); if (!K) nur.M.set(T, K = new Map()); const id = x + ',' + y; let e = K.get(id); if (e !== undefined) return e;
+12375:   const n = Math.max(1, Math.ceil(m)), h = H / 2 + 0.3; e = true; for (let k = 0; k <= n && e; k++) for (const v of [-h, 0, h]) { const u = -0.35 + (m + 0.7) * k / n; if (!ptIn(x + c * u - s * v, y + s * u + c * v, nur.U)) { e = false; break; } }
+12376:   K.set(id, e); return e;
+12377: }
+12378: const imBlick = r => { const R = Math.hypot(W, H) / 2 / G.cam.k + r; return (x, y) => Math.hypot(x - G.cam.x, y - G.cam.y) < R; };
+12379: const grenzArt = p => p.bound === 'hecke' ? 'rain' : p.bound;
+12380: const backTief = (c, p) => i => edgeOf(c, i) + pBack(p, i);
+
+### Zeilen 13508-13535
+13508: function landVisible(cam, bb, TS) {
+13509:   const ca = Math.cos(cam.a), sa = Math.sin(cam.a), h = (TS / 2 + 4) * (Math.abs(ca) + Math.abs(sa)), mx = W / 2 / cam.k + h, my = H / 2 / cam.k + h, out = [];
+13510:   for (let tx = Math.floor(bb[0] / TS); tx <= Math.floor(bb[2] / TS); tx++) for (let ty = Math.floor(bb[1] / TS); ty <= Math.floor(bb[3] / TS); ty++) {
+13511:     const dx = (tx + 0.5) * TS - cam.x, dy = (ty + 0.5) * TS - cam.y;
+13512:     if (Math.abs(dx * ca - dy * sa) <= mx && Math.abs(dx * sa + dy * ca) <= my) out.push([tx, ty]);
+13513:   }
+13514:   return out;
+13515: }
+13516: function landNeedFar(c, C) { for (const [x, y] of C) { const p = PH.project(c, x, y, G.camHint || 0), i = clamp(p.i, 0, c.n - 1); if (p.s < 1 || p.s > c.n - 2 || Math.abs(p.d) > nearAt(c, i, Math.sign(p.d) || 1) - 6) return true; } return false; }
+13517: function landKey(b, tx, ty, full) { return (full ? 'F' : 'f') + b.ppm + '|' + tx + '|' + ty; }
+13518: // Ein Schritt am Kachel-Auftrag. Geht etwas schief, wird der Auftrag verworfen und nach 5 Sekunden neu versucht, bis dahin liegt die grobe Karte dort
+13519: function landSchritt(it, ppm, k) {
+13520:   const tp = TEXPPM; TEXPPM = ppm;
+13521:   try { return it.next().done ? 'fertig' : 'weiter'; } catch (e) { if (!LAND.sperre.size) console.error('Fleu herut! Kachel', e); LAND.sperre.set(k, performance.now() + 5000); return 'fehler'; } finally { TEXPPM = tp; }
+13522: }
+13523: function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Zeitbudget verbraucht ist
+13524:   const t0 = performance.now(), want = new Set(list.map(([b, tx, ty, , full]) => landKey(b, tx, ty, full)));
+13525:   for (const [b, tx, ty, , full] of list) {
+13526:     const k = landKey(b, tx, ty, full), da = LAND.tiles.get(k); if (da && !da.alt || LAND.sperre.get(k) > t0) continue;
+13527:     let job = LAND.jobs.get(k);
+13528:     if (!job) {
+13529:       if (LAND.jobs.size >= 24) { const old = [...LAND.jobs.keys()].find(q => !want.has(q)); if (!old) continue; LAND.jobs.delete(old); }   // halbfertige Kachel, die gerade keiner braucht. Bei nur 4 Plätzen warfen sich die Bodenkacheln der weiten Sicht gegenseitig die Arbeit weg (v18.44)
+13530:       job = { T: {} }; job.it = landTileGen(c, b, tx, ty, job.T, full); LAND.jobs.set(k, job);
+13531:     }
+13532:     while (performance.now() - t0 < budget) {
+13533:       const st = landSchritt(job.it, b.ppm, k); if (st === 'fehler') { LAND.jobs.delete(k); break; }
+13534:       if (st === 'fertig') {
+13535:         LAND.jobs.delete(k); const T = job.T; T.full = full; if (da) { T.vor = da.cv; T.fest = da.fest; }
+
+### Zeilen 13568-13625
+13568:   O.push(...rest); if (!O.length) LAND.basis.offen = null;
+13569: }
+13570: // Kacheln in die Ansicht zeichnen. low = alles Stillstehende (weite Sicht), sonst nur das Land hinter dem Nahbereich.
+13571: // al = Deckkraft beim Überblenden. Rückgabe true: alle scharfen Kacheln sind da.
+13572: function landDraw(c, cam, low, al) {
+13573:   if (!c.land) return true;
+13574:   const C = landCorners(cam);
+13575:   if (!low && !landNeedFar(c, C)) return true;
+13576:   const bb = bbOf(C), b = landBucket(cam.k), TS = b.TS, now = performance.now(), full = !!low;
+13577:   const need = [], have = [], vis = landVisible(cam, bb, TS), haupt = ctx === cv.getContext('2d');
+13578:   LAND.lim = Math.max(LAND.MAXT, vis.length + 40);   // immer mehr Platz als sichtbare Kacheln: sonst werfen sie sich gegenseitig raus und werden in jedem Bild neu gezeichnet (iPad, weite Ansicht)
+13579:   for (const [tx, ty] of vis) { const t = LAND.tiles.get(landKey(b, tx, ty, full)) || !full && LAND.tiles.get(landKey(b, tx, ty, true)); if (t) have.push(t); if (!t || t.alt) need.push([b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), full]); }
+13580:   const B = LAND.BLENDE, a0 = al == null ? 1 : al, alt = v => clamp((now - v) / B, 0, 1);
+13581:   if (haupt && LAND.stufe !== b) {   // andere Auflösung: die ganze Stufe weich einblenden, auch wenn ihre Kacheln schon länger bereitliegen. Geht es mitten in der Blende zurück, läuft sie rückwärts
+13582:     const f = alt(LAND.stufeT); LAND.stufeT = !LAND.stufe ? 0 : LAND.vorher === b && f < 1 ? now - B * (1 - f) : now; LAND.vorher = LAND.stufe; LAND.stufe = b;
+13583:   } else if (!haupt && now - LAND.stufeT > B) { LAND.stufe = b; LAND.stufeT = 0; }
+13584:   const put = (t, unten) => {
+13585:     t.used = now; if (t.covered && !full) return; const f = !haupt || unten ? 1 : Math.min(alt(t.neu), alt(LAND.stufeT)), v = t.vor && haupt ? alt(t.neu) : 1;
+13586:     const mal = (cv, al) => {   // halb durchsichtig ohne den überlappenden Rand, sonst zeichnen sich die Kachelgrenzen als Raster ab
+13587:       const p = al < 1 ? 0 : t.pad, r = (t.pad - p) * t.b.ppm, z = t.b.TS + 2 * p; ctx.globalAlpha = al; ctx.drawImage(cv, r, r, z * t.b.ppm, z * t.b.ppm, t.x0 - p, t.y0 - p, z, z);
+13588:     };
+13589:     if (t.vor && v < 1) mal(t.vor, a0 * (unten ? 1 : alt(LAND.stufeT))); else if (haupt) t.vor = null;
+13590:     const g = a0 * Math.min(f, v); if (g > 0) mal(t.cv, g);
+13591:   };
+13592:   if (need.length || haupt && (now - LAND.stufeT < B || have.some(t => now - t.neu < B))) {   // solange etwas fehlt oder einblendet: grobe Karte und vorhandene Kacheln anderer Auflösung darunter, grob zuerst, die eben noch gezeigte Stufe zuoberst
+13593:     const under = [], rang = t => t.b === LAND.vorher ? 1e3 : t.b.ppm; for (const t of LAND.tiles.values()) if ((t.full || !full) && t.b !== b && t.x0 + t.b.TS > bb[0] && t.x0 < bb[2] && t.y0 + t.b.TS > bb[1] && t.y0 < bb[3]) under.push(t);
+13594:     under.sort((p, q) => rang(p) - rang(q)); for (const t of under) put(t, true);
+13595:   }
+13596:   for (const t of have) put(t);
+13597:   ctx.globalAlpha = 1;
+13598:   if (need.length) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, !haupt ? 1.5 : low ? 6 : 3); }
+13599:   return !need.length;
+13600: }
+13601: // Wechsel zwischen live gezeichnetem Nahbereich und Kacheln: erst wenn die scharfen Kacheln da sind, dann weich überblenden
+13602: function landMisch(c, cam) {
+13603:   if (!c.land) return LAND.weit = 0;
+13604:   const now = performance.now(), dt = Math.min(60, now - (LAND.mT || now)); LAND.mT = now;
+13605:   if (LAND.mC !== c) { LAND.mC = c; LAND.weit = cam.k < LOWK ? 1 : 0; return LAND.weit; }
+13606:   let ziel = cam.k < LOWK ? 1 : 0;
+13607:   if (ziel && !LAND.weit && cam.k > LOWK * 0.7 && !landFullReady(c, cam)) {   // noch kurz live weiter, die Kacheln entstehen nebenbei
+13608:     const b = landBucket(cam.k), TS = b.TS; landStep(c, landVisible(cam, bbOf(landCorners(cam)), TS).map(([tx, ty]) => [b, tx, ty, Math.hypot((tx + 0.5) * TS - cam.x, (ty + 0.5) * TS - cam.y), true]).sort((p, q) => p[3] - q[3]), 6); ziel = 0;
+13609:   }
+13610:   return LAND.weit = clamp(LAND.weit + (ziel ? 1 : -1) * dt / 130, 0, 1);
+13611: }
+13612: function landFullReady(c, cam) {   // liegen für diese Ansicht alle Kacheln mit Nahbereich schon bereit?
+13613:   const bb = bbOf(landCorners(cam)), b = landBucket(cam.k), TS = b.TS;
+13614:   return landVisible(cam, bb, TS).every(([tx, ty]) => LAND.tiles.has(landKey(b, tx, ty, true)));
+13615: }
+13616: // Vorladen, während man zielt: Kacheln für die weite Sicht rund um die Kamera, damit Rauszoomen sofort fertig aussieht
+13617: function landPrefetch(c, cam, budget) {
+13618:   if (!c.land || budget < 1) return;
+13619:   landReset(c);
+13620:   if (LAND.tiles.size - (LAND.basis ? LAND.basis.length : 0) + 4 > LAND.MAXT) return;
+13621:   const list = [];
+13622:   for (const [kk, rad] of [[Math.max(W, H) / 1000, 540], [Math.max(W, H) / 600, 260]]) {
+13623:     let b = landBucket(kk);
+13624:     while (Math.PI * (rad / b.TS) ** 2 > 40 && LAND.BK.indexOf(b) > 0) b = LAND.BK[LAND.BK.indexOf(b) - 1];   // iPad: sonst über 150 Kacheln im Hintergrund, mehr als der Vorrat fasst. So sind es wie auf dem Handy etwa 60
+13625:     const TS = b.TS;
