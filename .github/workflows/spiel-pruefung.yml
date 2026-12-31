@@ -81,6 +81,9 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libgles2 >/dev/null
       - name: Hänger mit Grafikteil, gegen 18.43
         run: xvfb-run -a node .github/pruefung/grafik.js 18.43 .
+      - name: Knopf „Ruckel-Test“ für Admins
+        if: always()
+        run: node .github/pruefung/ruckeltest.js chromium
 
   rundgang:
     strategy:
