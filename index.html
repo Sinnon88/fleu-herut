@@ -476,6 +476,7 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 .schoetfx.gast::before { background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.4), rgba(20,20,20,.25) 45%, rgba(0,0,0,0) 70%); }
 .schoetfx.go { animation: sfxBg var(--sfxd) ease-out forwards; }
 .sfx1 { position: relative; font: 400 clamp(80px, 23vw, 220px)/.92 'Anton', Impact, sans-serif; text-transform: uppercase; color: #ffd84a; -webkit-text-stroke: 10px #141414; paint-order: stroke fill; text-shadow: 9px 9px 0 #141414; white-space: nowrap; }
+.schoetfx.voll .sfx1 { font-size: clamp(24px, 9.2vw, 120px); -webkit-text-stroke-width: 7px; text-shadow: 6px 6px 0 #141414; }
 .schoetfx.fuehr .sfx1 { color: #8fe36b; font-size: clamp(28px, 10.4vw, 120px); -webkit-text-stroke-width: 7px; text-shadow: 6px 6px 0 #141414; }
 .sfx2 { position: relative; margin-top: 16px; font: 800 clamp(16px, 4.4vw, 24px)/1.25 'DM Sans'; background: #141414; border: 3px solid #fff; border-radius: 12px; padding: 8px 16px; max-width: 92vw; text-align: center; box-shadow: 0 6px 0 rgba(0,0,0,.5); }
 .schoetfx.go .sfx1 { animation: sfxPop .75s cubic-bezier(.2,1.7,.4,1) both, sfxWob 1.1s .75s ease-in-out 2; }
@@ -4052,6 +4053,17 @@ function wurfP(team, w, ang, pow, spin, abwVal, M) {
 }
 const EMMAX = 90;   // so viele Eingaben je Versuch, mehr passt mit der Wurfliste nicht durch die Grenze am Server (20.000 Zeichen)
 const wurfSim = (team, g, P) => PH.simThrow(G.course, abwurfPoint(team, P.abw), { ang: P.a2, pow: P.p2, fahrt: g.fahrt, vMul: P.vMul, spin: { side: P.spin.side, q: P.q, str: g.dstr }, ball: ballOf(team), holzDelay: P.hd, wind: P.wind, rnd: rng(P.seed), dt: 1 / 60, path: true, mods: P.mods });
+// Wer liegt vorn? Die Mannschaft, hinter der der Gegner zuletzt liegen geblieben ist (-1: noch keine). Vorbeiwerfen allein reicht nicht, der
+// Gegner darf erst antworten. Spielt die Würfe in ihrer Reihenfolge nach (es wirft immer, wer hinten liegt), gilt so auch nach dem Wiedereinstieg
+function werVorn() {
+  const h = G.teams.map(t => t.hist), n = [0, 0]; let last = 1, vorn = -1;
+  while (n[0] < h[0].length - 1 || n[1] < h[1].length - 1) {
+    const a = h[0][n[0]], b = h[1][n[1]]; let t = Math.abs(a - b) < 0.05 ? 1 - last : a < b ? 0 : 1;
+    if (n[t] >= h[t].length - 1) t = 1 - t;
+    n[t]++; last = t; if (h[t][n[t]] < h[1 - t][n[1 - t]]) vorn = 1 - t;
+  }
+  return vorn;
+}
 function doThrow(team, ang, pow, spin, abwVal, forced) {
   const w = curWerfer(team), g = gs(w);
   Snd.klangLeise(); if (team.klang) Snd.klangLaden(team.klang); schildZug(-1);
@@ -4078,10 +4090,10 @@ function doThrow(team, ang, pow, spin, abwVal, forced) {
   if (g.spez === 'sprueche') { G.spruch = 1 - tiNow; later(() => emoteShow(tiNow, w.quote ? w.quote.replace(/[„“"]/g, '') : 'Dor kummt nix mehr!', true), 500); }
   team.legN = (team.legN || 0) + 1;
   G.showW = w; team.throws++; team.idx++; team.miss = 0;
-  G.last = G.teams.indexOf(team);
+  G.last = tiNow;
   const n = res.path.length / 3;
   const ballBefore = { x: team.ball.x, y: team.ball.y, s: team.ball.s, d: team.ball.d };
-  G.throwAnim = { team, res, i: 0, start, w, ballBefore, ballType: ballOf(team), spinTxt: spin.side ? `${spin.side < 0 ? 'Finger' : 'Daumen'} ${Math.round(SPINQ[spin.n] * 100)} %` : '', t0: G.t, landed: false, uBefore: uOf(team), leadBefore: stB.lead, follow: !!(follow && team.human), fs: follow && team.human ? follow.skill : '', svBefore: stB.lead === 0 ? stB.schoet : stB.lead === 1 ? -stB.schoet : 0, evI: 0, patzer, note, rate: Math.max(2.2, (n - res.landIdx) / 60 / 6.5), thrower: { x: start.x, y: start.y, h: ang, look: w.look } };
+  G.throwAnim = { team, res, i: 0, start, w, ballBefore, ballType: ballOf(team), spinTxt: spin.side ? `${spin.side < 0 ? 'Finger' : 'Daumen'} ${Math.round(SPINQ[spin.n] * 100)} %` : '', t0: G.t, landed: false, uBefore: uOf(team), vornBefore: G.mode === 'solo' ? -1 : werVorn(), follow: !!(follow && team.human), fs: follow && team.human ? follow.skill : '', svBefore: stB.lead === 0 ? stB.schoet : stB.lead === 1 ? -stB.schoet : 0, evI: 0, patzer, note, rate: Math.max(2.2, (n - res.landIdx) / 60 / 6.5), thrower: { x: start.x, y: start.y, h: ang, look: w.look } };
   G.phase = 'fly'; G.aim = null;
   showHint(false); $('power').style.display = 'none'; $('ctrl').classList.remove('on'); G.panelTop = H; requestAnimationFrame(measurePanel); $('bSub').style.display = 'none';
   Snd.init(); Snd.whoosh(pow);
@@ -4121,12 +4133,14 @@ function finishThrow() {
   ws.n++; ws.sum += Math.max(0, gained); ws.best = Math.max(ws.best, gained); if (A.patzer) ws.patzer++;
   const stA = standingNow(), svA = stA.lead === 0 ? stA.schoet : stA.lead === 1 ? -stA.schoet : 0, svB = A.svBefore || 0;
   let schoetEv = null;
-  if (svA !== svB && !backward) {
-    const L = svA > 0 ? 0 : 1, n = Math.abs(svA);
-    if (Math.abs(svA) > Math.abs(svB) || Math.sign(svA) !== Math.sign(svB) && svA !== 0) schoetEv = { big: 'Schööt!', sub: `${teamLabel(L)} hat ${n === 1 ? 'einen Schööt' : n + ' Schööt'} vor`, team: L };
-  }
-  // v18.44: Ruf „Führungswechsel!“ – die Führung wechselt, ohne neuen Schööt (der Gegner blieb dahinter). Wird ein Schööt weniger, führt dieselbe Mannschaft weiter: normale Wurfmeldung. Die allererste Führung im Spiel ist noch kein Wechsel
-  if (!schoetEv && !backward && stA.lead >= 0 && A.leadBefore >= 0 && stA.lead !== A.leadBefore) schoetEv = { big: 'Führungswechsel!', sub: `${teamLabel(stA.lead)} ${fmtMeter(stA.meter)} m vorn`, team: stA.lead };
+  // v18.44: Drei Rufe. „Führungswechsel!“: Man lag vorn, der Gegner ging vorbei und man bleibt jetzt hinter ihm. Kommt dabei ein Schööt zurück, den
+  // er schon hatte, heißt es „Schööt wieder voll!“. Bleibt man noch einmal hinten, ist es ein neuer: „Schööt!“. Die allererste Führung ist kein Wechsel
+  const wechsel = A.vornBefore === ti && werVorn() !== ti;
+  if (backward) { /* „Trüch!“ hat Vorrang */ }
+  else if (Math.abs(svA) > Math.abs(svB) || Math.sign(svA) !== Math.sign(svB) && svA !== 0) {
+    const L = svA > 0 ? 0 : 1, n = Math.abs(svA), was = n === 1 ? 'einen Schööt' : n + ' Schööt';
+    schoetEv = { big: wechsel ? 'Schööt wieder voll!' : 'Schööt!', sub: `${teamLabel(L)} hat ${wechsel ? 'wieder ' : ''}${was} vor`, team: L };
+  } else if (wechsel) schoetEv = { big: 'Führungswechsel!', sub: stA.lead === 1 - ti ? `${teamLabel(stA.lead)} ${fmtMeter(stA.meter)} m vorn` : `Kugel von ${teamLabel(1 - ti)} liegt vorn`, team: 1 - ti };
   if (G.mode === 'online' && G.olog) G.olog.push({ n: G.teams[0].throws + G.teams[1].throws, t: ti, w: (A.w && A.w.name) || '', m: Math.round(gained * 10) / 10, u: Math.round(uRaw), leg: team.leg, wo: res.side, bw: A.fs || undefined,
     ev: [backward ? 'Trüch' : '', A.patzer ? 'Patzer' : '', swapped ? 'Wende' : '', schoetEv ? schoetEv.big.replace('!', '') : '', ended ? 'Ziel' : ''].filter(Boolean).join(', ') });
   const evs = new Set(res.events.map(e => e[0]));
@@ -6531,10 +6545,11 @@ function toast(txt, sub, ms) { const e = $('toast'); toastGame = $('hud').classL
 let schoetT = 0;
 function schoetFx(big, sub, team, ms) {
   const e = $('schoetFx'); $('sfx1').textContent = big; $('sfx2').textContent = sub || '';
-  e.className = 'schoetfx ' + (team === 1 ? 'gast' : 'heim') + (big === 'Führungswechsel!' ? ' fuehr' : '');
+  e.className = 'schoetfx ' + (team === 1 ? 'gast' : 'heim') + (big === 'Führungswechsel!' ? ' fuehr' : big === 'Schööt wieder voll!' ? ' voll' : '');
   void e.offsetWidth; e.classList.add('go');
-  if (big === 'Schööt!' && typeof jubelFx === 'function') jubelFx(team);
-  G.shake = Math.max(G.shake || 0, 1.2); if (big === 'Schööt!') Snd.schoet(G.teams[team] && G.teams[team].klang); else { Snd.horn(); Snd.cheer(); } Snd.vib([60, 40, 120]);
+  const schoet = big.startsWith('Schööt');
+  if (schoet && typeof jubelFx === 'function') jubelFx(team);
+  G.shake = Math.max(G.shake || 0, 1.2); if (schoet) Snd.schoet(G.teams[team] && G.teams[team].klang); else { Snd.horn(); Snd.cheer(); } Snd.vib([60, 40, 120]);
   clearTimeout(schoetT); schoetT = setTimeout(() => e.classList.remove('go'), ms || 3000);
 }
 // v18.31: Einblendungen aus dem Spiel (Spruch, Führung, Schööt, Jubel, Sprechblasen) sofort wegnehmen, sobald man das
