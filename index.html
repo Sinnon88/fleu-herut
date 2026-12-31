@@ -10346,7 +10346,8 @@ function flagLicht(i) {   // Licht und Schatten der Falten, für alle Fahnen gle
 }
 function flagBild(team, left) {
   const img = teamLogo(team), k = team.club, key = [k ? k.c1 + k.c2 + (k.short || k.name) + (k.logo || '').length + (k.logo || '').slice(-24) : team.color, team.flag, img ? 1 : 0, left ? 1 : 0].join('|'), M = FLG.cv;
-  let e = M.get(key); if (!e) { if (M.size > 7) M.delete(M.keys().next().value); const cv = document.createElement('canvas'); cv.width = FLG.cw * 6; cv.height = FLG.ch * FLG.ph / 6; if (!cv.getContext('2d')) throw new Error('kein Grafikspeicher'); e = { flach: flagFlach(team, img), cv, g: cv.getContext('2d'), da: [], left }; M.set(key, e); }
+  let e = M.get(key); if (e) { M.delete(key); M.set(key, e); }   // zuletzt gebraucht nach hinten: Sonst flöge ab der vierten Partie die eigene Fahne raus und entstünde nach dem Ladebalken neu
+  else { if (M.size > 7) M.delete(M.keys().next().value); const cv = document.createElement('canvas'); cv.width = FLG.cw * 6; cv.height = FLG.ch * FLG.ph / 6; if (!cv.getContext('2d')) throw new Error('kein Grafikspeicher'); e = { flach: flagFlach(team, img), cv, g: cv.getContext('2d'), da: [], left }; M.set(key, e); }
   return e;
 }
 function flagPhase(e, i) {   // ein Bild der Bewegung, erst wenn es gebraucht wird
