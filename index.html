@@ -4464,7 +4464,7 @@ function artVorbauen() {
 // Deshalb alles Vorgezeichnete neu anlegen. Nur Bilder: Strecke, Physik und Zufall bleiben unberührt.
 function gfxNeu() {
   artVor = null; nebenWeg('art');
-  LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; KARTE.key = ''; WETTER.key = ''; WETTER.cv = WETTER.wolke = WETTER.lage = null; SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
+  LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = BOD.fern = null; KARTE.key = ''; WETTER.key = ''; WETTER.cv = WETTER.wolke = WETTER.lage = null; SP.art.clear(); LTM.cv.clear(); LTM.strahl = null;
   for (const k in SPFLAG) delete SPFLAG[k];
   BAU.cv.clear(); FIG.cv.clear(); FIG.kontakt = null; FLG.cv.clear(); FLG.licht = FLG.stange = null;
   if (G.course ? G.course.imBau : cv.classList.contains('baut')) { nebenWeg('titel'); LAND.key = ''; artKey = ''; G.course = null; titelBau(); return; }
@@ -4486,7 +4486,7 @@ function gfxLeer() {
 }
 function gfxPruefen() { try { if (!(ctx.isContextLost && ctx.isContextLost()) && gfxLeer()) gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } }
 cv.addEventListener('contextrestored', () => { try { gfxNeu(); } catch (e) { console.error('Fleu herut! Grafik', e); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; setTimeout(gfxPruefen, 300); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = BOD.fern = null; setTimeout(gfxPruefen, 300); } });
 // Textur: Kachel deckt `m` Meter ab
 let TEXPPM = 0;   // Bildpunkte je Meter der Fläche, auf die gerade gezeichnet wird (0 = volle Auflösung)
 const PATK = new Map();
@@ -4877,7 +4877,7 @@ function draw() {
   if (!bod || !bodenZeigen(c, cam, bod)) {
     if (!lowZ && !bodenBewegt(c, cam)) bodenStill(c, cam);
     if (weit) landDraw(c, cam, true, weit);
-    if (lowZ && (BOD.T.size || BOD.frei.length || BOD.alt)) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = null; }   // weite Sicht braucht den nahen Boden nicht: Speicher frei
+    if (lowZ && (BOD.T.size || BOD.frei.length || BOD.alt)) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = BOD.fern = null; }   // weite Sicht braucht den nahen Boden nicht: Speicher frei
   }
   ackerBoden(c, i0, i1);
   if (c.bsLogos && BS_IMG.complete && BS_IMG.naturalWidth) {
@@ -4966,18 +4966,18 @@ function bodenStill(c, cam) {
 // nur einmal gezeichnet und dann verschoben. Dreht oder zoomt die Kamera, werden dieselben Kacheln mitgedreht (bodenBewegt, v18.43):
 // Vorher wurde der ganze Boden dabei in jedem Bild neu gezeichnet, das kostete rund das Zehnfache (Hauptmenü, Kameraschwenk, Zoomen).
 // T gehört zur Drehung a und dem Zoom k. alt = der vorige Satz, er bleibt zu sehen, bis der neue das Bild füllt.
-const BOD = { S: 512, max: 60, k: 0, a: 0, key: '', T: new Map(), frei: [], alt: null, still: 0, gebaut: false };
+const BOD = { S: 512, max: 60, k: 0, a: 0, key: '', T: new Map(), frei: [], alt: null, fern: null, vorrat: 0, still: 0, gebaut: false };
 function bodenWeg(T) { for (const t of T.values()) if (BOD.frei.length < 6) BOD.frei.push(t.cv); T.clear(); }
-function bodenLeer() { bodenWeg(BOD.T); if (BOD.alt) { bodenWeg(BOD.alt.T); BOD.alt = null; } }
+function bodenLeer() { bodenWeg(BOD.T); if (BOD.alt) { bodenWeg(BOD.alt.T); BOD.alt = null; } BOD.fern = null; }
 function bodenSatz(cam) {   // neuer Satz Kacheln für diese Drehung und diesen Zoom
   const B = BOD; if (B.alt) bodenWeg(B.T); else if (B.T.size) { B.alt = { k: B.k, a: B.a, T: B.T }; B.T = new Map(); }
-  B.k = cam.k; B.a = cam.a;
+  B.k = cam.k; B.a = cam.a; B.vorrat = 0;
 }
 function bodenGilt() {   // andere Strecke, Schärfe oder Beschriftung: alles neu
   const key = LAND.key + '|' + DPR + '|' + (G.set.showMarks ? 1 : 0); if (BOD.key === key) return true;
   bodenLeer(); BOD.key = key; BOD.k = 0; BOD.still = 0; return false;
 }
-function bodenKappen(max) { for (const [k, t] of BOD.T) { if (BOD.T.size <= max) break; BOD.T.delete(k); if (BOD.frei.length < 6) BOD.frei.push(t.cv); } }
+function bodenKappen(max) { max = Math.max(max, BOD.vorrat); for (const [k, t] of BOD.T) { if (BOD.T.size <= max) break; BOD.T.delete(k); if (BOD.frei.length < 6) BOD.frei.push(t.cv); } }
 function bodenSicht(cam) {   // Lage des Bildes im gedrehten Kachelraster, auf ganze Bildpunkte gerundet
   const m = cam.k * DPR, ca = Math.cos(cam.a), sa = Math.sin(cam.a), u = (cam.x * ca - cam.y * sa) * m - W * DPR / 2, v = (cam.x * sa + cam.y * ca) * m - H * DPR / 2, ru = Math.round(u), rv = Math.round(v);
   return { u: ru, v: rv, dx: (u - ru) / DPR, dy: (v - rv) / DPR };
@@ -5011,6 +5011,7 @@ function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild d
   const S = BOD.S, B = BOD; bodenGilt(); B.gebaut = false;
   B.still = B.pk === cam.k && B.pa === cam.a ? B.still + 1 : 0; B.pk = cam.k; B.pa = cam.a;
   if (B.k !== cam.k || B.a !== cam.a) {
+    if (G.throwAnim && bodenPasst(B.k, cam.k)) return false;   // rollt die Kugel, reicht der vorhandene Satz leicht vergrößert: Neu in voller Schärfe kommt er, wenn sie liegt
     if (B.still < (B.T.size ? 5 : 1)) return false;   // Kamera dreht oder zoomt noch
     bodenSatz(cam);
   }
@@ -5068,15 +5069,36 @@ function bodenGrob(c, cam) {
   for (const [k] of LAND.basis) { const t = LAND.tiles.get(k); if (!t || t.x0 > bb[2] || t.y0 > bb[3] || t.x0 + t.b.TS < bb[0] || t.y0 + t.b.TS < bb[1]) continue; const z = t.b.TS + 2 * t.pad; ctx.drawImage(t.cv, 0, 0, z * t.b.ppm, z * t.b.ppm, t.x0 - t.pad, t.y0 - t.pad, z, z); }
   ctx.restore();
 }
+// Vorrat für den weiten Blick beim Wurf: Wer zum Rollen herauszoomt, brauchte bisher mitten in der Bewegung einen neuen Satz Kacheln. Auf dem Handy fiel es dabei für eine
+// halbe bis ganze Sekunde auf etwa 30 Bilder je Sekunde (Aufnahme vom S24, 31.12.). Jetzt entstehen sie in Ruhe beim Zielen, vom Werfer aus gut 170 m voraus. Beim Wurf bleibt
+// die Drehung stehen, der Satz passt also auf den Bildpunkt genau, wenn man so weit herauszoomt wie beim letzten Mal (sonst so weit es geht)
+function bodenFern(c) {
+  const B = BOD, cam = G.cam, t = G.teams[G.turn], jetzt = performance.now(); if (!t || !t.ball || !bodenGilt() || B.k !== cam.k || B.a !== cam.a || jetzt - (B.fernT || 0) < 45) return;
+  const kw = G.baseK / G.zoom * 0.5, k = B.weitK && B.weitK > kw * 1.02 && B.weitK < cam.k / 1.3 ? B.weitK : Math.max(1.2, kw), h = -Math.PI / 2 - cam.a, key = [k, cam.a, t.ball.x, t.ball.y, W, H].join('|');
+  if (k < LOWK * 1.1 || k > cam.k / 1.3) { B.fern = null; return; }
+  let F = B.fern; if (!F || F.key !== key) {
+    const L = new Map(); for (let d = 0; d <= 170; d += 34) for (const [x, y] of bodenIm({ x: t.ball.x + Math.cos(h) * d, y: t.ball.y + Math.sin(h) * d, a: cam.a, k }, k, cam.a)) L.set(x + '|' + y, [x, y]);
+    if (F) bodenWeg(F.T); F = B.fern = { key, k, a: cam.a, T: new Map(), L: [...L.values()].slice(0, 36), t: { karte: true, neu: 0 } };
+  }
+  const q = F.L[0]; if (!q) return; F.t.neu = 0;
+  let reif = false; do { reif = bodenReif(c, F, F.t, q[0], q[1]) || F.t.neu > 0; } while (!reif && performance.now() - jetzt < 6);
+  if (!reif || performance.now() - jetzt > 6) return;   // erst das scharfe Land dafür, in kleinen Schritten. neu gesetzt: Es lässt sich gerade nicht zeichnen, dann ohne
+  if (LAND.basis && LAND.basis.offen) return;
+  F.L.shift(); F.T.set(q[0] + '|' + q[1], bodenKachel(c, F, q[0], q[1])); B.fernT = performance.now();
+}
+const bodenPasst = (k, jetzt) => jetzt / k > 0.85 && jetzt / k < 1.4;
 function bodenBewegt(c, cam) {
   const B = BOD, t0 = performance.now(), T = G.camT || cam; bodenGilt();
   const weg = Math.hypot(cam.x - (B.x ?? cam.x), cam.y - (B.y ?? cam.y)) * cam.k, dk = (T.k || cam.k) - cam.k || cam.k - (B.mk || cam.k); B.x = cam.x; B.y = cam.y; B.mk = cam.k;
-  const FEIN = [5, 3, 2.5, 2.2], passt = k => cam.k / k > 0.85 && cam.k / k < 1.4 && !FEIN.some(g => cam.k > g && k <= g);   // ab diesen Zoomstufen kommen Gras und Schilf dazu
-  if (!B.k || !passt(B.k)) {   // neuer Satz, der in Zoomrichtung möglichst lange passt
+  const FEIN = [5, 3, 2.5, 2.2], passt = k => bodenPasst(k, cam.k) && !FEIN.some(g => cam.k > g && k <= g);   // ab diesen Zoomstufen kommen Gras und Schilf dazu
+  const F = B.fern, raus = G.throwAnim && dk < -0.001 * cam.k, weit = k => raus && cam.k / k > 0.98 && cam.k / k < 4;   // beim Rauszoomen darf der weite Satz kurz unscharf sein: Jede Zwischenstufe neu zu malen wäre umsonst
+  if (F && F.T.size && F.a === cam.a && B.k !== F.k && G.throwAnim && (weit(F.k) || bodenPasst(F.k, cam.k)) && !(B.k && passt(B.k))) { bodenSatz(F); B.T = F.T; B.vorrat = F.T.size + 12; B.fern = null; }
+  else if (!B.k || !passt(B.k) && !(B.vorrat && (weit(B.k) || bodenPasst(B.k, cam.k)))) {   // neuer Satz, der in Zoomrichtung möglichst lange passt
     let k = dk < 0 ? Math.max(T.k || 0, cam.k / 1.3) : dk > 0 ? Math.min(T.k || 1e9, cam.k / 0.9) : cam.k; for (const g of FEIN) if (cam.k > g && k <= g) { k = g * 1.001; break; }   // Einzelheiten (Gras, Schilf) nicht früher weglassen als beim Zeichnen ohne Vorrat
     bodenSatz({ a: cam.a, k });
     if (B.alt && (cam.k / B.alt.k > 2.2 || cam.k / B.alt.k < 0.45)) { bodenWeg(B.alt.T); B.alt = null; }
   }
+  if (G.throwAnim && Math.abs(dk) < 0.001 * cam.k) B.weitK = cam.k;   // so weit schaut dieser Spieler beim Rollen
   const L = bodenIm(cam, B.k, B.a), fehlt = L.filter(([x, y]) => !B.T.has(x + '|' + y)).sort((p, q) => q[2] - p[2]);
   for (const [x, y] of L) { const k = x + '|' + y, t = B.T.get(k); if (t) { B.T.delete(k); B.T.set(k, t); } }   // zuletzt gebraucht ans Ende
   const A = B.alt && fehlt.length ? bodenIm(cam, B.alt.k, B.alt.a) : null, reicht = A && A.every(([x, y]) => B.alt.T.has(x + '|' + y));   // der vorige Satz füllt das Bild noch
@@ -5087,7 +5109,12 @@ function bodenBewegt(c, cam) {
     if (q && bodenReif(c, B, B.T.get(q[0] + '|' + q[1]), q[0], q[1])) { const k = q[0] + '|' + q[1], t = B.T.get(k), n = bodenKachel(c, B, q[0], q[1]); if (n.fertig || n.karte && !t.karte) { B.T.set(k, n); if (B.frei.length < 6) B.frei.push(t.cv); } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
   }
   B.gebaut = false; B.max = L.length + 8; bodenKappen(B.max);
-  if (!fehlt.length) { if (B.alt) { bodenWeg(B.alt.T); B.alt = null; } return bodenLegen(B, L); }
+  if (!fehlt.length) {
+    const nah = B.vorrat && B.alt && cam.k / B.k > 1.4;   // noch mitten im Rauszoomen: Der weite Satz ist hier zu grob, die nahen Kacheln liegen scharf darüber
+    if (B.alt && !nah) { bodenWeg(B.alt.T); B.alt = null; }
+    bodenLegen(B, L); if (nah) bodenLegen(B.alt, bodenIm(cam, B.alt.k, B.alt.a).filter(([x, y]) => B.alt.T.has(x + '|' + y)));
+    return true;
+  }
   if (reicht) return bodenLegen(B.alt, A);
   if (!grobDa(c)) return false;
   bodenGrob(c, cam); if (A) bodenLegen(B.alt, A.filter(([x, y]) => B.alt.T.has(x + '|' + y)));
@@ -5672,6 +5699,7 @@ function frame(now) {
     // Ruhige Momente nutzen, um die weite Landschaft vorzuzeichnen: nur, wenn man so weit überhaupt rauszoomen kann (freie Kamera, kleine Fenster), und nie während einer Bewegung.
     // Sonst rechnete das Handy beim Zielen nach jedem Wurf rund 60 Kacheln, die keiner zu sehen bekam (v18.43)
     const c = G.course; if (c && c.land && !G.paused && !G.throwAnim && (G.free || G.baseK * 0.5 / G.zoom < LOWK * 1.1) && now - G.lastInput > 400 && !camBusy() && ['aim', 'intro', 'cpu', 'remote'].includes(G.phase)) landPrefetch(c, G.cam, Math.min(3, 8 - G.drawMs));
+    if (c && c.land && mobileDock() && !G.paused && !G.throwAnim && !G.free && now - G.lastInput > 250 && !camBusy() && ['aim', 'intro', 'cpu', 'remote'].includes(G.phase)) bodenFern(c);
     bwFrame(); rvVis(); rvThru();
   } catch (err) { if (frameErr++ < 5) console.error('Fleu herut! Fehler', err); cv.width = cv.width; recoverCam(); }   // Größe setzen löscht hängen gebliebene Zeichen-Einstellungen (Ausschnitt, Durchsichtigkeit)
 }
