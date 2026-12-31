@@ -16,3 +16,4 @@ srv.listen(0, '127.0.0.1', async () => { const b = await pw[B].launch(), p = awa
   for (const [wetter, saat, haupt] of [['sonne', 12], ['schnee', 27, 'mk'], ['regen', 27, 'lt'], ['schnee', 27, 'mk']]) { await ev('window.__eigen = 0'); await ev(START({ wetter, saat, haupt })); let da = false; for (let i = 0; i < 300 && !da; i++) { await schlaf(100); da = await ev('MAL.aus || G.phase === "aim" && !VH.an && !G.course.imBau && MAL.fertig && !!LAND.basis && !LAND.basis.offen'); }
     const r = await ev(V); console.log('ERG', wetter, haupt, 'selbst gebaut', r.eigen, r.liste.slice(0, 5).join(', ')); if (parseFloat(r.liste[0].split(' ')[2]) > .5) console.log('BILD', r.bild); }
   await b.close(); srv.close(); });
+// vier Läufe der Prüfung

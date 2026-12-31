@@ -5296,7 +5296,7 @@ function malerStrecke(c, neu) {
   const M = MAL; M.kurs = c; M.nr++; M.da = -1; M.fertig = false; M.sig = ''; M.n = 0; malSatzWeg(); M.artK = artSchluessel(c.weather, feldJetzt()); M.qual = G.set.qual; M.ab = 0;
   M.w.postMessage({ t: 'strecke', nr: M.nr, neu: !!neu, bau: c.bau, tag: heute(), ...malerWetter(), hs: HAUPT.map(h => [hsOn(h), hsTeil(h, 'gebaeude')]) });
   if (!M.wacht) malerTod(malerTod() + 1); clearTimeout(M.wacht); M.wacht = setTimeout(malerLebt, 10000);
-  clearTimeout(M.uhr); const nr = M.nr; M.uhr = setTimeout(() => { if (M.nr === nr && !M.ab && M.w) malerAus('zu langsam'); }, 12000);
+  clearTimeout(M.uhr); const nr = M.nr; M.uhr = setTimeout(() => { if (M.nr === nr && !M.ab && M.w) malerAus('zu langsam'); }, 15000);
 }
 function malerNeu() { if (MAL.an) { landWeg(); LAND.basis = null; malerStrecke(G.course, true); } }
 function malerWach() { if (MAL.an) { malSatzWeg(); MAL.sig = ''; MAL.w.postMessage({ t: 'wach', nr: MAL.nr }); } }
@@ -5397,7 +5397,9 @@ function malerLauf(post, hoer, warte, bremse) {
     artBau(m.bau[2], m);
     LAND.tiles.clear(); LAND.jobs.clear(); LAND.MAXT = 40; LAND.key = ''; BOD.key = '';
     const k = PH.buildCourse(...m.bau); k.bau = m.bau; k.tag = m.tag; G.course = k; ganz(decoBau()); PAL = palette(); langsam(t0);
-    for (const o of bauListe(k)) if (o[0] === 'o') { const bis = performance.now() + 4000; while (!bauBild(o) && performance.now() < bis) { BAU.warte.clear(); await warte(8); } }   // Dorfhäuser liegen in den Kacheln
+    // Dorfhäuser liegen in den Kacheln, ihre Bilder schickt das Spiel. Ist es beim Start lange beschäftigt, kommen sie spät: Ohne sie malen hieße Dörfer ohne Häuser. Nur ein Bild, das es wirklich nicht gibt (t < 0), wird übergangen
+    const bis = performance.now() + 9000, fort = o => [o, o + 's'].some(x => { const e = BAU.img.get(x); return e && !e.ok && e.t < 0; });
+    for (const o of bauListe(k)) if (o[0] === 'o') while (!bauBild(o) && !fort(o) && nr === m.nr) { if (performance.now() > bis) throw new Error('Hausbilder fehlen'); BAU.warte.clear(); await warte(8); }
     if (nr !== m.nr) return; c = k; letzt = m; LAND.basis = []; LAND.basis.offen = null; weg.clear(); n = 0; post({ t: 'strecke', nr, abdruck: landAbdruck(k), ms: performance.now() - t0 }); weiter();
   };
   hoer(sicher(m => {
@@ -14225,7 +14227,7 @@ $('bPauseFb').onclick = () => openFeedback('scrPause');
 function ruckZeig() { const e = $('bRuck'); if (e) e.hidden = !(inApp() && PUSH.st && PUSH.st.admin); }
 $('bRuck').onclick = () => { try { sessionStorage.setItem('fleu_ruck', '1'); } catch (e) { return; } location.reload(); };
 async function ruckTest() {
-  const R = window.__ruck, P = [], LF = [], S = { t: 0, n: 0, sum: 0 }, puls = []; let wo = 'Laden', seit = performance.now(), vor = 0, an = true, weg = false, neu = 0;
+  const R = window.__ruck, P = [], LF = [], S = { t: 0, n: 0, sum: 0 }, puls = []; let wo = 'Laden', balken = 0, seit = performance.now(), vor = 0, an = true, weg = false, neu = 0;
   const phase = n => { wo = n; seit = performance.now(); }, D = document.createElement('div'), taste = 'display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:12px;font:800 17px system-ui,sans-serif;';
   D.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;font:700 13px system-ui,sans-serif;color:#fff'; const T = document.createElement('div'); T.style.cssText = 'background:#141414;padding:6px 14px;border-radius:99px;margin-bottom:6px'; T.textContent = 'Test läuft, bitte nicht anfassen'; D.append(T); document.body.append(D);
   let wl = null; try { wl = await navigator.wakeLock.request('screen'); } catch (e) { /* geht auch ohne */ }
@@ -14235,7 +14237,7 @@ async function ruckTest() {
   const iv = setInterval(() => { puls.push(performance.now()); if (puls.length > 400) puls.splice(0, 200); }, 10);   // läuft der Hauptkern während einer Pause weiter, lag es nicht am Rechnen
   const takt = () => {
     if (!an) return; requestAnimationFrame(takt); const n = performance.now(); if (!vor || document.hidden) { vor = n; return; } const d = n - vor; S.n++; S.sum += d;
-    if (d > 50) P.push({ a: vor, d, wo, s: vor - seit, takte: puls.filter(x => x > vor && x < n).length, neu, ms: G.drawMs || 0 }); vor = n; neu = 0;
+    if (d > 50) P.push({ a: vor, d, wo, s: vor - seit, takte: puls.filter(x => x > vor && x < n).length, vh: VH.an, neu, ms: G.drawMs || 0 }); vor = n; neu = 0;
   };
   const bis = async (f, ms) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await sleep(60); } return false; };
   requestAnimationFrame(takt); await sleep(1500); let wuerfe = 0;
@@ -14243,14 +14245,14 @@ async function ruckTest() {
     phase('Start'); Object.assign(G, { mode: 'cpu', weather: 'regen', time: 14, wind: 'maessig', leg: 1500, zielM: 150, diff: 1, help: 2 });
     const rs = randomSquad([]), X = a => a.map(i => WERFER[i]), M = { start: X(rs.start), bank: X(rs.bank), club: cpuClub(), weiser: [bwObj(BW_BUILTIN[0])] };
     newTeams(M, Object.assign({}, M, { club: cpuClub() })); startMatch(27); G.paused = false; const t0 = performance.now(), z0 = G.zoom;
-    await bis(() => G.phase === 'aim' && !VH.an, 25000);
-    while (performance.now() - t0 < 50000 && wuerfe < 6) {
+    await bis(() => VH.an, 500); await bis(() => !VH.an, 25000); balken = performance.now() - t0; await bis(() => G.phase === 'aim', 10000); const tempo = G.tempo;
+    while (performance.now() - t0 < 50000 && wuerfe < 8) {
       if (!await bis(() => G.phase === 'aim' && G.aim && G.teams[G.turn].human && !G.throwAnim, 15000)) { if (G.phase === 'end') break; continue; }
-      await sleep(500); phase('Zielen'); const a0 = performance.now(), w0 = G.aim.ang;
+      G.tempo = tempo; await sleep(500); phase('Zielen'); const a0 = performance.now(), w0 = G.aim.ang;
       while (performance.now() - a0 < 900 && G.aim) { const u = (performance.now() - a0) / 900; G.lastInput = performance.now(); G.aim.pow = 0.2 + 0.7 * u; G.aim.ang = w0 + 0.01 * Math.sin(u * 6); G.aim.set = G.aim.active = true; G.preview = null; aimUI(); await new Promise(requestAnimationFrame); }
       const weit = wuerfe % 2; phase(weit ? 'Wurf mit Zoomen' : 'Wurf'); $('bThrow').click(); wuerfe++; const b0 = performance.now();
       while (weit && performance.now() - b0 < 1400) { const u = clamp((performance.now() - b0 - 500) / 700, 0, 1); G.lastInput = performance.now(); if (u) setZoom(z0 * Math.pow(0.6 / z0, u)); await new Promise(requestAnimationFrame); }
-      await bis(() => !G.throwAnim, 15000); phase('Ergebnis'); if (weit) setZoom(z0); await sleep(900); if (G.phase !== 'aim' || !G.teams[G.turn].human) phase('Gegner');
+      await bis(() => !G.throwAnim, 15000); phase('Ergebnis'); if (weit) setZoom(z0); await sleep(900); if (G.phase !== 'aim' || !G.teams[G.turn].human) { phase('Gegner'); G.tempo = 3; }   // der Gegner wirft schnell, damit mehr eigene Würfe in die Zeit passen
     }
     await bis(() => G.phase === 'aim' && !G.throwAnim && G.teams[G.turn].human, 20000);   // mitten im Wurf lässt sich die freie Sicht nicht einschalten
     phase('Erkunden an'); enterFree(); if (!G.free) R.fehler.push('Zoomen fiel aus (' + G.phase + ')'); await sleep(1200); phase('Schnelles Zoomen');
@@ -14262,10 +14264,10 @@ async function ruckTest() {
     const e = p.a + p.d, f = LF.filter(x => x.startTime < e && x.startTime + x.duration > p.a).sort((a, b) => b.duration - a.duration)[0], k = f && [...(f.scripts || [])].sort((a, b) => b.duration - a.duration)[0];
     const seite = f && f.styleAndLayoutStart ? Math.max(0, f.startTime + f.duration - f.styleAndLayoutStart) : 0, code = f ? (f.scripts || []).reduce((a, x) => a + x.duration, 0) : 0;
     const art = f ? (code > p.d * 0.4 ? 'Code' : seite > p.d * 0.4 ? 'Seite' : 'Chip') : p.takte * 10 > p.d * 0.4 ? 'Chip' : kann ? 'Chip?' : 'Code/Seite';
-    return `${Math.round(p.d)} ${p.wo}+${(p.s / 1000).toFixed(1)}s ${art}${f ? ` c${Math.round(code)} s${Math.round(seite)}` : ''}${k && k.duration > 10 ? ` ${k.sourceFunctionName || k.invoker || '?'}@${k.sourceCharPosition}` : ''} p${p.takte}${p.neu ? ' k' + p.neu : ''}`;
+    return `${Math.round(p.d)} ${p.wo}+${(p.s / 1000).toFixed(1)}s ${art}${f ? ` c${Math.round(code)} s${Math.round(seite)}` : ''}${k && k.duration > 10 ? ` ${k.sourceFunctionName || k.invoker || '?'}@${k.sourceCharPosition}` : ''} p${p.takte}${p.neu ? ' k' + p.neu : ''}${p.vh ? ' V' : ''}`;
   };
   const g = await geraetInfo(), je = {}; for (const p of P) { const q = je[p.wo] = je[p.wo] || [0, 0]; q[0]++; q[1] = Math.max(q[1], Math.round(p.d)); }
-  const text = [`RUCKELTEST ${window.FLEU_VER} ${window.FLEU_APP}`, `${Math.round(S.n * 1000 / (S.sum || 1))} Bilder/s in ${Math.round(S.sum / 1000)} s, ${P.length} Pausen über 50 ms, längste ${Math.round(Math.max(0, ...P.map(p => p.d)))} ms, ${wuerfe} Würfe`,
+  const text = [`RUCKELTEST ${window.FLEU_VER} ${window.FLEU_APP}`, `${Math.round(S.n * 1000 / (S.sum || 1))} Bilder/s in ${Math.round(S.sum / 1000)} s, ${P.length} Pausen über 50 ms, längste ${Math.round(Math.max(0, ...P.map(p => p.d)))} ms, ${wuerfe} Würfe`, `Ladebalken ${(balken / 1000).toFixed(1)} s, dahinter ${P.filter(p => p.vh).length} Pausen (V)`,
     `${cv.width}x${cv.height}, ${G.set.qual}, Schärfe ${AutoQ.f}, Maler ${MAL.aus ? 'aus: ' + (MAL.grund || '?') : 'an'}, malen ${(G.drawMs || 0).toFixed(1)} ms${weg ? ', GESTÖRT (App im Hintergrund)' : ''}`, Object.entries(je).map(([k, q]) => `${k} ${q[0]}/${q[1]}`).join(', ') || 'keine Pausen',
     ...(R.fehler.length ? ['Fehler: ' + R.fehler.slice(0, 2).join('; ').slice(0, 160)] : []), ...P.sort((a, b) => b.d - a.d).map(zeile)].join('\n').slice(0, 1000);
   window.__ruckBericht = text; if (wl) wl.release().catch(() => {});
