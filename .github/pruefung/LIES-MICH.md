@@ -36,6 +36,9 @@ Läuft von selbst bei jeder Änderung am Spiel auf einem Zweig. Die neue Fassung
 
 ## Auf echten Handys messen
 
+**In der App (ab 18.44)**: Admin-Konten sehen im Hauptmenü ganz unten „Ruckel-Test starten“. Er spielt gut eine Minute von allein, ohne Konto und ohne Server, und schickt den Bericht von selbst.
+Bericht: Admin-Menü → Feedback, Text beginnt mit „RUCKELTEST“. Je Pause über 50 ms eine Zeile: Dauer, Stelle im Ablauf, Ursache (Code, Seite oder Chip). Geprüft von `ruckeltest.js`.
+
 `handytest.html` (nirgends verlinkt) im Browser des Handys öffnen: Das Spiel spielt von selbst, ohne Konto und ohne Server.
 - **Vergleich** (4 Minuten): neue gegen alte Fassung auf demselben Handy, z. B. `handytest.html?neu=18.442&alt=18.43`.
 - **Stresstest** (10 Minuten): lässt das Spiel mit der Zeit nach, wächst der Speicher, stürzt es ab?
