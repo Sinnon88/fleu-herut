@@ -11292,7 +11292,12 @@ async function shopRotLoad(force) {
 const rotOk = () => !!(shopRot && shopRot.tag === berlinDay());
 const shopDeal = id => { if (!rotOk()) return null; for (const k of ['deal', 'daily', 'feat']) { const z = (shopRot[k] || []).find(x => x.id === id); if (z) return z; } return null; };
 const priceNow = it => { const d = shopDeal(it.id); return d && d.preis > 0 && d.preis < priceOf(it) ? d.preis : priceOf(it); };
-const immerDa = it => it.rar === 'gew' && !it.free;
+// Neue Artikel bleiben unsichtbar, bis der Server sie verkauft: shop-neue-artikel.sql legt sie an und ergänzt zugleich die Spalte sn in lb_rk
+let shNeuDa = false; try { shNeuDa = localStorage.getItem('shNeuDa') === '1'; } catch (e) { /* ohne Speicher wird jedes Mal gefragt */ }
+async function shNeuLoad() { if (shNeuDa) return false; try { await Cloud.view('lb_rk?select=sn&limit=1'); shNeuDa = true; localStorage.setItem('shNeuDa', '1'); } catch (e) { /* noch nicht eingespielt oder kein Netz */ } return shNeuDa; }
+const shDa = it => spDa(it) && (!it.neu || shNeuDa || owns(it.id));
+const shArten = () => Object.keys(SHKIND).filter(k => SHOP.some(i => i.kind === k && shDa(i)));
+const immerDa = it => it.rar === 'gew' && !it.free && shDa(it);
 const jetztDa = it => immerDa(it) || (['sel', 'epi', 'leg'].includes(it.rar) && !!shopDeal(it.id));   // gerade zu kaufen
 function untilTxt(ms) { const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4); return h >= 24 ? `${Math.floor(h / 24)} T ${h % 24} Std` : `${h} Std ${m} Min`; }
 function msToMidnight() { const n = new Date(), t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); return t - n; }
@@ -11388,7 +11393,7 @@ function openShop(tab) {
   shopOhne = false; showScreen('scrShop'); $('scrShop').scrollTop = 0; renderShop();
   const neu = () => { if (shopOn() && shopTab !== 'pass' && !shopBusy) { renderShop(); if (shopAuf) shopZeig(shopAuf, true); } };
   const reRot = () => shopRotLoad().then(ch => { if (ch || shopOhne) neu(); });
-  reRot(); shopMerkLoad().then(ch => { if (ch) neu(); });
+  reRot(); shopMerkLoad().then(ch => { if (ch) neu(); }); shNeuLoad().then(ch => { if (ch) neu(); });
   clearInterval(shopTimer); shopTimer = setInterval(() => { if (!shopOn()) { clearInterval(shopTimer); return; } const e = $('shopT1'), f = $('shopT2'); if (e) e.textContent = 'neu in ' + untilTxt(msToMidnight()); if (f) f.textContent = 'neu in ' + untilTxt(msToMonday()); if (!rotOk()) reRot(); }, 30000);
 }
 const shArt = (id, w) => `<span class="sha" data-pv="${id}" data-w="${w}" style="--w:${w}px"></span>`;
@@ -11416,7 +11421,7 @@ function shopKacheln(l, tag) {
   const n = l.length, b = n === 1 ? 0 : n % 3 === 0 ? 0 : n % 3 === 2 ? 2 : 4;
   return `<div class="shg ${tag ? 'tag' : ''}">${l.map((it, i) => n === 1 ? itemCard(it, 92, 'solo') : i < b ? itemCard(it, innerWidth <= 350 ? 50 : 74, 'breit') : itemCard(it, tag ? 58 : 80)).join('')}</div>`;
 }
-const shAlle = k => SHOP.filter(i => i.kind === k && !i.free && ['gew', 'sel', 'epi', 'leg'].includes(i.rar));
+const shAlle = k => SHOP.filter(i => i.kind === k && !i.free && shDa(i) && ['gew', 'sel', 'epi', 'leg'].includes(i.rar));
 const shVorn = l => l.map((it, i) => [it, i]).sort((a, b) => (jetztDa(b[0]) || owns(b[0].id)) - (jetztDa(a[0]) || owns(a[0].id)) || a[1] - b[1]).map(x => x[0]);
 function renderShop() {
   const noIap = iosApp() && !iapOn(); if (noIap && shopTab === 'pass') shopTab = 'heute'; if (shopTab !== 'alle') shopArt = null;
@@ -11424,7 +11429,7 @@ function renderShop() {
   $('shopBal').onclick = () => { if (!noIap && shopTab !== 'pass') shopGeh('pass'); };
   $('shopH').textContent = shopArt ? SHKIND[shopArt] : 'Shop';
   $('shopTabs').className = 'shtabs' + (shopArt ? ' art' : '');
-  $('shopTabs').innerHTML = shopArt ? Object.entries(SHKIND).map(([k, t]) => `<button class="${shopArt === k ? 'on' : ''}" data-sa="${k}">${shIco(k)}${t}</button>`).join('')
+  $('shopTabs').innerHTML = shopArt ? shArten().map(k => `<button class="${shopArt === k ? 'on' : ''}" data-sa="${k}">${shIco(k)}${SHKIND[k]}</button>`).join('')
     : [['heute', 'Heute'], ['alle', 'Alle Artikel'], ['meins', 'Meins'], ['pass', 'Pass']].filter(([k]) => !(noIap && k === 'pass')).map(([k, t]) => `<button class="${shopTab === k ? 'on' : ''}" data-st="${k}">${t}</button>`).join('');
   if (shopArt) { const T = $('shopTabs'), o = T.querySelector('.on'); if (o) T.scrollLeft = o.offsetLeft - T.offsetLeft - (T.clientWidth - o.offsetWidth) / 2; }   // gewählte Art in die Mitte, die Reihe lässt sich wischen
   $('shopTabs').querySelectorAll('[data-st]').forEach(b => b.onclick = () => shopGeh(b.dataset.st));
@@ -11440,19 +11445,19 @@ function renderShop() {
         <p class="onote">Alles im Shop ist nur Optik, es macht deine Würfe nicht weiter. Gewöhnliche Sachen findest du jederzeit unter „Alle Artikel“.</p>`;
     }
   } else if (shopTab === 'alle' && !shopArt) {
-    B.innerHTML = `${konto}<p class="shinfo"><b>Immer da · je ${RAR.gew.price} Kluntje</b>Seltenes, Episches und Legendäres gibt es nur, wenn es unter „Heute“ dran ist.</p>` + Object.keys(SHKIND).map(k => {
+    B.innerHTML = `${konto}<p class="shinfo"><b>Immer da · je ${RAR.gew.price} Kluntje</b>Seltenes, Episches und Legendäres gibt es nur, wenn es unter „Heute“ dran ist.</p>` + shArten().map(k => {
       const l = SHOP.filter(i => i.kind === k && immerDa(i)), n = shAlle(k).length;
       return `<div class="shead"><b>${SHKIND[k]}</b><button class="shlink" data-sa="${k}" aria-label="Alle ${SHKIND[k]} ansehen">alle ${n} ›</button></div><div class="shr hscroll">${l.filter(i => !owns(i.id)).concat(l.filter(i => owns(i.id))).map(i => itemCard(i, 66)).join('')}<button class="shk mehr" data-sa="${k}">alle ${n} ›</button></div>`;
     }).join('');
   } else if (shopTab === 'alle') {
-    const G4 = (r, t, l) => l.length ? `<div class="shrar r-${r}"><i></i>${RAR[r].name}<span>${t}</span></div><div class="sh4">${shVorn(l).map(i => itemCard(i, 60)).join('')}</div>` : '', art = SHOP.filter(i => i.kind === shopArt && spDa(i));
+    const G4 = (r, t, l) => l.length ? `<div class="shrar r-${r}"><i></i>${RAR[r].name}<span>${t}</span></div><div class="sh4">${shVorn(l).map(i => itemCard(i, 60)).join('')}</div>` : '', art = SHOP.filter(i => i.kind === shopArt && shDa(i));
     B.innerHTML = konto + [['gew', 'immer da'], ['sel', 'kommt oft wieder'], ['epi', 'kommt manchmal'], ['leg', 'kommt selten']].map(([r, t]) => G4(r, t, art.filter(i => i.rar === r))).join('')
       + G4('spons', 'gratis für alle', art.filter(i => i.rar === 'spons')) + (noIap ? '' : G4('pass', 'nur mit Pass', art.filter(i => i.rar === 'pass'))) + G4('erf', 'nicht zu kaufen', art.filter(i => i.rar === 'erf'));
   } else if (shopTab === 'meins') {
-    B.innerHTML = Object.entries(KIND).map(([k, name]) => {
+    B.innerHTML = Object.entries(KIND).filter(([k]) => shArten().includes(k)).map(([k, name]) => {
       const mine = SHOP.filter(i => i.kind === k && owns(i.id)), cur = eqVon(k);
       const none = k === 'skin' ? '' : `<button class="shk r-aus ${!cur ? 'eq' : ''}" data-none="${k}" aria-label="${name} ausschalten"><span class="sha none" style="--w:60px">–</span><span class="tx"><b>Nichts</b><span class="hab">${!cur ? '✓ Dran' : ''}</span></span></button>`;
-      return `<div class="shead"><b>${SHKIND[k]}</b><span>${mine.length} von ${SHOP.filter(i => i.kind === k && spDa(i)).length}</span></div><div class="sh4">${none}${mine.map(i => itemCard(i, 60, eqVon(k) === i.id ? 'eq' : '')).join('')}</div>`;
+      return `<div class="shead"><b>${SHKIND[k]}</b><span>${mine.length} von ${SHOP.filter(i => i.kind === k && shDa(i)).length}</span></div><div class="sh4">${none}${mine.map(i => itemCard(i, 60, eqVon(k) === i.id ? 'eq' : '')).join('')}</div>`;
     }).join('') + '<p class="onote">Antippen zum Ausrüsten. Im Online-Spiel sieht und hört das auch dein Gegner.</p>';
   } else renderPassTab(B);
   shopBilder(B);
