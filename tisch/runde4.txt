@@ -1,0 +1,53 @@
+RUNDER TISCH, NEUE FRAGE (nur Meinung, kein Code schreiben). Urteile unabhängig und kritisch, auch gegen die Idee.
+
+IDEE VON TAMMO (Betreiber des Spiels): Vor dem Spiel ein Ladebalken "Strecke wird geladen", 3 bis 4 Sekunden. Dabei wird die komplette Strecke einmal geladen, damit es danach nicht ruckelt. Bei der Einzelmeisterschaft könnte die Strecke dauerhaft geladen bleiben, weil man dort oft schnell abbricht und wieder einsteigt. Lohnt sich das?
+
+SPIEL: Canvas 2D in einer App (Android WebView, iPhone WKWebView), eine Kugel rollt eine 1,5 bis 3 km lange Straße entlang, Zoom 0,5 bis 2,6. 
+
+ZWEI KACHELARTEN:
+A) Bodenkacheln (scharf, nah): gelten nur für genau eine Drehung und einen Zoom der Kamera. Die Kamera dreht sich mit der Straße. Man kann sie also nicht für die ganze Strecke im Voraus malen.
+B) Landkacheln: an der Welt ausgerichtet, feste Stufen (0,6 / 1,2 / 2,4 / 4 Punkte je Meter), höchstens 90 im Speicher. Nur diese könnte man im Voraus malen. Beim Zeigen werden sie gedreht und skaliert, bei nahem Zoom sind sie matschig. Eine ganz grobe Karte der ganzen Strecke (0,6) entsteht schon heute.
+
+HEUTIGER STAND auf Tammos Samsung S24 (Aufnahme, interner Test):
+- Beim Spielen: im Schnitt 58 Bilder je Sekunde, 2 % der Zeit unter 45.
+- Beim freien "Strecke erkunden" mit zwei Fingern: im Schnitt 45, 55 % der Zeit unter 45. Ursache: in fast jedem Bild entstand eine neue Bodenkachel, weil sich der Zoom ständig ändert. Ein anderer Vorschlag dafür ist gebaut, aber noch nicht am Handy getestet (siehe unten).
+- Schon beim Zielen wird der Boden für den weiten Zoom vorab gemalt.
+
+NACHGEMESSEN (Rechner, Prozessor 4-fach gebremst, kein echtes Handy):
+Ganze Strecke in Landkacheln, nur so breit wie der Bildschirm beim weitesten Zoom:
+- 1500er Strecke (2,3 km Straße mit Auslauf): 2,4 Punkte/m = 49 Kacheln, 2,9 s, 13 MB. 4 Punkte/m = 122 Kacheln, 5,6 s, 33 MB.
+- 3000er Strecke (3,8 km): 4 Punkte/m = 221 Kacheln, 13,7 s, 60 MB.
+Schärfe, die der Bildschirm wirklich braucht (gerechnet): weitester Zoom 3,4 Punkte/m, normaler Zoom 6,9, ganz nah 17,9.
+Ganze Strecke in voller Schärfe (gerechnet, nur Speicher): 1500er 40 MB bei normalem Zoom, 94 MB ganz nah. 3000er 75 MB und 180 MB.
+Diese Speicherzahlen sind Mindestwerte ohne Rand, Vorstufen und Grafikspeicher.
+
+EINZELMEISTERSCHAFT: Die Strecke ist eine Woche lang für alle dieselbe. Trotzdem wird sie heute bei jedem neuen Versuch neu gebaut, und alle Landkacheln werden weggeworfen.
+
+FRAGEN, bitte kurz und in dieser Reihenfolge, zusammen höchstens 250 Wörter, einfache Sprache:
+1) Lohnt sich der Ladebalken für die ganze Strecke: JA, NEIN oder NUR ALS KLEINE FASSUNG? Mit dem stärksten Grund.
+2) Hilft er dort, wo es noch ruckelt (Erkunden)? 
+3) Einzelmeisterschaft: Strecke im Speicher behalten, ja oder nein, und was ist dabei das größte Risiko?
+4) Was wäre die beste kleine Fassung, und woran misst man, ob sie sich gelohnt hat?
+5) Was spricht gegen deine eigene Empfehlung?
+6) Zusatz: Lies die Änderung unten. Ist der Preis (Boden beim schnellen Zoomen kurz unscharf, Kachelränder vielleicht sichtbar) vertretbar? Siehst du einen echten Fehler?
+
+ÄNDERUNG ZUM ERKUNDEN (noch nicht am Handy getestet):
+--- a/index.html
++++ b/index.html
+-    let n = W2.find(offen); const alt = n ? null : da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
++    let n = W2.find(offen); const alt = n || G.throwAnim && mobileDock() ? null : da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
+-const bodenPasst = (k, jetzt) => jetzt / k > 0.85 && jetzt / k < 1.4;
++// Auf dem Handy zählt in der Bewegung (Wurf, Erkunden mit den Fingern) ein ruhiges Bild mehr als volle Schärfe: vorhandene Kacheln länger weiterbenutzen, nichts nachschärfen. Das kommt, sobald das Bild steht (v18.44)
++const bodenKnapp = () => mobileDock() && (!!G.throwAnim || !!G.free && camBusy());
++const bodenPasst = (k, jetzt) => bodenKnapp() ? jetzt / k > 0.6 && jetzt / k < 1.9 : jetzt / k > 0.85 && jetzt / k < 1.4;
++  const frei = G.free && bodenKnapp();   // Erkunden am Handy: nur in jedem dritten Bild eine neue Kachel, dazwischen liegen die alten und die grobe Karte
+-    let k = dk < 0 ? Math.max(T.k || 0, cam.k / 1.3) : dk > 0 ? Math.min(T.k || 1e9, cam.k / 0.9) : cam.k; for (const g of FEIN) if (cam.k > g && k <= g) { k = g * 1.001; break; }   // Einzelheiten (Gras, Schilf) nicht früher weglassen als beim Zeichnen ohne Vorrat
++    let k = dk < 0 ? Math.max(T.k || 0, cam.k / (frei ? 1.6 : 1.3)) : dk > 0 ? Math.min(T.k || 1e9, cam.k / 0.9) : cam.k; for (const g of FEIN) if (cam.k > g && k <= g) { k = g * 1.001; break; }   // Einzelheiten (Gras, Schilf) nicht früher weglassen als beim Zeichnen ohne Vorrat
+-  if (!B.gebaut && fehlt.length && weg < 200) {   // rast die Kamera quer über die Strecke, lohnt es nicht
+-    const alle = !reicht && !grobDa(c) && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < (G.throwAnim && mobileDock() ? 1 : 3) && performance.now() - t0 < 4); n++) { const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
+-  } else if (!B.gebaut && !fehlt.length) {   // Kacheln, denen beim Zeichnen noch scharfes Land in der Ferne fehlte, nach und nach erneuern
++  if (!B.gebaut && fehlt.length && weg < 200 && !(frei && (B.freiN = (B.freiN || 0) + 1) < 3 && (reicht || grobDa(c)))) {   // rast die Kamera quer über die Strecke, lohnt es nicht
++    const alle = !reicht && !grobDa(c) && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < (bodenKnapp() ? 1 : 3) && performance.now() - t0 < 4); n++) { B.freiN = 0; const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
++  } else if (!B.gebaut && !fehlt.length && !bodenKnapp()) {   // Kacheln, denen beim Zeichnen noch scharfes Land in der Ferne fehlte, nach und nach erneuern
+-  if (need.length) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, !haupt ? 1.5 : low ? 6 : 3); }
++  if (need.length && (low || !bodenKnapp())) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, !haupt ? 1.5 : low ? bodenKnapp() ? 3 : 6 : 3); }
