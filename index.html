@@ -1437,7 +1437,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
 <h4>3. Kluntje</h4>
 <p>Kluntje sind eine virtuelle Spielwährung. Du bekommst sie fürs Spielen; in der App kann man sie auch kaufen (App Store, Google Play). Kluntje haben keinen Geldwert, werden nicht ausgezahlt oder in Geld getauscht und sind nicht übertragbar. Beim Löschen des Kontos verfallen sie. Wir dürfen offensichtlich falsche oder durch Fehler bzw. Manipulation entstandene Kontostände korrigieren.</p>
 <h4>4. Wettkampf und Einzelmeisterschaft</h4>
-<p>Im Wettkampf setzen beide Spieler Kluntje ein; der Sieger bekommt den Topf, bei Unentschieden gibt es einen Teil zurück. Zusätzlich gibt es fürs Spielen eine Belohnung in Kluntje, die zum Tageslimit zählt. Ab der sechsten Partie innerhalb von 24 Stunden gegen denselben Gegner bekommen beide nur ihren Einsatz zurück. Wer aufgibt oder drei Würfe hintereinander verpasst (pro Wurf gelten anderthalb Minuten), hat verloren. Die Einzelmeisterschaft läuft jeweils eine Kalenderwoche (Montag bis Sonntag, deutsche Zeit); jeden Tag ist ein Versuch gratis (mit Fleu-Pass Plus zwei), jeder weitere kostet einen Einsatz von 10 Kluntje, es zählt der beste Versuch. In Wochen mit einem Gewinnspiel gelten die Teilnahmeregeln: Dann haben alle gleich viele Gratisversuche am Tag, und weitere Versuche für Kluntje kann es nicht geben. Die Preise in Kluntje werden nach Ende der Woche gutgeschrieben. Es handelt sich um Geschicklichkeitsspiele ohne Geldeinsatz.</p>
+<p>Im Wettkampf setzen beide Spieler Kluntje ein; der Sieger bekommt den Topf, bei Unentschieden gibt es einen Teil zurück. Zusätzlich gibt es fürs Spielen eine Belohnung in Kluntje, die zum Tageslimit zählt. Ab der elften Partie innerhalb von 24 Stunden gegen denselben Gegner bekommen beide nur ihren Einsatz zurück. Wer aufgibt oder drei Würfe hintereinander verpasst (pro Wurf gelten anderthalb Minuten), hat verloren. Die Einzelmeisterschaft läuft jeweils eine Kalenderwoche (Montag bis Sonntag, deutsche Zeit); jeden Tag ist ein Versuch gratis (mit Fleu-Pass Plus zwei), jeder weitere kostet einen Einsatz von 10 Kluntje, es zählt der beste Versuch. In Wochen mit einem Gewinnspiel gelten die Teilnahmeregeln: Dann haben alle gleich viele Gratisversuche am Tag, und weitere Versuche für Kluntje kann es nicht geben. Die Preise in Kluntje werden nach Ende der Woche gutgeschrieben. Es handelt sich um Geschicklichkeitsspiele ohne Geldeinsatz.</p>
 <h4>5. Shop, Kluntje-Käufe und Fleu-Pass</h4>
 <p>Im Shop gibt es nur optische Gegenstände (z. B. Kugel-Muster, Wurfspuren, Titel, Flaggen-Muster); sie verschaffen keinen spielerischen Vorteil. Gekaufte Gegenstände sind an dein Konto gebunden. Kluntje-Pakete und die Abos „Fleu-Pass“ und „Fleu-Pass Plus“ werden ausschließlich in der App über den App Store von Apple bzw. über Google Play bezahlt; es gilt der dort angezeigte Preis. Für die Zahlung gelten zusätzlich die Bedingungen des Stores, bei Apple auch der Standard-Lizenzvertrag für Apps (<a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">EULA</a>). Käufe gehören zu deinem Online-Konto und gelten auf allen Geräten, auf denen du damit angemeldet bist; ein Abo kann nur zu einem Spiel-Konto gehören. Der Fleu-Pass verlängert sich monatlich automatisch und kann jederzeit in den Abo-Einstellungen deines Apple- bzw. Google-Kontos gekündigt werden; die Vorteile gelten bis zum Ende des bezahlten Zeitraums. Gekaufte Kluntje und Pass-Vorteile werden sofort nach dem Kauf bereitgestellt. Die Monats-Sachen aus dem Pass (z. B. Kugel-Muster, Wurfspur, Titel) bleiben in deinem Vereinsheim, auch wenn das Abo endet. Erstattungen beantragst du beim jeweiligen Store; erstattet der Store einen Kauf, werden die dafür gutgeschriebenen Kluntje wieder abgezogen bzw. endet der Pass.</p>
 <h4>6. Fair Play</h4>
@@ -1528,7 +1528,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
           <li>Pro Wurf 1,5 Minuten – sonst verfällt der Wurf (zählt, Kugel bleibt liegen).</li>
           <li>Wer aufgibt oder 3 Würfe hintereinander verpasst, hat verloren.</li>
           <li>Unentschieden: Jeder bekommt 8 seiner 10 Kluntje zurück, dazu 8 fürs Spielen.</li>
-          <li>Ab der 6. Partie in 24 Stunden gegen denselben Gegner geht es nur um die Ehre: Jeder bekommt seinen Einsatz zurück.</li>
+          <li>Ab der 11. Partie in 24 Stunden gegen denselben Gegner geht es nur um die Ehre: Jeder bekommt seinen Einsatz zurück.</li>
           <li id="rkRule"></li>
         </ul>
       </div>
@@ -7668,7 +7668,7 @@ async function emPayout() {
 }
 
 // ---- Wettkampf: Einsatz buchen und Ergebnis melden
-// Partien je Gegner in 24 Stunden, nur für die Anzeige. Der Server zählt selbst und gibt ab der 6. beiden den Einsatz zurück.
+// Partien je Gegner in 24 Stunden, nur für die Anzeige. Der Server zählt selbst und gibt ab der 11. beiden den Einsatz zurück.
 const RkPaar = {
   alle() { const o = store.get('rkPaare', {}), n = {}, ab = Date.now() - 864e5; for (const k in o && typeof o === 'object' ? o : {}) { const l = (Array.isArray(o[k]) ? o[k] : []).filter(x => x && x.t > ab); if (l.length) n[k] = l; } return n; },
   key: opp => `${Cloud.sess && Cloud.sess.uid}/${opp}`,
@@ -11901,7 +11901,7 @@ window.__shop = { priceOf, shopItem, owns, shopEq, shopInv, SHOP, RAR, jetztDa }
 
 // ---------------- Konto, eigener Werfer & Kluntje ----------------
 // Online-Konto auf dem Server (cloud.js). Alte Gerätekonten ziehen bei der ersten Anmeldung um.
-const KL = { start: 100, daily: 10, cap: 150, entry: 10, pot: 20, draw: 8, lohnW: 15, lohn: 8, first: 20, paar: 5 };   // lohn = Spielbelohnung im Wettkampf, first = erstes Spiel am Tag, paar = so viele gewertete Partien je Gegner in 24 Stunden
+const KL = { start: 100, daily: 10, cap: 150, entry: 10, pot: 20, draw: 8, lohnW: 15, lohn: 8, first: 20, paar: 10 };   // lohn = Spielbelohnung im Wettkampf, first = erstes Spiel am Tag, paar = so viele gewertete Partien je Gegner in 24 Stunden
 const KL_SVG = '<svg class="kli" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5 11 3.8l8.2 2.6 1.3 8.1-6.3 6.2-9.4-3.1z" fill="#fff" stroke="#141414" stroke-width="1.7" stroke-linejoin="round"/><path d="M11 3.8l1.2 7.4 8.3-4.8M12.2 11.2 4.5 9.5m7.7 1.7 2 9.3" fill="none" stroke="#8fb3cc" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 const klTxt = n => `<span class="klv">${KL_SVG}<b>${Math.max(0, Math.round(n)).toLocaleString('de-DE')}</b></span>`;
 const today = () => new Date().toISOString().slice(0, 10);
