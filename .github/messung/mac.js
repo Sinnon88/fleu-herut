@@ -9,8 +9,8 @@ ein("const t0 = performance.now(); if (m.neu) { artKey = ''", "const t0 = perfor
 ein('    artBau(m.bau[2], m);\n', "    artBau(m.bau[2], m); Zt('art');\n"); ein("PAL = palette(); langsam(t0);", "Zt('strecke'); PAL = palette(); Zt('palette'); langsam(t0);");
 ein("while (!bauBild(o) && performance.now() < bis) { BAU.warte.clear(); await warte(8); } }", "let w = 0; while (!bauBild(o) && performance.now() < bis) { w++; BAU.warte.clear(); await warte(8); } Zt('haus ' + o[1] + (w ? ' x' + w : '')); }");
 ein('ms: performance.now() - t0 }); weiter();', 'ms: performance.now() - t0, zt }); weiter();'); ein("M.w.postMessage({ t: 'strecke',", "M.w.postMessage({ los: Date.now(), t: 'strecke',"); ein("M.ab = m.abdruck; M.zeit = m.ms;", "M.ab = m.abdruck; M.zeit = m.ms; M.zt = m.zt; M.nachher = Date.now() - M.los0;"); ein("}, 12000);\n}", "}, 60000); M.los0 = Date.now();\n}");
-ein('const art = kopie(artVor', "const t1 = performance.now(); self.__bauMs = Math.round(t1 - t0a); const art = kopie(artVor");
-ein("    const J = feldJetzt(m.tag), key = w + '|'", "    const t0a = performance.now(); const J = feldJetzt(m.tag), key = w + '|'"); ein("Zt('art');", "Zt('art (bauen ' + self.__bauMs + ')');");
+ein('const art = kopie(artVor', "const art = kopie(artVor");
+
 const FALL = process.argv[4] || 'alt';
 if (FALL === 'artcpu' || FALL === 'artcpu2') { ein("const P = OffscreenCanvasRenderingContext2D.prototype, d0", "{ const gc = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (a, o) { return gc.call(this, a, W.__artcpu ? Object.assign({ willReadFrequently: true }, o) : o); }; }\n  const P = OffscreenCanvasRenderingContext2D.prototype, d0");
   ein("if (key !== artKey && !(artVor && artVor.key === key)) artVor = { key, art: ART.build(w, m.time, J) };", "self.__artcpu = true; try { if (key !== artKey && !(artVor && artVor.key === key)) artVor = { key, art: ART.build(w, m.time, J) }; } finally { self.__artcpu = false; }"); }

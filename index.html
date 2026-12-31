@@ -5258,7 +5258,8 @@ function malerWelt() {   // läuft im Worker: leere Attrappen für alles, was es
     get src() { return this._u || ''; } addEventListener() {} decode() { return Promise.resolve(); } }
   // Hier mit dem Prozessor malen, nicht mit dem Grafikchip (willReadFrequently): Den Chip gibt es nur einmal. Malt der Maler dort, wartet das Spiel auf ihn, am S24 beim Zoomen bis 141 ms
   // Nur in Chromium (Android, PC): Safari malt mit dem Prozessor sichtbar anders als das Spiel selbst (bis 9 % der Punkte), dort bleibt es wie es war
-  if (/Chrom(e|ium)\//.test(self.navigator.userAgent)) { const gc = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (a, o) { return gc.call(this, a, Object.assign({ willReadFrequently: true }, o)); }; }
+  // Ausnahme sind dort die Texturen (W.__cpu, siehe artBau): Sie werden beim Bauen oft ausgelesen, über den Chip dauert das in Safari mehr als doppelt so lange. Das Bild bleibt gleich
+  { const gc = OffscreenCanvas.prototype.getContext, immer = /Chrom(e|ium)\//.test(self.navigator.userAgent); OffscreenCanvas.prototype.getContext = function (a, o) { return gc.call(this, a, immer || W.__cpu ? Object.assign({ willReadFrequently: true }, o) : o); }; }
   const P = OffscreenCanvasRenderingContext2D.prototype, d0 = P.drawImage; P.drawImage = function (b, ...a) { return d0.call(this, b && b.bmp || b, ...a); };
   const welt = leinwand(); welt.clientWidth = 360; welt.clientHeight = 780; welt.getBoundingClientRect = () => ({ left: 0, top: 0, right: 360, bottom: 780, width: 360, height: 780 }); const doc = new Proxy({}, { get: (t, k) => k === 'createElement' ? n => String(n).toLowerCase() === 'canvas' ? leinwand() : nix : k === 'getElementById' ? i => i === 'world' ? welt : nix : k === 'querySelector' ? () => null : k === 'querySelectorAll' ? () => [] : k === 'hidden' ? false : k === 'cookie' || k === 'referrer' ? '' : k === 'fonts' ? undefined : k === 'visibilityState' ? 'visible' : k === 'addEventListener' ? leer : nix, set: () => true });
   const lager = { getItem: () => null, setItem: leer, removeItem: leer, clear: leer, key: () => null, length: 0 }, ort = new URL('https://maler.invalid/'), nav = { userAgent: '', language: 'de-DE', languages: ['de-DE'], onLine: false, platform: '', maxTouchPoints: 0 };
@@ -5386,8 +5387,9 @@ function malerLauf(post, hoer, warte, bremse) {
     z = Array.isArray(o) ? [] : {}; da.set(o, z); for (const k in o) if (typeof o[k] !== 'function') z[k] = kopie(o[k], L, da); return z;
   };
   const artBau = (w, m) => {
-    const J = feldJetzt(m.tag), key = w + '|' + m.time + '|' + J.key; if (m.key === key && !m.immer) return; const B = []; if (key !== artKey && !(artVor && artVor.key === key)) artVor = { key, art: ART.build(w, m.time, J) };
-    const art = kopie(artVor && artVor.key === key ? artVor.art : G.art, B, new Map()); post({ t: 'art', key, art }, B);
+    const J = feldJetzt(m.tag), key = w + '|' + m.time + '|' + J.key; if (m.key === key && !m.immer) return; const B = []; window.__cpu = true;
+    try { if (key !== artKey && !(artVor && artVor.key === key)) artVor = { key, art: ART.build(w, m.time, J) };
+      const art = kopie(artVor && artVor.key === key ? artVor.art : G.art, B, new Map()); post({ t: 'art', key, art }, B); } finally { window.__cpu = false; }
   };
   const bau = async m => {
     const t0 = performance.now(); if (m.neu) { artKey = ''; artVor = null; BAU.cv.clear(); BOD.frei = []; }
