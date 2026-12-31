@@ -1754,11 +1754,11 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
         <li><b>Teerstraße</b> (breit, glatt, weißer Strich) und <b>Landstraße</b> (schmal, holprig, mehr Löcher). <b>Spurrillen</b> führen die Kugel weit, <b>Schotter</b> an Feldeinfahrten bremst, <b>Schlaglöcher</b> lenken ab.</li>
         <li><b>Wetter &amp; Wind:</b> Regen bremst etwas und der Drall greift schlechter, Schnee bremst stark (in den Fahrspuren läuft’s), bei Frost greift der Drall kaum und langsame Kugeln prallen an der Frostkante ab, Nebel versteckt die Strecke. Wind schiebt die rollende Kugel.</li>
         <li><b>Werfer:</b> Fahrt (Weite), Präzision (Streuung), Konstanz (wie selten ein Patzer passiert), Drall-Arten und eine Spezialfähigkeit.</li>
-        <li><b>Eigener Verein:</b> Unter „Mein Verein“ legst du deinen Verein mit Namen, Kürzel, Farben und Logo an und erstellst eigene Werfer – Aussehen, Spruch, Werte und Spezialfähigkeit. Für die Werte gibt es <b>15 Punkte</b>; Fahrt 4 und 5 kosten je einen Punkt extra, Finger &amp; Daumen auch. Wer volle Fahrt hat, kann also nicht alles andere auch voll haben. Starke Werfer kosten im Kader mehr Punkte.</li>
+        <li><b>Eigener Verein:</b> Unter „Verein &amp; Werfer“ legst du deinen Verein mit Namen, Kürzel, Farben und Logo an und erstellst eigene Werfer – Aussehen, Spruch, Werte und Spezialfähigkeit. Für die Werte gibt es <b>15 Punkte</b>; Fahrt 4 und 5 kosten je einen Punkt extra, Finger &amp; Daumen auch. Wer volle Fahrt hat, kann also nicht alles andere auch voll haben. Starke Werfer kosten im Kader mehr Punkte.</li>
         <li><details class="spezall"><summary><b>Alle Spezialfähigkeiten</b> (nach Kader-Punkten sortiert)</summary><div id="spezAll"></div></details></li>
-        <li><b>Bahnweiser:</b> Er steht auf der Straße, zeigt dir die Linie und ruft dir Tipps zu. <b>Sicher</b> hält die Kugel auf der Straße, <b>Riskant</b> geht auf Weite, <b>Mittel</b> liegt dazwischen. Zielen musst du selbst – wirfst du ungefähr in seine Richtung und mit der Kraft, die er meint, wirkt seine <b>Fähigkeit</b>. Jedes Team hat einen Bahnweiser, er kostet keine Punkte. Den Bahnweiser vom Gegner siehst du auch – samt dem, was er ruft. Ändert sich die Straße bis zu deiner Wurfweite, sagt er es dir. Blase weggetippt? <b>Tipp auf den Bahnweiser</b>, dann kommt sie wieder. Eigene Bahnweiser legst du unter „Mein Verein“ an.</li>
+        <li><b>Bahnweiser:</b> Er steht auf der Straße, zeigt dir die Linie und ruft dir Tipps zu. <b>Sicher</b> hält die Kugel auf der Straße, <b>Riskant</b> geht auf Weite, <b>Mittel</b> liegt dazwischen. Zielen musst du selbst – wirfst du ungefähr in seine Richtung und mit der Kraft, die er meint, wirkt seine <b>Fähigkeit</b>. Jedes Team hat einen Bahnweiser, er kostet keine Punkte. Den Bahnweiser vom Gegner siehst du auch – samt dem, was er ruft. Ändert sich die Straße bis zu deiner Wurfweite, sagt er es dir. Blase weggetippt? <b>Tipp auf den Bahnweiser</b>, dann kommt sie wieder. Eigene Bahnweiser legst du unter „Verein &amp; Werfer“ an.</li>
         <li><b>Infos im Spiel:</b> Tipp unten auf die <b>Werferkarte</b>, um Werte und Fähigkeit zu sehen. Tipp oben auf einen <b>Vereinsnamen</b>, um den ganzen Kader mit Bank, Ausgewechselten und Wurfstatistik zu sehen. Über die <b>Sprechblase</b> schickst du Sprüche – online auch eigene Nachrichten.</li>
-        <li><b>Online:</b> Einer erstellt unter „Online gegen Freunde“ ein Spiel und gibt den Code weiter, der andere tritt mit dem Code bei. Jeder stellt seinen Kader auf – mit Verein, Logo und eigenen Werfern. Strecke, Wetter und Klasse kommen vom Ersteller. Online geht in der App und im Browser – auch gemischt.</li>
+        <li><b>Online:</b> Einer erstellt unter „Gegen Freunde“ ein Spiel und gibt den Code weiter, der andere tritt mit dem Code bei. Jeder stellt seinen Kader auf – mit Verein, Logo und eigenen Werfern. Strecke, Wetter und Klasse kommen vom Ersteller. Online geht in der App und im Browser – auch gemischt.</li>
         <li><b>Fehler oder Ideen?</b> Über <b>„Feedback“</b> unten im Hauptmenü oder im Menü ☰ schickst du uns Fehler, Verbesserungsvorschläge oder Lob direkt aus dem Spiel.</li>
       </ol>
       <h3 class="rh">Alle Werfer &amp; Fähigkeiten</h3>
@@ -14471,6 +14471,12 @@ function tutHide() {
   tutUI.classList.remove('on'); $('tutCard').className = 'tcard'; $('tutRing').className = 'tring'; $('tutDim').className = 'tdim'; $('tutHand').classList.remove('on');
 }
 const tutVisible = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden' ? r : null; };
+// Rahmen um die Knopfleiste: nur um die Knöpfe, die gerade zu sehen sind (der Chat-Knopf hält in der Übungsrunde unsichtbar seinen Platz frei)
+function tutKnoepfe() {
+  const R = [...document.querySelectorAll('#hud .btnrow .ib')].map(tutVisible).filter(Boolean); if (!R.length) return null;
+  const left = Math.min(...R.map(q => q.left)), top = Math.min(...R.map(q => q.top)), right = Math.max(...R.map(q => q.right)), bottom = Math.max(...R.map(q => q.bottom));
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
 function tutLoop() {
   tutRaf = 0;
   const s = tutCur; if (!s || !tutUI) return;
@@ -14488,7 +14494,7 @@ function tutLoop() {
   }
   const app = $('app').getBoundingClientRect(), AH = app.height;
   // Hervorhebung
-  const el = s.el && s.el(), r = tutVisible(el), ring = $('tutRing');
+  const el = s.el && s.el(), r = s.rect ? s.rect() : tutVisible(el), ring = $('tutRing');
   if (r) {
     const pad = s.pad != null ? s.pad : 5;
     ring.className = 'tring on' + (s.dim === false ? ' nodim' : '');
@@ -14510,7 +14516,8 @@ function tutLoop() {
   card.style.visibility = '';
   const ch = card.offsetHeight;
   const inGame = $('hud').classList.contains('on') && !s.screen;
-  const topMin = inGame ? (W < 601 ? 86 : 100) : 10;
+  const sa = Math.max(parseFloat(getComputedStyle(document.querySelector('.topbar')).paddingTop) - (W < 601 ? 5 : 8), 0) || 0;   // Notch / Statusleiste
+  const topMin = (inGame ? (W < 601 ? 86 : 100) : 10) + sa;
   let top;
   if (s.place === 'center' || (!r && s.dim)) top = (AH - ch) / 2;
   else if (s.mini) {
@@ -14526,7 +14533,7 @@ function tutLoop() {
     if (rt > AH * 0.42) top = above >= 8 ? above : (below + ch <= AH - 8 ? below : Math.max(8, above));
     else top = below + ch <= AH - 8 ? below : (above >= 8 ? above : AH - ch - 8);
   }
-  card.style.top = clamp(top, 8, Math.max(8, AH - ch - 8)) + 'px';
+  card.style.top = clamp(top, 8 + sa, Math.max(8 + sa, AH - ch - 8)) + 'px';
 }
 function tutNext() {
   const T = G.tut;
@@ -14692,12 +14699,12 @@ const TUT_L = {
         text: 'Abgeworfen wird auf einer Linie quer über die Straße, auf Höhe deiner Kugel. Mit dem Regler wählst du die Stelle: <b>links, Mitte oder rechts</b>. Hängt die Straße zu einer Seite, fang auf der höheren Seite an – dann hat die Kugel mehr Platz, bevor sie herunterrollt.' },
       { title: 'Drall', el: () => document.querySelector('#ctrl .g-drall'),
         text: `Mit Drall läuft die Kugel einen Bogen: <b>Finger</b> zieht nach links, <b>Daumen</b> nach rechts. ${TUT_TOUCH ? 'Tippst' : 'Klickst'} du nochmal, wird er stärker: 25 %, 50 %, 100 %. Die Gummikugel nimmt den Drall beim Aufsetzen an. So hältst du sie in Kurven und gegen die Neigung auf der Straße. Graue Knöpfe kann dein Werfer nicht.`,
-        act: 'Wähl Finger oder Daumen', done: () => G.spin.side !== 0, okTxt: 'Die gelben Punkte zeigen jetzt den Bogen' },
+        act: 'Wähl Finger oder Daumen', done: () => G.spin.side !== 0, okTxt: 'Eingestellt!' },
     ];
     if (G.set.showWeiser) {
       const g = tutGuide(), sk = g && BW_SKILL[g.skill];
       L.push({ title: 'Der Bahnweiser', bw: true, el: () => $('bwBub').classList.contains('on') ? $('bwBub') : null, dim: false,
-        text: `Ich stehe mit der Fahne auf der Straße und zeige dir eine gute Linie. In meiner Sprechblase steht mein Vorschlag – Kraft, Drall und Abwurf. Zielen musst du selbst: Wirfst du ungefähr auf meine Fahne und mit der Kraft, die ich meine, wirkt zusätzlich meine <b>Fähigkeit</b>${sk ? ` – bei mir heißt sie „${escH(sk.name)}“` : ''}. Eigene Bahnweiser legst du unter „Mein Verein“ an.` });
+        text: `Ich stehe mit der Fahne auf der Straße und zeige dir eine gute Linie. In meiner Sprechblase steht mein Vorschlag – Kraft, Drall und Abwurf. Zielen musst du selbst: Wirfst du ungefähr auf meine Fahne und mit der Kraft, die ich meine, wirkt zusätzlich meine <b>Fähigkeit</b>${sk ? ` – bei mir heißt sie „${escH(sk.name)}“` : ''}. Eigene Bahnweiser legst du im Hauptmenü unter „Verein & Werfer“ an.` });
     }
     L.push({ title: 'Dein zweiter Wurf', place: 'top', bw: true, throwStep: true,
       text: 'Ziel neu, stell Abwurf und Drall ein und wirf. Die gelben Punkte zeigen dir vorher, wie die Kugel losläuft.',
@@ -14708,9 +14715,11 @@ const TUT_L = {
     { title: 'Wind und Wetter', el: () => document.querySelector('.side .wind'),
       text: 'Der Pfeil zeigt, wohin der Wind weht, die Zahl seine Stärke. Wind schiebt die rollende Kugel. Auch das Wetter zählt: <b>Regen</b> bremst etwas und der Drall greift schlechter, <b>Schnee</b> bremst stark (in den Fahrspuren läuft es besser), bei <b>Frost</b> greift der Drall kaum, und <b>Nebel</b> versteckt die Strecke. Gegen den Computer stellst du Wetter und Wind vorher selbst ein.' },
     { title: 'Strecke erkunden', el: () => $('bFree'), free: true,
-      text: `Mit dem <b>Fernglas</b> siehst du dir die Strecke vorher an: ziehen zum Verschieben, ${TUT_TOUCH ? 'zwei Finger' : 'Mausrad'} oder + / − zum Zoomen. „Zurück zum Werfer“ bringt dich wieder an die Kugel.` },
-    { title: 'Weitere Knöpfe', el: () => document.querySelector('#hud .btnrow'),
-      text: 'Hier sind außerdem <b>Zoom</b>, das <b>Tempo</b> der Würfe (1× bis 3×), der <b>Ton</b> und das Menü <b>☰</b> mit Pause, Regeln und Einstellungen. In Spielen gegen andere kommen Sprüche & Chat und das Auswechseln dazu.' },
+      text: `Mit dem <b>Fernglas</b> siehst du dir die Strecke vorher an: ziehen zum Verschieben, ${W < 601 ? 'zwei Finger' : TUT_TOUCH ? 'zwei Finger oder + / −' : 'Mausrad oder + / −'} zum Zoomen. „Zurück zum Werfer“ bringt dich wieder an die Kugel.` },
+    { title: 'Weitere Knöpfe', el: () => document.querySelector('#hud .btnrow'), rect: tutKnoepfe,
+      text: (W < 601   // am Handy gibt es keine Knöpfe für Zoom und Ton
+        ? 'Hier stellst du außerdem das <b>Tempo</b> der Würfe ein (1× bis 3×) und öffnest das Menü <b>☰</b> mit Pause, Regeln und Einstellungen, dort ist auch der Ton. <b>Zoomen</b> kannst du jederzeit mit zwei Fingern.'
+        : 'Hier sind außerdem <b>Zoom</b>, das <b>Tempo</b> der Würfe (1× bis 3×), der <b>Ton</b> und das Menü <b>☰</b> mit Pause, Regeln und Einstellungen.') + ' In Spielen gegen andere kommen Sprüche & Chat und das Auswechseln dazu.' },
     { title: 'Jetzt du', place: 'top', bw: true, btn: 'Los',
       text: `Wirf jetzt allein ${G.teams[0] && G.teams[0].leg === 2 ? 'zurück bis übers Ziel' : 'bis über die Wende'}. Ich melde mich, wenn es etwas Neues gibt.` },
   ],
@@ -14757,10 +14766,10 @@ function tutTourStart(next) {
 function tutTourSteps() {
   const me = Acct.me, S = [];
   S.push({ el: () => $('acBar'), title: me ? 'Dein Konto' : 'Dein Konto',
-    text: me ? `Oben siehst du deinen Werfer und deine <b>Kluntje</b>. Kluntje gibt’s jeden Tag fürs Reinschauen (${KL.daily}), fürs erste Spiel am Tag (${KL.first}) und für Siege. Ausgeben kannst du sie im Shop und als Einsatz im Wettkampf und in der Einzelmeisterschaft. ${tutTap(1)} darauf, um dein Konto zu öffnen.`
+    text: me ? `Oben siehst du deinen Werfer und deine <b>Kluntje</b>. Kluntje gibt’s jeden Tag fürs Reinschauen (${KL.daily}), fürs erste Spiel am Tag (${KL.first})${erfKlLi() ? ', für Siege und Errungenschaften' : ' und für Siege'}. Ausgeben kannst du sie im Shop und als Einsatz im Wettkampf und in der Einzelmeisterschaft. ${tutTap(1)} darauf, um dein Konto zu öffnen.`
       : `Hier meldest du dich an. Mit Konto bekommst du deinen <b>eigenen Werfer</b>, ${KL.start} Kluntje Startguthaben und kannst im Wettkampf und in der Einzelmeisterschaft antreten.` });
-  S.push({ el: () => $('modeTiles'), title: 'Spielen', text: `Hier startest du direkt: <b>gegen den Computer</b> (gut zum Üben, Siege bringen Kluntje), <b>zu zweit</b> an einem Gerät, online <b>gegen Freunde</b> mit Code oder Link, der <b>Wettkampf</b> gegen andere (Einsatz ${KL.entry} Kluntje, der Sieger bekommt ${KL.pot} und noch ${KL.lohnW} fürs Spielen) und die <b>Einzelmeisterschaft</b> – jede Woche eine neue Strecke über 2 km, ein Versuch pro Tag ist gratis.` });
-  S.push({ el: () => $('bClubs'), title: 'Mein Verein & eigene Werfer', text: 'Hier legst du deinen Verein mit Wappen an und baust weitere eigene Werfer und Bahnweiser für deinen Kader.' });
+  S.push({ el: () => $('modeTiles'), title: 'Spielen', text: `Hier startest du direkt: <b>gegen den Computer</b> (gut zum Üben, Siege bringen Kluntje), <b>zu zweit</b> an einem Gerät, online <b>gegen Freunde</b> mit Code oder Link, der <b>Wettkampf</b> gegen andere (Einsatz ${KL.entry} Kluntje, der Sieger bekommt ${KL.pot} und noch ${KL.lohnW} fürs Spielen) und die <b>Einzelmeisterschaft</b> – jede Woche eine neue 2-km-Strecke, mindestens ein Versuch am Tag ist gratis.` });
+  S.push({ el: () => $('bClubs'), title: 'Verein & eigene Werfer', text: 'Hier legst du deinen Verein mit Wappen an und baust weitere eigene Werfer und Bahnweiser für deinen Kader.' });
   S.push({ el: () => $('bShop'), title: 'Shop', text: 'Im <b>Shop</b> gibt es nur Optik: Kugel-Muster, Wurfspuren, Titel und mehr, jeden Tag neue Angebote.' });
   S.push({ el: () => $('bBest'), title: 'Bestenliste', text: 'Die <b>Bestenliste</b> zeigt die Besten im Wettkampf und in der Einzelmeisterschaft.' });
   S.push({ el: () => $('menuUtil'), title: 'So geiht dat, Einstellungen, Feedback', text: 'Unter <b>So geiht dat</b> stehen alle Regeln – und dort kannst du diese Einführung jederzeit wiederholen. In den <b>Einstellungen</b> passt du Zielhilfe, Steuerung, Ton und Grafik an. Über <b>Feedback</b> schickst du uns Fehler, Ideen oder Lob. Ganz unten lädst du mit <b>App teilen</b> Freunde ein.' });
