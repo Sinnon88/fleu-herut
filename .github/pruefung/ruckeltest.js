@@ -14,6 +14,7 @@ srv.listen(0, async () => {
   soll(await p.isHidden('#bRuck'), 'Knopf für Spieler unsichtbar');
   await p.evaluate(() => __ev('PUSH.st = { admin: false, android: {} }; ruckZeig()')); soll(await p.isHidden('#bRuck'), 'Knopf ohne Admin-Recht unsichtbar');
   await p.evaluate(() => { __ev('PUSH.st = { admin: true, android: {} }; ruckZeig()'); localStorage.setItem('fleu4_probe', '"bleibt"'); }); soll(await p.isVisible('#bRuck'), 'Knopf für Admins sichtbar');
+  await p.evaluate(() => __ev('cloudLoggedOut()')); soll(await p.evaluate(() => document.getElementById('bRuck').hidden), 'Knopf nach dem Abmelden weg'); await p.evaluate(() => __ev('PUSH.st = { admin: true, android: {} }; ruckZeig()'));
   if (process.env.BILD) { await p.locator('#bRuck').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.BILD + '1.png' }); }
   const vorher = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())); test = true;
   await Promise.all([p.waitForNavigation(), p.click('#bRuck')]); await da(); soll(await p.evaluate(() => !localStorage.getItem('fleu4_probe') && !__ev('Cloud.on')), 'Test läuft mit leerem Speicher und ohne Konto');
