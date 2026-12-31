@@ -132,6 +132,12 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 /* Banner & Toast */
 .banner { position: absolute; left: 0; right: 0; top: 40%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s, transform .25s; transform: translateY(10px); }
 .banner.show { opacity: 1; transform: none; }
+/* Vorhang beim Spielstart: undurchsichtig, damit die Landschaft dahinter in Ruhe fertig wird */
+.vorhang { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 75; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: #141414; color: #fff; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .22s, visibility 0s .22s; }
+.vorhang.on { opacity: 1; visibility: visible; pointer-events: auto; transition: none; }
+.vorhang b { font: 400 clamp(24px, 6.5vw, 40px)/1.1 'Anton', Impact, sans-serif; text-transform: uppercase; text-align: center; }
+.vorhang i { display: block; width: min(260px, 70%); height: 10px; border-radius: 5px; background: rgba(255,255,255,.18); overflow: hidden; }
+.vorhang i::before { content: ''; display: block; height: 100%; border-radius: 5px; background: #ffd84a; transform-origin: 0 50%; transform: scaleX(var(--v, .06)); }
 .banner .b1 { display: inline-block; font: 400 clamp(26px, 6vw, 44px)/1 'Anton', Impact, sans-serif; text-transform: uppercase; background: #141414; border: 3px solid #fff; padding: 8px 16px 10px; transform: rotate(-2deg); }
 .banner .b1.rot { background: var(--red); }
 .banner .b2 { font: 700 15px 'DM Sans'; margin-top: 10px; text-shadow: 0 1px 4px #000; }
@@ -1258,6 +1264,7 @@ span.em { width: 52px; height: 52px; border-radius: 50%; flex: none; display: gr
 
   <div class="banner" id="banner"><div class="b1" id="b1"></div><div class="b2" id="b2"></div></div>
   <div class="toast" id="toast"></div>
+  <div class="vorhang" id="vorhang" role="status"><b>Strecke wird geladen</b><i aria-hidden="true"></i></div>
   <div class="klfx" id="klFx"></div>
   <div class="giftpop" id="giftPop"><div role="dialog" aria-modal="true" aria-labelledby="gpT" id="gpCard"></div></div>
   <div class="giftpop updpop" id="updPop"><div role="dialog" aria-modal="true" aria-labelledby="upT" id="upCard"></div></div>
@@ -3765,9 +3772,33 @@ function windStart(seed) {
   const wr = { still: [0, 1.2], maessig: [3, 6], stark: [7, 11], zufall: [0, 10] }[G.wind] || [3, 6];   // Fallback bei kaputtem gespeicherten Wert
   G.course.wind = { a: G.rand() * TAU, v: lerp(wr[0], wr[1], G.rand()) };
 }
-function startMatch(seedIn) {
+// ---------------- Vorhang beim Spielstart (v18.44) ----------------
+// Gleich nach dem Start entstehen grobe Karte und Boden für das erste Bild, dabei stockte das Bild. Solange liegt „Strecke wird geladen“ darüber und die Arbeit läuft in größeren Stücken.
+// Er geht weg, sobald das Startbild steht, spätestens nach VH.max. Die ganze Strecke lädt er nicht: Scharfer Boden gilt nur für eine Drehung und einen Zoom.
+const VH = { an: false, t: 0, spiel: 0, ruhig: 0, da: 0, uhr: 0, danach: null, max: 3500, online: 1200 };   // online läuft die Zeit des Gegners weiter: dort endet er immer vor dem ersten Zielen
+function vorhangAuf() {   // Versprechen: erfüllt, sobald er wirklich zu sehen ist
+  VH.an = true; VH.t = performance.now(); VH.ruhig = VH.da = 0; VH.danach = null; $('vorhang').style.setProperty('--v', 0.06); $('vorhang').classList.add('on');
+  clearTimeout(VH.uhr); VH.uhr = setTimeout(vorhangWeg, G.mode === 'online' ? VH.online : VH.max);
+  return new Promise(f => { requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 120); });   // im Hintergrund kommen keine Bilder
+}
+function vorhangWeg() {
+  if (!VH.an) return; VH.an = false; clearTimeout(VH.uhr); $('vorhang').classList.remove('on');
+  const f = VH.danach; VH.danach = null; if (f) f();
+}
+function vorhangStep(now, abstand) {   // nach jedem gezeichneten Bild
+  if (!VH.spiel || VH.spiel !== G.mid) return;
+  const c = G.course, B = LAND.basis, karte = !c.land || !!B && !B.offen;
+  $('vorhang').style.setProperty('--v', !karte ? 0.1 + (B ? 0.6 * (1 - B.offen.length / B.length) : 0) : BOD.da ? 1 : 0.8);
+  if (!karte || !BOD.da) return;
+  if (!VH.da) VH.da = now; VH.ruhig = abstand < 40 ? VH.ruhig + 1 : 0;
+  if (now - VH.t > 350 && (VH.ruhig >= 3 || now - VH.da > 500)) vorhangWeg();
+}
+window.addEventListener('keydown', e => { if (VH.an) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+function mitVorhang(fn) { if (VH.an) return; const id = G.mid; vorhangAuf().then(() => { if (id === G.mid) fn(); else vorhangWeg(); }); }
+function startMatch(seedIn, ohneVorhang) {
   goFull();
-  G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop();
+  if (ohneVorhang) vorhangWeg(); else vorhangAuf();
+  G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop(); VH.spiel = G.mid; BOD.da = false;
   const seed = seedIn != null ? seedIn >>> 0 : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
   G.course = PH.buildCourse(effLeg(G.leg, G.zielM), seed, G.weather);
   windStart(seed);
@@ -3782,7 +3813,7 @@ function startMatch(seedIn) {
   buildDecoIndex(); setupHUD();
   Snd.init(); Snd.amb(G.weather, c.wind.v); Snd.game(true);
   showScreen(null); $('hud').classList.add('on');
-  G.cam = Object.assign({}, camFor(G.teams[0].ball, 1)); G.cam.y += 40;
+  G.cam = Object.assign({}, camFor(G.teams[0].ball, 1)); if (!VH.an) G.cam.y += 40;   // hinter dem Vorhang steht die Kamera gleich richtig, dann passt der Boden sofort
   nextTurn(true);
 }
 const uOf = t => PH.progress(G.course, t.ball.s, t.leg);
@@ -3882,6 +3913,7 @@ function nextTurn(first) {
   G.camT = camFor(team.ball, team.leg);
   G.phase = 'intro'; G.bw = null; G.bwThinking = null;
   const again = !first && G.last === ti && G.mode !== 'solo';
+  const los = () => {
   if (G.mode === 'solo') banner(`Wurf ${team.throws + 1}`, `${w.name} smitt · noch ${fmtM(Math.max(0, G.tut && team.leg === 2 ? team.ball.s - c.start : c.wende - team.ball.s))} m` + (G.tut ? (team.leg === 2 ? ' bis zum Ziel' : ' bis zur Wende') : ''), true);
   else banner(first ? teamLabel(0) + ' wirft ab' : (again ? teamLabel(ti) + ' nochmal' : teamLabel(ti)), `${w.name} smitt` + (again ? ' – Hinterhand' : ''), ti === 0);
   later(() => {
@@ -3897,6 +3929,8 @@ function nextTurn(first) {
     } else if (team.remote) { G.phase = 'remote'; G.aim = { ang: PH.forward(c, team.ball.s, team.leg), pow: 0, active: false, set: false, thinking: true }; Net.waiting(team); }
     else { G.phase = 'cpu'; if (cpuMaybeSub(team)) { updateHUD(); later(() => { if (G.phase === 'cpu') cpuThrow(team); }, 1300); } else cpuThrow(team); }
   }, first ? 1400 : 950);
+  };
+  if (VH.an && G.mode !== 'online') { const id = G.mid; VH.danach = () => { if (id === G.mid) los(); }; } else los();   // Ansage und erster Wurf kommen erst, wenn der Vorhang weg ist
 }
 // Abwurfpunkt (Weltlage) für einen Regler-Wert −1…1
 function abwurfPoint(team, val) {
@@ -4865,7 +4899,8 @@ function draw() {
   const cam = G.cam, A = G.art;
   let sx = 0, sy = 0;
   if (G.shake > 0) { sx = (Math.random() - 0.5) * 8 * G.shake; sy = (Math.random() - 0.5) * 8 * G.shake; }
-  TEXPPM = cam.k * DPR; landReset(c); landBasis(c); BOD.knapp = mobileDock() && (!!G.throwAnim || !!G.free && camBusy());
+  TEXPPM = cam.k * DPR; landReset(c); landBasis(c); if (VH.an && VH.spiel === G.mid && LAND.basis && LAND.basis.offen) return;   // hinter dem Vorhang zuerst die grobe Karte, sonst würde der Boden danach noch einmal gemalt
+  BOD.knapp = mobileDock() && (!!G.throwAnim || !!G.free && camBusy());
   const weit = landMisch(c, cam), lowZ = weit >= 1;   // 0 = alles live, 1 = Stillstehendes aus Kacheln, dazwischen wird übergeblendet
   let bod = null; if (!weit && !(G.shake > 0)) { bod = bodenSicht(cam); sx += bod.dx; sy += bod.dy; }   // der Boden liegt auf ganzen Bildpunkten, alles andere rückt um denselben Bruchteil mit
   ctx.translate(W / 2 + sx, H / 2 + sy); ctx.rotate(cam.a); ctx.scale(cam.k, cam.k); ctx.translate(-cam.x, -cam.y);
@@ -4874,9 +4909,9 @@ function draw() {
   const snow = c.weather === 'schnee';
   const kd0 = lowerBound(c.deco, i0 - 160), inView = o => o.s <= i1 + 160;
   const ppm = cam.k * DPR, nah = (x, y) => Math.hypot(x - cam.x, y - cam.y) < R + 8;
-  if (!bod || !bodenZeigen(c, cam, bod)) {
+  if (!(BOD.da = !!bod && bodenZeigen(c, cam, bod))) {
     if (!lowZ && !bodenBewegt(c, cam)) bodenStill(c, cam);
-    if (weit) landDraw(c, cam, true, weit);
+    if (weit) BOD.da = landDraw(c, cam, true, weit);
     if (lowZ && (BOD.T.size || BOD.frei.length || BOD.alt)) { BOD.T.clear(); BOD.frei = []; BOD.key = ''; BOD.alt = BOD.fern = null; }   // weite Sicht braucht den nahen Boden nicht: Speicher frei
   }
   ackerBoden(c, i0, i1);
@@ -5022,7 +5057,7 @@ function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild d
   const mal = (tx, ty) => { const t = bodenKachel(c, cam, tx, ty); B.T.set(tx + '|' + ty, t); da.push([tx, ty, t]); };
   if (fehlt.length) {   // am Rand kommt eine Reihe dazu: sofort. Nach dem Drehen fehlt alles: je Bild ein paar, so lange live
     const viel = B.alt || fehlt.length > Math.max(x1 - x0, y1 - y0) + 2; let n = 0; B.gebaut = true;
-    while (fehlt.length && (!viel || n < 1 || n < (B.alt ? 2 : 4) && performance.now() - t0 < (B.alt ? 3 : 5))) { mal(...fehlt.pop()); n++; }
+    while (fehlt.length && (!viel || n < 1 || VH.an && performance.now() - t0 < 40 || n < (B.alt ? 2 : 4) && performance.now() - t0 < (B.alt ? 3 : 5))) { mal(...fehlt.pop()); n++; }
     if (fehlt.length) return false;
   } else {   // Je Bild nur eine Arbeit: zuerst die Reihe, in die die Kamera gerade läuft (sonst fehlt sie gleich auf einmal), dann Kacheln mit grober Karte am Rand scharf nachzeichnen
     const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [], offen = ([tx, ty]) => !B.T.has(tx + '|' + ty);   // noch kein voriges Bild: beides NaN, keine Reihe
@@ -5699,7 +5734,7 @@ function frame(now) {
     if (cover && G.coverDrawn) return;
     G.coverDrawn = cover;
     autoQStep(now, soll); if (TEMPO) tempoZeigen(now, abstand);   // gezeichnete Bilder zählen: Bei 120 Hz lagen dazwischen leere Takte, dann merkte die Automatik nichts (v18.43)
-    const t0 = performance.now(); malen(); const dms = performance.now() - t0; G.drawMs = G.drawMs ? G.drawMs * 0.9 + dms * 0.1 : dms;
+    const t0 = performance.now(); malen(); const dms = performance.now() - t0; G.drawMs = G.drawMs ? G.drawMs * 0.9 + dms * 0.1 : dms; if (VH.an) vorhangStep(now, abstand);
     // Ruhige Momente nutzen, um die weite Landschaft vorzuzeichnen: nur, wenn man so weit überhaupt rauszoomen kann (freie Kamera, kleine Fenster), und nie während einer Bewegung.
     // Sonst rechnete das Handy beim Zielen nach jedem Wurf rund 60 Kacheln, die keiner zu sehen bekam (v18.43)
     const c = G.course; if (c && c.land && !G.paused && !G.throwAnim && (G.free || G.baseK * 0.5 / G.zoom < LOWK * 1.1) && now - G.lastInput > 400 && !camBusy() && ['aim', 'intro', 'cpu', 'remote'].includes(G.phase)) landPrefetch(c, G.cam, Math.min(3, 8 - G.drawMs));
@@ -6265,7 +6300,7 @@ function banner(t1, t2, red) { const e = $('banner'); $('b1').textContent = t1; 
 function showHint(on) { const h = $('hint'), set = G.aim && G.aim.set; h.style.opacity = on && G.set.showHints && !(set && W < 601) ? 1 : 0; h.textContent = set ? 'Alles nachstellen – dann „Werfen!“' : (W < 601 ? 'Tippen & nach hinten ziehen = zielen' : 'Aufs Feld tippen & nach hinten ziehen = zielen'); }
 
 // ---------------- Screens ----------------
-function showScreen(id) { if (id === 'scrLobby' || id === 'scrSelect') setTimeout(artVorbauen, 60); if (id) fxClear(); if (id !== 'scrShop' && $('shopSheet').classList.contains('on')) shopZu(); document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id && typeof rsClose === 'function') rsClose(); if (id !== 'scrTitle') navGuard(); }
+function showScreen(id) { if (id === 'scrLobby' || id === 'scrSelect') setTimeout(artVorbauen, 60); if (id) { fxClear(); vorhangWeg(); } if (id !== 'scrShop' && $('shopSheet').classList.contains('on')) shopZu(); document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id && typeof rsClose === 'function') rsClose(); if (id !== 'scrTitle') navGuard(); }
 function chips(id, key, num) {
   $(id).querySelectorAll('.chip[data-v]').forEach(b => { const v = num ? +b.dataset.v : b.dataset.v; b.classList.toggle('on', v === G[key]); b.onclick = () => { Snd.init(); Snd.tick(); G[key] = v; store.set(key, v); chips(id, key, num); if (key === 'weather' || key === 'time') setTimeout(artVorbauen, 400); }; });
 }
@@ -6452,7 +6487,7 @@ $('bGo').onclick = () => {
   const k0 = clubOf(sel.club[0]), k1 = G.mode === 'cpu' ? (k0 ? cpuClub() : null) : clubOf(sel.club[1]);
   const bw1 = G.mode === 'cpu' ? [bwObj(BW_BUILTIN[Math.floor(Math.random() * BW_BUILTIN.length)])] : bwOf(1);
   newTeams({ start: toW(sel.picks[0].start), bank: toW(sel.picks[0].bank), club: k0, weiser: bwOf(0) }, hsG ? hsSquad(hsG, bw1) : { start: toW(sel.picks[1].start), bank: toW(sel.picks[1].bank), club: k1, weiser: bw1 });
-  startMatch();
+  mitVorhang(() => startMatch());
 };
 function togglePause() { if ($('scrPause').classList.contains('on')) resume(); else { G.paused = true; Snd.rollStop(); Snd.pause(true); $('pauseRk').style.display = G.mode === 'online' && Net.ranked && Net.stakeOpen ? '' : 'none'; showScreen('scrPause'); } }
 function resume() { G.paused = false; Snd.pause(false); showScreen(null); lastT = performance.now(); }
@@ -6514,7 +6549,7 @@ $('bRulesBack').onclick = () => showScreen(rulesBack);
 $('bMenu').onclick = () => togglePause();
 $('bResume').onclick = () => resume();
 $('bQuit').onclick = () => { if (G.mode === 'online') Net.leave(); G.mid++; G.paused = false; G.throwAnim = null; G.aim = null; Snd.rollStop(); Snd.ambStop(); Snd.pause(false); $('hud').classList.remove('on'); showTitle(); };
-$('bAgain').onclick = () => { if (G.mode === 'online') { Net.rematch(); return; } if (G.mode === 'solo') { openEM(); return; } startMatch(); };
+$('bAgain').onclick = () => { if (G.mode === 'online') { Net.rematch(); return; } if (G.mode === 'solo') { openEM(); return; } mitVorhang(() => startMatch()); };
 $('bHome').onclick = () => { if (G.mode === 'online') Net.leave(); G.mid++; $('hud').classList.remove('on'); showTitle(); };
 $('selBack').onclick = () => { if (G.mode === 'online') { Net.leave(); showTitle(); } else openLobby(G.mode); };
 $('bCopy').onclick = () => shareResult();
@@ -8463,7 +8498,7 @@ const Net = {
     G.teams.forEach((t, i) => { t.human = i === this.me; t.remote = i !== this.me; });
     this.live = true; $('bAgain').textContent = this.ranked ? `Revanche – wieder ${KL.entry} Kluntje` : 'Revanche – neue Strecke';
     if (!this.tempoSaved) this.tempoSaved = G.tempo; G.tempo = 1; $('tempoLbl').textContent = '1x';
-    startMatch(m.seed);
+    startMatch(m.seed, true);   // Wiedereinstieg: gleich weiter, ohne Vorhang
     const c = G.course, S = r.snap;
     for (const [ti, outK, inK] of (r.subs || [])) { const t = G.teams[ti], wO = t && t.werfer[outK], wI = t && t.bank[inK]; if (!wO || !wI) continue; t.werfer[outK] = wI; t.bank.splice(inK, 1); t.out.push(wO); t.subs++; }
     this.subLog = (r.subs || []).slice();
@@ -10292,8 +10327,9 @@ async function startEM(weiter) {
     emMine(m).tries = r.tries; Acct.save();
   }
   catch (e) { if (alt && e.status >= 400 && e.status < 500) emMerken(uid, alt); if (weg()) return; emBusy = false; emStart = 0; toast('Geht gerade nicht', cloudMsg(e), 3200); renderEM(); return; }
+  await vorhangAuf();   // erst jetzt: Bei einem Fehler oben bleibt die Seite einfach stehen
   emBusy = false; emStart = 0;
-  if (!$('scrEM').classList.contains('on')) return;
+  if (weg() || !$('scrEM').classList.contains('on')) { vorhangWeg(); return; }
   const s = emSetup(strecke);
   emSaved = { leg: G.leg, weather: G.weather, wind: G.wind, time: G.time, zielM: G.zielM, mode: G.mode };
   Object.assign(G, { mode: 'solo', leg: EM.leg, weather: s.weather, wind: s.wind, time: s.time, zielM: 150, emMonth: m, emUid: uid, emErg: null, emLog: { v: window.FLEU_VER || '', w: w.name, st: w.st || null, l: [], e: [] } });
@@ -13548,7 +13584,23 @@ function landStep(c, list, budget) {   // Kachel-Aufträge abarbeiten, bis das Z
   const lim = (LAND.lim || LAND.MAXT) + (LAND.basis ? LAND.basis.length : 0);
   if (LAND.tiles.size > lim) { const arr = [...LAND.tiles.entries()].filter(q => !q[1].fest).sort((p, q) => p[1].used - q[1].used), zuviel = LAND.tiles.size - lim; for (let i = 0; i < Math.min(arr.length, zuviel); i++) LAND.tiles.delete(arr[i][0]); }
 }
-function landReset(c) { const key = c.seed + '|' + c.n + '|' + c.start + '|' + artKey + '|' + G.set.qual; if (LAND.key !== key || LAND.kurs !== c) { LAND.kurs = c; LAND.sperre.clear(); LAND.stufe = null; LAND.stufeT = 0; LAND.tiles.clear(); LAND.jobs.clear(); LAND.basis = LAND.basisJob = null; LAND.key = key; bodenLeer(); } }
+// Was in den Kacheln gemalt ist, als Kennzahl: Gleiche Strecke, gleiche Bäume, Häuser, Felder und Sponsoren geben dieselbe Zahl
+function landAbdruck(c) {
+  if (c.abdruck) return c.abdruck; let h = 2166136261;
+  const z = v => { h = Math.imul(h ^ (typeof v === 'number' ? Math.round(v * 100) | 0 : v ? 1 : 0), 16777619); }, t = q => { for (const x of String(q)) h = Math.imul(h ^ x.charCodeAt(0), 16777619); };
+  for (const o of c.deco) { t(o.kind); z(o.x); z(o.y); z(o.v); z(o.b); z(o.rot); z(o.sz); z(o.s0); z(o.s1); z(o.d1); }
+  for (const p of c.parcels) { z(p.s0); z(p.s1); z(p.side); z(p.kind); t(p.tx); t(p.tint); z(p.back); }
+  for (const M of [c.mk, c.lt]) { z(!!M); if (M) { z(M.s); z(M.sd); } }
+  for (const q of c.spSlots || []) { z(q.x); z(q.y); } for (const g of hsList('gebaeude')) t(g.kurz + '|' + g.bau);
+  return c.abdruck = (h >>> 0) + 1;
+}
+// Neue Strecke: alles weg. Ist es dieselbe wie eben (Einzelmeisterschaft: neuer Versuch in derselben Woche), bleiben die Kacheln liegen (v18.44)
+function landReset(c) {
+  const key = c.seed + '|' + c.n + '|' + c.start + '|' + artKey + '|' + G.set.qual; if (LAND.key === key && LAND.kurs === c) return;
+  const gleich = LAND.key === key && LAND.kurs && LAND.kurs.deco && c.deco && landAbdruck(LAND.kurs) === landAbdruck(c);
+  if (c.deco) landAbdruck(c); LAND.kurs = c; LAND.jobs.clear(); LAND.basisJob = null; if (gleich) return;
+  LAND.sperre.clear(); LAND.stufe = null; LAND.stufeT = 0; LAND.tiles.clear(); LAND.basis = null; LAND.key = key; bodenLeer();
+}
 // Grobe Karte der ganzen Strecke (0,6 Bildpunkte je Meter, etwa 50 Kacheln): wird zu Beginn komplett gezeichnet und bleibt immer da.
 // So gibt es beim Rauszoomen und Schwenken nie eine leere Stelle, scharfe Kacheln werden darüber weich eingeblendet.
 function landBasis(c) {
@@ -13561,11 +13613,11 @@ function landBasis(c) {
   const O = LAND.basis.offen, cam = G.cam, t0 = performance.now(), d = q => Math.hypot((q[1] + 0.5) * TS - cam.x, (q[2] + 0.5) * TS - cam.y), R = TS / 2 + Math.hypot(W, H) / 2 / cam.k + 40;
   const imBild = q => Math.abs((q[1] + 0.5) * TS - cam.x) < R && Math.abs((q[2] + 0.5) * TS - cam.y) < R; O.sort((p, q) => imBild(p) - imBild(q) || d(q) - d(p));   // Sichtbares zuerst, dann nach Entfernung
   const weit = cam.k < LOWK;   // weite Sicht: alles Sichtbare sofort, sonst fehlt kurz die Straße. Sonst nur ein paar je Bild: Safari zeichnet verzögert, die gemessene Zeit sagt dort wenig
-  const rest = []; for (let n = 0; O.length && (weit && imBild(O[O.length - 1]) ? performance.now() - t0 < 400 : n < 3 && performance.now() - t0 < 6); n++) {
+  const rest = []; for (let n = 0; O.length && (weit && imBild(O[O.length - 1]) ? performance.now() - t0 < 400 : VH.an ? performance.now() - t0 < 40 : n < 3 && performance.now() - t0 < 6); n++) {
     const q = O.pop(), [k, tx, ty] = q, da = LAND.tiles.get(k); if (da && !da.alt) { da.fest = true; continue; }
     if (LAND.sperre.get(k) > t0) { rest.push(q); continue; }   // ging gerade schief: später noch einmal
     const sehen = imBild(q), J = LAND.basisJob && LAND.basisJob.k === k ? LAND.basisJob : { k, T: {} }, T = J.T; if (!J.it) J.it = landTileGen(c, b, tx, ty, T, true);
-    let st; do st = landSchritt(J.it, b.ppm, k); while (st === 'weiter' && (sehen || performance.now() - t0 < 4)); LAND.basisJob = st === 'weiter' ? J : null;   // was man noch nicht sieht, entsteht in kleinen Stücken über mehrere Bilder, sonst stockte der Spielanfang (v18.43)
+    let st; do st = landSchritt(J.it, b.ppm, k); while (st === 'weiter' && (sehen || performance.now() - t0 < (VH.an ? 40 : 4))); LAND.basisJob = st === 'weiter' ? J : null;   // was man noch nicht sieht, entsteht in kleinen Stücken über mehrere Bilder, sonst stockte der Spielanfang (v18.43)
     if (st === 'weiter') { O.push(q); break; } if (st === 'fehler') { rest.push(q); continue; }
     T.full = T.fest = true; T.neu = 0; if (da) { T.vor = da.cv; T.neu = performance.now(); } LAND.tiles.set(k, T);
   }
