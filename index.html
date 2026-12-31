@@ -5335,6 +5335,7 @@ function malerPost(m) {
   }
   if (m.nr !== M.nr) { if (m.cv) m.cv.close(); return; }
   if (m.t === 'strecke') { M.ab = m.abdruck; M.zeit = m.ms; return; }
+  if (m.t === 'streif') { if (G.course && G.course === M.kurs && m.stand === bauStand() && !BAU.cv.has(m.key)) BAU.cv.set(m.key, m.S); return; }
   M.n = m.n; const now = performance.now(); M.zahl++;
   if (m.t === 'boden') { const S = [M.S, ...M.alt].find(S => S && S.id === m.satz); if (!S || S.T.has(m.k)) m.cv.close(); else S.T.set(m.k, { cv: m.cv, neu: now }); }
   else if (m.t === 'land') {
@@ -5380,16 +5381,18 @@ function malBoden(c, cam, sicht) {
 function bodenGrobDa(c, cam) { if (LAND.basis) bodenGrob(c, cam); }
 // ---- läuft im Worker
 function malerLauf(post, hoer, warte, bremse) {
-  let nr = 0, c = null, L = [], n = 0, weg = new Map(), an = false, reihe = Promise.resolve(), letzt = null; const kanal = new MessageChannel();
+  let nr = 0, c = null, L = [], S = [], n = 0, weg = new Map(), an = false, reihe = Promise.resolve(), letzt = null; const kanal = new MessageChannel();
   const schluss = e => post({ t: 'fehler', text: String(e && e.stack || e).slice(0, 300) }), sicher = f => (...a) => { try { return f(...a); } catch (e) { schluss(e); } };
   const langsam = t0 => { if (bremse > 1) { const z = performance.now() + (performance.now() - t0) * (bremse - 1); while (performance.now() < z); } };   // nur beim Messen: so langsam wie ein gebremstes Handy
-  const weiter = () => { if (!an && L.length && c) { an = true; kanal.port2.postMessage(0); } };
-  kanal.port1.onmessage = sicher(() => { an = false; let w = null; if (!c) return; while (L.length && !w) { w = L.shift(); if (weg.has(w[1])) w = null; } if (!w) return; const t0 = performance.now(); male(w); langsam(t0); weiter(); });
+  const weiter = () => { if (!an && (L.length || S.length) && c) { an = true; kanal.port2.postMessage(0); } };
+  kanal.port1.onmessage = sicher(() => { an = false; let w = null; if (!c) return; while (L.length && !w) { w = L.shift(); if (weg.has(w[1])) w = null; } if (!w && !S.length) return; const t0 = performance.now(); if (w) male(w); else streif(S.shift()); langsam(t0); weiter(); });
   const male = w => {
     const [art, id] = w; n++; weg.set(id, n);
     if (art === 'boden') { const [, , satz, k, a, x, y, dpr, marks] = w; DPR = dpr; G.set.showMarks = marks; const t = bodenKachel(c, { x: 0, y: 0, k, a }, x, y), cv = t.cv.transferToImageBitmap(); BOD.frei.push(t.cv); post({ t: 'boden', nr, n, satz, k: x + '|' + y, cv }, [cv]); }
     else { const [, , b, x, y, full] = w, T = {}, B = LAND.BK[b]; TEXPPM = B.ppm; for (const q of landTileGen(c, B, x, y, T, full)); TEXPPM = 0; const cv = T.cv.transferToImageBitmap(); post({ t: 'land', nr, n, id, b, cv, x0: T.x0, y0: T.y0, pad: T.pad }, [cv]); }
   };
+  // Bilder der Hecken und Feldränder braucht auch das Spiel selbst. Es malte sie erst, wenn die erste Hecke ins Bild kam, und stand dabei still (S23: 0,15 s, mitten im Wurf des Gegners)
+  const streif = a => { const B = [], T = kopie(streifBild(a), B, new Map()); post({ t: 'streif', nr, stand: bauStand(), key: 'st' + a + c.weather, S: T }, B); };
   const stand = m => { G.time = m.time; G.set.qual = m.qual; G.datum = m.tag; };
   const kopie = (o, L, da) => {   // Texturen und Figuren mit fertigen Bildern statt Leinwänden, zum Verschicken
     if (!o || typeof o !== 'object') return o; if (da.has(o)) return da.get(o); let z;
@@ -5403,14 +5406,14 @@ function malerLauf(post, hoer, warte, bremse) {
   };
   const bau = async m => {
     const t0 = performance.now(); if (m.neu) { artKey = ''; artVor = null; BAU.cv.clear(); BOD.frei = []; }
-    c = null; L = []; stand(m); HAUPT.forEach((h, i) => { h.aus = !m.hs[i][0]; h.bis = '9999-12-31'; h.teile = { gebaeude: m.hs[i][1] }; });
+    c = null; L = []; S = []; stand(m); HAUPT.forEach((h, i) => { h.aus = !m.hs[i][0]; h.bis = '9999-12-31'; h.teile = { gebaeude: m.hs[i][1] }; });
     artBau(m.bau[2], m);
     LAND.tiles.clear(); LAND.jobs.clear(); LAND.MAXT = 40; LAND.key = ''; BOD.key = '';
     const k = PH.buildCourse(...m.bau); k.bau = m.bau; k.tag = m.tag; G.course = k; ganz(decoBau()); PAL = palette(); langsam(t0);
     // Dorfhäuser liegen in den Kacheln, ihre Bilder schickt das Spiel. Ist es beim Start lange beschäftigt, kommen sie spät: Ohne sie malen hieße Dörfer ohne Häuser. Nur ein Bild, das es wirklich nicht gibt (t < 0), wird übergangen
     const bis = performance.now() + 9000, fort = o => [o, o + 's'].some(x => { const e = BAU.img.get(x); return e && !e.ok && e.t < 0; });
     for (const o of bauListe(k)) if (o[0] === 'o') while (!bauBild(o) && !fort(o) && nr === m.nr) { if (performance.now() > bis) throw new Error('Hausbilder fehlen'); BAU.warte.clear(); await warte(8); }
-    if (nr !== m.nr) return; c = k; letzt = m; LAND.basis = []; LAND.basis.offen = null; weg.clear(); n = 0; post({ t: 'strecke', nr, abdruck: landAbdruck(k), ms: performance.now() - t0 }); weiter();
+    if (nr !== m.nr) return; c = k; letzt = m; S = [k.hecken && k.hecken.length && 'hecke', (k.acker || []).length && 'rain'].filter(Boolean); LAND.basis = []; LAND.basis.offen = null; weg.clear(); n = 0; post({ t: 'strecke', nr, abdruck: landAbdruck(k), ms: performance.now() - t0 }); weiter();
   };
   hoer(sicher(m => {
     if (m.t === 'strecke') { nr = m.nr; c = null; reihe = reihe.then(() => nr === m.nr && bau(m)).catch(schluss); }
@@ -12710,8 +12713,9 @@ function bauLade(name) {
   return e.ok ? e.im : null;
 }
 const bauFehlt = n => [n, n + 's'].some(k => { const e = BAU.img.get(k); return e && !e.ok && performance.now() - e.t > 4000; });   // lädt nicht oder sehr langsam: dann das alte Bild zeigen
+const bauStand = () => { const key = G.course.weather + '|' + (G.time === 9) + '|' + G.set.qual; if (BAU.key !== key) { BAU.key = key; BAU.cv.clear(); } return key; };   // anderes Wetter, andere Zeit oder Grafikstufe: alte Bilder weg
 function bauBild(name) {   // fertiges Bild mit Wetter und Tageszeit: { cv, lo } oder null, solange es noch lädt
-  const w = G.course.weather, q = G.set.qual, key = w + '|' + (G.time === 9) + '|' + q; if (BAU.key !== key) { BAU.key = key; BAU.cv.clear(); }
+  const w = G.course.weather, q = G.set.qual; bauStand();
   const hit = BAU.cv.get(name); if (hit) return hit; if (BAU.warte.has(name) && !G.throwAnim) return null;   // steht schon an
   const kalt = bauKalt() && (!!BAU.lage[name]), im = bauLade(name), sn = kalt ? bauLade(name + 's') : null; if (!im || (kalt && !sn)) return null;
   const f = q === 'hoch' ? 1 : q === 'mittel' ? 0.75 : 0.5, cv = document.createElement('canvas'), W0 = cv.width = Math.round(im.naturalWidth * f), H0 = cv.height = Math.round(im.naturalHeight * f), g = cv.getContext('2d'); g.drawImage(im, 0, 0, W0, H0);
