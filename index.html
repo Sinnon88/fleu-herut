@@ -7198,7 +7198,7 @@ async function cloudRefresh(why) {
   const old = Acct.me ? Acct.me.kl : null, p = await Cloud.profile();
   if (!p || p.id !== Cloud.uid) return null;   // inzwischen abgemeldet oder Konto gewechselt
   applyProfile(p); await cloudLog();
-  if (why && old != null && p.kl !== old) klFx(p.kl - old, why);
+  if (why && old != null && p.kl !== old) klFx(p.kl - old, /^Wettkampf/.test(why) && rkNicht(Date.now() - 3e5) ? 'Wettkampf: Einsatz zurück' : why);
   renderAcctBar(); if ($('scrAcct').classList.contains('on')) renderAcct();
   return p;
 }
@@ -7718,17 +7718,23 @@ const RkOffen = {
         this.weg(x.c); neu = true; const before = rkSnap();
         try { await cloudRefresh(x.res === 'w' ? 'Wettkampf gewonnen' : 'Wettkampf'); } catch (e) { /* kommt beim nächsten Abgleich */ }
         if (Cloud.uid !== uid) return;
-        toast(x.res === 'w' ? 'Sieg gewertet' : 'Wettkampf gewertet', rkMsg(before) || 'Dein Spiel ist jetzt in der Wertung', 4200);
+        const m = rkMsg(before), nicht = m ? '' : rkNicht(x.t - 12e4);
+        if (nicht) toast('Nicht gewertet', nicht, 5000); else toast(x.res === 'w' ? 'Sieg gewertet' : 'Wettkampf gewertet', m || 'Dein Spiel ist jetzt in der Wertung', 4200);
       }
     } finally { this.laeuft = false; this.zeig(neu); this.plan(); }
   },
 };
+// Der Server hat eine Partie seit „ab“ nicht gewertet (steht mit Grund im Kluntje-Verlauf): '' oder der Text dazu
+function rkNicht(ab) {
+  const l = ((Acct.me && Acct.me.log) || []).find(x => x.t > ab && /^Wettkampf nicht gewertet/.test(x.why)); if (!l) return '';
+  return (/beide/.test(l.why) ? 'Die Verbindung war gestört, beide haben einen Sieg gemeldet. ' : '') + 'Dein Einsatz ist zurück.';
+}
 async function rkReport(code, res, cls) {
   if (window.__rkSpy) window.__rkSpy(code, res, cls);   // Test-Schalter: Meldung mitschneiden
   if (!code || !cloudMe()) return;
   const uid = Cloud.uid;
   if (rkJoins[code] && !(await rkJoins[code])) return;   // Einsatz nie gebucht → nichts zu melden
-  const before = rkSnap(), why = res === 'w' ? 'Wettkampf gewonnen' : res === 'd' ? 'Wettkampf unentschieden' : 'Wettkampf';
+  const t0 = Date.now(), before = rkSnap(), why = res === 'w' ? 'Wettkampf gewonnen' : res === 'd' ? 'Wettkampf unentschieden' : 'Wettkampf';
   for (let i = 0; i < 4; i++) {
     if (Cloud.uid !== uid) return;   // inzwischen anderes Konto
     try { const r = await Cloud.rpc('rk_report', { p_code: code, p_res: res }); if (r && r.settled === false && Cloud.uid === uid) { RkOffen.neu(code, res); RkOffen.zeig(); } break; }
@@ -7738,7 +7744,8 @@ async function rkReport(code, res, cls) {
   for (const ms of [1500, 5000, 15000, 40000]) {
     await sleep(ms); if (Cloud.uid !== uid) return;
     try { await cloudRefresh(why); } catch (e) { continue; }
-    const m = rkMsg(before);
+    const m = rkMsg(before), nicht = m ? '' : rkNicht(t0 - 12e4);
+    if (nicht) { RkOffen.weg(code); RkOffen.zeig(); toast('Nicht gewertet', nicht, 5000); return; }
     if (m && RkOffen.meine().some(x => x.c === code)) {   // gezählt wurde vielleicht ein anderes Spiel, das noch offen war: erst fragen, ob es dieses ist
       let ok = false; try { ok = !!(await Cloud.rpc('rk_report', { p_code: code, p_res: res })).settled; } catch (e) { /* später nochmal */ }
       if (Cloud.uid !== uid) return;
