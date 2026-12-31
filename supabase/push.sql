@@ -39,7 +39,7 @@ create table if not exists public.push_gesendet (
 );
 create table if not exists public.push_nachrichten (
   id       bigint generated always as identity primary key,
-  art      text not null check (art in ('hand', 'em', 'zurueck', 'platz', 'verein')),
+  art      text not null check (art in ('hand', 'em', 'zurueck', 'platz', 'verein', 'shop')),
   titel    text not null check (char_length(titel) between 1 and 50),
   text     text not null check (char_length(text) between 1 and 160),
   nur      uuid references auth.users(id) on delete cascade,        -- nur an die Handys dieses Kontos: Test eines Admins oder „überholt“
@@ -66,7 +66,7 @@ create table if not exists public.push_platz (
   gesendet timestamptz
 );
 alter table public.push_nachrichten drop constraint if exists push_nachrichten_art_check;
-alter table public.push_nachrichten add constraint push_nachrichten_art_check check (art in ('hand', 'em', 'zurueck', 'platz', 'verein'));
+alter table public.push_nachrichten add constraint push_nachrichten_art_check check (art in ('hand', 'em', 'zurueck', 'platz', 'verein', 'shop'));
 -- Gewinnspiel: War der Verein zuletzt Erster? zahl = Meldungen in dieser Woche, gesendet = die letzte
 create table if not exists public.push_verein (
   month text not null, verein int not null, erster boolean not null, zahl int not null default 0, gesendet timestamptz, primary key (month, verein)
