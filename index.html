@@ -5028,7 +5028,7 @@ function bodenZeigen(c, cam, sicht) {   // true: Boden liegt komplett als Bild d
     const du = sicht.u - B.pu, dv = sicht.v - B.pv, W2 = [], offen = ([tx, ty]) => !B.T.has(tx + '|' + ty);   // noch kein voriges Bild: beides NaN, keine Reihe
     if (Math.abs(du) > 0.5) for (let ty = y0; ty <= y1; ty++) W2.push([du > 0 ? x1 + 1 : x0 - 1, ty]);
     if (Math.abs(dv) > 0.5) for (let tx = x0; tx <= x1; tx++) W2.push([tx, dv > 0 ? y1 + 1 : y0 - 1]);
-    let n = W2.find(offen); const alt = n ? null : da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
+    let n = W2.find(offen); const alt = n || G.throwAnim && mobileDock() ? null : da.find(d => !d[2].fertig && t0 - d[2].neu > 200);
     if (alt) {
       if (bodenReif(c, cam, alt[2], alt[0], alt[1])) { const t = alt[2], q = bodenKachel(c, cam, alt[0], alt[1]); if (q.fertig || q.karte && !t.karte) { q.vor = t.cv; B.T.set(alt[0] + '|' + alt[1], q); alt[2] = q; } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(q.cv); } }
     } else {
@@ -5086,15 +5086,18 @@ function bodenFern(c) {
   if (LAND.basis && LAND.basis.offen) return;
   const t1 = performance.now(); F.L.shift(); F.T.set(q[0] + '|' + q[1], bodenKachel(c, F, q[0], q[1])); B.fernT = performance.now(); B.fernMs = Math.max(B.fernT - t1, (B.fernMs || 0) * 0.8);
 }
-const bodenPasst = (k, jetzt) => jetzt / k > 0.85 && jetzt / k < 1.4;
+// Auf dem Handy zählt in der Bewegung (Wurf, Erkunden mit den Fingern) ein ruhiges Bild mehr als volle Schärfe: vorhandene Kacheln länger weiterbenutzen, nichts nachschärfen. Das kommt, sobald das Bild steht (v18.44)
+const bodenKnapp = () => mobileDock() && (!!G.throwAnim || !!G.free && camBusy());
+const bodenPasst = (k, jetzt) => bodenKnapp() ? jetzt / k > 0.6 && jetzt / k < 1.9 : jetzt / k > 0.85 && jetzt / k < 1.4;
 function bodenBewegt(c, cam) {
   const B = BOD, t0 = performance.now(), T = G.camT || cam; bodenGilt();
   const weg = Math.hypot(cam.x - (B.x ?? cam.x), cam.y - (B.y ?? cam.y)) * cam.k, dk = (T.k || cam.k) - cam.k || cam.k - (B.mk || cam.k); B.x = cam.x; B.y = cam.y; B.mk = cam.k;
   const FEIN = [5, 3, 2.5, 2.2], passt = k => bodenPasst(k, cam.k) && !FEIN.some(g => cam.k > g && k <= g);   // ab diesen Zoomstufen kommen Gras und Schilf dazu
+  const frei = G.free && bodenKnapp();   // Erkunden am Handy: nur in jedem dritten Bild eine neue Kachel, dazwischen liegen die alten und die grobe Karte
   const F = B.fern, raus = G.throwAnim && dk < -0.001 * cam.k, weit = k => raus && cam.k / k > 0.98 && cam.k / k < 4;   // beim Rauszoomen darf der weite Satz kurz unscharf sein: Jede Zwischenstufe neu zu malen wäre umsonst
   if (F && F.T.size && F.a === cam.a && B.k !== F.k && G.throwAnim && (weit(F.k) || bodenPasst(F.k, cam.k)) && !(B.k && passt(B.k))) { bodenSatz(F); B.T = F.T; B.vorrat = F.T.size + 12; B.fern = null; }
   else if (!B.k || !passt(B.k) && !(B.vorrat && (weit(B.k) || bodenPasst(B.k, cam.k)))) {   // neuer Satz, der in Zoomrichtung möglichst lange passt
-    let k = dk < 0 ? Math.max(T.k || 0, cam.k / 1.3) : dk > 0 ? Math.min(T.k || 1e9, cam.k / 0.9) : cam.k; for (const g of FEIN) if (cam.k > g && k <= g) { k = g * 1.001; break; }   // Einzelheiten (Gras, Schilf) nicht früher weglassen als beim Zeichnen ohne Vorrat
+    let k = dk < 0 ? Math.max(T.k || 0, cam.k / (frei ? 1.6 : 1.3)) : dk > 0 ? Math.min(T.k || 1e9, cam.k / 0.9) : cam.k; for (const g of FEIN) if (cam.k > g && k <= g) { k = g * 1.001; break; }   // Einzelheiten (Gras, Schilf) nicht früher weglassen als beim Zeichnen ohne Vorrat
     bodenSatz({ a: cam.a, k });
     if (B.alt && (cam.k / B.alt.k > 2.2 || cam.k / B.alt.k < 0.45)) { bodenWeg(B.alt.T); B.alt = null; }
   }
@@ -5102,9 +5105,9 @@ function bodenBewegt(c, cam) {
   const L = bodenIm(cam, B.k, B.a), fehlt = L.filter(([x, y]) => !B.T.has(x + '|' + y)).sort((p, q) => q[2] - p[2]);
   for (const [x, y] of L) { const k = x + '|' + y, t = B.T.get(k); if (t) { B.T.delete(k); B.T.set(k, t); } }   // zuletzt gebraucht ans Ende
   const A = B.alt && fehlt.length ? bodenIm(cam, B.alt.k, B.alt.a) : null, reicht = A && A.every(([x, y]) => B.alt.T.has(x + '|' + y));   // der vorige Satz füllt das Bild noch
-  if (!B.gebaut && fehlt.length && weg < 200) {   // rast die Kamera quer über die Strecke, lohnt es nicht
-    const alle = !reicht && !grobDa(c) && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < (G.throwAnim && mobileDock() ? 1 : 3) && performance.now() - t0 < 4); n++) { const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
-  } else if (!B.gebaut && !fehlt.length) {   // Kacheln, denen beim Zeichnen noch scharfes Land in der Ferne fehlte, nach und nach erneuern
+  if (!B.gebaut && fehlt.length && weg < 200 && !(frei && (B.freiN = (B.freiN || 0) + 1) < 3 && (reicht || grobDa(c)))) {   // rast die Kamera quer über die Strecke, lohnt es nicht
+    const alle = !reicht && !grobDa(c) && fehlt.length < 6; for (let n = 0; fehlt.length && (alle || n < 1 || n < (bodenKnapp() ? 1 : 3) && performance.now() - t0 < 4); n++) { B.freiN = 0; const [x, y] = fehlt.pop(); B.T.set(x + '|' + y, bodenKachel(c, B, x, y)); }
+  } else if (!B.gebaut && !fehlt.length && !bodenKnapp()) {   // Kacheln, denen beim Zeichnen noch scharfes Land in der Ferne fehlte, nach und nach erneuern
     const q = L.find(([x, y]) => { const t = B.T.get(x + '|' + y); return !t.fertig && t0 - t.neu > 300; });
     if (q && bodenReif(c, B, B.T.get(q[0] + '|' + q[1]), q[0], q[1])) { const k = q[0] + '|' + q[1], t = B.T.get(k), n = bodenKachel(c, B, q[0], q[1]); if (n.fertig || n.karte && !t.karte) { B.T.set(k, n); if (B.frei.length < 6) B.frei.push(t.cv); } else { t.neu = t0; if (B.frei.length < 6) B.frei.push(n.cv); } }
   }
@@ -13595,7 +13598,7 @@ function landDraw(c, cam, low, al) {
   }
   for (const t of have) put(t);
   ctx.globalAlpha = 1;
-  if (need.length) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, !haupt ? 1.5 : low ? 6 : 3); }
+  if (need.length && (low || !bodenKnapp())) { need.sort((p, q) => p[3] - q[3]); landStep(c, need, !haupt ? 1.5 : low ? bodenKnapp() ? 3 : 6 : 3); }
   return !need.length;
 }
 // Wechsel zwischen live gezeichnetem Nahbereich und Kacheln: erst wenn die scharfen Kacheln da sind, dann weich überblenden
