@@ -15,7 +15,7 @@ window.SimKarten = (function () {
     Object.assign(G, { datum: 1228, mode: 'cpu', weather: wetter, time: 11, wind: 'still', leg, zielM: 150, diff: 1 });
     const rs = randomSquad([]), W = a => a.map(i => WERFER[i]), T = { start: W(rs.start), bank: W(rs.bank), club: cpuClub(), weiser: [bwObj(BW_BUILTIN[0])] };
     newTeams(T, Object.assign({}, T, { club: cpuClub() }));
-    startMatch(seed); G.paused = true;
+    startMatch(seed); if (typeof streckeJetzt === 'function') streckeJetzt(); G.paused = true;
     return G.course;
   }
   // Wo die Kamera hin soll: [x, y, Stelle an der Strecke, Breite des Ausschnitts in Metern] oder null
@@ -55,10 +55,21 @@ window.SimKarten = (function () {
     else { Object.assign(G.cam, { x: o[0], y: o[1], a: 0, k: W / o[3] }); Object.assign(G.camT, G.cam); G.camHint = o[2]; }
     let f = fehlend(); for (let n = 0; n < 60 && f.length; n++) { await sleep(250); f = fehlend(); }
     if (f.length) mangel.push('nicht geladen: ' + f.slice(0, 6).join(', '));
+    for (let n = 0; n < 60 && typeof VH !== 'undefined' && VH.an; n++) await sleep(250);   // erst wenn der Vorhang „Strecke wird geladen“ weg ist, gibt es ein Bild
+    Object.assign(G.cam, o && { x: o[0], y: o[1], a: 0, k: W / o[3] }); Object.assign(G.camT, G.cam);
     await sleep(1500);   // Kacheln der Landschaft fertig zeichnen lassen
     draw(); const n = farben(); if (n < 12) mangel.push('Bild fast leer, nur ' + n + ' Farben');
     return { bau, ms: Math.round(performance.now() - t0), farben: n, mangel };
   }
+  // Viele Spielstarts hintereinander mit dem Maler (zweiter Rechenkern): aus = Grund, wenn er dabei ausfällt, ms = Zeit bis das Bild steht
+  async function maler(n) {
+    const W = ['sonne', 'schnee', 'regen', 'nebel'], ms = []; sponsorenAn(); if (typeof MAL === 'undefined') return { aus: 'gibt es nicht', ms };
+    for (let i = 0; i < n && !MAL.aus; i++) {
+      start(27 + i, 1500, W[i % 4]); G.paused = false; const t0 = performance.now(); while (performance.now() - t0 < 15000 && !MAL.aus && (VH.an || !MAL.fertig || MAL.da !== MAL.nr)) await sleep(50);
+      ms.push(Math.round(performance.now() - t0)); await sleep(700);
+    }
+    zu(); return { aus: MAL.aus ? MAL.grund || 'ja' : '', ms };
+  }
   function zu() { sponsorenWieder(); jetzt = ''; G.paused = false; document.getElementById('bQuit').onclick(); }
-  return { start, zeig, zu, sponsorenAn, sponsorenWieder };
+  return { start, zeig, maler, zu, sponsorenAn, sponsorenWieder };
 })();

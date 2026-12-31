@@ -4,13 +4,13 @@
 const pw = require('playwright'), fs = require('fs'), path = require('path'), server = require('./server.js');
 const [, , browser = 'webkit', geraet = 'gross', umfang = 'lang'] = process.argv;
 const GR = { gross: [440, 956, 2], klein: [375, 667, 2], ipad: [1032, 1376, 1] }[geraet];
-const NUR_MAC = new Set(['online', 'apple', 'google', 'share']);   // braucht den echten Server oder die App selbst
+const NUR_MAC = new Set(['online', 'apple', 'google', 'share', 'maler']);   // braucht den echten Server oder die App selbst
 const WURZEL = path.join(__dirname, '../..'), OUT = path.join(WURZEL, 'out/rundgang'); fs.mkdirSync(OUT, { recursive: true });
 const schlaf = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const S = await server(), zeilen = [], mangel = [], t00 = Date.now();
   const b = await pw[browser].launch(), ctx = await b.newContext({ viewport: { width: GR[0], height: GR[1] }, deviceScaleFactor: GR[2], hasTouch: true, serviceWorkers: 'block', locale: 'de-DE' });
-  const p = await ctx.newPage(); await p.route(u => u.hostname !== 'localhost', r => r.abort());
+  const p = await ctx.newPage(); await p.route(u => u.hostname !== 'localhost', r => r.abort());   // sperrt in WebKit auch blob:, der Maler bleibt hier also aus: Die Linux-Fassung von WebKit stürzt mit ihm ab, die von Apple nicht. Geprüft wird er mit maler.js und im iPhone-Simulator
   p.on('console', m => { const t = m.text(); if (t.startsWith('SIMTEST')) zeilen.push(t); });
   p.on('crash', () => mangel.push('Seite abgestürzt'));
   const warte = async (re, max) => { const t0 = Date.now(); while (Date.now() - t0 < max * 1000) { if (zeilen.some(z => re.test(z))) return true; await schlaf(100); } return false; };
@@ -27,6 +27,7 @@ const schlaf = ms => new Promise(r => setTimeout(r, ms));
     if (foto !== '-') await p.screenshot({ path: path.join(OUT, `${browser}-${geraet}-${foto}.jpg`), type: 'jpeg', quality: 85 });
     console.log(n, act, arg, ((Date.now() - t0) / 1000).toFixed(1) + ' s');
   }
+  console.log('Maler:', await p.evaluate(() => window.__ev("typeof MAL === 'undefined' ? 'gibt es nicht' : MAL.aus ? 'aus: ' + MAL.grund : MAL.bereit ? 'an' : 'nicht bereit'")).catch(e => e.message));   // der zweite Rechenkern (18.44)
   await b.close(); S.zu();
   fs.writeFileSync(path.join(OUT, `${browser}-${geraet}.log`), zeilen.join('\n') + '\n');
   mangel.push(...zeilen.filter(z => /^SIMTEST (ERR|FEHLT|MANGEL)|ZU BREIT|RAGT RAUS/.test(z)));
