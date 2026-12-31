@@ -18,4 +18,4 @@ jobs:
           npm install --no-save --no-audit --no-fund --prefix .github/pruefung "playwright@1.63.0"
           npx --prefix .github/pruefung playwright install webkit
           ln -s ../pruefung/node_modules .github/messung/node_modules
-      - run: for i in 1 2 3 4; do node .github/pruefung/maler.js webkit || ROT=1; done; exit ${ROT:-0}
+      - run: node .github/messung/bild.js webkit; echo ==== MIT CPU; ART=cpu node .github/messung/bild.js webkit
