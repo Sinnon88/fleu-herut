@@ -7546,7 +7546,7 @@ function cloudKl(kl, why) {
   if (cloudMe()) cloudLog();
 }
 function cloudLoggedOut() {
-  PUSH.st = null; pushWeg();
+  PUSH.st = null; ruckZeig(); pushWeg();
   iapSetPass(null);
   if (Acct.me && Acct.me.uid) {
     const { uid, wid, club } = Acct.me; if (offen('werferNeu', uid) || offen('vereinNeu', uid)) store.set('kontoAlt', Object.assign(jeKonto('kontoAlt'), { [uid]: { uid, wid, club } }));
@@ -12011,7 +12011,7 @@ function renderAcct() {
       if (!cloudMe()) { toast('Bitte erst anmelden', 'Zum Löschen musst du angemeldet sein', 2800); renderAcct(); return; }
       if (appleUser() && appleNative() && await appleRevoke() === 'canceled') { toast('Löschen abgebrochen', 'Zum Löschen bitte mit Apple bestätigen', 2800); renderAcct(); return; }
       try { await Cloud.rpc('delete_account'); } catch (err) { toast('Löschen hat nicht geklappt', cloudMsg(err), 3200); renderAcct(); return; }
-      spzWeg(a.uid); erfWeg(a.uid); offenSetz('werferNeu', a.uid, false); offenSetz('vereinNeu', a.uid, false); { const g = abgLies(); delete g.k[a.uid]; for (const id in g.o || {}) if (g.o[id] === a.uid) delete g.o[id]; if (!g.neu) store.set('abgl', g); } Cloud.clear(); PUSH.st = null; pushWeg();
+      spzWeg(a.uid); erfWeg(a.uid); offenSetz('werferNeu', a.uid, false); offenSetz('vereinNeu', a.uid, false); { const g = abgLies(); delete g.k[a.uid]; for (const id in g.o || {}) if (g.o[id] === a.uid) delete g.o[id]; if (!g.neu) store.set('abgl', g); } Cloud.clear(); PUSH.st = null; ruckZeig(); pushWeg();
     }
     Acct.remove(); toast('Konto gelöscht', 'Alle Daten sind weg. Du kannst jederzeit ein neues anlegen', 3200); showTitle();
   };
@@ -14235,7 +14235,8 @@ async function ruckTest() {
       while (weit && performance.now() - b0 < 1400) { const u = clamp((performance.now() - b0 - 500) / 700, 0, 1); G.lastInput = performance.now(); if (u) setZoom(z0 * Math.pow(0.6 / z0, u)); await new Promise(requestAnimationFrame); }
       await bis(() => !G.throwAnim, 15000); phase('Ergebnis'); if (weit) setZoom(z0); await sleep(900); if (G.phase !== 'aim' || !G.teams[G.turn].human) phase('Gegner');
     }
-    phase('Erkunden an'); enterFree(); await sleep(1200); phase('Schnelles Zoomen');
+    await bis(() => G.phase === 'aim' && !G.throwAnim && G.teams[G.turn].human, 20000);   // mitten im Wurf lässt sich die freie Sicht nicht einschalten
+    phase('Erkunden an'); enterFree(); if (!G.free) R.fehler.push('Zoomen fiel aus (' + G.phase + ')'); await sleep(1200); phase('Schnelles Zoomen');
     const e0 = performance.now(), ko = G.baseK * 1.1, ku = Math.max(kMinFree(), 0.9);
     while (performance.now() - e0 < 8000 && G.free) { const n = performance.now(), t = (n - e0) / 1000, u = Math.min(1, t % 1.5 / 0.5), w = Math.floor(t / 1.5) % 2 ? 1 - u : u; G.lastInput = n; G.free.k = ko * Math.pow(ku / ko, w); G.free.y += 2 / G.cam.k; await new Promise(requestAnimationFrame); }
   } catch (e) { R.fehler.push('Ablauf: ' + e.message); }
