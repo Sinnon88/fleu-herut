@@ -19,6 +19,7 @@ Bekommt GitHub keinen freien Mac, fordert „Mac nochmal anfordern“ von selbst
   Neues Gebäude eines Hauptsponsors: dort in `ort()` und `fehlend()` ergänzen und in beide Listen aufnehmen.
 - Auf dem eigenen Rechner: `bash app-shell/native/ios/simtest-packen.sh`, dann
   `node .github/pruefung/rundgang.js webkit gross kurz` oder `node .github/pruefung/strecken.js 0 30`.
+- `grafik.js`: Hänger beim Rauszoomen im Wurf und beim schnellen Zoomen, mit nachgeahmtem Grafikchip. `tempo.js` sieht den Grafikteil nicht: Malt ein zweiter Rechenkern mit dem Chip, wartet das Bild auf ihn (S24, 31.12.2026).
 - `maler.js`: Der zweite Rechenkern (18.44) muss laufen, auch mit der Inhaltsrichtlinie aus `version.js`, und dieselben Kacheln malen wie das Spiel selbst (Chromium, dazu Safari-Technik auf einem Mac). Im Rundgang ohne Mac ist er aus, weil WebKit unter Linux mit ihm abstürzt. Im iPhone-Simulator prüft ihn der Schritt `maler`.
 - WebKit unter Linux ist nicht das echte Safari: Tempo, Apple-Anmeldung, Teilen und Käufe zeigt nur der Mac.
 

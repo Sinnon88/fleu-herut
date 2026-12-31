@@ -66,6 +66,22 @@ jobs:
       - name: Malt der zweite Rechenkern, und dasselbe Bild?
         run: node .github/pruefung/maler.js ${{ matrix.browser }}
 
+  grafik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Browser holen
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix .github/pruefung "playwright@$PLAYWRIGHT"
+          npx --prefix .github/pruefung playwright install --with-deps chromium
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libgles2 >/dev/null
+      - name: Hänger mit Grafikteil, gegen 18.43
+        run: xvfb-run -a node .github/pruefung/grafik.js 18.43 .
+
   rundgang:
     strategy:
       fail-fast: false
