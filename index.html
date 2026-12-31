@@ -7242,7 +7242,7 @@ function cloudSync(opts) {
       if (p) {
         applyProfile(p); await cloudLog(); geraetMelden(); spzMelden(); abgleich(); pushMelden();
         Cloud.rpc('claim_daily').then(kl => cloudKl(kl, 'Tagesbonus')).catch(() => {}).then(() => { spzMelden().then(erfPruefen); return iapPassLoad(); }).then(() => { if (passOn()) iapBonus(); if (iapOn()) iapRefresh(true); });
-        Cloud.rpc('rk_settle_stale').then(n => { if (n) setTimeout(() => cloudRefresh('Wettkampf abgerechnet').catch(() => {}), 800); }).catch(() => {});
+        Cloud.rpc('rk_settle_stale').then(n => { if (n) setTimeout(() => cloudRefresh('Wettkampf abgerechnet').catch(() => {}), 800); }).catch(() => {}).then(() => RkOffen.plan());
         emPayout(); if (emOffenIch() && !emLauf) emSenden();
       }
       return p;
@@ -7621,6 +7621,35 @@ function rkMsg(before) {
   const t = b.tier < 0 && a.tier >= 0 ? `Eingestuft: ${rankTxt(a)}!` : a.tier > b.tier && b.tier >= 0 ? `Aufgestiegen: ${rankTxt(a)}!` : a.tier < b.tier && a.tier >= 0 ? `Abgestiegen: ${rankTxt(a)}` : '';
   return (t ? t + ' · ' : '') + `Wertung ${r.elo} (${d >= 0 ? '+' : '−'}${Math.abs(d)})`;
 }
+// Meldet der Gegner sein Ergebnis nicht (App zu, Verbindung weg), wartet der Server 10 Minuten auf ihn und wertet erst dann. Solange steht das Spiel hier als offen,
+// danach fragt die App von selbst nach, auch nach einem Neustart. Nochmal melden ändert am Server nichts, sagt aber, ob gewertet ist
+const RkOffen = {
+  WART: 605e3, to: 0, laeuft: false,
+  alle() { const l = store.get('rkOffen', []); return (Array.isArray(l) ? l : []).filter(x => x && x.c && Date.now() - x.t < 36e5); },
+  meine() { const uid = cloudMe() ? Cloud.uid : null; return uid ? this.alle().filter(x => x.u === uid) : []; },
+  neu(c, res) { const l = this.alle(); if (!l.some(x => x.c === c)) store.set('rkOffen', [...l, { c, res, u: Cloud.uid, t: Date.now() }]); this.plan(); },
+  weg(c) { store.set('rkOffen', this.alle().filter(x => x.c !== c)); },
+  txt() { const l = this.meine(), n = l.length; return !n ? '' : (n > 1 ? `${n} Spiele werden` : `Dein ${l[0].res === 'w' ? 'Sieg' : 'letztes Spiel'} wird`) + ' noch gewertet. Meldet sich dein Gegner nicht, dauert das etwa 10 Minuten.'; },
+  html() { const t = this.txt(); return t ? `<p class="ostat rkoffen">⏳ ${t}</p>` : ''; },
+  zeig(neu) { if ($('scrRanked').classList.contains('on')) renderRkTop(); else if ($('scrBest').classList.contains('on') && lbTab === 'rk') { renderBest(); if (neu) lbLoad(); } },   // neu: es wurde gewertet, die Liste stimmt nicht mehr
+  plan() { clearTimeout(this.to); const l = this.meine(); if (l.length) this.to = setTimeout(() => this.frag(), Math.max(1500, Math.min(...l.map(x => Math.max(x.t + this.WART, x.n || 0))) - Date.now())); },
+  async frag() {
+    if (this.laeuft) return; this.laeuft = true;
+    const uid = Cloud.uid; let neu = false;
+    try {
+      for (const x of this.meine()) {
+        if (Date.now() < Math.max(x.t + this.WART, x.n || 0)) continue;
+        let ok = false; try { ok = !!(await Cloud.rpc('rk_report', { p_code: x.c, p_res: x.res })).settled; } catch (e) { /* ohne Netz: später nochmal */ }
+        if (Cloud.uid !== uid) return;
+        if (!ok) { store.set('rkOffen', this.alle().map(y => y.c === x.c ? Object.assign(y, { n: Date.now() + 6e4 }) : y)); continue; }
+        this.weg(x.c); neu = true; const before = rkSnap();
+        try { await cloudRefresh(x.res === 'w' ? 'Wettkampf gewonnen' : 'Wettkampf'); } catch (e) { /* kommt beim nächsten Abgleich */ }
+        if (Cloud.uid !== uid) return;
+        toast(x.res === 'w' ? 'Sieg gewertet' : 'Wettkampf gewertet', rkMsg(before) || 'Dein Spiel ist jetzt in der Wertung', 4200);
+      }
+    } finally { this.laeuft = false; this.zeig(neu); this.plan(); }
+  },
+};
 async function rkReport(code, res, cls) {
   if (window.__rkSpy) window.__rkSpy(code, res, cls);   // Test-Schalter: Meldung mitschneiden
   if (!code || !cloudMe()) return;
@@ -7629,7 +7658,7 @@ async function rkReport(code, res, cls) {
   const before = rkSnap(), why = res === 'w' ? 'Wettkampf gewonnen' : res === 'd' ? 'Wettkampf unentschieden' : 'Wettkampf';
   for (let i = 0; i < 4; i++) {
     if (Cloud.uid !== uid) return;   // inzwischen anderes Konto
-    try { await Cloud.rpc('rk_report', { p_code: code, p_res: res }); break; }
+    try { const r = await Cloud.rpc('rk_report', { p_code: code, p_res: res }); if (r && r.settled === false && Cloud.uid === uid) { RkOffen.neu(code, res); RkOffen.zeig(); } break; }
     catch (e) { if (i === 3) return; await sleep(1500 * (i + 1)); }
   }
   // Der Server rechnet ab, sobald beide gemeldet haben (sonst nach spätestens 10 Minuten)
@@ -7637,6 +7666,12 @@ async function rkReport(code, res, cls) {
     await sleep(ms); if (Cloud.uid !== uid) return;
     try { await cloudRefresh(why); } catch (e) { continue; }
     const m = rkMsg(before);
+    if (m && RkOffen.meine().some(x => x.c === code)) {   // gezählt wurde vielleicht ein anderes Spiel, das noch offen war: erst fragen, ob es dieses ist
+      let ok = false; try { ok = !!(await Cloud.rpc('rk_report', { p_code: code, p_res: res })).settled; } catch (e) { /* später nochmal */ }
+      if (Cloud.uid !== uid) return;
+      if (!ok) continue;
+      RkOffen.weg(code); RkOffen.zeig(true);
+    }
     if (m) { toast(res === 'w' ? 'Sieg gewertet' : res === 'd' ? 'Unentschieden gewertet' : 'Wettkampf gewertet', m, 4200); if ($('scrRanked').classList.contains('on')) renderRkTop(); return; }
   }
 }
@@ -8669,7 +8704,7 @@ const Net = {
     if (RkPaar.ehre(this.rkCode)) { this.klRes = 'e'; return `${res === 'w' ? 'Gewonnen' : res === 'd' ? 'Unentschieden' : 'Verloren'} – ab der ${KL.paar + 1}. Partie gegen denselben Gegner geht es um die Ehre, dein Einsatz kommt zurück.`; }
     if (res === 'd') return `Unentschieden – ${KL.draw} von ${KL.entry} Kluntje kommen zurück.`;
     this.klRes = res;
-    if (res === 'w') return `Du gewinnst ${KL.pot} Kluntje!`;
+    if (res === 'w') return `Du gewinnst ${KL.pot} Kluntje!` + (st.miss === 1 - this.me ? ' Weil dein Gegner weg ist, kann es 10 Minuten dauern, bis der Sieg gezählt wird.' : '');
     return st.miss === this.me ? 'Einsatz weg – zu lange weg gewesen.' : `Einsatz weg – beim nächsten Mal!`;
   },
   // --- Wieder beitreten (v18.33): App aus Versehen ganz geschlossen → laufendes Online-Spiel bleibt gespeichert.
@@ -9014,7 +9049,7 @@ function rkRanksInfo() {
 }
 function renderRkTop() {
   $('rkPot').innerHTML = `Einsatz <b>${KL.entry}</b> ${KL_SVG} · Sieger bekommt <b>${KL.pot} + ${KL.lohnW}</b>`;
-  $('rkMe').innerHTML = (Acct.me ? `${escH(Acct.me.name)} · ${klTxt(Acct.kl)}<div class="rkbeide"><span>${rankBadge(myRank().elo, myRank().games)}</span></div>` : '') + `<button class="rkinfo" id="rkRanks">🏅 Alle Ränge</button>`;
+  $('rkMe').innerHTML = (Acct.me ? `${escH(Acct.me.name)} · ${klTxt(Acct.kl)}<div class="rkbeide"><span>${rankBadge(myRank().elo, myRank().games)}</span></div>` : '') + `<button class="rkinfo" id="rkRanks">🏅 Alle Ränge</button>` + RkOffen.html();
   $('rkRanks').onclick = rkRanksInfo;
   $('rkRule').textContent = 'Strecke 2 × 1,5 km, Wetter und Wind zufällig. Ist ein Gegner da, stimmt ihr ab: Männer (150 m je Schööt) oder Frauen (100 m je Schööt). Seid ihr euch nicht einig, wird gelost. Beides zählt in dieselbe Wertung.';
 }
@@ -9491,7 +9526,7 @@ function renderBest() {
   // eigener Stand
   const a = Acct.me;
   if (!a || !a.uid) $('lbMe').innerHTML = `<p class="lbmsg">Mit einem Online-Konto stehst du selbst in der Bestenliste. <button class="mini" id="lbAcct">Anmelden</button></p>`;
-  else if (lbTab === 'rk') { const r = rkRec(); $('lbMe').innerHTML = `<div class="lbmine">${rankBadge(r.elo, r.w + r.d + r.l, true)}<span>Wertung <b>${r.elo}</b> · ${r.w} Siege · ${r.d} Unentschieden · ${r.l} Niederlagen</span></div>`; }
+  else if (lbTab === 'rk') { const r = rkRec(); $('lbMe').innerHTML = `<div class="lbmine">${rankBadge(r.elo, r.w + r.d + r.l, true)}<span>Wertung <b>${r.elo}</b> · ${r.w} Siege · ${r.d} Unentschieden · ${r.l} Niederlagen</span></div>` + RkOffen.html(); }
   else { const e0 = a.em && a.em[lbMon], mine = (lbRows.em[lbMon] || []).find(r => r.id === myLbId()), e = e0 && e0.best ? e0 : mine ? Object.assign({}, e0, { best: { t: mine.t, m: mine.m } }) : e0; $('lbMe').innerHTML = `<div class="lbmine"><span>${e && e.best ? `Deine Bestleistung ${emName(lbMon)}: <b>${e.best.t} Würfe</b> · <b>${fmtM(e.best.m)} m</b> übers Ziel` : `Noch kein Ergebnis in ${emName(lbMon)}.`}${e && e.paid ? ` · ausgezahlt: ${e.paid.prize} Kluntje` : ''}</span></div>`; }
   const pl = a && a.uid && !a.lbOff ? lbMyPlace() : null;
   if (pl && pl.i >= 0) $('lbMe').innerHTML += `<p class="lbplace">Du: <b>Platz ${pl.i + 1}</b> von ${pl.n} <a href="#" id="lbJump">zeigen</a></p>`;
