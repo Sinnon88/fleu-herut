@@ -3794,7 +3794,7 @@ function vorhangStep(now, abstand) {   // nach jedem gezeichneten Bild
   if (now - VH.t > 350 && (VH.ruhig >= 3 || now - VH.da > 500)) vorhangWeg();
 }
 window.addEventListener('keydown', e => { if (VH.an) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-function mitVorhang(fn) { if (VH.an) return; const id = G.mid; vorhangAuf().then(() => { if (id === G.mid) fn(); else vorhangWeg(); }); }
+function mitVorhang(fn) { if (VH.an) return; const id = G.mid; vorhangAuf().then(() => { if (id === G.mid && VH.an) fn(); else vorhangWeg(); }); }
 function startMatch(seedIn, ohneVorhang) {
   goFull();
   if (ohneVorhang) vorhangWeg(); else vorhangAuf();
@@ -13786,6 +13786,7 @@ function navGuard() { try { if (!history.state || !history.state.fh) history.pus
 function navHome() { try { if (history.state && history.state.fh) { navSkip = true; history.back(); } } catch (e) { /* egal */ } }
 // Ein Schritt zurück – gemeinsam für Browser-Verlauf und die Zurück-Taste der App. false = Hauptmenü, nichts mehr zu schließen.
 function goBack() {
+  if (VH.an) return true;   // hinter dem Vorhang startet gerade das Spiel: Zurück bricht nichts ab, ein gebuchter Versuch ginge sonst verloren
   const on = [...document.querySelectorAll('.screen.on')].map(e => e.id)[0] || null, inGame = $('hud').classList.contains('on');
   let handled = true;
   if (verOffen()) { if (VER.muss) handled = false; else $('upZu').click(); }   // Pflicht-Update: Zurück beendet nur die App
