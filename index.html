@@ -5277,7 +5277,7 @@ function malerAn() {   // sobald das Spiel steht: den zweiten Rechenkern starten
   try {
     if (malerTod() >= 2) throw new Error('zweimal hintereinander abgestürzt');
     if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function' || typeof OffscreenCanvasRenderingContext2D !== 'function' || !OffscreenCanvasRenderingContext2D.prototype.roundRect || !OffscreenCanvas.prototype.transferToImageBitmap || typeof DOMMatrix !== 'function') throw new Error('kein OffscreenCanvas');
-    const namen = Object.keys(malerWeltNamen), kopf = `{ const __w = (${malerWelt})(), __post = self.postMessage.bind(self); (function (${namen.join(', ')}) { (function () {`, fuss = `\n}).call(window); }).call(__w, ${namen.map(n => '__w.' + n).join(', ')}); self.__lauf((m, t) => __post(m, t), f => { self.onmessage = e => { const m = e.data; if (m.t !== 'bild') { f(m); return; } const g = self.__bilder.get(m.u); self.__bilder.delete(m.u); let cv = null; if (m.d) { cv = new OffscreenCanvas(m.w, m.h); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.d), m.w, m.h), 0, 0); } if (g) g(cv); }; }, ms => new Promise(f => setTimeout(f, ms)), ${+window.__malerBremse || 1}); }`;
+    const namen = Object.keys(malerWeltNamen), kopf = `{ const __w = (${malerWelt})(), __post = self.postMessage.bind(self); (function (${namen.join(', ')}) { (function () {`, fuss = `\n}).call(window); }).call(__w, ${namen.map(n => '__w.' + n).join(', ')}); self.__lauf((m, t) => __post(m, t), f => { self.onmessage = e => { const m = e.data; if (m.t !== 'bild') { f(m); return; } const g = self.__bilder.get(m.u); self.__bilder.delete(m.u); let cv = null; if (m.d) { cv = new OffscreenCanvas(m.w, m.h); cv.getContext('2d', { willReadFrequently: true }).putImageData(new ImageData(new Uint8ClampedArray(m.d), m.w, m.h), 0, 0); } if (g) g(cv); }; }, ms => new Promise(f => setTimeout(f, ms)), ${+window.__malerBremse || 1}); }`;
     const u = URL.createObjectURL(new Blob([kopf, '\n', SPIELTEXT.textContent, fuss], { type: 'text/javascript' })), w = M.w = new Worker(u);
     w.onmessage = e => { if (M.w === w) malerPost(e.data); }; w.onerror = e => { if (e.preventDefault) e.preventDefault(); if (M.w === w) malerAus('Start: ' + (e.message || '') + ' ' + (e.lineno || '')); };
     M.uhr = setTimeout(() => { if (!M.bereit) malerAus('antwortet nicht'); }, 15000);
@@ -5322,7 +5322,17 @@ function malerPost(m) {
   if (m.t === 'fehler') { malerAus(m.text); return; }
   if (m.t === 'art') { if (m.key !== artKey) { malerErsatz(m); artVor = { key: m.key, art: m.art }; } return; }
   // Bilder gehen als reine Bildpunkte zum Maler, nicht als ImageBitmap: Daran ist WebKit (Safari) in der Prüfung in jedem zweiten Lauf abgestürzt
-  if (m.t === 'bild') { const im = new Image(), weg = () => { if (M.w) M.w.postMessage({ t: 'bild', u: m.u }); }; im.onload = () => { try { const q = document.createElement('canvas'), w = q.width = im.naturalWidth, h = q.height = im.naturalHeight, g = q.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h).data.buffer; if (M.w) M.w.postMessage({ t: 'bild', u: m.u, w, h, d }, [d]); } catch (e) { weg(); } }; im.onerror = weg; im.src = m.u; return; }
+  // Erst fertig entpacken lassen (bildDa): Safari zeichnete sonst manche Bilder leer, dann fehlten im Dorf die Häuser. Kommt trotzdem ein leeres heraus, noch zweimal versuchen
+  if (m.t === 'bild') {
+    const im = new Image(), w0 = M.w, los = d => { if (M.w && M.w === w0) M.w.postMessage(Object.assign({ t: 'bild', u: m.u }, d), d ? [d.d] : []); };
+    const lesen = n => { try {
+      const q = document.createElement('canvas'), w = q.width = im.naturalWidth, h = q.height = im.naturalHeight, g = q.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, w, h).data; let da = false; for (let i = 3; i < d.length && !da; i += 4) da = d[i] > 0;
+      if (!da && n < 3) { M.leer = (M.leer || 0) + 1; setTimeout(() => lesen(n + 1), 60 * n); return; }
+      los({ w, h, d: d.buffer });
+    } catch (e) { los(); } };
+    im.onload = () => bildDa(im, () => lesen(1)); im.onerror = () => los(); im.src = m.u; return;
+  }
   if (m.nr !== M.nr) { if (m.cv) m.cv.close(); return; }
   if (m.t === 'strecke') { M.ab = m.abdruck; M.zeit = m.ms; return; }
   M.n = m.n; const now = performance.now(); M.zahl++;
