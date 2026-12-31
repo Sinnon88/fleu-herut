@@ -7631,23 +7631,23 @@ const RkOffen = {
   weg(c) { store.set('rkOffen', this.alle().filter(x => x.c !== c)); },
   txt() { const l = this.meine(), n = l.length; return !n ? '' : (n > 1 ? `${n} Spiele werden` : `Dein ${l[0].res === 'w' ? 'Sieg' : 'letztes Spiel'} wird`) + ' noch gewertet. Meldet sich dein Gegner nicht, dauert das etwa 10 Minuten.'; },
   html() { const t = this.txt(); return t ? `<p class="ostat rkoffen">⏳ ${t}</p>` : ''; },
-  zeig() { if ($('scrRanked').classList.contains('on')) renderRkTop(); },
+  zeig(neu) { if ($('scrRanked').classList.contains('on')) renderRkTop(); else if ($('scrBest').classList.contains('on') && lbTab === 'rk') { renderBest(); if (neu) lbLoad(); } },   // neu: es wurde gewertet, die Liste stimmt nicht mehr
   plan() { clearTimeout(this.to); const l = this.meine(); if (l.length) this.to = setTimeout(() => this.frag(), Math.max(1500, Math.min(...l.map(x => Math.max(x.t + this.WART, x.n || 0))) - Date.now())); },
   async frag() {
     if (this.laeuft) return; this.laeuft = true;
-    const uid = Cloud.uid;
+    const uid = Cloud.uid; let neu = false;
     try {
       for (const x of this.meine()) {
         if (Date.now() < Math.max(x.t + this.WART, x.n || 0)) continue;
         let ok = false; try { ok = !!(await Cloud.rpc('rk_report', { p_code: x.c, p_res: x.res })).settled; } catch (e) { /* ohne Netz: später nochmal */ }
         if (Cloud.uid !== uid) return;
         if (!ok) { store.set('rkOffen', this.alle().map(y => y.c === x.c ? Object.assign(y, { n: Date.now() + 6e4 }) : y)); continue; }
-        this.weg(x.c); const before = rkSnap();
+        this.weg(x.c); neu = true; const before = rkSnap();
         try { await cloudRefresh(x.res === 'w' ? 'Wettkampf gewonnen' : 'Wettkampf'); } catch (e) { /* kommt beim nächsten Abgleich */ }
         if (Cloud.uid !== uid) return;
         toast(x.res === 'w' ? 'Sieg gewertet' : 'Wettkampf gewertet', rkMsg(before) || 'Dein Spiel ist jetzt in der Wertung', 4200);
       }
-    } finally { this.laeuft = false; this.zeig(); this.plan(); }
+    } finally { this.laeuft = false; this.zeig(neu); this.plan(); }
   },
 };
 async function rkReport(code, res, cls) {
@@ -7666,7 +7666,13 @@ async function rkReport(code, res, cls) {
     await sleep(ms); if (Cloud.uid !== uid) return;
     try { await cloudRefresh(why); } catch (e) { continue; }
     const m = rkMsg(before);
-    if (m) { RkOffen.weg(code); toast(res === 'w' ? 'Sieg gewertet' : res === 'd' ? 'Unentschieden gewertet' : 'Wettkampf gewertet', m, 4200); if ($('scrRanked').classList.contains('on')) renderRkTop(); return; }
+    if (m && RkOffen.meine().some(x => x.c === code)) {   // gezählt wurde vielleicht ein anderes Spiel, das noch offen war: erst fragen, ob es dieses ist
+      let ok = false; try { ok = !!(await Cloud.rpc('rk_report', { p_code: code, p_res: res })).settled; } catch (e) { /* später nochmal */ }
+      if (Cloud.uid !== uid) return;
+      if (!ok) continue;
+      RkOffen.weg(code); RkOffen.zeig(true);
+    }
+    if (m) { toast(res === 'w' ? 'Sieg gewertet' : res === 'd' ? 'Unentschieden gewertet' : 'Wettkampf gewertet', m, 4200); if ($('scrRanked').classList.contains('on')) renderRkTop(); return; }
   }
 }
 
