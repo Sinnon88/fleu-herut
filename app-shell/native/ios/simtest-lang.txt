@@ -49,7 +49,7 @@ karte 58:1000:schnee:markt 46-edeka-markt-schnee +1
 karte 58:1000:schnee:turm 47-nv-leuchtturm-schnee +1
 karte 99:3000:nebel:weit 48-zufallsstrecke-nebel +1
 karteZu - - +0
-maler 16 - +1
+maler 8 - +1
 done - - +0
 share - 30-teilen 6
 google - 31-google-anmeldung 10
