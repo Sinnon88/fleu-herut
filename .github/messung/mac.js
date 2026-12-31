@@ -12,8 +12,9 @@ ein('ms: performance.now() - t0 }); weiter();', 'ms: performance.now() - t0, zt 
 ein('const art = kopie(artVor', "const art = kopie(artVor");
 
 const FALL = process.argv[4] || 'alt';
-if (FALL === 'artcpu' || FALL === 'artcpu2') { ein("const P = OffscreenCanvasRenderingContext2D.prototype, d0", "{ const gc = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (a, o) { return gc.call(this, a, W.__artcpu ? Object.assign({ willReadFrequently: true }, o) : o); }; }\n  const P = OffscreenCanvasRenderingContext2D.prototype, d0");
-  ein("if (key !== artKey && !(artVor && artVor.key === key)) artVor = { key, art: ART.build(w, m.time, J) };", "self.__artcpu = true; try { if (key !== artKey && !(artVor && artVor.key === key)) artVor = { key, art: ART.build(w, m.time, J) }; } finally { self.__artcpu = false; }"); }
+if (FALL !== 'ganz') { ein("const B = []; window.__cpu = true;", "const B = [];"); if (FALL !== 'alt') ein("const art = kopie(artVor", "Zt0(); window.__cpu = true; const art = kopie(artVor"); }
+if (FALL === 'rausch') ein("const c = canvas(n, n), g = c.getContext('2d'), img = g.createImageData(n, n)", "const c = canvas(n, n), g = c.getContext('2d', { willReadFrequently: true }), img = g.createImageData(n, n)");
+s = s.replace("Zt0();", "");
 const srv = http.createServer((q, r) => { const n = path.normalize(decodeURIComponent(q.url.split('?')[0])); if (n === '/version.js') { r.writeHead(200); return r.end(''); } if (n === '/') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return r.end(s); } const f = path.join(R, n); if (fs.existsSync(f) && !fs.statSync(f).isDirectory()) { r.writeHead(200, { 'content-type': f.endsWith('.webp') ? 'image/webp' : 'application/octet-stream' }); return fs.createReadStream(f).pipe(r); } r.writeHead(404); r.end(); });
 srv.listen(0, '127.0.0.1', async () => { const b = await pw[B].launch();
   for (const [ger, w, h, d] of [['Handy', 360, 780, 2]]) {
