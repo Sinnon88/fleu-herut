@@ -7,6 +7,19 @@
   const Q = new URLSearchParams(location.search), lokal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), S = lokal && Q.get('supa');
   const SUPA = { url: S && /^https?:\/\/[\w.:-]+$/.test(S) ? S : 'https://viumdieisapdmcgwribj.supabase.co', key: 'sb_publishable_WiUbYTXuzmnWjtt9E2VbTA_JeA2DInb' };
   const lies = k => { try { return localStorage.getItem('fleu_' + k); } catch (e) { return null; } }, merk = (k, v) => { try { if (v == null) localStorage.removeItem('fleu_' + k); else localStorage.setItem('fleu_' + k, v); } catch (e) { /* gesperrt: geht auch ohne */ } };
+
+  // Inhaltsrichtlinie: Das Spiel lädt und verbindet nur, was hier steht. GitHub Pages kann keine eigenen Header senden, darum als meta. Neue fremde Adressen im Spiel hier ergänzen.
+  const csp = document.createElement('meta'); csp.httpEquiv = 'Content-Security-Policy';
+  csp.content = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "font-src 'self' data:", `img-src 'self' data: blob: ${SUPA.url}`, "media-src 'self' data: blob:",
+    `connect-src 'self' ${SUPA.url} ${SUPA.url.replace(/^http/, 'ws')} wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081`, "object-src 'none'", "base-uri 'none'"].join('; ');
+  document.head.append(csp);
+  // In einer fremden Seite eingebettet: nichts anzeigen, nur ein Link zum echten Spiel (frame-ancestors gilt in einer meta-Angabe nicht). Eigene Seiten dürfen.
+  let fremd = false; if (top !== self) { try { fremd = top.location.origin !== location.origin; } catch (e) { fremd = true; } }
+  if (fremd) {
+    const st = document.createElement('style'); st.textContent = 'html{background:#141414!important}body{display:none!important}'; document.head.append(st);
+    const a = document.createElement('a'); a.id = 'fleuFremd'; a.href = location.origin + '/'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Fleu herut! öffnen'; a.style.cssText = 'position:fixed;left:0;right:0;top:40%;text-align:center;color:#fff;font:600 18px system-ui,sans-serif'; document.documentElement.append(a); return;
+  }
+
   const gut = v => v === '' || /^\d{1,3}\.\d{1,3}$/.test(v || '');
 
   // Test-Link auswerten und aus der Adresse nehmen

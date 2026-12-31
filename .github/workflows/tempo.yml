@@ -1,0 +1,106 @@
+name: Tempo-Vergleich
+
+# Läuft von selbst bei jeder Änderung am Spiel auf einem Zweig: Die neue Fassung spielt gegen die letzte veröffentlichte (versionen/liste.json).
+# Rot heißt: langsamer geworden oder Finger, Online-Partie oder Speicher gestört. Dann wird nicht eingereicht. Ergebnis steht in der Zusammenfassung des Laufs.
+# Von Hand (Run workflow) kommen 10 Minuten Dauerspiel dazu. Die Proben prüfen die Messung selbst: Jeder absichtlich eingebaute Fehler muss auffallen.
+on:
+  workflow_dispatch:
+    inputs:
+      alt:
+        description: 'Alte Fassung (leer = letzte veröffentlichte), z. B. 18.43'
+        default: ''
+      neu:
+        description: 'Neue Fassung (leer = index.html dieses Zweigs)'
+        default: ''
+      proben:
+        description: 'Auch die Messung selbst prüfen'
+        type: boolean
+        default: false
+  push:
+    branches-ignore: [main]
+    paths: ['index.html', 'nv/**', '.github/pruefung/tempo*', '.github/workflows/tempo.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tempo-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT: '1.63.0'
+
+jobs:
+  vergleich:
+    strategy:
+      fail-fast: false
+      matrix:
+        szene: ${{ fromJSON(github.event_name == 'push' && '["wurf", "haupt", "weit", "auto", "online", "netz"]' || '["wurf", "haupt", "weit", "auto", "online", "netz", "dauer"]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Browser holen
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix .github/pruefung "playwright@$PLAYWRIGHT"
+          npx --prefix .github/pruefung playwright install --with-deps chromium
+      - name: Alt gegen neu (${{ matrix.szene }})
+        env:
+          ALT: ${{ inputs.alt }}
+          NEU: ${{ inputs.neu }}
+          SZENE: ${{ matrix.szene }}
+        run: |
+          # Verglichen wird mit der letzten Fassung, die auf main veröffentlicht ist. Hat der Zweig dieselbe Nummer, dann genau gegen diese.
+          # Die Liste kommt von main: Der Zweig legt die neue Fassung schon vor dem Einreichen ab und würde sonst gegen sich selbst gemessen.
+          J=$(grep -oE 'FLEU_VER = "v[0-9.]+"' index.html | grep -oE '[0-9]+\.[0-9]+' | head -1)
+          git fetch -q --depth 1 origin main; git show FETCH_HEAD:versionen/liste.json > /tmp/liste.json
+          [ -n "$ALT" ] || ALT=$(node -e 'const z=v=>v.split(".").map(Number),n=z(process.argv[1]),L=require("/tmp/liste.json").map(x=>x.v);console.log(L.find(v=>{const w=z(v);return w[0]<n[0]||w[0]===n[0]&&w[1]<=n[1]})||L[0])' "$J")
+          [ -d "versionen/$ALT" ] || { git checkout -q FETCH_HEAD -- "versionen/$ALT"; }
+          node .github/pruefung/tempo.js "$ALT" "${NEU:-.}" "$SZENE" 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tempo-${{ matrix.szene }}
+          path: out/tempo
+          if-no-files-found: ignore
+          retention-days: 14
+
+  geaendert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      proben: ${{ steps.p.outputs.proben }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: p
+        env:
+          HAND: ${{ inputs.proben }}
+        run: |
+          P=nein; [ "$HAND" = true ] && P=ja
+          [ "$GITHUB_EVENT_NAME" = push ] && ! git diff --quiet HEAD~1 HEAD -- .github/pruefung/tempo.js .github/pruefung/tempo-probe.js && P=ja
+          echo "proben=$P" >> "$GITHUB_OUTPUT"
+
+  proben:
+    needs: geaendert
+    if: needs.geaendert.outputs.proben == 'ja'
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [gleich, langsam, haenger, malen, kacheln, finger, zeichnen, stocken, einfrieren, speichern, fehler, leck, abfragen, nachrichten]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Browser holen
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix .github/pruefung "playwright@$PLAYWRIGHT"
+          npx --prefix .github/pruefung playwright install --with-deps chromium
+      - run: node .github/pruefung/tempo-probe.js 18.43 ${{ matrix.probe }}

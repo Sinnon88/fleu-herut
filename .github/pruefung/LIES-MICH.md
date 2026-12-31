@@ -20,3 +20,24 @@ Bekommt GitHub keinen freien Mac, fordert „Mac nochmal anfordern“ von selbst
 - Auf dem eigenen Rechner: `bash app-shell/native/ios/simtest-packen.sh`, dann
   `node .github/pruefung/rundgang.js webkit gross kurz` oder `node .github/pruefung/strecken.js 0 30`.
 - WebKit unter Linux ist nicht das echte Safari: Tempo, Apple-Anmeldung, Teilen und Käufe zeigt nur der Mac.
+
+## Tempo: alt gegen neu („Tempo-Vergleich“)
+
+Läuft von selbst bei jeder Änderung am Spiel auf einem Zweig. Die neue Fassung spielt gegen die letzte veröffentlichte aus `versionen/liste.json`, jeweils drei Mal abwechselnd, an einem gebremsten Handy-Nachbau.
+
+- **GRÜN**: nicht langsamer. **GELB**: ansehen und erklären können. **ROT**: nicht einreichen.
+- Szenen: `wurf`, `haupt` (Markt und Leuchtturm), `weit` (beim Rollen weit herausgezoomt, zählt neu gemalte Bodenkacheln; gemessen wird nur die Rechenzeit, nicht das Malen), `auto` (langsames Handy, die Schärfe-Automatik ist an), `online`, `netz` (Verbindung reißt still ab), von Hand dazu `dauer` (10 Minuten).
+- Vor dem Einreichen einmal von Hand (Run workflow), zusätzlich mit einer älteren Fassung als „alt“: Viele kleine Verschlechterungen fallen gegen die letzte Version sonst nicht auf.
+- `tempo-probe.js` prüft die Messung selbst: Jeder absichtlich eingebaute Fehler muss auffallen, alt gegen alt darf nicht rot sein. Läuft bei jeder Änderung an der Messung.
+- Wird ein Ruckler gemeldet, den die Messung nicht sah: zuerst eine Szene oder Probe ergänzen, die ihn zeigt, dann beheben.
+- **Sieht sie nicht**: Grafikchip und echte Auflösung, Wärme, Energiesparen, echte App-Hülle, echtes iPhone, volle Konten mit vielen Fotos. Dafür gibt es den Test auf echten Handys.
+
+## Auf echten Handys messen
+
+`handytest.html` (nirgends verlinkt) im Browser des Handys öffnen: Das Spiel spielt von selbst, ohne Konto und ohne Server.
+- **Vergleich** (4 Minuten): neue gegen alte Fassung auf demselben Handy, z. B. `handytest.html?neu=18.442&alt=18.43`.
+- **Stresstest** (10 Minuten): lässt das Spiel mit der Zeit nach, wächst der Speicher, stürzt es ab?
+- „An Bosselstuuv senden“ legt die Werte in der Tabelle `feedback` ab (Text beginnt mit `HANDYTEST`).
+- iPhone: Modell von Hand eintragen (Safari verrät es nicht). Stromsparmodus begrenzt auf 30 Bilder je Sekunde, die Seite warnt davor.
+- Gemessen wird im Browser, nicht in der Store-App. Die Technik ist dieselbe, das Tempo kann leicht abweichen.
+- Die Seite selbst prüft „Handytest-Seite“ (`handytest-probe.js`) mit absichtlich eingebauten Fehlern.
