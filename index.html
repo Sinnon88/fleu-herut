@@ -3816,7 +3816,7 @@ function windStart(seed) {
 // Gleich nach dem Start entstehen grobe Karte und Boden für das erste Bild, dabei stockte das Bild. Solange liegt „Strecke wird geladen“ darüber und die Arbeit läuft in größeren Stücken.
 // Er ist zu 99 % deckend, nicht ganz: Was völlig verdeckt ist, zeigt der Browser nicht an. Dann stauen sich die Bilder im Grafikchip und das Spiel steht beim Wegnehmen erst recht still.
 // Er geht weg, sobald das Startbild steht, spätestens nach VH.max. Die ganze Strecke lädt er nicht: Scharfer Boden gilt nur für eine Drehung und einen Zoom.
-const VH = { an: false, t: 0, spiel: 0, ruhig: 0, da: 0, uhr: 0, danach: null, max: 8000, online: 4000, vor: 1800, warm: null, offen: false };   // online läuft die Zeit des Gegners weiter: dort endet er immer vor dem ersten Zielen
+const VH = { an: false, t: 0, spiel: 0, ruhig: 0, da: 0, uhr: 0, danach: null, max: 8000, online: 4000, vor: 4500, gut: 0, warm: null, offen: false, lahm: false };   // online läuft die Zeit des Gegners weiter: dort endet er immer vor dem ersten Zielen
 function vorhangAuf() {   // Versprechen: erfüllt, sobald er wirklich zu sehen ist
   VH.an = true; VH.t = performance.now(); VH.ruhig = VH.da = VH.stufe = 0; VH.danach = VH.warm = null; VH.offen = false; $('vorhang').style.setProperty('--v', 0.06); $('vorhang').classList.add('on');
   clearTimeout(VH.uhr); VH.uhr = setTimeout(vorhangWeg, G.mode === 'online' ? VH.online : VH.max);
@@ -3834,18 +3834,21 @@ function vorhangStep(now, abstand) {   // nach jedem gezeichneten Bild
   $('vorhang').style.setProperty('--v', !karte ? MAL.an ? MAL.da === MAL.nr ? 0.7 : 0.35 : 0.1 + (B ? 0.6 * (1 - B.offen.length / B.length) : 0) : BOD.da ? 1 : 0.8);
   if (!karte || !BOD.da || MAL.an && VH.stufe < 5) return;
   if (!VH.da) { VH.da = now; VH.warm = vorhangWarm(c); }
-  const lang = now - VH.da; if (VH.warm && lang < VH.vor) { const t0 = performance.now(); try { while (performance.now() - t0 < 10) { const q = VH.warm.next(); if (q.done) VH.warm = null; if (q.done || q.value) break; } } catch (e) { VH.warm = null; console.error('Fleu herut! Vorwärmen', e); } VH.ruhig = 0; }
-  else VH.ruhig = abstand < 40 && !VH.offen ? VH.ruhig + 1 : 0;
-  VH.offen = false; if (now - VH.t > 350 && (VH.ruhig >= 5 || lang > VH.vor + 500)) vorhangWeg();
+  const lang = now - VH.da, zeit = lang < (G.mode === 'online' ? 1800 : VH.vor);
+  VH.lahm = abstand > 50; const max = VH.lahm ? Math.min(80, abstand * 0.6) : 10;   // dauert ein Bild ohnehin lange, gleich mehr auf einmal: sonst stünde der Vorhang auf langsamen Geräten ewig
+  if (VH.warm && zeit) { const t0 = performance.now(); try { while (performance.now() - t0 < max) { const q = VH.warm.next(); if (q.done) VH.warm = null; if (q.done || q.value === 'warte' || q.value && !VH.lahm) break; } } catch (e) { VH.warm = null; console.error('Fleu herut! Vorwärmen', e); } }
+  if (FIG.im && !FIG.ok) VH.offen = true;   // die Vorlage der Figuren lädt noch: Danach entstehen Zuschauer und Werfer, das gehört auch hierher
+  if (VH.offen || VH.warm) { VH.ruhig = 0; VH.gut = now; } else VH.ruhig = abstand < 40 ? VH.ruhig + 1 : 0;
+  VH.offen = false; if (now - VH.t > 350 && (VH.ruhig >= 5 || now - VH.gut > 500 || !zeit)) vorhangWeg();   // langsame Geräte werden nie ruhig: eine halbe Sekunde, nachdem alles da ist
 }
 // Was sonst in der ersten Sekunde nach dem Vorhang oder mitten im Wurf neu entsteht (S24: 70 bis 127 ms): wehende Fahnen, Häuser, Figuren. Je Bild ein Stück.
-// Einmal winzig gezeichnet, liegt ein Bild danach schon im Grafikchip. Der Punkt oben links ist hinter dem Vorhang nicht zu sehen. yield true = für dieses Bild genug
+// Einmal winzig gezeichnet, liegt ein Bild danach schon im Grafikchip. Der Punkt oben links ist hinter dem Vorhang nicht zu sehen. yield true = für dieses Bild genug, 'warte' = eine Datei lädt noch
 function* vorhangWarm(c) {
   const chip = (...L) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; for (const b of L) if (b && b.width) ctx.drawImage(b, 0, 0, 1, 1, 0, 0, 1, 1); ctx.restore(); };   // nur ein Punkt, nicht verkleinert: Verkleinern rechnet Zwischenstufen
   for (const t of G.mode === 'solo' ? [G.teams[0]] : G.teams) for (const links of [false, true]) { const e = flagBild(t, links); for (let i = 0; i < FLG.ph; i++) { flagPhase(e, i); yield i % 12 === 11; } chip(e.cv, e.sil); yield true; }
-  let n = 0; for (const name of bauListe(c)) { let B; while (!(B = bauBild(name)) && !bauFehlt(name)) yield true; if (B) chip(B.cv, B.lo); yield ++n % 4 === 0; }
   const t = G.teams[G.turn], alt = [G.aim, G.preview]; if (t && t.human && !G.aim) { ctx.save(); try { const k = G.cam.k * DPR; ctx.setTransform(k, 0, 0, k, cv.width / 2 - t.ball.x * k, cv.height / 2 - t.ball.y * k); G.aim = { ang: PH.forward(c, t.ball.s, t.leg), pow: 0.6, active: true, set: true }; drawAim(t); } finally { [G.aim, G.preview] = alt; ctx.restore(); } yield true; }   // der erste Zielpfeil
   for (const [k, e] of BAU.cv) if (/^st/.test(k)) { chip(e.cv, e.sh); yield true; }
+  let n = 0; for (const name of bauListe(c)) { let B; while (!(B = bauBild(name)) && !bauFehlt(name)) yield 'warte'; if (B) chip(B.cv, B.lo); yield ++n % 4 === 0; }
   n = 0; for (const e of [...FIG.cv.values()]) { chip(e.cv, e.sh); yield ++n % 16 === 0; }
 }
 window.addEventListener('keydown', e => { if (VH.an) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
@@ -10256,7 +10259,7 @@ const FIGLOOK = new WeakMap(); let figNr = 0;
 function figBild(L, art, pose, d, holz, jetzt) {   // fertiges Bild; höchstens zwei neue je Bild, beim Rollen eines, außer es wird sofort gebraucht
   let n = FIGLOOK.get(L); const st = JSON.stringify(L); if (!n || n.st !== st) FIGLOOK.set(L, n = { nr: ++figNr, st });
   const key = n.nr + art + pose + d + (holz ? 'h' : ''), M = FIG.cv, hit = M.get(key); if (hit) { M.delete(key); M.set(key, hit); return hit; }
-  if (!jetzt) { if (FIG.zt !== G.t) { FIG.zt = G.t; FIG.zn = 0; } if (FIG.zn++ > (VH.an ? 5 : G.throwAnim ? 0 : 1)) { VH.offen = true; return null; } }
+  if (!jetzt) { if (FIG.zt !== G.t) { FIG.zt = G.t; FIG.zn = 0; } if (FIG.zn++ > (VH.an ? VH.lahm ? 24 : 5 : G.throwAnim ? 0 : 1)) { VH.offen = true; return null; } }
   const e = figBau(L, art, pose, d, holz); if (!e) return null; if (M.size >= FIG.max) M.delete(M.keys().next().value); M.set(key, e); return e;
 }
 function figHat(L, art, d, P) { const n = FIGLOOK.get(L); if (n) for (const p of P) { const e = FIG.cv.get(n.nr + art + p + d); if (e) return e; } return null; }   // eine ähnliche Haltung, solange die richtige noch gerechnet wird
