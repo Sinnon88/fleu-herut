@@ -5405,13 +5405,14 @@ function malerLauf(post, hoer, warte, bremse) {
   const schluss = e => post({ t: 'fehler', text: String(e && e.stack || e).slice(0, 300) }), sicher = f => (...a) => { try { return f(...a); } catch (e) { schluss(e); } };
   const langsam = t0 => { if (bremse > 1) { const z = performance.now() + (performance.now() - t0) * (bremse - 1); while (performance.now() < z); } };   // nur beim Messen: so langsam wie ein gebremstes Handy
   const weiter = () => { if (!an && (L.length || S.length) && c) { an = true; kanal.port2.postMessage(0); } };
-  kanal.port1.onmessage = sicher(() => { an = false; let w = null; if (!c) return; while (L.length && !w) { w = L.shift(); if (weg.has(w[1])) w = null; } if (!w && !S.length) return; const t0 = performance.now(); if (w) male(w); else streif(S.shift()); langsam(t0); weiter(); });
+  kanal.port1.onmessage = sicher(() => { an = false; let w = null; if (!c) return; while (L.length && !w && !S.length) { w = L.shift(); if (weg.has(w[1])) w = null; } if (!w && !S.length) return; const t0 = performance.now(); if (w) male(w); else streif(S.shift()); langsam(t0); weiter(); });
   const male = w => {
     const [art, id] = w; n++; weg.set(id, n);
     if (art === 'boden') { const [, , satz, k, a, x, y, dpr, marks] = w; DPR = dpr; G.set.showMarks = marks; const t = bodenKachel(c, { x: 0, y: 0, k, a }, x, y), cv = t.cv.transferToImageBitmap(); BOD.frei.push(t.cv); post({ t: 'boden', nr, n, satz, k: x + '|' + y, cv }, [cv]); }
     else { const [, , b, x, y, full] = w, T = {}, B = LAND.BK[b]; TEXPPM = B.ppm; for (const q of landTileGen(c, B, x, y, T, full)); TEXPPM = 0; const cv = T.cv.transferToImageBitmap(); post({ t: 'land', nr, n, id, b, cv, x0: T.x0, y0: T.y0, pad: T.pad }, [cv]); }
   };
-  // Bilder der Hecken und Feldränder braucht auch das Spiel selbst. Es malte sie erst, wenn die erste Hecke ins Bild kam, und stand dabei still (S23: 0,15 s, mitten im Wurf des Gegners)
+  // Bilder der Hecken und Feldränder braucht auch das Spiel selbst. Es malte sie erst, wenn die erste Hecke ins Bild kam, und stand dabei still (S23: 0,15 s, mitten im Wurf des Gegners). Sie kommen vor den Kacheln dran, sonst warteten sie hinter rund 90 Stück und das Spiel malte sie beim weiten Rauszoomen doch selbst (S24: 73 ms)
+  const streifen = k => { const Q = new Set(k.hecken && k.hecken.length ? ['hecke'] : []); for (const a of k.acker || []) for (const p of [a.P, pNach(k, a.P)]) if (p) { Q.add(grenzArt(p)); if (p.back) Q.add('rain'); if (p.s0 <= 0 || !pNach(k, p)) Q.add('graben'); } return [...Q]; };   // wie in grenzBoden
   const streif = a => { const B = [], T = kopie(streifBild(a), B, new Map()); post({ t: 'streif', nr, stand: bauStand(), key: 'st' + a + c.weather, S: T }, B); };
   const stand = m => { G.time = m.time; G.set.qual = m.qual; G.datum = m.tag; };
   const kopie = (o, L, da) => {   // Texturen und Figuren mit fertigen Bildern statt Leinwänden, zum Verschicken
@@ -5433,7 +5434,7 @@ function malerLauf(post, hoer, warte, bremse) {
     // Dorfhäuser liegen in den Kacheln, ihre Bilder schickt das Spiel. Ist es beim Start lange beschäftigt, kommen sie spät: Ohne sie malen hieße Dörfer ohne Häuser. Nur ein Bild, das es wirklich nicht gibt (t < 0), wird übergangen
     const bis = performance.now() + 9000, fort = o => [o, o + 's'].some(x => { const e = BAU.img.get(x); return e && !e.ok && e.t < 0; });
     for (const o of bauListe(k)) if (o[0] === 'o') while (!bauBild(o) && !fort(o) && nr === m.nr) { if (performance.now() > bis) throw new Error('Hausbilder fehlen'); BAU.warte.clear(); await warte(8); }
-    if (nr !== m.nr) return; c = k; letzt = m; S = [k.hecken && k.hecken.length && 'hecke', (k.acker || []).length && 'rain'].filter(Boolean); LAND.basis = []; LAND.basis.offen = null; weg.clear(); n = 0; post({ t: 'strecke', nr, abdruck: landAbdruck(k), ms: performance.now() - t0 }); weiter();
+    if (nr !== m.nr) return; c = k; letzt = m; S = streifen(k); LAND.basis = []; LAND.basis.offen = null; weg.clear(); n = 0; post({ t: 'strecke', nr, abdruck: landAbdruck(k), ms: performance.now() - t0 }); weiter();
   };
   hoer(sicher(m => {
     if (m.t === 'strecke') { nr = m.nr; c = null; reihe = reihe.then(() => nr === m.nr && bau(m)).catch(schluss); }
